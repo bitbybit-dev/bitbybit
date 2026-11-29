@@ -48,13 +48,25 @@ const TUPLE_LENGTH: Partial<Record<ValueKind, number>> = { point2: 2, vector2: 2
 
 const issue = (property: string, code: string, message: string, params?: Record<string, unknown>): InputIssue => (params ? { property, code, message, params } : { property, code, message });
 
+function rangeWords({ min, max, exclusiveMin, exclusiveMax }: NumberBounds): string {
+    const lower = `${exclusiveMin ? "above" : "at least"} ${min}`;
+    const upper = `${exclusiveMax ? "below" : "at most"} ${max}`;
+    if (max === undefined) {
+        return `must be ${lower}`;
+    }
+    if (min === undefined) {
+        return `must be ${upper}`;
+    }
+    return exclusiveMin || exclusiveMax ? `must be ${lower} and ${upper}` : `must be from ${min} to ${max}`;
+}
+
 function checkBounds(property: string, value: number, bounds: NumberBounds): InputIssue | undefined {
     const { min, max, exclusiveMin, exclusiveMax } = bounds;
     if (min !== undefined && (exclusiveMin ? value <= min : value < min)) {
-        return issue(property, "minimum", `must be ${exclusiveMin ? "above" : "at least"} ${min}`, { limit: min, exclusive: !!exclusiveMin, actual: value });
+        return issue(property, "minimum", rangeWords(bounds), { limit: min, exclusive: !!exclusiveMin, actual: value });
     }
     if (max !== undefined && (exclusiveMax ? value >= max : value > max)) {
-        return issue(property, "maximum", `must be ${exclusiveMax ? "below" : "at most"} ${max}`, { limit: max, exclusive: !!exclusiveMax, actual: value });
+        return issue(property, "maximum", rangeWords(bounds), { limit: max, exclusive: !!exclusiveMax, actual: value });
     }
     return undefined;
 }
@@ -118,8 +130,9 @@ function checkValue(property: string, value: unknown, constraint: PropertyConstr
 
 /**
  * Checks each property of the inputs against its constraint: present when required, of its kind,
- * a number that is not NaN, a point with as many coordinates as it should have, a hex color, a
- * value its enum lists. A missing value and `null` are the same to it.
+ * a number that is not NaN and within its bounds, a point with as many coordinates as it should
+ * have, a hex color, a value its enum lists. A missing value and `null` are the same to it. A number
+ * out of its bounds is told its whole range, such as "must be from 0.001 to 0.999".
  * @param constraints - The constraints of the DTO the inputs are for
  * @param inputs - The inputs, with the DTO's defaults already laid under them
  * @returns Every property that fails, one issue each

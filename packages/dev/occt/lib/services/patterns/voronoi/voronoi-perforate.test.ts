@@ -243,12 +243,12 @@ describe("OCCT voronoi perforation", () => {
             expect(refused.message).toBe("patterns.voronoi.perforate: there must be one factor a seed, or none");
         });
 
-        it("should refuse a scale setting of 0, 1 or beyond, naming the setting", () => {
+        it("should refuse a scale setting of 0, 1 or beyond, naming the setting and its range", () => {
             // Act
             const refused = [0, 1, 2, 0.0005, 0.9995].map(scale => refusalOf(() => voronoi.perforate({ face: rectangle(), seeds: scattered(3, 2, 1), scale })).message);
 
             // Assert
-            expect(new Set(refused)).toEqual(new Set(["patterns.voronoi.perforate: scale is not a number in its allowed range"]));
+            expect(new Set(refused)).toEqual(new Set(["patterns.voronoi.perforate: scale must be from 0.001 to 0.999"]));
         });
 
         it("should perforate a reversed face into a face that still faces its way, of the same area", () => {

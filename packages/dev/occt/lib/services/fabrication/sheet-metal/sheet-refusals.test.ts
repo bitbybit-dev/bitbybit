@@ -38,7 +38,7 @@ describe("sheet metal refusals in the API's words", () => {
 
     it("should give a renamed refusal as an error read from the kernel, and none for a message it leaves", () => {
         // Arrange
-        const naming = refusalNaming("plate");
+        const naming = refusalNaming("plate", {});
 
         // Act
         const renamed = naming("Standard_NullObject: SheetPlate: the face is null");
@@ -48,5 +48,17 @@ describe("sheet metal refusals in the API's words", () => {
         expect(renamed?.message).toBe("fabrication.sheetMetal.plate: the face is null");
         expect(wasReadFromKernel(renamed)).toBe(true);
         expect(left).toBeUndefined();
+    });
+
+    it("should name the range of a setting the kernel refuses as out of range, read from the DTO of the method called", () => {
+        // Arrange
+        const naming = refusalNaming("plate", { thickness: -1 });
+
+        // Act
+        const renamed = naming("Standard_DomainError: SheetPlate: thickness is not a number in its allowed range");
+
+        // Assert
+        expect(renamed?.message).toBe("fabrication.sheetMetal.plate: thickness must be above 0");
+        expect(wasReadFromKernel(renamed)).toBe(true);
     });
 });

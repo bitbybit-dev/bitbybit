@@ -662,6 +662,10 @@ branch is the maintainers' decision; `lib/occ-service-branches.test.ts` pins the
   word outside a setting's list - is the kernel's refusal, renamed for the method called as
   `sheetMetal` renames its own ("Standard_DomainError: VoronoiCells2d: seed 3 lies outside the
   face" reads "patterns.voronoi.cells2d: seed 3 lies outside the face", `voronoi-refusals.ts`).
+  The kernel's settings reader says only that a setting "is not a number in its allowed range";
+  when the value given lies outside the bounds its DTO declares, the renamed refusal names that
+  range from the generated registry, in base's words ("patterns.voronoi.perforate: scale must be
+  from 0.001 to 0.999", `services/base/allowed-ranges.ts`), and keeps the kernel's words otherwise.
 - The cells, the dual, the perforations, the frames, the beams and the foam each have a `WithReport`
   twin that parses the record into `Models.OCCT` types: per seed its state, measure, placement,
   centroid and pieces, per piece its seeds and walls, and the number of booleans, with what each

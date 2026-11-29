@@ -7,3 +7,8 @@ export interface HandedPart {
 }
 
 export type SheetMade = ReturnType<BitbybitOcctModule["SheetPlate"]>;
+
+export interface LineEnds {
+    readonly from: unknown;
+    readonly to: unknown;
+}

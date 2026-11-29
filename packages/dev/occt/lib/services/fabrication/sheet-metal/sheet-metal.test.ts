@@ -121,12 +121,12 @@ describe("OCCT sheet metal", () => {
             expect(inFront.max[1]).toBeCloseTo(THICKNESS, 5);
         });
 
-        it("should refuse a plate of no thickness with the kernel's own words", () => {
+        it("should refuse a plate of no thickness, naming the range the thickness takes", () => {
             // Act
             const refusal = kernelRefusalOf(() => plate({ thickness: 0 }));
 
             // Assert
-            expect(refusal).toBe("fabrication.sheetMetal.plate: thickness is not a number in its allowed range");
+            expect(refusal).toBe("fabrication.sheetMetal.plate: thickness must be above 0");
         });
 
         it("should refuse a null face naming the kernel's function and argument", () => {

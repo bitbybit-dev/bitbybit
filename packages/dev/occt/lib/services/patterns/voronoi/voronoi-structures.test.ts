@@ -161,6 +161,14 @@ describe("OCCT voronoi frames, beams, foam and compsolids", () => {
             expect(refused.message).toBe("patterns.voronoi.frames3d: the wall inset must be at least the solid's tolerance, 1e-07");
         });
 
+        it("should refuse a wall's share of a whole cell with its allowed range", () => {
+            // Act
+            const refused = refusalOf(() => voronoi.frames3d({ shape: unitCube(), seeds: lattice(), wall: Inputs.OCCT.voronoiWallEnum.scale, thickness: 1 }));
+
+            // Assert
+            expect(refused.message).toBe("patterns.voronoi.frames3d: thickness must be from 0.001 to 0.999");
+        });
+
         it("should keep a face whole where its two cells' sizes average a thousandth or less, and window the rest by their mean", () => {
             // Arrange
             const sizes = [0.0005, 0.0005, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6];
@@ -245,14 +253,14 @@ describe("OCCT voronoi frames, beams, foam and compsolids", () => {
             expect(report.booleans).toBeGreaterThan(0);
         });
 
-        it("should refuse 2 sides and a radius below a ten-millionth, in the kernel's words", () => {
+        it("should refuse 2 sides in the kernel's words and a radius below a ten-millionth naming its range", () => {
             // Act
             const twoSides = refusalOf(() => voronoi.beams2d({ face: rectangle(), seeds: [[0.5, 0.5, 0]], sides: 2 }));
             const thin = refusalOf(() => voronoi.beams2dWithReport({ face: rectangle(), seeds: [[0.5, 0.5, 0]], radius: 1e-9 }));
 
             // Assert
             expect(twoSides.message).toBe("patterns.voronoi.beams2d: sides is 0 for a cylinder, or 3 to 12");
-            expect(thin.message).toBe("patterns.voronoi.beams2dWithReport: radius is not a number in its allowed range");
+            expect(thin.message).toBe("patterns.voronoi.beams2dWithReport: radius must be at least 1e-7");
         });
     });
 

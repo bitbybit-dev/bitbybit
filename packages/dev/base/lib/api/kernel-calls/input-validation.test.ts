@@ -81,8 +81,10 @@ describe("checkStructure", () => {
         ["on an exclusive minimum", { min: 0, exclusiveMin: true }, 0, "minimum", "must be above 0", 0, true],
         ["above an inclusive maximum", { max: 1 }, 2, "maximum", "must be at most 1", 1, false],
         ["on an exclusive maximum", { max: 90, exclusiveMax: true }, 90, "maximum", "must be below 90", 90, true],
-        ["below the minimum of a range", { min: 2, max: 5 }, 1, "minimum", "must be at least 2", 2, false],
-        ["above the maximum of a range", { min: 2, max: 5 }, 6, "maximum", "must be at most 5", 5, false],
+        ["below the minimum of a range, naming the whole range", { min: 2, max: 5 }, 1, "minimum", "must be from 2 to 5", 2, false],
+        ["above the maximum of a range, naming the whole range", { min: 2, max: 5 }, 6, "maximum", "must be from 2 to 5", 5, false],
+        ["on the exclusive minimum of a range", { min: 0, max: 1, exclusiveMin: true }, 0, "minimum", "must be above 0 and at most 1", 0, true],
+        ["on the exclusive maximum of a range", { min: -90, max: 90, exclusiveMax: true }, 90, "maximum", "must be at least -90 and below 90", 90, true],
         ["that is infinite above a maximum", { max: 1 }, Infinity, "maximum", "must be at most 1", 1, false],
         ["that is infinite below a minimum", { min: 0 }, -Infinity, "minimum", "must be at least 0", 0, false],
     ])("should report a number %s", (_what, bounds, value, code, message, limit, exclusive) => {

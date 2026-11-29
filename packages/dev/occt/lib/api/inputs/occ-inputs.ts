@@ -7381,8 +7381,8 @@ export namespace OCCT {
     }
 
     /**
-     * A shape and an axis for `transforms.mirror`, which mirrors the shape across the line through
-     * `origin` along `direction`.
+     * A shape and a line for `transforms.mirror`, which turns the shape a half turn about the line
+     * through `origin` along `direction`.
      */
     export class MirrorDto<T> {
         constructor(shape?: T, origin?: Base.Point3, direction?: Base.Vector3) {
@@ -7391,24 +7391,24 @@ export namespace OCCT {
             if (direction !== undefined) { this.direction = direction; }
         }
         /**
-         * The shape to mirror; it stays as it is and a mirrored copy comes back.
+         * The shape to turn; it stays as it is and a turned copy comes back.
          * @default undefined
          */
         shape!: T;
         /**
-         * A point on the mirror axis.
+         * A point on the line the shape turns about.
          * @default [0, 0, 0]
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
         /**
-         * The direction of the mirror axis.
+         * The direction of the line the shape turns about.
          * @default [0, 0, 1]
          */
         direction?: Base.Vector3 | undefined = [0, 0, 1];
     }
     /**
-     * Shapes and one mirror axis each for `transforms.mirrorShapes`; all the lists must have the same
-     * length.
+     * Shapes and one line each for `transforms.mirrorShapes`, which turns each shape a half turn about
+     * its line; all the lists must have the same length.
      */
     export class MirrorShapesDto<T> {
         constructor(shapes?: T[], origins?: Base.Point3[], directions?: Base.Vector3[]) {
@@ -7417,17 +7417,17 @@ export namespace OCCT {
             if (directions !== undefined) { this.directions = directions; }
         }
         /**
-         * The shapes to mirror; they stay as they are and mirrored copies come back in the same order.
+         * The shapes to turn; they stay as they are and turned copies come back in the same order.
          * @default undefined
          */
         shapes!: T[];
         /**
-         * One point per shape on its mirror axis.
+         * One point per shape on the line it turns about.
          * @default [[0, 0, 0]]
          */
         origins?: Base.Point3[] | undefined = [[0, 0, 0]];
         /**
-         * One mirror axis direction per shape.
+         * One direction per shape for the line it turns about.
          * @default [[0, 0, 1]]
          */
         directions?: Base.Vector3[] | undefined = [[0, 0, 1]];
@@ -8232,7 +8232,7 @@ export namespace OCCT {
         point?: Base.Point3 | undefined = [0, 0, 0];
     }
     /**
-     * An axis for `transforms.mirrorAxisToMatrix`, the matrix of a mirror across the line through
+     * A line for `transforms.mirrorAxisToMatrix`, the matrix of a half turn about the line through
      * `origin` along `direction`.
      */
     export class MirrorAxisToMatrixDto {
@@ -8241,12 +8241,12 @@ export namespace OCCT {
             if (direction !== undefined) { this.direction = direction; }
         }
         /**
-         * A point on the mirror axis.
+         * A point on the line of the half turn.
          * @default [0, 0, 0]
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
         /**
-         * The direction of the mirror axis; any length will do, but not a zero vector.
+         * The direction of the line of the half turn; any length will do, but not a zero vector.
          * @default [1, 0, 0]
          */
         direction?: Base.Vector3 | undefined = [1, 0, 0];

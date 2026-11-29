@@ -239,6 +239,16 @@ describe("OCCT voronoi affectors, fields and seeds", () => {
             expect(resolution.message).toBe("patterns.voronoi.seeds2d: fieldResolution is 0 for the exact field, or 2 to 256");
             expect(spacings.message).toBe("patterns.voronoi.seeds2d: minSpacing is above maxSpacing");
         });
+
+        it("should refuse more relaxing rounds and a larger jitter than allowed, naming each setting's range", () => {
+            // Act
+            const rounds = refusalOf(() => voronoi.seeds2d({ face: rectangle(), relax: 101 }));
+            const jitter = refusalOf(() => voronoi.seeds2d({ face: rectangle(), method: Inputs.OCCT.voronoiSeedMethodEnum.grid, jitter: 1.5 }));
+
+            // Assert
+            expect(rounds.message).toBe("patterns.voronoi.seeds2d: relax must be from 0 to 100");
+            expect(jitter.message).toBe("patterns.voronoi.seeds2d: jitter must be from 0 to 1");
+        });
     });
 
     describe("seeds3d", () => {

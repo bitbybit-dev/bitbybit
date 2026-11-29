@@ -38,7 +38,7 @@ describe("voronoi refusals in the API's words", () => {
 
     it("should give a renamed refusal as an error read from the kernel, and none for a message it leaves", () => {
         // Arrange
-        const naming = voronoiRefusalNaming("delaunay2d");
+        const naming = voronoiRefusalNaming("delaunay2d", {});
 
         // Act
         const renamed = naming("Standard_NullObject: VoronoiDelaunay2d: the face is null");
@@ -48,5 +48,17 @@ describe("voronoi refusals in the API's words", () => {
         expect(renamed?.message).toBe("patterns.voronoi.delaunay2d: the face is null");
         expect(wasReadFromKernel(renamed)).toBe(true);
         expect(left).toBeUndefined();
+    });
+
+    it("should name the range of a setting the kernel refuses as out of range, read from the DTO of the method called", () => {
+        // Arrange
+        const naming = voronoiRefusalNaming("perforateWithReport", { scale: 1 });
+
+        // Act
+        const renamed = naming("Standard_DomainError: VoronoiPerforate: scale is not a number in its allowed range");
+
+        // Assert
+        expect(renamed?.message).toBe("patterns.voronoi.perforateWithReport: scale must be from 0.001 to 0.999");
+        expect(wasReadFromKernel(renamed)).toBe(true);
     });
 });

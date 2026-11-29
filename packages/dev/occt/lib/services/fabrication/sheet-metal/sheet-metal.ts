@@ -10,7 +10,7 @@ import { kernelObjects, madeFromEach, release, released, releasedOnError } from 
 import { checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedTransformation } from "../../base/input-checks";
 import { massesAndCentres } from "../../base/kernel-arrays";
 import { handedPart, handedShape, handedShapes } from "./sheet-inputs";
-import type { HandedPart, SheetMade } from "./sheet-inputs-types";
+import type { HandedPart, LineEnds, SheetMade } from "./sheet-inputs-types";
 import { featureName, framesOf, parsedRecord, recordApartFrom } from "./sheet-records";
 import type { RecordAxis, RecordBend, RecordRegion, SheetFaceKinds, SheetRecordData } from "./sheet-record-types";
 import { axisDirectionOf, axisOriginOf, BEND_LAYER_KEYS, bendFacesOf, faceBeyond, faceKindsOf, faceSidesOf, insideLayerOf, outsideLayerOf, regionFacesOf, regionPlaneOf, sheetLookOf } from "./sheet-looks";
@@ -70,7 +70,7 @@ export class OCCTSheetMetal {
         const face = handedShape<TopoDS_Face>(resolved.face, "face");
         const settings = plateSettings(resolved);
         const name = featureName(resolved.name, "plate", []);
-        return this.made("plate", () => this.occ.SheetPlate(face, settings, name));
+        return this.made("plate", resolved, () => this.occ.SheetPlate(face, settings, name));
     }
 
     /**
@@ -99,7 +99,7 @@ export class OCCTSheetMetal {
         const { own, releaseAll } = kernelObjects();
         try {
             const direction = own(withKernelErrorsRead(this.occ, () => this.och.entitiesService.gpDir(resolved.direction)));
-            return this.made("contour", () => this.occ.SheetContour(profile, direction, settings, name));
+            return this.made("contour", resolved, () => this.occ.SheetContour(profile, direction, settings, name));
         } finally {
             releaseAll();
         }
@@ -129,7 +129,7 @@ export class OCCTSheetMetal {
         const second = handedShape<TopoDS_Wire>(resolved.second, "second");
         const settings = loftSettings(resolved);
         const name = featureName(resolved.name, "loft", []);
-        return this.made("loft", () => this.occ.SheetLoft(first, second, settings, name));
+        return this.made("loft", resolved, () => this.occ.SheetLoft(first, second, settings, name));
     }
 
     /**
@@ -156,7 +156,7 @@ export class OCCTSheetMetal {
         const path = handedShape<TopoDS_Wire>(resolved.path, "path");
         const settings = sweepSettings(resolved);
         const name = featureName(resolved.name, "sweep", []);
-        return this.made("sweep", () => this.occ.SheetSweep(profile, path, settings, name));
+        return this.made("sweep", resolved, () => this.occ.SheetSweep(profile, path, settings, name));
     }
 
     /**
@@ -188,7 +188,7 @@ export class OCCTSheetMetal {
         const { own, releaseAll } = kernelObjects();
         try {
             const outline = resolved.outline === undefined ? own(new this.occ.TopoDS_Wire()) : handedShape<TopoDS_Wire>(resolved.outline, "outline");
-            return this.made("flange", () => this.occ.SheetFlange(part.shape, part.record, face, edge, outline, settings, name));
+            return this.made("flange", resolved, () => this.occ.SheetFlange(part.shape, part.record, face, edge, outline, settings, name));
         } finally {
             releaseAll();
         }
@@ -220,7 +220,7 @@ export class OCCTSheetMetal {
         const edges = handedShapes<TopoDS_Edge>(resolved.edges, "edges");
         const settings = flangesSettings(resolved, record?.settings);
         const name = featureName(resolved.name, "flange", [record]);
-        return this.made("flanges", () => this.occ.SheetFlanges(part.shape, part.record, face, edges, settings, name));
+        return this.made("flanges", resolved, () => this.occ.SheetFlanges(part.shape, part.record, face, edges, settings, name));
     }
 
     /**
@@ -249,7 +249,7 @@ export class OCCTSheetMetal {
         const edge = handedShape<TopoDS_Edge>(resolved.edge, "edge");
         const settings = hemSettings(resolved, record?.settings);
         const name = featureName(resolved.name, "hem", [record]);
-        return this.made("hem", () => this.occ.SheetHem(part.shape, part.record, face, edge, settings, name));
+        return this.made("hem", resolved, () => this.occ.SheetHem(part.shape, part.record, face, edge, settings, name));
     }
 
     /**
@@ -276,7 +276,7 @@ export class OCCTSheetMetal {
         const face = handedShape<TopoDS_Face>(resolved.insideFace, "insideFace");
         const settings = foldSettings(resolved);
         const name = featureName(resolved.name, resolved.offset > 0 ? "jog" : "fold", [parsedRecord(part.record)]);
-        return this.alongLine("bend", resolved.from, resolved.to, (from, to) => this.occ.SheetBend(part.shape, part.record, face, from, to, settings, name));
+        return this.alongLine("bend", resolved, (from, to) => this.occ.SheetBend(part.shape, part.record, face, from, to, settings, name));
     }
 
     /**
@@ -302,7 +302,7 @@ export class OCCTSheetMetal {
         const face = handedShape<TopoDS_Face>(resolved.insideFace, "insideFace");
         const settings = lanceSettings(resolved);
         const name = featureName(resolved.name, "lance", [parsedRecord(part.record)]);
-        return this.alongLine("lance", resolved.from, resolved.to, (from, to) => this.occ.SheetLance(part.shape, part.record, face, from, to, settings, name));
+        return this.alongLine("lance", resolved, (from, to) => this.occ.SheetLance(part.shape, part.record, face, from, to, settings, name));
     }
 
     /**
@@ -337,7 +337,7 @@ export class OCCTSheetMetal {
         const secondRecord = recordApartFrom(firstRecord, second.record);
         const settings = joinSettings(resolved, firstRecord?.settings);
         const name = featureName(resolved.name, "join", [firstRecord, parsedRecord(secondRecord)]);
-        return this.made("join", () => this.occ.SheetJoin(first.shape, first.record, firstFace, firstEdge, second.shape, secondRecord, secondFace, secondEdge, settings, name));
+        return this.made("join", resolved, () => this.occ.SheetJoin(first.shape, first.record, firstFace, firstEdge, second.shape, secondRecord, secondFace, secondEdge, settings, name));
     }
 
     /**
@@ -370,7 +370,7 @@ export class OCCTSheetMetal {
         const secondEnd = handedShape<TopoDS_Face>(resolved.secondEndFace, "secondEndFace");
         const settings = closureSettings(resolved);
         const name = featureName(resolved.name, "closure", [parsedRecord(part.record)]);
-        return this.made("closeCorner", () => this.occ.SheetClose(part.shape, part.record, firstInside, firstEnd, secondInside, secondEnd, settings, name));
+        return this.made("closeCorner", resolved, () => this.occ.SheetClose(part.shape, part.record, firstInside, firstEnd, secondInside, secondEnd, settings, name));
     }
 
     /**
@@ -396,7 +396,7 @@ export class OCCTSheetMetal {
         const face = handedShape<TopoDS_Face>(resolved.insideFace, "insideFace");
         const settings = ripSettings(resolved.gap);
         const name = featureName(resolved.name, "rip", [parsedRecord(part.record)]);
-        return this.alongLine("rip", resolved.from, resolved.to, (from, to) => this.occ.SheetRip(part.shape, part.record, face, from, to, settings, name));
+        return this.alongLine("rip", resolved, (from, to) => this.occ.SheetRip(part.shape, part.record, face, from, to, settings, name));
     }
 
     /**
@@ -422,7 +422,7 @@ export class OCCTSheetMetal {
         const edge = handedShape<TopoDS_Edge>(resolved.edge, "edge");
         const settings = ripSettings(resolved.gap);
         const name = featureName(resolved.name, "rip", [parsedRecord(part.record)]);
-        return this.made("ripEdge", () => this.occ.SheetRipEdge(part.shape, part.record, edge, settings, name));
+        return this.made("ripEdge", resolved, () => this.occ.SheetRipEdge(part.shape, part.record, edge, settings, name));
     }
 
     /**
@@ -446,7 +446,7 @@ export class OCCTSheetMetal {
         const part = handedPart(inputs.part, "part");
         const face = handedShape<TopoDS_Face>(inputs.insideFace, "insideFace");
         const tab = handedShape<TopoDS_Face>(inputs.tab, "tab");
-        return this.made("tab", () => this.occ.SheetTab(part.shape, part.record, face, tab));
+        return this.made("tab", inputs, () => this.occ.SheetTab(part.shape, part.record, face, tab));
     }
 
     /**
@@ -474,7 +474,7 @@ export class OCCTSheetMetal {
         const profiles = handedShapes<TopoDS_Wire>(inputs.profiles, "profiles");
         const settings = cutSettings(inputs);
         const name = featureName(inputs.name, "pocket", [parsedRecord(part.record)]);
-        return this.made("cut", () => this.occ.SheetCut(part.shape, part.record, face, profiles, settings, name));
+        return this.made("cut", inputs, () => this.occ.SheetCut(part.shape, part.record, face, profiles, settings, name));
     }
 
     /**
@@ -499,7 +499,7 @@ export class OCCTSheetMetal {
         const part = handedPart(resolved.part, "part");
         const face = handedShape<TopoDS_Face>(resolved.insideFace, "insideFace");
         const settings = cornersSettings(resolved);
-        return this.made("roundCorners", () => this.occ.SheetRoundCorners(part.shape, part.record, face, settings));
+        return this.made("roundCorners", resolved, () => this.occ.SheetRoundCorners(part.shape, part.record, face, settings));
     }
 
     /**
@@ -522,7 +522,7 @@ export class OCCTSheetMetal {
     transform(inputs: Inputs.OCCT.SheetMetalTransformDto<TopoDS_Shape>): Models.OCCT.SheetPart<TopoDS_Shape> {
         const part = handedPart(inputs.part, "part");
         const matrix = checkedTransformation(inputs.transformation, "transformation");
-        return this.made("transform", () => this.occ.SheetTransform(part.shape, part.record, matrix));
+        return this.made("transform", inputs, () => this.occ.SheetTransform(part.shape, part.record, matrix));
     }
 
     /**
@@ -550,7 +550,7 @@ export class OCCTSheetMetal {
         const curves = handedShapes<TopoDS_Wire>(resolved.curves ?? [], "curves");
         const settings = formSettings(resolved);
         const name = featureName(resolved.name, resolved.kind, [parsedRecord(part.record)]);
-        return this.made("form", () => this.occ.SheetForm(part.shape, part.record, face, curves, settings, name));
+        return this.made("form", resolved, () => this.occ.SheetForm(part.shape, part.record, face, curves, settings, name));
     }
 
     /**
@@ -576,7 +576,7 @@ export class OCCTSheetMetal {
         checkedNumberList(resolved.positions, "positions");
         const settings = gussetSettings(resolved);
         const name = featureName(resolved.name, "gusset", [parsedRecord(part.record)]);
-        return this.made("gusset", () => this.occ.SheetGusset(part.shape, part.record, settings, name));
+        return this.made("gusset", resolved, () => this.occ.SheetGusset(part.shape, part.record, settings, name));
     }
 
     /**
@@ -597,7 +597,7 @@ export class OCCTSheetMetal {
      */
     check(inputs: Inputs.OCCT.SheetMetalPartDto<TopoDS_Shape>): Models.OCCT.SheetCheckReport {
         const part = handedPart(inputs.part, "part");
-        const report = withKernelRefusals(this.occ, () => this.occ.SheetCheck(part.shape, part.record), refusalNaming("check"));
+        const report = withKernelRefusals(this.occ, () => this.occ.SheetCheck(part.shape, part.record), refusalNaming("check", inputs));
         return JSON.parse(report) as Models.OCCT.SheetCheckReport;
     }
 
@@ -879,8 +879,8 @@ export class OCCTSheetMetal {
         return madeFromEach(ends, ([start, end]) => this.och.wiresService.createLineWire({ start, end }));
     }
 
-    private made(method: string, call: () => SheetMade): Models.OCCT.SheetPart<TopoDS_Shape> {
-        const made = withKernelRefusals(this.occ, call, refusalNaming(method));
+    private made(method: string, resolved: unknown, call: () => SheetMade): Models.OCCT.SheetPart<TopoDS_Shape> {
+        const made = withKernelRefusals(this.occ, call, refusalNaming(method, resolved));
         const shape = this.och.converterService.castAndRelease(made.shape);
         return releasedOnError([shape], () => ({
             shape,
@@ -890,14 +890,14 @@ export class OCCTSheetMetal {
         }));
     }
 
-    private alongLine(method: string, from: Inputs.Base.Point3, to: Inputs.Base.Point3, call: (from: gp_Pnt, to: gp_Pnt) => SheetMade): Models.OCCT.SheetPart<TopoDS_Shape> {
-        const start = checkedPoint(from, "from");
-        const end = checkedPoint(to, "to");
+    private alongLine(method: string, resolved: LineEnds, call: (from: gp_Pnt, to: gp_Pnt) => SheetMade): Models.OCCT.SheetPart<TopoDS_Shape> {
+        const start = checkedPoint(resolved.from, "from");
+        const end = checkedPoint(resolved.to, "to");
         const { own, releaseAll } = kernelObjects();
         try {
             const fromPoint = own(this.och.entitiesService.gpPnt(start));
             const toPoint = own(this.och.entitiesService.gpPnt(end));
-            return this.made(method, () => call(fromPoint, toPoint));
+            return this.made(method, resolved, () => call(fromPoint, toPoint));
         } finally {
             releaseAll();
         }
