@@ -20,6 +20,22 @@ with the same number of points, coloured the same way (one colour, or a colour p
 else rebuilds it, because its colour texture is laid out per point. `metadata.linesForRenderLengths`
 holds the point counts that check compares.
 
+A line is never drawn thinner than one screen pixel (`line-least-width.ts`). Its width is in model
+units (`edgeWidth / 100`), so on a large model, or far from the camera, a line can be narrower than
+a pixel; the antialiasing then blends it into the background, and a coloured line on a dark scene
+shows as faint dark dots instead of its colour. Every line the drawer makes wears a material plugin
+that runs after the greased line's own vertex code (priority 201 against its 200), measures the
+half width it was given in render pixels, and widens it to half of `LINE_LEAST_WIDTH_PIXELS` divided
+by the hardware scaling level when it is narrower, so the least width is one pixel as the canvas is
+shown whatever resolution it renders at. A line at least that wide is left as it is, and a width of
+0 stays invisible. The resolution is bound per draw from the engine, the render target's when one
+is bound, rather than read from the greased line's own uniform, which keeps the size the canvas had
+when the line was made. The plugin reads the greased line's local `grlNormal` and `grlSide` in both
+GLSL and WGSL; `line-least-width.test.ts` fails when an engine upgrade renames them. The plugin is
+not serialized: a saved or cloned material leaves it out, because Babylon makes a saved plugin again
+by its class name, which an app reading a `.babylon` file without this package would not know and
+warn about. three.js holds its lines to a pixel too (`LINE_WIDTH_MIN_PX`).
+
 ## Design builds
 
 What picking reads from a drawn design build: each part's faces mesh and edges line carry, in
@@ -86,6 +102,9 @@ real rays, and checks that a hidden element lets a ray through and a shown one s
 - The line-system mocks update and return the `instance` they are handed and record their points and
   material options. A mock that built a fresh mesh every time reported zero vertices, which kept the
   update paths and every colour and width decision out of reach of an assertion.
+- `MockMaterialPluginBase` adds itself to the material's `pluginManager`, as Babylon's does, so the
+  least-width plugin every line wears can be found with `getPlugin`; its shader code is pinned on the
+  `NullEngine` instead.
 - `partialMock<T>` in `__mocks__/test-helpers.ts` asserts once, from `Partial<T>`, so every member a
   double supplies is checked against the real type. `contextWithSceneDouble` is the one place a
   `MockScene` meets a `Context`; take the `MockScene` it returns rather than reinterpreting

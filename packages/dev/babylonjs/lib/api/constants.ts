@@ -31,4 +31,6 @@ export const BABYLONJS_MATERIAL_DEFAULTS = {
 
 export const EDGE_WIDTH_REFERENCE_SIZE = 10;
 
+export const LINE_LEAST_WIDTH_PIXELS = 1;
+
 export const COORDINATES_PER_POINT = 3;

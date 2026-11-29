@@ -236,6 +236,21 @@ export class MockVertexData {
     }
 }
 
+export class MockMaterialPluginManager {
+    readonly plugins: MockMaterialPluginBase[] = [];
+
+    getPlugin(name: string): MockMaterialPluginBase | null {
+        return this.plugins.find(plugin => plugin.name === name) ?? null;
+    }
+}
+
+export class MockMaterialPluginBase {
+    constructor(material: MockMaterial, readonly name: string, readonly priority: number) {
+        material.pluginManager ??= new MockMaterialPluginManager();
+        material.pluginManager.plugins.push(this);
+    }
+}
+
 export class MockMaterial {
     name: string;
     alpha = 1;
@@ -245,6 +260,7 @@ export class MockMaterial {
     zOffset = 0;
     sideOrientation = 0;
     onDispose: (() => void) | null = null;
+    pluginManager: MockMaterialPluginManager | undefined;
     private readonly scene: MockScene;
     
     constructor(name: string, scene?: MockScene) {
@@ -627,6 +643,7 @@ export function createBabylonJSMock() {
         Matrix: MockMatrix,
         VertexData: MockVertexData,
         Material: MockMaterial,
+        MaterialPluginBase: MockMaterialPluginBase,
         Texture: MockTexture,
         PBRMetallicRoughnessMaterial: MockPBRMetallicRoughnessMaterial,
         PBRMaterial: MockPBRMetallicRoughnessMaterial,

@@ -15,6 +15,7 @@ import { CACHE_CONFIG, DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_
 import type * as Resolved from "./resolved-inputs";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
 import { freeWithItsLastUser } from "./material-lifetime";
+import { keepLineAPixelWide } from "./line-least-width";
 import type { PointsLook } from "./draw-helper-types";
 
 const POSITION_SIZE = 3;
@@ -748,6 +749,7 @@ export class DrawHelper extends DrawHelperCore {
         if (visibility < 1) {
             result.material!.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
         }
+        keepLineAPixelWide(result.material!);
         freeWithItsLastUser(result.material!, result);
         return result as BABYLON.GreasedLineMesh;
     }
