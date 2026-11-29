@@ -277,6 +277,8 @@
   "operations.splitShapeWithShapes": {"localFuzzyTolerance":0.0001,"nonDestructive":true},
   "operations.splitShapeWithShapesWithHistory": {"localFuzzyTolerance":0.0001,"nonDestructive":true},
   "operations.sweepEvolved": {"makeSolid":true},
+  "operations.thickenPlanarShell": {"thickness":1,"thicknesses":[],"side":"inward","output":"solid","cuttingHoles":"refuse"},
+  "operations.thickenPlanarShellWithReport": {"thickness":1,"thicknesses":[],"side":"inward","output":"solid","cuttingHoles":"refuse"},
   "parts.mechanical.bearings.ansi.ballBearing": {"designation":"R8","shields":false,"unit":"in"},
   "parts.mechanical.bearings.ansi.ballBearingWithRoles": {"designation":"R8","shields":false,"unit":"in"},
   "parts.mechanical.bearings.iso.ballBearing": {"designation":"608","shields":false,"unit":"mm"},

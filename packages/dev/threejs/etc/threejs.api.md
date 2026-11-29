@@ -7980,6 +7980,26 @@ namespace OCCT {
         from?: Base.Frame | undefined;
         shape: T;
     }
+    enum planarThickenCuttingHolesEnum {
+        // (undocumented)
+        close = "close",
+        // (undocumented)
+        refuse = "refuse"
+    }
+    enum planarThickenOutputEnum {
+        // (undocumented)
+        pieces = "pieces",
+        // (undocumented)
+        solid = "solid"
+    }
+    enum planarThickenSideEnum {
+        // (undocumented)
+        inward = "inward",
+        // (undocumented)
+        normal = "normal",
+        // (undocumented)
+        reversed = "reversed"
+    }
     // @beta
     class PmiDatumDto {
         constructor(letter?: string, shapeRefs?: PmiShapeDto[], name?: string, presentation?: PmiPresentationDto);
@@ -9630,6 +9650,15 @@ namespace OCCT {
         xOffset?: number | undefined;
         yOffset?: number | undefined;
     }
+    class ThickenPlanarShellDto<T> {
+        constructor(shape?: T, thickness?: number, thicknesses?: number[], side?: planarThickenSideEnum, output?: planarThickenOutputEnum, cuttingHoles?: planarThickenCuttingHolesEnum);
+        cuttingHoles?: planarThickenCuttingHolesEnum | undefined;
+        output?: planarThickenOutputEnum | undefined;
+        shape: T;
+        side?: planarThickenSideEnum | undefined;
+        thickness?: number | undefined;
+        thicknesses?: number[] | undefined;
+    }
     class ThickSolidByJoinDto<T> {
         constructor(shape?: T, shapes?: T[], offset?: number, tolerance?: number, intersection?: boolean, selfIntersection?: boolean, joinType?: joinTypeEnum, removeIntEdges?: boolean);
         intersection?: boolean | undefined;
@@ -11139,6 +11168,8 @@ namespace OCCT_3 {
     type TBeamProfileSolidDto = WithDefaults<Inputs_2.OCCT.TBeamProfileSolidDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction" | "extrusionLengthFront" | "extrusionLengthBack">;
     // (undocumented)
     type TextWiresDto = WithDefaults<Inputs_2.OCCT.TextWiresDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
+    // (undocumented)
+    type ThickenPlanarShellDto<T> = WithDefaults<Inputs_2.OCCT.ThickenPlanarShellDto<T>, "thickness" | "thicknesses" | "side" | "output" | "cuttingHoles">;
     // (undocumented)
     type ThickSolidByJoinDto<T> = WithDefaults<Inputs_2.OCCT.ThickSolidByJoinDto<T>, "offset" | "tolerance" | "intersection" | "selfIntersection" | "joinType" | "removeIntEdges">;
     // (undocumented)

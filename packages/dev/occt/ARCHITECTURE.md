@@ -103,6 +103,17 @@ nested, and return any compound that also holds a face or a wire as it is.
 - On an unbounded plane face the maker offsets to the left of the wire seen from the face's normal,
   whatever the sign of the distance.
 - Its result is a wire or a compound holding one; anything else is a failed offset.
+- `operations.thickenPlanarShell` is not an offset: it hands the kernel's `ThickenPlanarShell` the
+  shape, one thickness a face (or none) and its settings as JSON (`thickness`, `side`, `output`,
+  `cuttingHoles`, `services/base/planar-thickening.ts`), and gets back one solid, or with `output`
+  each face's piece apart in a compound. A face that is not planar, a hole that would cut a mitre, a
+  thickness a face cannot hold or a vertex where the thickened faces do not meet is the kernel's
+  refusal, renamed for the method called ("ThickenPlanarShell: face 0 is not planar" reads
+  "operations.thickenPlanarShell: face 0 is not planar") and given its allowed range as the Voronoi
+  refusals are. The faces are numbered as the kernel lists them (`TopExp::MapShapes`), which is how
+  `thicknesses` and the report's `faces` line up. `thickenPlanarShellWithReport` parses the record:
+  per face its thickness, its mitres, square cuts and walls, its tunnels and the holes it closed, and
+  the corner faces left where two pieces end apart.
 
 ## Transforms
 

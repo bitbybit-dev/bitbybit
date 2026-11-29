@@ -9596,7 +9596,10 @@ declare namespace OCCT {
         ShapeWithVoronoiBeamsReport2d,
         ShapeWithVoronoiBeamsReport3d,
         ShapeWithVoronoiFoamReport,
-        VoronoiAffector
+        VoronoiAffector,
+        PlanarThickenedFace,
+        PlanarThickeningReport,
+        ShapeWithPlanarThickeningReport
     }
 }
 
@@ -12112,6 +12115,26 @@ namespace OCCT_2 {
         from?: Base.Frame | undefined;
         shape: T;
     }
+    enum planarThickenCuttingHolesEnum {
+        // (undocumented)
+        close = "close",
+        // (undocumented)
+        refuse = "refuse"
+    }
+    enum planarThickenOutputEnum {
+        // (undocumented)
+        pieces = "pieces",
+        // (undocumented)
+        solid = "solid"
+    }
+    enum planarThickenSideEnum {
+        // (undocumented)
+        inward = "inward",
+        // (undocumented)
+        normal = "normal",
+        // (undocumented)
+        reversed = "reversed"
+    }
     // @beta
     class PmiDatumDto {
         constructor(letter?: string, shapeRefs?: PmiShapeDto[], name?: string, presentation?: PmiPresentationDto);
@@ -13762,6 +13785,15 @@ namespace OCCT_2 {
         xOffset?: number | undefined;
         yOffset?: number | undefined;
     }
+    class ThickenPlanarShellDto<T> {
+        constructor(shape?: T, thickness?: number, thicknesses?: number[], side?: planarThickenSideEnum, output?: planarThickenOutputEnum, cuttingHoles?: planarThickenCuttingHolesEnum);
+        cuttingHoles?: planarThickenCuttingHolesEnum | undefined;
+        output?: planarThickenOutputEnum | undefined;
+        shape: T;
+        side?: planarThickenSideEnum | undefined;
+        thickness?: number | undefined;
+        thicknesses?: number[] | undefined;
+    }
     class ThickSolidByJoinDto<T> {
         constructor(shape?: T, shapes?: T[], offset?: number, tolerance?: number, intersection?: boolean, selfIntersection?: boolean, joinType?: joinTypeEnum, removeIntEdges?: boolean);
         intersection?: boolean | undefined;
@@ -15270,6 +15302,8 @@ namespace OCCT_3 {
     // (undocumented)
     type TextWiresDto = WithDefaults<Inputs_2.OCCT.TextWiresDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
     // (undocumented)
+    type ThickenPlanarShellDto<T> = WithDefaults<Inputs_2.OCCT.ThickenPlanarShellDto<T>, "thickness" | "thicknesses" | "side" | "output" | "cuttingHoles">;
+    // (undocumented)
     type ThickSolidByJoinDto<T> = WithDefaults<Inputs_2.OCCT.ThickSolidByJoinDto<T>, "offset" | "tolerance" | "intersection" | "selfIntersection" | "joinType" | "removeIntEdges">;
     // (undocumented)
     type ThisckSolidSimpleDto<T> = WithDefaults<Inputs_2.OCCT.ThisckSolidSimpleDto<T>, "offset">;
@@ -15819,6 +15853,8 @@ export class OCCTOperations {
     splitShapeWithShapes(inputs: Inputs_2.OCCT.SplitDto<TopoDS_Shape>): TopoDS_Shape[];
     splitShapeWithShapesWithHistory(inputs: Inputs_2.OCCT.SplitDto<TopoDS_Shape>): Models_2.OCCT.ShapeWithHistories<TopoDS_Shape>;
     sweepEvolved(inputs: Inputs_2.OCCT.SweepEvolvedDto<TopoDS_Wire | TopoDS_Face, TopoDS_Wire | TopoDS_Edge>): TopoDS_Shape;
+    thickenPlanarShell(inputs: Inputs_2.OCCT.ThickenPlanarShellDto<TopoDS_Shape>): TopoDS_Shape;
+    thickenPlanarShellWithReport(inputs: Inputs_2.OCCT.ThickenPlanarShellDto<TopoDS_Shape>): Models_2.OCCT.ShapeWithPlanarThickeningReport<TopoDS_Shape>;
 }
 
 // @public
@@ -16180,6 +16216,24 @@ export type PartDefinitionInfo = {
     isCompound: boolean,
     nbComponents: number
 };
+
+// @public
+interface PlanarThickenedFace {
+    closedHoles: number[];
+    face: number;
+    mitres: number;
+    squareCuts: number;
+    thickness: number;
+    tunnels: number;
+    walls: number;
+}
+
+// @public
+interface PlanarThickeningReport {
+    faces: PlanarThickenedFace[];
+    openCorners: number;
+    tolerance: number;
+}
 
 // @public
 interface PmiDatum {
@@ -17514,6 +17568,12 @@ class ShapeWithId<U> {
 // @public
 interface ShapeWithPerforationReport<T> {
     report: VoronoiPerforationReport;
+    shape: T;
+}
+
+// @public
+interface ShapeWithPlanarThickeningReport<T> {
+    report: PlanarThickeningReport;
     shape: T;
 }
 

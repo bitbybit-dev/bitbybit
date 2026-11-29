@@ -499,6 +499,7 @@ export namespace OCCT {
     export type TBeamProfileDto = WithDefaults<Inputs.OCCT.TBeamProfileDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction">;
     export type TBeamProfileSolidDto = WithDefaults<Inputs.OCCT.TBeamProfileSolidDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction" | "extrusionLengthFront" | "extrusionLengthBack">;
     export type TextWiresDto = WithDefaults<Inputs.OCCT.TextWiresDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
+    export type ThickenPlanarShellDto<T> = WithDefaults<Inputs.OCCT.ThickenPlanarShellDto<T>, "thickness" | "thicknesses" | "side" | "output" | "cuttingHoles">;
     export type ThickSolidByJoinDto<T> = WithDefaults<Inputs.OCCT.ThickSolidByJoinDto<T>, "offset" | "tolerance" | "intersection" | "selfIntersection" | "joinType" | "removeIntEdges">;
     export type ThisckSolidSimpleDto<T> = WithDefaults<Inputs.OCCT.ThisckSolidSimpleDto<T>, "offset">;
     export type TorusDto = WithDefaults<Inputs.OCCT.TorusDto, "majorRadius" | "minorRadius" | "center" | "direction" | "angle">;

@@ -16,3 +16,4 @@ export * from "./design/bucket";
 export * from "./parts/bucket";
 export * from "./sheet-metal/bucket";
 export * from "./voronoi/bucket";
+export * from "./planar-thickening/bucket";

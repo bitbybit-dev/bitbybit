@@ -290,6 +290,8 @@
     "operations.splitShapeWithShapes",
     "operations.splitShapeWithShapesWithHistory",
     "operations.sweepEvolved",
+    "operations.thickenPlanarShell",
+    "operations.thickenPlanarShellWithReport",
     "parts.mechanical.bearings.ansi.ballBearing",
     "parts.mechanical.bearings.ansi.ballBearingWithRoles",
     "parts.mechanical.bearings.iso.ballBearing",

@@ -1,5 +1,5 @@
 import type { Base } from "@bitbybit-dev/base";
-import { joinTypeEnum } from "./enums";
+import { joinTypeEnum, planarThickenCuttingHolesEnum, planarThickenOutputEnum, planarThickenSideEnum } from "./enums";
 
 /**
  * A solid, the faces to remove and a wall thickness for `operations.makeThickSolidByJoin`, which
@@ -66,6 +66,60 @@ export class ThickSolidByJoinDto<T> {
      * @default false
      */
     removeIntEdges?: boolean | undefined = false;
+}
+/**
+ * A shell or compound of planar faces and their thicknesses for `operations.thickenPlanarShell` and
+ * `operations.thickenPlanarShellWithReport`, which thicken each face into a solid piece mitred to its neighbours.
+ */
+export class ThickenPlanarShellDto<T> {
+    constructor(shape?: T, thickness?: number, thicknesses?: number[], side?: planarThickenSideEnum, output?: planarThickenOutputEnum, cuttingHoles?: planarThickenCuttingHolesEnum) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (thickness !== undefined) { this.thickness = thickness; }
+        if (thicknesses !== undefined) { this.thicknesses = thicknesses; }
+        if (side !== undefined) { this.side = side; }
+        if (output !== undefined) { this.output = output; }
+        if (cuttingHoles !== undefined) { this.cuttingHoles = cuttingHoles; }
+    }
+    /**
+     * A shell, a solid or a compound of faces, every face planar, bounded by straight edges, its holes
+     * of lines and circular arcs; faces sharing an edge are joined there.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * Every face's thickness, in model units, unless `thicknesses` gives them one by one; it must stay
+     * above the shape's tolerance.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum 1000000000
+     * @step 0.1
+     */
+    thickness?: number | undefined = 1;
+    /**
+     * One thickness a face, in model units, in the order the shape's faces are listed, replacing
+     * `thickness`. Left empty, every face takes `thickness`.
+     * @default []
+     */
+    thicknesses?: number[] | undefined = [];
+    /**
+     * Which way each face thickens: `inward` into a closed shell, which its faces' outlines must close,
+     * or along or against each face's normal for an open one.
+     * @default inward
+     */
+    side?: planarThickenSideEnum | undefined = planarThickenSideEnum.inward;
+    /**
+     * Whether to join the pieces into one solid along their mitres, or keep one solid a face in a
+     * compound, in the faces' order.
+     * @default solid
+     */
+    output?: planarThickenOutputEnum | undefined = planarThickenOutputEnum.solid;
+    /**
+     * What to do with a hole whose tunnel would cut a mitre or a side of its piece: refuse the call, or
+     * close the hole and report it.
+     * @default refuse
+     */
+    cuttingHoles?: planarThickenCuttingHolesEnum | undefined = planarThickenCuttingHolesEnum.refuse;
 }
 /**
  * A shape and a scale, rotation and translation for `transforms.transform`, applied in that order

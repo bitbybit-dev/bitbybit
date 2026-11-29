@@ -654,3 +654,28 @@ export enum voronoiWindowsEnum {
     scale = "scale",
     inset = "inset",
 }
+/**
+ * Which way `operations.thickenPlanarShell` thickens each face: `inward` into a closed shell, `normal` along each
+ * face's normal, `reversed` against it.
+ */
+export enum planarThickenSideEnum {
+    inward = "inward",
+    normal = "normal",
+    reversed = "reversed",
+}
+/**
+ * What `operations.thickenPlanarShell` gives back: `solid`, the faces joined into one solid along their mitres, or
+ * `pieces`, a compound of one solid a face in the faces' order.
+ */
+export enum planarThickenOutputEnum {
+    solid = "solid",
+    pieces = "pieces",
+}
+/**
+ * What `operations.thickenPlanarShell` does with a hole whose tunnel would cut a mitre or a side of its piece:
+ * `refuse` the call, naming the face and the hole, or `close` the hole and report it.
+ */
+export enum planarThickenCuttingHolesEnum {
+    refuse = "refuse",
+    close = "close",
+}

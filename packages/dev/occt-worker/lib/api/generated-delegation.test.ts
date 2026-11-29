@@ -254,6 +254,8 @@ const DELEGATIONS: [string, (occt: OCCT) => unknown][] = [
     ["operations.splitShapeWithShapes", (o) => o.operations.splitShapeWithShapes(asInputs())],
     ["operations.splitShapeWithShapesWithHistory", (o) => o.operations.splitShapeWithShapesWithHistory(asInputs())],
     ["operations.sweepEvolved", (o) => o.operations.sweepEvolved(asInputs())],
+    ["operations.thickenPlanarShell", (o) => o.operations.thickenPlanarShell(asInputs())],
+    ["operations.thickenPlanarShellWithReport", (o) => o.operations.thickenPlanarShellWithReport(asInputs())],
     ["parts.mechanical.bearings.ansi.ballBearing", (o) => o.parts.mechanical.bearings.ansi.ballBearing(asInputs())],
     ["parts.mechanical.bearings.ansi.ballBearingWithRoles", (o) => o.parts.mechanical.bearings.ansi.ballBearingWithRoles(asInputs())],
     ["parts.mechanical.bearings.iso.ballBearing", (o) => o.parts.mechanical.bearings.iso.ballBearing(asInputs())],
