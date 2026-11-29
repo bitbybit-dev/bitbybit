@@ -322,6 +322,30 @@ describe("BabylonScene", () => {
             expect(camera.maxZ).toBe(5000);
         });
 
+        it("should take the near plane it was given", () => {
+            // Act
+            sceneService.adjustActiveArcRotateCamera(configuration((inputs) => {
+                inputs.maxZ = 3000;
+                inputs.minZ = 1;
+            }));
+            const camera = scene.getCameraByName("Camera") as BABYLON.ArcRotateCamera;
+
+            // Assert
+            expect([camera.minZ, camera.maxZ]).toEqual([1, 3000]);
+        });
+
+        it("should keep the camera's own near plane when none was given", () => {
+            // Arrange
+            const camera = scene.getCameraByName("Camera") as BABYLON.ArcRotateCamera;
+            camera.minZ = 0.25;
+
+            // Act
+            sceneService.adjustActiveArcRotateCamera(configuration());
+
+            // Assert
+            expect(camera.minZ).toBe(0.25);
+        });
+
         it("should leave a limit alone when none was given", () => {
             // Arrange
             const camera = scene.getCameraByName("Camera") as BABYLON.ArcRotateCamera;

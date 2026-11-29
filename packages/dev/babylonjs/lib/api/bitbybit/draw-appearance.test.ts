@@ -109,12 +109,13 @@ describe("drawing shapes with their appearance and design builds in BabylonJS", 
     let drawHelper: DrawHelper;
     let meshService: BabylonMesh;
     let workerCall: Mock;
+    let context: Context;
 
     beforeEach(() => {
         engine = new BABYLON.NullEngine();
         scene = new BABYLON.Scene(engine);
         scene.metadata = { shadowGenerators: [] };
-        const context = new Context();
+        context = new Context();
         context.scene = scene;
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
@@ -131,6 +132,268 @@ describe("drawing shapes with their appearance and design builds in BabylonJS", 
     });
 
     const sceneCounts = (): number[] => [scene.meshes.length, scene.materials.length, scene.multiMaterials.length, scene.textures.length, scene.geometries.length];
+
+    describe("a shape with roles", () => {
+        const sheetPartOf = (shape: Inputs.OCCT.TopoDSShapePointer): Models.OCCT.SheetPart<Inputs.OCCT.TopoDSShapePointer> => ({ shape, roles: { end: [3] }, frames: { base: { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] } }, record: "{}" });
+
+        it("should draw a sheet metal part as its shape in the colors of the options, the worker meshing nothing but the shape", async () => {
+            // Arrange
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), faceColour: "#00ff00", drawTwoSided: false, drawEdges: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: sheetPartOf(shapeA), options });
+
+            // Assert
+            expect(lookColours(surfacesOf(drawn)[0]!)).toEqual(["#00ff00"]);
+            expect(workerCall.mock.calls.map(call => call[1].shapes)).toEqual([[shapeA]]);
+            expect(drawn.metadata.type).toBe(Inputs.Draw.drawingTypes.occt);
+        });
+
+        it("should draw one given no options in the defaults a bare shape takes", async () => {
+            // Arrange
+            context.drawDefaults = { occt: { faceColour: "#123456", drawTwoSided: false, drawEdges: false } };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: sheetPartOf(shapeA) });
+
+            // Assert
+            expect(lookColours(surfacesOf(drawn)[0]!)).toEqual(["#123456"]);
+        });
+
+        it("should draw a list of them as a mesh each, meshed in one call to the worker", async () => {
+            // Arrange
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [sheetPartOf(shapeA), sheetPartOf(shapeB)], options });
+
+            // Assert
+            expect(drawn.getChildMeshes(true)).toHaveLength(2);
+            expect(workerCall.mock.calls.map(call => call[1].shapes)).toEqual([[shapeA, shapeB]]);
+        });
+    });
+
+    describe("a sheet metal part drawn with sheet options", () => {
+        const sheetPart: Models.OCCT.SheetPart<Inputs.OCCT.TopoDSShapePointer> = { shape: shapeA, roles: { end: [3] }, frames: {}, record: "{\"regions\":[]}" };
+        const lookedOf = (shape: Inputs.OCCT.TopoDSShapePointer): Inputs.OCCT.TopoDSShapePointer => ({ hash: shape.hash + 1000, type: "occ-shape" });
+        const linesOfPart = (shape: Inputs.OCCT.TopoDSShapePointer): Inputs.OCCT.TopoDSShapePointer[] => [{ hash: shape.hash + 2000, type: "occ-shape" }, { hash: shape.hash + 3000, type: "occ-shape" }];
+        const [lineA, lineB] = linesOfPart(shapeA);
+        const answerAsTheWorker = (method: string, inputs: Record<string, unknown>): Promise<unknown> => {
+            if (method === "fabrication.sheetMetal.colorByKind") {
+                const walls = typeof inputs["wallColor"] === "string" ? [{ indexes: [5], color: inputs["wallColor"] }] : [];
+                const faces = [{ indexes: [0, 1], color: inputs["regionColor"] }, { indexes: [2, 3], color: inputs["bendColor"] }, { indexes: [4], color: inputs["formColor"] }, ...walls];
+                const part = inputs["part"] as Models.OCCT.SheetPart<Inputs.OCCT.TopoDSShapePointer>;
+                return Promise.resolve({ ...part, shape: lookedOf(part.shape), appearance: { color: inputs["regionColor"], edgeColor: inputs["edgeColor"], faces, edges: [{ indexes: [0], color: inputs["tangentEdgeColor"] }] } });
+            }
+            if (method === "fabrication.sheetMetal.bendLines") {
+                return Promise.resolve(linesOfPart((inputs["part"] as Models.OCCT.SheetPart<Inputs.OCCT.TopoDSShapePointer>).shape));
+            }
+            const shapes = inputs["shapes"];
+            return Promise.resolve(Array.isArray(shapes) ? shapes.map(() => boxBuffers()) : boxBuffers());
+        };
+        const methodsCalled = (): string[] => workerCall.mock.calls.map(call => call[0] as string);
+        const lookInputs = (): { part: unknown; colours: Record<string, unknown> } => {
+            const { part, ...colours } = workerCall.mock.calls.find(call => call[0] === "fabrication.sheetMetal.colorByKind")![1] as Record<string, unknown>;
+            return { part, colours };
+        };
+
+        const faceColoursOf = (surface: BABYLON.Mesh): string[] => {
+            const colours = lookColours(surface);
+            const byFace: string[] = [];
+            (surface.metadata.faceRanges as { face: number; start: number }[]).forEach(range => {
+                const subMesh = surface.subMeshes.find(each => range.start >= each.indexStart && range.start < each.indexStart + each.indexCount)!;
+                byFace[range.face] = colours[subMesh.materialIndex]!;
+            });
+            return byFace;
+        };
+
+        beforeEach(() => {
+            workerCall.mockImplementation(answerAsTheWorker);
+        });
+
+        it("should ask the worker for the part's looks in the colors of the options and draw each face in its kind's color", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ wallColour: "#333333" }), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: sheetPart, options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["fabrication.sheetMetal.colorByKind", "shapesToMeshBuffers"]);
+            expect(lookInputs()).toEqual({ part: sheetPart, colours: { regionColor: "#ffffff", bendColor: "#9fb8d6", formedColor: "#c6d2e0", formColor: "#ff4400", wallColor: "#333333", edgeColor: "#5f6773", tangentEdgeColor: "#5f6773" } });
+            expect(workerCall.mock.calls[1]![1].shapes).toEqual([lookedOf(shapeA)]);
+            expect(faceColoursOf(surfacesOf(drawn)[0]!)).toEqual(["#ffffff", "#ffffff", "#9fb8d6", "#9fb8d6", "#ff4400", "#333333"]);
+            expect(drawn.metadata.type).toBe(Inputs.Draw.drawingTypes.occt);
+        });
+
+        it("should ask the worker to paint the sides of the material in the colors the options give, an empty one as none", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ insideColour: "#00aa00", outsideColour: "" }), drawTwoSided: false };
+
+            // Act
+            await draw.drawAnyAsync({ entity: sheetPart, options });
+
+            // Assert
+            expect(lookInputs().colours).toMatchObject({ insideColor: "#00aa00", outsideColor: undefined });
+            expect(Object.keys(lookInputs().colours)).toContain("outsideColor");
+        });
+
+        it("should draw the walls in the region color when the options give no wall color", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({}), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: sheetPart, options });
+
+            // Assert
+            expect(lookInputs().colours).toMatchObject({ wallColor: undefined });
+            expect(faceColoursOf(surfacesOf(drawn)[0]!)).toEqual(["#ffffff", "#ffffff", "#9fb8d6", "#9fb8d6", "#ff4400", "#ffffff"]);
+        });
+
+        it("should ask for the bend lines only when they are drawn, and draw them in their color as a child of the part", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ drawBendLines: true, bendLineKind: Inputs.OCCT.sheetMetalBendLineEnum.insideCenter, bendLineColour: "#00ff00" }), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: sheetPart, options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["fabrication.sheetMetal.colorByKind", "fabrication.sheetMetal.bendLines", "shapesToMeshBuffers", "shapesToMeshBuffers"]);
+            expect(workerCall.mock.calls[1]![1]).toEqual({ part: sheetPart, kind: Inputs.OCCT.sheetMetalBendLineEnum.insideCenter, lift: 0.02 });
+            expect(workerCall.mock.calls[3]![1]).toMatchObject({ shapes: [lineA, lineB], drawFaces: false, drawEdges: true, edgeColour: "#00ff00", edgeWidth: 2 });
+            const bendLines = drawn.getChildMeshes(false).filter((child): child is BABYLON.GreasedLineMesh => child instanceof BABYLON.GreasedLineMesh && child.parent !== drawn);
+            expect(bendLines.length).toBeGreaterThan(0);
+            expect([...new Set(bendLines.flatMap(line => line.greasedLineMaterial!.colors!.map(colour => colour.toHexString().toLowerCase())))]).toEqual(["#00ff00"]);
+        });
+
+        it("should make sheet options with the looks' defaults, edges half as wide as a shape's", () => {
+            // Act
+            const options = draw.optionsOcctSheet({});
+
+            // Assert
+            expect(options).toEqual({ regionColour: "#ffffff", bendColour: "#9fb8d6", formedColour: "#c6d2e0", formColour: "#ff4400", edgeColour: "#5f6773", edgeWidth: 1, tangentEdgeColour: "#5f6773", drawBendLines: false, bendLineKind: Inputs.OCCT.sheetMetalBendLineEnum.insideTangents, bendLineColour: "#ff6a00", bendLineWidth: 2 });
+            expect(options.edgeWidth).toBe(new Inputs.Draw.DrawOcctShapeOptions().edgeWidth! / 2);
+        });
+
+        it("should draw a bare shape or a shape with an appearance but no record given sheet options as OCCT shape options, asking for no looks", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ edgeColour: "#123456" }), drawTwoSided: false };
+
+            // Act
+            await draw.drawAnyAsync({ entity: shapeA, options });
+            await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: boxAppearance }, options });
+
+            // Assert
+            expect(methodsCalled().filter(method => method.startsWith("fabrication.sheetMetal."))).toEqual([]);
+            expect(workerCall.mock.calls[0]![1]).toMatchObject({ edgeColour: "#123456" });
+        });
+
+        const LOOKED = ["#ffffff", "#ffffff", "#9fb8d6", "#9fb8d6", "#ff4400", "#ffffff"];
+        const partsDrawnIn = (drawn: BABYLON.Mesh, count: number): BABYLON.Mesh[] => drawn.getChildMeshes(true).slice(0, count) as BABYLON.Mesh[];
+        const allColoursOf = (drawn: BABYLON.Mesh): string[] => drawn.getChildMeshes(false).filter((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh && !(child instanceof BABYLON.GreasedLineBaseMesh) && child.material !== null).flatMap(lookColours);
+
+        it("should draw a list of sheet metal parts each in its looks, asking for every part's looks at once and meshing them in one call", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({}), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [sheetPart, { ...sheetPart, shape: shapeC }], options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["fabrication.sheetMetal.colorByKind", "fabrication.sheetMetal.colorByKind", "shapesToMeshBuffers"]);
+            expect(workerCall.mock.calls[2]![1].shapes).toEqual([lookedOf(shapeA), lookedOf(shapeC)]);
+            expect(partsDrawnIn(drawn, 2).map(part => faceColoursOf(surfacesOf(part)[0]!))).toEqual([LOOKED, LOOKED]);
+            expect(allColoursOf(drawn)).not.toContain("#ff0000");
+            expect(drawn.metadata.type).toBe(Inputs.Draw.drawingTypes.occtShapes);
+        });
+
+        it("should draw the bend lines of every part of a list when asked, as one child of what draws them all", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ drawBendLines: true, bendLineColour: "#00ff00" }), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [sheetPart, { ...sheetPart, shape: shapeC }], options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["fabrication.sheetMetal.colorByKind", "fabrication.sheetMetal.colorByKind", "fabrication.sheetMetal.bendLines", "fabrication.sheetMetal.bendLines", "shapesToMeshBuffers", "shapesToMeshBuffers"]);
+            expect(workerCall.mock.calls[5]![1].shapes).toEqual([...linesOfPart(shapeA), ...linesOfPart(shapeC)]);
+            expect(drawn.getChildMeshes(true)).toHaveLength(3);
+            const bendLines = drawn.getChildMeshes(true).at(-1)!.getChildMeshes(false).filter((child): child is BABYLON.GreasedLineMesh => child instanceof BABYLON.GreasedLineMesh);
+            expect(bendLines.length).toBeGreaterThan(0);
+            expect([...new Set(bendLines.flatMap(line => line.greasedLineMaterial!.colors!.map(colour => colour.toHexString().toLowerCase())))]).toEqual(["#00ff00"]);
+        });
+
+        it("should draw the plain shapes of a mixed list in the region color with the sheet's edges, and its sheet metal parts in their looks", async () => {
+            // Arrange
+            const options = { ...draw.optionsOcctSheet({ regionColour: "#eeeeee" }), drawTwoSided: false };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [sheetPart, shapeB, { shape: shapeC }], options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["fabrication.sheetMetal.colorByKind", "shapesToMeshBuffers"]);
+            expect(workerCall.mock.calls[1]![1]).toMatchObject({ shapes: [lookedOf(shapeA), shapeB, shapeC], edgeColour: "#5f6773", edgeWidth: 1 });
+            expect(partsDrawnIn(drawn, 3).map(part => faceColoursOf(surfacesOf(part)[0]!))).toEqual([
+                ["#eeeeee", "#eeeeee", "#9fb8d6", "#9fb8d6", "#ff4400", "#eeeeee"],
+                Array<string>(6).fill("#eeeeee"),
+                Array<string>(6).fill("#eeeeee"),
+            ]);
+            expect(allColoursOf(drawn)).not.toContain("#ff0000");
+        });
+
+        it("should draw a list of sheet metal parts with OCCT shape options as before, asking for no looks", async () => {
+            // Arrange
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false };
+
+            // Act
+            await draw.drawAnyAsync({ entity: [sheetPart, { ...sheetPart, shape: shapeC }], options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["shapesToMeshBuffers"]);
+        });
+
+        it("should draw the bend lines of a part and of a list in their color when the scene's drawing defaults carry a white wire color", async () => {
+            // Arrange
+            context.drawDefaults = { occt: { wireColour: "#ffffff", drawTwoSided: false } };
+            const options = draw.optionsOcctSheet({ drawBendLines: true });
+            const bendLineColours = (container: BABYLON.AbstractMesh): string[] => [...new Set(container.getChildMeshes(false)
+                .filter((child): child is BABYLON.GreasedLineMesh => child instanceof BABYLON.GreasedLineMesh)
+                .flatMap(line => line.greasedLineMaterial!.colors!.map(colour => colour.toHexString().toLowerCase())))];
+
+            // Act
+            const single = await draw.drawAnyAsync({ entity: sheetPart, options });
+            const list = await draw.drawAnyAsync({ entity: [sheetPart, { ...sheetPart, shape: shapeC }], options });
+
+            // Assert
+            const singleLines = single.getChildMeshes(true).filter(child => child.getChildMeshes(false).some(each => each instanceof BABYLON.GreasedLineMesh) && !(child instanceof BABYLON.GreasedLineMesh) && child.name.includes("shapesMeshContainer"));
+            expect(singleLines).toHaveLength(1);
+            expect(bendLineColours(singleLines[0]!)).toEqual(["#ff6a00"]);
+            expect(bendLineColours(list.getChildMeshes(true).at(-1)!)).toEqual(["#ff6a00"]);
+        });
+
+        it("should ask for no looks when a sheet metal part is drawn with OCCT shape options", async () => {
+            // Arrange
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false };
+
+            // Act
+            await draw.drawAnyAsync({ entity: sheetPart, options });
+
+            // Assert
+            expect(methodsCalled()).toEqual(["shapesToMeshBuffers"]);
+        });
+
+        it("should lay the sheet options over the scene's drawing defaults for every other shape option", async () => {
+            // Arrange
+            context.drawDefaults = { occt: { precision: 0.002, edgeColour: "#999999", drawTwoSided: false } };
+
+            // Act
+            await draw.drawAnyAsync({ entity: sheetPart, options: draw.optionsOcctSheet({}) });
+
+            // Assert
+            expect(workerCall.mock.calls[1]![1]).toMatchObject({ precision: 0.002 });
+            expect(lookInputs().colours).toMatchObject({ edgeColor: "#5f6773" });
+        });
+    });
 
     describe("a shape with its appearance", () => {
         it("should draw one mesh with a sub-mesh and a material per look", async () => {

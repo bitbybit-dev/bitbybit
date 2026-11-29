@@ -47,6 +47,8 @@ export const targets = [
             "parts-ansi",
             "machining",
             "machining-ansi",
+            "sheet-metal",
+            "sheet-metal-pickers",
         ],
     },
     {

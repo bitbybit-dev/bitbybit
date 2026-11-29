@@ -45,7 +45,7 @@ export class OCCTBearingsIso {
      * @returns The bearing, the faces each role names and its axis
      * @group bearings
      * @shortname iso ball bearing with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.bearings.iso.ballBearingWithRoles({ designation: Bit.Inputs.Engineering.isoBallBearingEnum.b608 });

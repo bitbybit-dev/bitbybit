@@ -353,3 +353,189 @@ export enum sectionKeepEnum {
     behindAll = "behindAll",
     behindAny = "behindAny",
 }
+/**
+ * Which way a sheet metal plate's thickness grows from the face it is drawn from: `back` behind the
+ * face, which stays the inside face, looking where it looked; `front` along the face's normal;
+ * `centered` half each way.
+ */
+export enum sheetMetalPlateSideEnum {
+    back = "back",
+    front = "front",
+    centered = "centered",
+}
+/**
+ * Where the thickness of a contour or swept flange lies against its drawn line, seen along the
+ * direction it runs: `left` of the line as it is walked, `right` of it, or `centered` on it.
+ */
+export enum sheetMetalContourSideEnum {
+    left = "left",
+    right = "right",
+    centered = "centered",
+}
+/**
+ * Where a lofted flange's thickness goes from the surface between its profiles: `inside`, toward the
+ * side the profiles curve toward, `outside`, away from it, or `centered`, half each way.
+ */
+export enum sheetMetalLoftSideEnum {
+    inside = "inside",
+    outside = "outside",
+    centered = "centered",
+}
+/**
+ * How a lofted flange is made. `bent` facets two convex profiles in parallel planes into flat
+ * facets joined by press-brake bends; `formed` rules one smooth region between two open profiles of
+ * lines and arcs, with no bends.
+ */
+export enum sheetMetalLoftMethodEnum {
+    bent = "bent",
+    formed = "formed",
+}
+/**
+ * Which way a bend turns: `up` toward the side the inside face looks at, so the inside face becomes
+ * the bend's concave side, or `down`, the other way.
+ */
+export enum sheetMetalBendDirectionEnum {
+    up = "up",
+    down = "down",
+}
+/**
+ * What a flange's length is measured to, along each straight run: `outerSharp`, the point where the
+ * outer faces would meet without the bend, `innerSharp`, the same for the inner faces, or `tangent`,
+ * where the bend ends.
+ */
+export enum sheetMetalLengthReferenceEnum {
+    outerSharp = "outerSharp",
+    innerSharp = "innerSharp",
+    tangent = "tangent",
+}
+/**
+ * Where a flange's bend sits against its edge: `materialInside` keeps the flange's outer face flush
+ * with the edge, `materialOutside` puts its inner face there, `bendOutside` starts the bend at the
+ * edge.
+ */
+export enum sheetMetalFlangePositionEnum {
+    materialInside = "materialInside",
+    materialOutside = "materialOutside",
+    bendOutside = "bendOutside",
+}
+/**
+ * The relief notched into the sheet beside a bend that stops short of an end of its edge:
+ * `rectangular`, `obround` (its floor a half circle), `tear` (a slit one kerf wide) or `none`.
+ */
+export enum sheetMetalReliefEnum {
+    rectangular = "rectangular",
+    obround = "obround",
+    tear = "tear",
+    none = "none",
+}
+/**
+ * The relief where two mitered flanges' bends meet at a corner: `bendRegion`, the square both bends
+ * would share, cut away; `circular` and `square` add a round or a square hole there.
+ */
+export enum sheetMetalCornerReliefEnum {
+    bendRegion = "bendRegion",
+    circular = "circular",
+    square = "square",
+}
+/**
+ * The shape of a hem. `closed` and `open` fold back a half turn and run back over the sheet, flat on
+ * it or with a gap; `teardrop` folds past a half turn; `rolled` is the fold alone; `double` rolls
+ * the edge over twice, hiding it.
+ */
+export enum sheetMetalHemStyleEnum {
+    closed = "closed",
+    open = "open",
+    teardrop = "teardrop",
+    rolled = "rolled",
+    double = "double",
+}
+/**
+ * Where a hem lies against its edge: `inside` the sheet's outline, its outer face flush with the
+ * edge, or `outside` it, starting at the edge.
+ */
+export enum sheetMetalHemPositionEnum {
+    inside = "inside",
+    outside = "outside",
+}
+/**
+ * Where the material a fold takes lies against its line: `centerline` centers the bend on the line,
+ * `bendOutside` starts it at the line, on the side that moves.
+ */
+export enum sheetMetalFoldPositionEnum {
+    centerline = "centerline",
+    bendOutside = "bendOutside",
+}
+/**
+ * Which side of a fold's line stays where it is: `left` is the side the region's normal crossed with
+ * the line's direction points to, `right` the other.
+ */
+export enum sheetMetalFixedSideEnum {
+    left = "left",
+    right = "right",
+}
+/**
+ * Where a flange's slanted sides start: `tangent`, where its last bend ends, so the bend keeps square
+ * ends, or `edge`, at the bend's start, so the slant runs through the bend.
+ */
+export enum sheetMetalTaperFromEnum {
+    tangent = "tangent",
+    edge = "edge",
+}
+/**
+ * How two flanges close the corner between them: `overlap`, the first covers the second's edge,
+ * `underlap`, the second covers the first's, or `butt`, both meet on the corner's miter.
+ */
+export enum sheetMetalClosureEnum {
+    overlap = "overlap",
+    underlap = "underlap",
+    butt = "butt",
+}
+/**
+ * Which blank corners of a region are rounded or beveled: `convex` ones, where the material's angle
+ * is below a half turn, `concave` ones, or `all`.
+ */
+export enum sheetMetalCornerKindEnum {
+    all = "all",
+    convex = "convex",
+    concave = "concave",
+}
+/**
+ * How a blank corner is finished: `round`, a round of the size as its radius, or `bevel`, cut off flat
+ * the size along both sides.
+ */
+export enum sheetMetalCornerStyleEnum {
+    round = "round",
+    bevel = "bevel",
+}
+/**
+ * The stamped form to press into a region: `dimple`, `louver`, `bridge` and `extrudedHole` are placed
+ * at points; `emboss` follows closed profiles and `bead` open or closed paths.
+ */
+export enum sheetMetalFormEnum {
+    dimple = "dimple",
+    louver = "louver",
+    bridge = "bridge",
+    extrudedHole = "extrudedHole",
+    emboss = "emboss",
+    bead = "bead",
+}
+/**
+ * What a row of a bend table gives for its thickness, radius and angle: the bend's `kFactor`, its
+ * bend `allowance` or its bend `deduction`, as shops keep them.
+ */
+export enum sheetMetalBendTableValueEnum {
+    kFactor = "kFactor",
+    allowance = "allowance",
+    deduction = "deduction",
+}
+/**
+ * Which lines of a bend `fabrication.sheetMetal.bendLines` draws: `insideTangents` and `outsideTangents`, where the
+ * bend meets its flat regions on the inside or the outside layer, or `insideCenter` and
+ * `outsideCenter`, halfway round the bend on that layer.
+ */
+export enum sheetMetalBendLineEnum {
+    insideTangents = "insideTangents",
+    outsideTangents = "outsideTangents",
+    insideCenter = "insideCenter",
+    outsideCenter = "outsideCenter",
+}

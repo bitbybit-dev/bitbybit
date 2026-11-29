@@ -543,6 +543,71 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   spline takes its pressure angle and root round from the sizes, 30 degrees and DIN's root for
   DIN 5480, the flat root of B92.1 for ANSI.
 
+## Sheet metal
+
+- `fabrication.sheetMetal` is a thin layer over the kernel's sheet functions (`SheetPlate` ...
+  `SheetCheck`): one method per function, the shapes passed as the kernel takes them, and one JSON
+  settings object built from the DTO's flat fields
+  (`lib/services/fabrication/sheet-metal/sheet-settings.ts`). The kernel reads the settings strictly and merges them over the record's own, a whole key at a time, so a field the DTO
+  leaves out is left out of the JSON and the sheet's value applies. The relief and the corner relief
+  are the exception: a later operation's own width or type is laid over the record's relief object
+  here, field by field, since the kernel would replace the whole object.
+- **0 reads as left out** for every optional size whose own range starts above 0 (`bendRadius`,
+  `reliefWidth`, `gap`, `kerf`, a form's sizes) and for an optional K-factor: a value the kernel would
+  refuse, or one no material has, so a caller that fills every number with 0 still builds. A closure's
+  `gap` is the one optional size where 0 is meant: it welds the legs.
+- The two words the kernel spells the British way (`centred`, `centreline`) are written from the
+  enums' `centered` and `centerline`; every other enum value is the kernel's own word.
+- **A part is a value.** `SheetPart` is the shape, the record text, the roles of the last operation
+  and each region's frame read from the record. Every operation hands the kernel the part's shape and
+  record and returns a new part; nothing is kept between calls. The kernel's histories are plain
+  typed arrays and are dropped; only the shape is a kernel object.
+- **Names.** The kernel names what a feature adds after the feature: regions `F`, `F.2`, ...; bends
+  `F.b1`, ...; seams `F`, `F.m1` or `F.s1`; forms `F.<number>`; so a name is free when no id equals it
+  or starts with it and a dot. A feature left unnamed (or named with an empty text) takes its
+  operation's word and the lowest such free number (`sheet-records.ts`). A join reads both records:
+  a feature of the second part whose name has the default form (`plate1`, `flange2`) and is not free
+  in the first is renumbered in the second record before the call, its bends and seams following, so
+  two parts made with default names join; a name the caller chose is never changed, and a clash of
+  chosen names reaches the caller as the kernel's refusal.
+- Shapes are checked for being a shape and not deleted; a null shape is handed on, so the kernel
+  refuses it naming its function and argument. Every kernel refusal reaches the caller as
+  `readKernelException` words it, with the exception type and the kernel function it starts with
+  replaced by the method called ("Standard_NullObject: SheetHem: the edge is null" reads
+  "fabrication.sheetMetal.hem: the edge is null") and the rest verbatim (`sheet-refusals.ts`, through
+  `withKernelRefusals`, so the error stays one read from the kernel), as the rewordings elsewhere in
+  the package carry no exception type either; a message that starts with no sheet function, such as
+  OCCT's own, passes as it is.
+- `SheetCut` and `SheetForm` copy the profile and curve wires they are given before building on
+  them, so `cut` and `form` hand the caller's wires over as they are and they stay as they were (the
+  lifetime case "cutting a hole through a sheet metal plate" pins it).
+- The pickers read the record: a region's inside or outside face is the largest of the faces it
+  lists, and the edge pickers choose among that face's edges through `select.edges`, nearest by the
+  edge's middle or furthest along a direction, the longest of those lying as far. `endFaceToward`
+  chooses among the planar faces beside a region's inside face that the record names for nothing
+  (the walls), furthest along a direction by their centers, the largest of those lying as far: a
+  flange's ends so picked are its role `legEnds`, which only the part the flange returned still
+  holds, since a part's `roles` are its last operation's. A role lists its faces in ascending order,
+  which says nothing of where they lie.
+- `create` (`create.ts`) makes the list items the operations take, a bend table row and a flange
+  segment, as plain data with the DTO's defaults filled in, the way `sketch.commands` makes pen
+  commands; no kernel call.
+- **Looks and bend lines read the record, never guess from geometry.** Each bend lists its faces by
+  layer (`inner` the concave, `outer` the convex, `ends` through the thickness), its axis, its span
+  along the axis and its radii; regions and formed regions list their `inside` and `outside` faces,
+  forms their faces, all numbered as `getFaces` numbers them. A bend that turns `up` has its inside
+  layer on `inner`, one that turns `down` on `outer` (`sheet-looks.ts`). `colorByKind` groups the
+  faces as forms, then bends, then formed regions, then regions, the rest being the walls, and colors
+  the edges `select.edges.between` finds from the bends' layers to the regions' faces (in the edge
+  color by default, a tint for bends `#9fb8d6` and formed regions `#c6d2e0` over white regions being
+  what tells them apart in a light look); it returns the
+  part with an `appearance` under a new handle of the same shape, so a worker never caches one handle
+  twice, and the next operation drops the appearance, since it numbers the faces anew. `bendLines`
+  draws one straight wire per tangent line or center line, from the extreme ends, along the record's
+  axis, of the edges between the bend and a region, or of each layer face's iso curve at half its U
+  range (U runs round the bend on the kernel's cylinders and cones), so a bend that gussets split
+  still gives one line across its whole width.
+
 ## Recipes
 
 - `recipes.build` hands the whole recipe to the kernel's `BuildRecipes` in one call: the steps and

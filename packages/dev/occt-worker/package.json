@@ -94,6 +94,16 @@
             "types": "./dist/lib/api/occt/assembly/index.d.ts",
             "default": "./dist/lib/api/occt/assembly/index.js"
         },
+        "./lib/api/occt/fabrication": {
+            "@bitbybit-dev/source": "./lib/api/occt/fabrication/index.ts",
+            "types": "./dist/lib/api/occt/fabrication/index.d.ts",
+            "default": "./dist/lib/api/occt/fabrication/index.js"
+        },
+        "./lib/api/occt/fabrication/sheet-metal": {
+            "@bitbybit-dev/source": "./lib/api/occt/fabrication/sheet-metal/index.ts",
+            "types": "./dist/lib/api/occt/fabrication/sheet-metal/index.d.ts",
+            "default": "./dist/lib/api/occt/fabrication/sheet-metal/index.js"
+        },
         "./lib/api/occt/geom": {
             "@bitbybit-dev/source": "./lib/api/occt/geom/index.ts",
             "types": "./dist/lib/api/occt/geom/index.d.ts",

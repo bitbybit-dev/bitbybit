@@ -44,7 +44,7 @@ export class OCCTSprings {
      * @returns The spring, the faces each role names and its two ends
      * @group springs
      * @shortname compression spring with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, frames } = await bitbybit.occt.parts.mechanical.springs.compressionSpringWithRoles({ length: 3 });

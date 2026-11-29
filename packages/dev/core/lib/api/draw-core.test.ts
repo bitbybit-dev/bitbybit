@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import type { DrawableKind, FrameMarkerLines, FrameMarkerStyle } from "./draw-core";
-import { DrawCore } from "./draw-core";
+import { DrawCore, asShapesWithAppearance, isShapeWithAppearance, lookedShapesOf } from "./draw-core";
 import type * as Inputs from "./inputs";
 
 class ProbeCore extends DrawCore {
@@ -176,6 +176,74 @@ describe("shapes with their appearance and design builds are told apart", () => 
         expect(plain).toBe(true);
     });
 
+    it("should detect a sheet metal part by its roles and its record, and not a shape that lacks either", () => {
+        // Arrange
+        const part = { shape, roles: { end: [3] }, frames: {}, record: "{}" };
+
+        // Act
+        const results = [part, { ...part, appearance }, { shape, appearance }, { ...part, record: 3 }, { shape, record: "{}" }, { ...part, shape: { hash: 1 } }, shape].map(entity => core.detectSheetPart(entity));
+
+        // Assert
+        expect(results).toEqual([true, true, false, false, false, false, false]);
+    });
+
+    it("should detect a list of kernel shapes beside shapes with their appearance, and not one of either alone", () => {
+        // Arrange
+        const part = { shape, roles: { end: [3] }, frames: {}, record: "{}" };
+
+        // Act
+        const results = [[part, shape], [shape, { shape }], [part, { shape, appearance }], [shape, shape], [part, shape, [0, 0, 0]], []].map(entity => core.detectMixedShapes(entity));
+
+        // Assert
+        expect(results).toEqual([true, true, false, false, false, false]);
+    });
+
+    it("should resolve a list of a sheet metal part and a plain shape to the mixed kind, after the two kinds of one sort", () => {
+        // Arrange
+        const part = { shape, roles: {}, frames: {}, record: "{}" };
+
+        // Act
+        const kinds = [[part, shape], [part, part], [shape, shape]].map(entity => probe.resolve(entity, "async", ["occtShapes", "occtShapesWithAppearance", "occtMixedShapes"]));
+
+        // Assert
+        expect(kinds).toEqual(["occtMixedShapes", "occtShapesWithAppearance", "occtShapes"]);
+    });
+
+    it("should put what the worker handed back in place of each sheet metal part of a list, and refuse an answer that cannot be drawn", () => {
+        // Arrange
+        const part = { shape, roles: {}, frames: {}, record: "{}" };
+        const plain = { shape };
+        const looked = { shape: { hash: 9, type: "occ-shape" }, appearance };
+
+        // Act
+        const shapes = lookedShapesOf([part, plain], [looked, "unread"]);
+        const refusal = (): unknown => lookedShapesOf([part], [{ shape }]);
+
+        // Assert
+        expect(shapes).toEqual([looked, plain]);
+        expect(refusal).toThrow("Coloring a sheet metal part by kind did not return a shape with its appearance.");
+    });
+
+    it("should take each kernel shape of a list as a shape without an appearance, and the rest as they are", () => {
+        // Arrange
+        const looked = { shape, appearance };
+
+        // Act
+        const shapes = asShapesWithAppearance([shape, looked]);
+
+        // Assert
+        expect(shapes).toEqual([{ shape }, looked]);
+        expect(shapes[1]).toBe(looked);
+    });
+
+    it("should take a value a worker hands back as a shape with its appearance only when it carries both", () => {
+        // Act
+        const results = [{ shape, appearance }, { shape }, { shape: { type: "manifold-shape" }, appearance }, { shape, appearance: { faces: [{ indexes: [0.5] }] } }, undefined].map(isShapeWithAppearance);
+
+        // Assert
+        expect(results).toEqual([true, false, false, false, false]);
+    });
+
     it("should refuse an appearance whose faces are not listed by integer indexes", () => {
         // Act
         const notAList = core.detectShapeWithAppearance({ shape, appearance: { faces: { indexes: [0] } } });
@@ -283,6 +351,54 @@ describe("shapes with their appearance and design builds are told apart", () => 
         expect(many).toBe("occtShapesWithAppearance");
         expect(assembly).toBe("designBuild");
         expect(plainShape).toBe("occtShape");
+    });
+});
+
+describe("a shape with roles is drawn as its shape", () => {
+    let core: DrawCore;
+    let probe: ProbeCore;
+    const shape: Inputs.OCCT.TopoDSShapePointer = { hash: 7, type: "occ-shape" };
+    const frame = { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] };
+    const gearWithRoles = { shape, roles: { tip: [0, 1], bore: [2] }, frames: { axis: frame } };
+    const sheetPart = { shape: { hash: 8, type: "occ-shape" }, roles: { end: [3] }, frames: { base: frame }, record: "{\"version\":1}" };
+
+    beforeEach(() => {
+        core = new DrawCore();
+        probe = new ProbeCore();
+    });
+
+    it("should detect a shape with roles and a sheet metal part as shapes with no appearance", () => {
+        // Act
+        const detected = [core.detectShapeWithAppearance(gearWithRoles), core.detectShapeWithAppearance(sheetPart)];
+
+        // Assert
+        expect(detected).toEqual([true, true]);
+    });
+
+    it("should resolve one to a shape with its appearance and a list of them to shapes with theirs, in the asynchronous call only", () => {
+        // Arrange
+        const every = probe.kinds().map(k => k.kind);
+
+        // Act
+        const one = probe.resolve(sheetPart, "async", every);
+        const many = probe.resolve([sheetPart, gearWithRoles], "async", every);
+        const synchronous = probe.resolve(sheetPart, "sync", every);
+
+        // Assert
+        expect([one, many, synchronous]).toEqual(["occtShapeWithAppearance", "occtShapesWithAppearance", undefined]);
+    });
+
+    it("should not take roles without an OCCT shape for something to draw, and take a list mixing parts with bare shapes as the mixed kind", () => {
+        // Arrange
+        const every = probe.kinds().map(k => k.kind);
+
+        // Act
+        const shapeless = probe.resolve({ roles: { end: [3] }, frames: {} }, "async", every);
+        const manifoldShape = core.detectShapeWithAppearance({ shape: { hash: 1, type: "manifold-shape" }, roles: {} });
+        const mixed = probe.resolve([sheetPart, shape], "async", every);
+
+        // Assert
+        expect([shapeless, manifoldShape, mixed]).toEqual([undefined, false, "occtMixedShapes"]);
     });
 });
 
@@ -526,7 +642,7 @@ describe("the order a draw call tries kinds in", () => {
     it("should be this exact list, because order is what decides the ambiguous cases", () => {
         expect(probe.kinds().map(k => k.kind)).toEqual([
             "jscadMesh", "occtShape", "occtShapes",
-            "occtShapeWithAppearance", "occtShapesWithAppearance", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
+            "occtShapeWithAppearance", "occtShapesWithAppearance", "occtMixedShapes", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
             "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "recipeMeshes",
             "line", "point", "jscadPath", "polyline", "frame", "node", "verbCurve", "verbSurface",
             "jscadPaths", "polylines", "frames", "lines", "points", "nodes",
@@ -537,7 +653,7 @@ describe("the order a draw call tries kinds in", () => {
     it("should reach a kernel shape only from the asynchronous call", () => {
         const async = probe.kinds().filter(k => k.phase === "async").map(k => k.kind);
         expect(async).toEqual(["jscadMesh", "occtShape", "occtShapes",
-            "occtShapeWithAppearance", "occtShapesWithAppearance", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
+            "occtShapeWithAppearance", "occtShapesWithAppearance", "occtMixedShapes", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
             "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "recipeMeshes"]);
     });
 

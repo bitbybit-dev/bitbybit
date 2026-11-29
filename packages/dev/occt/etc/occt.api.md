@@ -9563,7 +9563,9 @@ declare namespace OCCT {
         DesignSectionPart,
         DesignSectionComponent,
         DesignSection,
-        ShapeWithRoles
+        ShapeWithRoles,
+        SheetPart,
+        SheetCheckReport
     }
 }
 
@@ -12856,6 +12858,481 @@ namespace OCCT_2 {
         shape: T;
         tolerance?: number | undefined;
     }
+    enum sheetMetalBendDirectionEnum {
+        // (undocumented)
+        down = "down",
+        // (undocumented)
+        up = "up"
+    }
+    class SheetMetalBendDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, offset?: number, bendRadius?: number, kFactor?: number, name?: string);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        fixed?: sheetMetalFixedSideEnum | undefined;
+        from: Base.Point3;
+        insideFace: F;
+        kFactor?: number | undefined;
+        name?: string | undefined;
+        offset?: number | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        position?: sheetMetalFoldPositionEnum | undefined;
+        to: Base.Point3;
+    }
+    enum sheetMetalBendLineEnum {
+        // (undocumented)
+        insideCenter = "insideCenter",
+        // (undocumented)
+        insideTangents = "insideTangents",
+        // (undocumented)
+        outsideCenter = "outsideCenter",
+        // (undocumented)
+        outsideTangents = "outsideTangents"
+    }
+    class SheetMetalBendLinesDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, kind?: sheetMetalBendLineEnum, bend?: string, lift?: number);
+        bend?: string | undefined;
+        kind?: sheetMetalBendLineEnum | undefined;
+        lift?: number | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+    }
+    class SheetMetalBendTableRowDto {
+        constructor(thickness?: number, radius?: number, angle?: number, gives?: sheetMetalBendTableValueEnum, value?: number);
+        angle?: number | undefined;
+        gives?: sheetMetalBendTableValueEnum | undefined;
+        radius?: number | undefined;
+        thickness?: number | undefined;
+        value?: number | undefined;
+    }
+    enum sheetMetalBendTableValueEnum {
+        // (undocumented)
+        allowance = "allowance",
+        // (undocumented)
+        deduction = "deduction",
+        // (undocumented)
+        kFactor = "kFactor"
+    }
+    class SheetMetalCloseCornerDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, firstInsideFace?: F, firstEndFace?: F, secondInsideFace?: F, secondEndFace?: F, kind?: sheetMetalClosureEnum, gap?: number, name?: string);
+        firstEndFace: F;
+        firstInsideFace: F;
+        gap?: number | undefined;
+        kind?: sheetMetalClosureEnum | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        secondEndFace: F;
+        secondInsideFace: F;
+    }
+    enum sheetMetalClosureEnum {
+        // (undocumented)
+        butt = "butt",
+        // (undocumented)
+        overlap = "overlap",
+        // (undocumented)
+        underlap = "underlap"
+    }
+    class SheetMetalColorByKindDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, regionColor?: Base.Color, bendColor?: Base.Color, formedColor?: Base.Color, formColor?: Base.Color, wallColor?: Base.Color, insideColor?: Base.Color, outsideColor?: Base.Color, edgeColor?: Base.Color, tangentEdgeColor?: Base.Color);
+        bendColor?: Base.Color | undefined;
+        edgeColor?: Base.Color | undefined;
+        formColor?: Base.Color | undefined;
+        formedColor?: Base.Color | undefined;
+        insideColor?: Base.Color | undefined;
+        outsideColor?: Base.Color | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        regionColor?: Base.Color | undefined;
+        tangentEdgeColor?: Base.Color | undefined;
+        wallColor?: Base.Color | undefined;
+    }
+    class SheetMetalContourDto<W> extends SheetMetalStartSharedDto {
+        constructor(profile?: W, direction?: Base.Vector3, length?: number, thickness?: number, side?: sheetMetalContourSideEnum, symmetric?: boolean, bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
+        direction?: Base.Vector3 | undefined;
+        length?: number | undefined;
+        profile: W;
+        side?: sheetMetalContourSideEnum | undefined;
+        symmetric?: boolean | undefined;
+        thickness?: number | undefined;
+    }
+    enum sheetMetalContourSideEnum {
+        // (undocumented)
+        centered = "centered",
+        // (undocumented)
+        left = "left",
+        // (undocumented)
+        right = "right"
+    }
+    enum sheetMetalCornerKindEnum {
+        // (undocumented)
+        all = "all",
+        // (undocumented)
+        concave = "concave",
+        // (undocumented)
+        convex = "convex"
+    }
+    enum sheetMetalCornerReliefEnum {
+        // (undocumented)
+        bendRegion = "bendRegion",
+        // (undocumented)
+        circular = "circular",
+        // (undocumented)
+        square = "square"
+    }
+    enum sheetMetalCornerStyleEnum {
+        // (undocumented)
+        bevel = "bevel",
+        // (undocumented)
+        round = "round"
+    }
+    class SheetMetalCutDto<T, F, W> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, face?: F, profiles?: W[], depth?: number, name?: string);
+        depth?: number | undefined;
+        face: F;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        profiles: W[];
+    }
+    class SheetMetalEdgeBetweenDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, first?: string, second?: string);
+        first: string;
+        part: Models_2.OCCT.SheetPart<T>;
+        second: string;
+    }
+    class SheetMetalEdgeNearestDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, point?: Base.Point3);
+        part: Models_2.OCCT.SheetPart<T>;
+        point: Base.Point3;
+        region: string;
+    }
+    class SheetMetalEdgeTowardDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
+        direction: Base.Vector3;
+        part: Models_2.OCCT.SheetPart<T>;
+        region: string;
+    }
+    class SheetMetalEndFaceTowardDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
+        direction: Base.Vector3;
+        part: Models_2.OCCT.SheetPart<T>;
+        region: string;
+    }
+    enum sheetMetalFixedSideEnum {
+        // (undocumented)
+        left = "left",
+        // (undocumented)
+        right = "right"
+    }
+    class SheetMetalFlangeDto<T, F, E, W> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        edge: E;
+        endSideAngle?: number | undefined;
+        endSideOffset?: number | undefined;
+        extentEnd?: number | undefined;
+        extentStart?: number | undefined;
+        insideFace: F;
+        kFactor?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: sheetMetalLengthReferenceEnum | undefined;
+        name?: string | undefined;
+        outline?: W | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        position?: sheetMetalFlangePositionEnum | undefined;
+        profile?: SheetMetalFlangeSegmentDto[] | undefined;
+        relief?: sheetMetalReliefEnum | undefined;
+        reliefDepth?: number | undefined;
+        reliefWidth?: number | undefined;
+        startSideAngle?: number | undefined;
+        startSideOffset?: number | undefined;
+        taperFrom?: sheetMetalTaperFromEnum | undefined;
+    }
+    enum sheetMetalFlangePositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        materialInside = "materialInside",
+        // (undocumented)
+        materialOutside = "materialOutside"
+    }
+    class SheetMetalFlangesDto<T, F, E> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edges?: E[], angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, gap?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, bendRadius?: number, kFactor?: number, name?: string);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        cornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        cornerReliefSize?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        edges: E[];
+        gap?: number | undefined;
+        insideFace: F;
+        kFactor?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: sheetMetalLengthReferenceEnum | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        position?: sheetMetalFlangePositionEnum | undefined;
+    }
+    class SheetMetalFlangeSegmentDto {
+        constructor(angle?: number, length?: number, bendRadius?: number);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        length?: number | undefined;
+    }
+    enum sheetMetalFoldPositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        centerline = "centerline"
+    }
+    class SheetMetalFormDto<T, F, W> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, face?: F, kind?: sheetMetalFormEnum, points?: Base.Point3[], curves?: W[], along?: Base.Vector3, direction?: sheetMetalBendDirectionEnum, length?: number, width?: number, height?: number, depth?: number, diameter?: number, draft?: number, angle?: number, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
+        along?: Base.Vector3 | undefined;
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        curves?: W[] | undefined;
+        depth?: number | undefined;
+        diameter?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        draft?: number | undefined;
+        face: F;
+        height?: number | undefined;
+        kerf?: number | undefined;
+        kFactor?: number | undefined;
+        kind?: sheetMetalFormEnum | undefined;
+        length?: number | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        points?: Base.Point3[] | undefined;
+        width?: number | undefined;
+    }
+    enum sheetMetalFormEnum {
+        // (undocumented)
+        bead = "bead",
+        // (undocumented)
+        bridge = "bridge",
+        // (undocumented)
+        dimple = "dimple",
+        // (undocumented)
+        emboss = "emboss",
+        // (undocumented)
+        extrudedHole = "extrudedHole",
+        // (undocumented)
+        louver = "louver"
+    }
+    class SheetMetalGussetDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, across?: string, positions?: number[], width?: number, depth?: number, bendRadius?: number, name?: string);
+        across: string;
+        bendRadius?: number | undefined;
+        depth?: number | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        positions: number[];
+        width?: number | undefined;
+    }
+    class SheetMetalHemDto<T, F, E> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        angle?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        edge: E;
+        extentEnd?: number | undefined;
+        extentStart?: number | undefined;
+        gap?: number | undefined;
+        insideFace: F;
+        kFactor?: number | undefined;
+        length?: number | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        position?: sheetMetalHemPositionEnum | undefined;
+        radius?: number | undefined;
+        relief?: sheetMetalReliefEnum | undefined;
+        reliefDepth?: number | undefined;
+        reliefWidth?: number | undefined;
+        style?: sheetMetalHemStyleEnum | undefined;
+    }
+    enum sheetMetalHemPositionEnum {
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
+    enum sheetMetalHemStyleEnum {
+        // (undocumented)
+        closed = "closed",
+        // (undocumented)
+        double = "double",
+        // (undocumented)
+        open = "open",
+        // (undocumented)
+        rolled = "rolled",
+        // (undocumented)
+        teardrop = "teardrop"
+    }
+    class SheetMetalJoinDto<T, F, E> {
+        constructor(first?: Models_2.OCCT.SheetPart<T>, firstInsideFace?: F, firstEdge?: E, second?: Models_2.OCCT.SheetPart<T>, secondInsideFace?: F, secondEdge?: E, bendRadius?: number, endRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        bendRadius?: number | undefined;
+        endRadius?: number | undefined;
+        first: Models_2.OCCT.SheetPart<T>;
+        firstEdge: E;
+        firstInsideFace: F;
+        kFactor?: number | undefined;
+        name?: string | undefined;
+        relief?: sheetMetalReliefEnum | undefined;
+        reliefDepth?: number | undefined;
+        reliefWidth?: number | undefined;
+        second: Models_2.OCCT.SheetPart<T>;
+        secondEdge: E;
+        secondInsideFace: F;
+    }
+    class SheetMetalLanceDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, depth?: number, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        depth?: number | undefined;
+        direction?: sheetMetalBendDirectionEnum | undefined;
+        fixed?: sheetMetalFixedSideEnum | undefined;
+        from: Base.Point3;
+        insideFace: F;
+        kerf?: number | undefined;
+        kFactor?: number | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        position?: sheetMetalFoldPositionEnum | undefined;
+        to: Base.Point3;
+    }
+    enum sheetMetalLengthReferenceEnum {
+        // (undocumented)
+        innerSharp = "innerSharp",
+        // (undocumented)
+        outerSharp = "outerSharp",
+        // (undocumented)
+        tangent = "tangent"
+    }
+    class SheetMetalLoftDto<W> extends SheetMetalStartSharedDto {
+        constructor(first?: W, second?: W, thickness?: number, side?: sheetMetalLoftSideEnum, method?: sheetMetalLoftMethodEnum, facetsPerBend?: number, gap?: number, filletRadius?: number, bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
+        facetsPerBend?: number | undefined;
+        filletRadius?: number | undefined;
+        first: W;
+        gap?: number | undefined;
+        method?: sheetMetalLoftMethodEnum | undefined;
+        second: W;
+        side?: sheetMetalLoftSideEnum | undefined;
+        thickness?: number | undefined;
+    }
+    enum sheetMetalLoftMethodEnum {
+        // (undocumented)
+        bent = "bent",
+        // (undocumented)
+        formed = "formed"
+    }
+    enum sheetMetalLoftSideEnum {
+        // (undocumented)
+        centered = "centered",
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
+    class SheetMetalPartDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>);
+        part: Models_2.OCCT.SheetPart<T>;
+    }
+    class SheetMetalPlateDto<F> extends SheetMetalStartSharedDto {
+        constructor(face?: F, thickness?: number, side?: sheetMetalPlateSideEnum, bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
+        face: F;
+        side?: sheetMetalPlateSideEnum | undefined;
+        thickness?: number | undefined;
+    }
+    enum sheetMetalPlateSideEnum {
+        // (undocumented)
+        back = "back",
+        // (undocumented)
+        centered = "centered",
+        // (undocumented)
+        front = "front"
+    }
+    class SheetMetalRegionDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string);
+        part: Models_2.OCCT.SheetPart<T>;
+        region: string;
+    }
+    enum sheetMetalReliefEnum {
+        // (undocumented)
+        none = "none",
+        // (undocumented)
+        obround = "obround",
+        // (undocumented)
+        rectangular = "rectangular",
+        // (undocumented)
+        tear = "tear"
+    }
+    class SheetMetalRipDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, gap?: number, name?: string);
+        from: Base.Point3;
+        gap?: number | undefined;
+        insideFace: F;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        to: Base.Point3;
+    }
+    class SheetMetalRipEdgeDto<T, E> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, edge?: E, gap?: number, name?: string);
+        edge: E;
+        gap?: number | undefined;
+        name?: string | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+    }
+    class SheetMetalRoleDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, role?: string);
+        part: Models_2.OCCT.SheetPart<T>;
+        role: string;
+    }
+    class SheetMetalRoundCornersDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum);
+        insideFace: F;
+        kind?: sheetMetalCornerKindEnum | undefined;
+        part: Models_2.OCCT.SheetPart<T>;
+        size?: number | undefined;
+        style?: sheetMetalCornerStyleEnum | undefined;
+    }
+    abstract class SheetMetalStartSharedDto {
+        constructor(bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
+        bendRadius?: number | undefined;
+        bendTable?: SheetMetalBendTableRowDto[] | undefined;
+        cornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        cornerReliefSize?: number | undefined;
+        kFactor?: number | undefined;
+        minimumFlange?: number | undefined;
+        minimumRadius?: number | undefined;
+        name?: string | undefined;
+        relief?: sheetMetalReliefEnum | undefined;
+        reliefDepth?: number | undefined;
+        reliefWidth?: number | undefined;
+    }
+    class SheetMetalSweepDto<W> extends SheetMetalStartSharedDto {
+        constructor(profile?: W, path?: W, thickness?: number, side?: sheetMetalContourSideEnum, gap?: number, bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
+        gap?: number | undefined;
+        path: W;
+        profile: W;
+        side?: sheetMetalContourSideEnum | undefined;
+        thickness?: number | undefined;
+    }
+    class SheetMetalTabDto<T, F> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, tab?: F);
+        insideFace: F;
+        part: Models_2.OCCT.SheetPart<T>;
+        tab: F;
+    }
+    enum sheetMetalTaperFromEnum {
+        // (undocumented)
+        edge = "edge",
+        // (undocumented)
+        tangent = "tangent"
+    }
+    class SheetMetalTransformDto<T> {
+        constructor(part?: Models_2.OCCT.SheetPart<T>, transformation?: Base.TransformMatrix | Base.TransformMatrixes);
+        part: Models_2.OCCT.SheetPart<T>;
+        transformation: Base.TransformMatrix | Base.TransformMatrixes;
+    }
     class SimpleAngularDimensionDto {
         constructor(direction1?: Base.Point3, direction2?: Base.Point3, center?: Base.Point3, radius?: number, offsetFromCenter?: number, extraSize?: number, radians?: boolean, labelSuffix?: string, labelSize?: number, labelOffset?: number, endType?: dimensionEndTypeEnum, arrowSize?: number, arrowAngle?: number, arrowsFlipped?: boolean, labelRotation?: number, labelFlipHorizontal?: boolean, labelFlipVertical?: boolean, labelOverwrite?: string, removeTrailingZeros?: boolean);
         arrowAngle?: number | undefined;
@@ -14368,6 +14845,68 @@ namespace OCCT_3 {
     // (undocumented)
     type ShapeWithToleranceDto<T> = WithDefaults<Inputs_2.OCCT.ShapeWithToleranceDto<T>, "tolerance">;
     // (undocumented)
+    type SheetMetalBendDto<T, F> = WithDefaults<Inputs_2.OCCT.SheetMetalBendDto<T, F>, "angle" | "direction" | "position" | "fixed" | "offset">;
+    // (undocumented)
+    type SheetMetalBendLinesDto<T> = WithDefaults<Inputs_2.OCCT.SheetMetalBendLinesDto<T>, "kind" | "lift">;
+    // (undocumented)
+    type SheetMetalBendTableRowDto = WithDefaults<Inputs_2.OCCT.SheetMetalBendTableRowDto, "thickness" | "radius" | "angle" | "gives" | "value">;
+    // (undocumented)
+    type SheetMetalCloseCornerDto<T, F> = WithDefaults<Inputs_2.OCCT.SheetMetalCloseCornerDto<T, F>, "kind">;
+    // (undocumented)
+    type SheetMetalColorByKindDto<T> = WithDefaults<Inputs_2.OCCT.SheetMetalColorByKindDto<T>, "regionColor" | "bendColor" | "formedColor" | "formColor" | "edgeColor" | "tangentEdgeColor">;
+    // (undocumented)
+    type SheetMetalContourDto<W> = WithDefaults<Inputs_2.OCCT.SheetMetalContourDto<W>, "direction" | "length" | "thickness" | "side" | "symmetric" | "kFactor" | "relief" | "cornerRelief">;
+    // (undocumented)
+    type SheetMetalCutDto<T, F, W> = Inputs_2.OCCT.SheetMetalCutDto<T, F, W>;
+    // (undocumented)
+    type SheetMetalEdgeBetweenDto<T> = Inputs_2.OCCT.SheetMetalEdgeBetweenDto<T>;
+    // (undocumented)
+    type SheetMetalEdgeNearestDto<T> = Inputs_2.OCCT.SheetMetalEdgeNearestDto<T>;
+    // (undocumented)
+    type SheetMetalEdgeTowardDto<T> = Inputs_2.OCCT.SheetMetalEdgeTowardDto<T>;
+    // (undocumented)
+    type SheetMetalEndFaceTowardDto<T> = Inputs_2.OCCT.SheetMetalEndFaceTowardDto<T>;
+    // (undocumented)
+    type SheetMetalFlangeDto<T, F, E, W> = WithDefaults<Inputs_2.OCCT.SheetMetalFlangeDto<T, F, E, W>, "angle" | "length" | "direction" | "lengthReference" | "position" | "extentStart" | "extentEnd" | "startSideAngle" | "startSideOffset" | "endSideAngle" | "endSideOffset" | "taperFrom">;
+    // (undocumented)
+    type SheetMetalFlangesDto<T, F, E> = WithDefaults<Inputs_2.OCCT.SheetMetalFlangesDto<T, F, E>, "angle" | "length" | "direction" | "lengthReference" | "position">;
+    // (undocumented)
+    type SheetMetalFlangeSegmentDto = WithDefaults<Inputs_2.OCCT.SheetMetalFlangeSegmentDto, "angle" | "length">;
+    // (undocumented)
+    type SheetMetalFormDto<T, F, W> = WithDefaults<Inputs_2.OCCT.SheetMetalFormDto<T, F, W>, "kind" | "direction">;
+    // (undocumented)
+    type SheetMetalGussetDto<T> = WithDefaults<Inputs_2.OCCT.SheetMetalGussetDto<T>, "width" | "depth">;
+    // (undocumented)
+    type SheetMetalHemDto<T, F, E> = WithDefaults<Inputs_2.OCCT.SheetMetalHemDto<T, F, E>, "style" | "direction" | "position" | "extentStart" | "extentEnd">;
+    // (undocumented)
+    type SheetMetalJoinDto<T, F, E> = Inputs_2.OCCT.SheetMetalJoinDto<T, F, E>;
+    // (undocumented)
+    type SheetMetalLanceDto<T, F> = WithDefaults<Inputs_2.OCCT.SheetMetalLanceDto<T, F>, "depth" | "angle" | "direction" | "position" | "fixed">;
+    // (undocumented)
+    type SheetMetalLoftDto<W> = WithDefaults<Inputs_2.OCCT.SheetMetalLoftDto<W>, "thickness" | "side" | "method" | "kFactor" | "relief" | "cornerRelief">;
+    // (undocumented)
+    type SheetMetalPartDto<T> = Inputs_2.OCCT.SheetMetalPartDto<T>;
+    // (undocumented)
+    type SheetMetalPlateDto<F> = WithDefaults<Inputs_2.OCCT.SheetMetalPlateDto<F>, "thickness" | "side" | "kFactor" | "relief" | "cornerRelief">;
+    // (undocumented)
+    type SheetMetalRegionDto<T> = Inputs_2.OCCT.SheetMetalRegionDto<T>;
+    // (undocumented)
+    type SheetMetalRipDto<T, F> = Inputs_2.OCCT.SheetMetalRipDto<T, F>;
+    // (undocumented)
+    type SheetMetalRipEdgeDto<T, E> = Inputs_2.OCCT.SheetMetalRipEdgeDto<T, E>;
+    // (undocumented)
+    type SheetMetalRoleDto<T> = Inputs_2.OCCT.SheetMetalRoleDto<T>;
+    // (undocumented)
+    type SheetMetalRoundCornersDto<T, F> = WithDefaults<Inputs_2.OCCT.SheetMetalRoundCornersDto<T, F>, "size" | "kind" | "style">;
+    // (undocumented)
+    type SheetMetalStartSharedDto = WithDefaults<Inputs_2.OCCT.SheetMetalStartSharedDto, "kFactor" | "relief" | "cornerRelief">;
+    // (undocumented)
+    type SheetMetalSweepDto<W> = WithDefaults<Inputs_2.OCCT.SheetMetalSweepDto<W>, "thickness" | "side" | "kFactor" | "relief" | "cornerRelief">;
+    // (undocumented)
+    type SheetMetalTabDto<T, F> = Inputs_2.OCCT.SheetMetalTabDto<T, F>;
+    // (undocumented)
+    type SheetMetalTransformDto<T> = Inputs_2.OCCT.SheetMetalTransformDto<T>;
+    // (undocumented)
     type SimpleAngularDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleAngularDimensionDto, "direction1" | "direction2" | "center" | "radius" | "offsetFromCenter" | "extraSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "radians" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
     // (undocumented)
     type SimpleLinearLengthDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleLinearLengthDimensionDto, "offsetFromPoints" | "crossingSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "labelRotation" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
@@ -15010,6 +15549,10 @@ export class OCCTService {
     //
     // (undocumented)
     readonly draft: OCCTDraft;
+    // Warning: (ae-forgotten-export) The symbol "OCCTFabrication" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    readonly fabrication: OCCTFabrication;
     // Warning: (ae-forgotten-export) The symbol "OCCTFeatures" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -16662,6 +17205,22 @@ class ShapeWithId<U> {
 // @public
 interface ShapeWithRoles<T> {
     frames: Record<string, Base.Frame>;
+    roles: Record<string, number[]>;
+    shape: T;
+}
+
+// @public
+interface SheetCheckReport {
+    isSheet: boolean;
+    problems: string[];
+    warnings: string[];
+}
+
+// @public
+interface SheetPart<T> extends ShapeWithRoles<T> {
+    appearance?: DesignBuiltAppearance;
+    frames: Record<string, Base.Frame>;
+    record: string;
     roles: Record<string, number[]>;
     shape: T;
 }

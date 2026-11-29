@@ -5,8 +5,9 @@ import type { MeshMerge, MeshPart } from "./draw-helper-types";
 
 /**
  * A kernel shape with the looks to draw it in: a base look for the whole shape and groups of faces
- * that override it. A part that `occt.design.build` returns is one already, and a script can write
- * one by hand to color some faces of any shape.
+ * that override it. A part that `occt.design.build` returns is one already, and so is a shape with
+ * roles, such as a sheet metal part, which takes the colors of the options; a script can write one by
+ * hand to color some faces of any shape.
  */
 export interface ShapeWithAppearance {
     /** The shape to draw, as the Bitbybit OCCT Kernel returns it. */

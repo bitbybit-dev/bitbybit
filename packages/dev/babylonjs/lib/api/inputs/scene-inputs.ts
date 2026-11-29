@@ -353,7 +353,7 @@ export namespace BabylonScene {
      * except the radius and alpha limits, which then stay as they are.
      */
     export class CameraConfigurationDto {
-        constructor(position?: Base.Point3, lookAt?: Base.Point3, lowerRadiusLimit?: number, upperRadiusLimit?: number, lowerAlphaLimit?: number, upperAlphaLimit?: number, lowerBetaLimit?: number, upperBetaLimit?: number, angularSensibilityX?: number, angularSensibilityY?: number, maxZ?: number, panningSensibility?: number, wheelPrecision?: number) {
+        constructor(position?: Base.Point3, lookAt?: Base.Point3, lowerRadiusLimit?: number, upperRadiusLimit?: number, lowerAlphaLimit?: number, upperAlphaLimit?: number, lowerBetaLimit?: number, upperBetaLimit?: number, angularSensibilityX?: number, angularSensibilityY?: number, maxZ?: number, panningSensibility?: number, wheelPrecision?: number, minZ?: number) {
             if (position !== undefined) { this.position = position; }
             if (lookAt !== undefined) { this.lookAt = lookAt; }
             if (lowerRadiusLimit !== undefined) { this.lowerRadiusLimit = lowerRadiusLimit; }
@@ -367,6 +367,7 @@ export namespace BabylonScene {
             if (maxZ !== undefined) { this.maxZ = maxZ; }
             if (panningSensibility !== undefined) { this.panningSensibility = panningSensibility; }
             if (wheelPrecision !== undefined) { this.wheelPrecision = wheelPrecision; }
+            if (minZ !== undefined) { this.minZ = minZ; }
         }
         /**
          * Where the camera is placed; its orbit radius becomes the distance to `lookAt`
@@ -460,6 +461,16 @@ export namespace BabylonScene {
          * @step 1
          */
         maxZ?: number | undefined = 1000;
+        /**
+         * Nearest distance drawn, in scene units; left out, unchanged. Raise it with a large `maxZ`:
+         * their ratio sets depth precision, and too small a value makes far faces flicker.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        minZ?: number | undefined;
         /**
          * How much pointer movement a pan takes; lower pans faster, so lower it for large models
          * @default 1000

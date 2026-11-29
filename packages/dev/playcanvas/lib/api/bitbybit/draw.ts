@@ -1,6 +1,6 @@
 import * as pc from "playcanvas";
 import type { Tag } from "@bitbybit-dev/core";
-import { DrawCore, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf } from "@bitbybit-dev/core";
+import { DrawCore, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
 import * as Inputs from "../inputs";
 import type { Base } from "@bitbybit-dev/core/lib/api/inputs/base-inputs";
 import type { Context } from "../context";
@@ -102,6 +102,7 @@ export class Draw extends DrawCore {
             occtShapes: (i) => this.handleOcctShapes(i),
             occtShapeWithAppearance: (i) => this.handleShapeWithAppearance(i),
             occtShapesWithAppearance: (i) => this.handleShapesWithAppearance(i),
+            occtMixedShapes: (i) => this.handleShapesWithAppearance(i),
             designBuild: (i) => this.handleDesignBuild(i),
             occtDocument: (i) => this.handleAsync(i, new Inputs.Draw.DrawOcctDocumentOptions(), (options) => this.drawHelper.drawDocument(i.entity as Inputs.OCCT.TDocStdDocumentPointer, documentDrawOptionsOf(this.occtOptions({}), options, Inputs.Draw)), Inputs.Draw.drawingTypes.occtDocument),
             documentAnnotations: (i) => this.handleAsync(i, new Inputs.Draw.DrawOcctDocumentOptions(), (options) => Promise.resolve(this.drawHelper.drawDocumentAnnotations(i.entity as Models.OCCT.DocumentAnnotations, documentDrawOptionsOf(this.occtOptions({}), options, Inputs.Draw))), Inputs.Draw.drawingTypes.occtAnnotations),
@@ -263,6 +264,27 @@ export class Draw extends DrawCore {
      */
     optionsOcctShape(inputs: Inputs.Draw.DrawOcctShapeOptions): Inputs.Draw.DrawOcctShapeOptions {
         return resolveDto(Inputs.Draw.DrawOcctShapeOptions, inputs);
+    }
+
+    /**
+     * Builds the drawing options for a sheet metal part, as an `occt.fabrication.sheetMetal` operation returns it:
+     * a color for each kind of face, the edges' color and width, the edges where bends meet regions,
+     * and the bend lines when asked, with defaults for what is left out.
+     *
+     * Drawn with them, a part shows the looks `occt.fabrication.sheetMetal.colorByKind` gives it.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname occt sheet
+     * @beta
+     * @example
+     * ```typescript
+     * const options = bitbybit.draw.optionsOcctSheet({ bendColour: "#7f9cc0", drawBendLines: true, bendLineKind: Bit.Inputs.OCCT.sheetMetalBendLineEnum.insideCenter });
+     * const drawn = await bitbybit.draw.drawAnyAsync({ entity: bracket, options });
+     * ```
+     */
+    optionsOcctSheet(inputs: Inputs.Draw.DrawOcctSheetOptions): Inputs.Draw.DrawOcctSheetOptions {
+        return resolveDto(Inputs.Draw.DrawOcctSheetOptions, inputs);
     }
 
     /**
@@ -692,13 +714,20 @@ export class Draw extends DrawCore {
 
     private handleShapeWithAppearance(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
+            if (isSheetDrawOptions(options) && this.detectSheetPart(inputs.entity)) {
+                return this.drawHelper.drawSheetPart(inputs.entity, sheetDrawOptionsOf(this.occtOptions(options), options, Inputs.Draw));
+            }
             return this.drawHelper.drawShapeWithAppearance(inputs.entity as Inputs.Draw.ShapeWithAppearance, this.occtOptions(options));
         }, Inputs.Draw.drawingTypes.occt);
     }
 
     private handleShapesWithAppearance(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
-            return this.drawHelper.drawShapesWithAppearance(inputs.entity as Inputs.Draw.ShapeWithAppearance[], this.occtOptions(options));
+            const entities = asShapesWithAppearance(inputs.entity as (Inputs.OCCT.TopoDSShapePointer | Inputs.Draw.ShapeWithAppearance)[]);
+            if (isSheetDrawOptions(options) && entities.some(entity => this.detectSheetPart(entity))) {
+                return this.drawHelper.drawSheetParts(entities, sheetDrawOptionsOf(this.occtOptions(options), options, Inputs.Draw));
+            }
+            return this.drawHelper.drawShapesWithAppearance(entities, this.occtOptions(options));
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 

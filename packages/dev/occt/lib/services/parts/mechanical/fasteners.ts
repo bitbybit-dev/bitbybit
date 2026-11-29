@@ -50,7 +50,7 @@ export class OCCTFasteners {
      * @returns The pin, the faces each role names and its end
      * @group fasteners
      * @shortname dowel pin with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.dowelPinWithRoles({ diameter: 4, length: 16 });

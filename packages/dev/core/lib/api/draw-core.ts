@@ -3,6 +3,8 @@ import type * as Inputs from "./inputs";
 import type * as Models from "./models";
 import { isFrameShaped, pointToWorld, squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { ShapeWithAppearance } from "./draw-appearance";
+import type { DrawableSheetPart } from "./draw-sheet-types";
+import { isDrawableSheetPart } from "./draw-sheet";
 
 /**
  * Base interface for draw options - engine-specific implementations extend this
@@ -65,6 +67,7 @@ export class DrawCore {
             { kind: "occtShapes", phase: "async", matches: (e) => this.detectOcctShapes(e) },
             { kind: "occtShapeWithAppearance", phase: "async", matches: (e) => this.detectShapeWithAppearance(e) },
             { kind: "occtShapesWithAppearance", phase: "async", matches: (e) => this.detectShapesWithAppearance(e) },
+            { kind: "occtMixedShapes", phase: "async", matches: (e) => this.detectMixedShapes(e) },
             { kind: "designBuild", phase: "async", matches: (e) => this.detectDesignBuild(e) },
             { kind: "occtDocument", phase: "async", matches: (e) => this.detectOcctDocument(e) },
             { kind: "documentAnnotations", phase: "async", matches: (e) => this.detectDocumentAnnotations(e) },
@@ -374,13 +377,37 @@ export class DrawCore {
     /**
      * Whether the entity is a kernel shape with an appearance to draw it in: a `shape` the OCCT
      * kernel returned and, when given, an `appearance` whose `faces` and `edges` entries each list
-     * integer indexes, with colors given as strings.
+     * integer indexes, with colors given as strings. A shape with roles, such as a sheet metal part or
+     * a gear with its faces named, carries no appearance and is one too, so it draws as its `shape`.
      */
     detectShapeWithAppearance(entity: unknown): entity is ShapeWithAppearance {
         if (!isRecord(entity)) {
             return false;
         }
         return this.detectOcctShape(entity["shape"]) && (entity["appearance"] === undefined || isAppearance(entity["appearance"]));
+    }
+
+    /**
+     * Whether the entity is a sheet metal part, as an `occt.fabrication.sheetMetal` operation returns it: a
+     * shape with its appearance, as `detectShapeWithAppearance` asks, that carries its `roles` and
+     * the `record` its looks and bend lines are read from.
+     * @beta
+     */
+    detectSheetPart(entity: unknown): entity is DrawableSheetPart {
+        return this.detectShapeWithAppearance(entity) && isDrawableSheetPart(entity);
+    }
+
+    /**
+     * Whether the entity is a list that holds both kernel shapes and shapes with their appearance,
+     * such as sheet metal parts beside plain shapes, and nothing else; drawn, each becomes a shape
+     * with its appearance, a plain shape one without.
+     * @beta
+     */
+    detectMixedShapes(entity: unknown): entity is (Inputs.OCCT.TopoDSShapePointer | ShapeWithAppearance)[] {
+        return Array.isArray(entity)
+            && entity.every(el => this.detectOcctShape(el) || this.detectShapeWithAppearance(el))
+            && entity.some(el => this.detectOcctShape(el))
+            && entity.some(el => this.detectShapeWithAppearance(el));
     }
 
     detectShapesWithAppearance(entity: unknown): entity is ShapeWithAppearance[] {
@@ -553,6 +580,52 @@ function isIndexList(value: unknown): boolean {
 
 function isEntryList(value: unknown, isEntry: (entry: Record<string, unknown>) => boolean): boolean {
     return value === undefined || (Array.isArray(value) && value.every(entry => isRecord(entry) && isIndexList(entry["indexes"]) && isEntry(entry)));
+}
+
+/**
+ * The shapes of a list as shapes with their appearance: each kernel shape reference as a shape
+ * without one, each shape with its appearance as it is.
+ * @param entities - The kernel shapes and the shapes with their appearance, in any order
+ * @returns A new list, in the same order
+ * @beta
+ */
+export function asShapesWithAppearance(entities: readonly (Inputs.OCCT.TopoDSShapePointer | ShapeWithAppearance)[]): ShapeWithAppearance[] {
+    return entities.map(entity => "shape" in entity ? entity : { shape: entity });
+}
+
+/**
+ * The shapes of a list drawn with sheet options, each sheet metal part replaced by what
+ * `occt.fabrication.sheetMetal.colorByKind` handed back for it, checked to be a shape with its appearance.
+ * @param entities - The shapes, sheet metal parts among them
+ * @param looked - What the worker handed back for each, in the same order; read only for the sheet metal parts
+ * @returns A new list, in the same order
+ * @throws Error when what came back for a sheet metal part is not a shape with its appearance
+ * @beta
+ */
+export function lookedShapesOf(entities: readonly ShapeWithAppearance[], looked: readonly unknown[]): ShapeWithAppearance[] {
+    return entities.map((entity, at) => {
+        if (!isDrawableSheetPart(entity)) {
+            return entity;
+        }
+        const answer = looked[at];
+        if (!isShapeWithAppearance(answer)) {
+            throw new Error("Coloring a sheet metal part by kind did not return a shape with its appearance.");
+        }
+        return answer;
+    });
+}
+
+/**
+ * Whether a value is a kernel shape with an appearance to draw it in, as
+ * `DrawCore.detectShapeWithAppearance` asks of what a caller hands over, for a value a worker hands
+ * back: a `shape` reference the OCCT kernel returned and an `appearance` whose `faces` and `edges`
+ * entries list integer indexes, with colors given as strings.
+ * @param value - The value to check
+ * @returns True when it can be drawn with its appearance
+ * @beta
+ */
+export function isShapeWithAppearance(value: unknown): value is ShapeWithAppearance {
+    return isRecord(value) && isRecord(value["shape"]) && value["shape"]["type"] === "occ-shape" && isAppearance(value["appearance"]);
 }
 
 function isAppearance(value: unknown): boolean {

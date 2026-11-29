@@ -7,6 +7,7 @@ export * from "./corners";
 export * from "./design";
 export * from "./dimensions";
 export * from "./draft";
+export * from "./fabrication";
 export * from "./features";
 export * from "./fillets";
 export * from "./geom";

@@ -11,12 +11,13 @@ import type * as Models from "@bitbybit-dev/core/lib/api/models";
  */
 export namespace Draw {
 
-    export type DrawOptions = DrawOcctShapeOptions | DrawBasicGeometryOptions | DrawManifoldOrCrossSectionOptions | DrawFrameOptions | DrawRecipeMeshesOptions | DrawOcctDocumentOptions | DrawHatchedSectionOptions;
+    export type DrawOptions = DrawOcctShapeOptions | DrawOcctSheetOptions | DrawBasicGeometryOptions | DrawManifoldOrCrossSectionOptions | DrawFrameOptions | DrawRecipeMeshesOptions | DrawOcctDocumentOptions | DrawHatchedSectionOptions;
     /**
      * A kernel shape with the looks to draw it in: a base look for the whole shape and groups of
      * faces that override it, by the face indexes `shapes.face.getFaces` gives, with the colors of
-     * its edges. A part that `occt.design.build` returns is one already; drawn, the shape becomes
-     * one mesh.
+     * its edges. A part that `occt.design.build` returns is one already, and so is a shape with
+     * roles, such as a sheet metal part, drawn in the colors of the options, or a sheet metal part
+     * in its looks given `draw.optionsOcctSheet`; drawn, the shape becomes one mesh.
      */
     export interface ShapeWithAppearance {
         /** The shape to draw, as the Bitbybit OCCT Kernel returns it. */
@@ -89,6 +90,7 @@ export namespace Draw {
         | Base.VerbSurface[]
         | Inputs.OCCT.TopoDSShapePointer[]
         | ShapeWithAppearance[]
+        | (Inputs.OCCT.TopoDSShapePointer | ShapeWithAppearance)[]
         | Inputs.OCCT.DecomposedMeshDto[]
         | Inputs.Manifold.ManifoldPointer[]
         | Inputs.Manifold.CrossSectionPointer[]
@@ -622,6 +624,117 @@ export namespace Draw {
     }
 
     /**
+     * Feeds `draw.optionsOcctSheet`: sheet metal parts, alone or in a list, drawn in their looks, a
+     * color per kind of face, edges and bend lines. Other shape options take the scene's defaults; a
+     * list's other shapes take the region color.
+     */
+    export class DrawOcctSheetOptions {
+        constructor(regionColour?: Base.Color, bendColour?: Base.Color, formedColour?: Base.Color, formColour?: Base.Color, wallColour?: Base.Color, insideColour?: Base.Color, outsideColour?: Base.Color, edgeColour?: Base.Color, edgeWidth?: number, tangentEdgeColour?: Base.Color, drawBendLines?: boolean, bendLineKind?: Inputs.OCCT.sheetMetalBendLineEnum, bendLineColour?: Base.Color, bendLineWidth?: number) {
+            if (regionColour !== undefined) { this.regionColour = regionColour; }
+            if (bendColour !== undefined) { this.bendColour = bendColour; }
+            if (formedColour !== undefined) { this.formedColour = formedColour; }
+            if (formColour !== undefined) { this.formColour = formColour; }
+            if (wallColour !== undefined) { this.wallColour = wallColour; }
+            if (insideColour !== undefined) { this.insideColour = insideColour; }
+            if (outsideColour !== undefined) { this.outsideColour = outsideColour; }
+            if (edgeColour !== undefined) { this.edgeColour = edgeColour; }
+            if (edgeWidth !== undefined) { this.edgeWidth = edgeWidth; }
+            if (tangentEdgeColour !== undefined) { this.tangentEdgeColour = tangentEdgeColour; }
+            if (drawBendLines !== undefined) { this.drawBendLines = drawBendLines; }
+            if (bendLineKind !== undefined) { this.bendLineKind = bendLineKind; }
+            if (bendLineColour !== undefined) { this.bendLineColour = bendLineColour; }
+            if (bendLineWidth !== undefined) { this.bendLineWidth = bendLineWidth; }
+        }
+        /**
+         * The color of the flat regions' faces, and of every face no other color here names.
+         * @default #ffffff
+         */
+        regionColour?: Base.Color | undefined = "#ffffff";
+        /**
+         * The color of the bends' faces, their ends through the thickness included.
+         * @default #9fb8d6
+         */
+        bendColour?: Base.Color | undefined = "#9fb8d6";
+        /**
+         * The color of the faces of formed regions, the smooth regions a formed loft makes.
+         * @default #c6d2e0
+         */
+        formedColour?: Base.Color | undefined = "#c6d2e0";
+        /**
+         * The color of the forms' faces: dimples, louvers, bridges, extruded holes, embosses, beads,
+         * gussets and pockets.
+         * @default #ff4400
+         */
+        formColour?: Base.Color | undefined = "#ff4400";
+        /**
+         * The color of the faces through the thickness round the regions' outlines. Left out or empty,
+         * the region color.
+         * @default undefined
+         * @optional true
+         */
+        wallColour?: Base.Color | undefined;
+        /**
+         * The color of the material's inside, which bends turn toward when they bend up, through
+         * every bend; bend ends, walls and forms keep theirs. Left out or empty, none.
+         * @default undefined
+         * @optional true
+         */
+        insideColour?: Base.Color | undefined;
+        /**
+         * The color of the material's outside, the side opposite `insideColour`'s, painted the same
+         * way. Left out or empty, none.
+         * @default undefined
+         * @optional true
+         */
+        outsideColour?: Base.Color | undefined;
+        /**
+         * The color of the part's edges.
+         * @default #5f6773
+         */
+        edgeColour?: Base.Color | undefined = "#5f6773";
+        /**
+         * The width of the part's edge lines, read as a shape's `edgeWidth`; half a shape's by default,
+         * as a sheet has many short edges through its thickness.
+         * @default 1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        edgeWidth?: number | undefined = 1;
+        /**
+         * The color of the edges where the bends meet their flat regions, on both layers; the edge color
+         * by default, so give it another to mark them.
+         * @default #5f6773
+         */
+        tangentEdgeColour?: Base.Color | undefined = "#5f6773";
+        /**
+         * When true, the bends' lines are drawn over the part, as `occt.fabrication.sheetMetal.bendLines` gives
+         * them.
+         * @default false
+         */
+        drawBendLines?: boolean | undefined = false;
+        /**
+         * Which lines of each bend are drawn: where it meets its regions on the inside or the outside
+         * layer, or halfway round it.
+         * @default insideTangents
+         */
+        bendLineKind?: Inputs.OCCT.sheetMetalBendLineEnum | undefined = Inputs.OCCT.sheetMetalBendLineEnum.insideTangents;
+        /**
+         * The color of the bend lines, the wire accent, as faces and wires are white in light looks.
+         * @default #ff6a00
+         */
+        bendLineColour?: Base.Color | undefined = "#ff6a00";
+        /**
+         * The width of the bend lines, read as a shape's `edgeWidth`.
+         * @default 2
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        bendLineWidth?: number | undefined = 2;
+    }
+
+    /**
      * Built by `draw.optionsMeshing` for the `meshing` of `DrawOcctDocumentOptions`: how closely the
      * triangles of an assembly document follow its curved faces. Left out, these defaults apply.
      * @beta
@@ -1003,18 +1116,7 @@ export namespace Draw {
      * `draw.createPBRMaterial`.
      */
     export class GenericTextureDto {
-        constructor(
-            url?: string,
-            name?: string,
-            uScale?: number,
-            vScale?: number,
-            uOffset?: number,
-            vOffset?: number,
-            wAng?: number,
-            invertY?: boolean,
-            invertZ?: boolean,
-            samplingMode?: samplingModeEnum
-        ) {
+        constructor(url?: string, name?: string, uScale?: number, vScale?: number, uOffset?: number, vOffset?: number, wAng?: number, invertY?: boolean, invertZ?: boolean, samplingMode?: samplingModeEnum) {
             if (url !== undefined) { this.url = url; }
             if (name !== undefined) { this.name = name; }
             if (uScale !== undefined) { this.uScale = uScale; }
@@ -1110,27 +1212,7 @@ export namespace Draw {
      * the faces are rendered.
      */
     export class GenericPBRMaterialDto {
-        constructor(
-            name?: string,
-            baseColor?: Base.Color,
-            metallic?: number,
-            roughness?: number,
-            alpha?: number,
-            emissiveColor?: Base.Color,
-            emissiveIntensity?: number,
-            zOffset?: number,
-            zOffsetUnits?: number,
-            baseColorTexture?: Base.Texture,
-            metallicRoughnessTexture?: Base.Texture,
-            normalTexture?: Base.Texture,
-            emissiveTexture?: Base.Texture,
-            occlusionTexture?: Base.Texture,
-            alphaMode?: alphaModeEnum,
-            alphaCutoff?: number,
-            doubleSided?: boolean,
-            wireframe?: boolean,
-            unlit?: boolean
-        ) {
+        constructor(name?: string, baseColor?: Base.Color, metallic?: number, roughness?: number, alpha?: number, emissiveColor?: Base.Color, emissiveIntensity?: number, zOffset?: number, zOffsetUnits?: number, baseColorTexture?: Base.Texture, metallicRoughnessTexture?: Base.Texture, normalTexture?: Base.Texture, emissiveTexture?: Base.Texture, occlusionTexture?: Base.Texture, alphaMode?: alphaModeEnum, alphaCutoff?: number, doubleSided?: boolean, wireframe?: boolean, unlit?: boolean) {
             if (name !== undefined) { this.name = name; }
             if (baseColor !== undefined) { this.baseColor = baseColor; }
             if (metallic !== undefined) { this.metallic = metallic; }
