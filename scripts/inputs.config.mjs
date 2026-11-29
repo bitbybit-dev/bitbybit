@@ -49,6 +49,9 @@ export const targets = [
             "machining-ansi",
             "sheet-metal",
             "sheet-metal-pickers",
+            "voronoi",
+            "voronoi-structures",
+            "voronoi-fields",
         ],
     },
     {

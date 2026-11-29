@@ -695,6 +695,121 @@ export namespace OCCT {
         outsideCenter = "outsideCenter",
     }
     /**
+     * What `patterns.voronoi.cells2d` builds: `faces`, one face a cell, or `edges`, the cells' edges with each edge
+     * two cells share made once.
+     */
+    export enum voronoiCells2dOutputEnum {
+        faces = "faces",
+        edges = "edges",
+    }
+    /**
+     * What `patterns.voronoi.cells3d` builds: `solids`, one solid a cell, `faces`, the cells' faces with each face
+     * two cells share made once, or `edges`, the cells' edges with each edge made once.
+     */
+    export enum voronoiCells3dOutputEnum {
+        solids = "solids",
+        faces = "faces",
+        edges = "edges",
+    }
+    /**
+     * What `patterns.voronoi.delaunay2d` builds: `edges`, a straight edge between every two seeds whose cells share
+     * an edge, or `triangles`, a flat triangle between every three seeds whose cells meet at a point.
+     */
+    export enum voronoiDelaunayOutputEnum {
+        edges = "edges",
+        triangles = "triangles",
+    }
+    /**
+     * What the `voronoi` methods do with a seed outside the face or solid: `refuse` it, naming its
+     * position in the list, or `drop` it, reporting its cell as `dropped`.
+     */
+    export enum voronoiOutsideSeedsEnum {
+        refuse = "refuse",
+        drop = "drop",
+    }
+    /**
+     * What the `voronoi` methods do with seeds too close together: `refuse` them, naming both positions,
+     * or `merge` each into the first of them, reporting it as `merged`.
+     */
+    export enum voronoiCoincidentSeedsEnum {
+        refuse = "refuse",
+        merge = "merge",
+    }
+    /**
+     * How `patterns.voronoi.perforate`, `frames3d` and `foam` size an opening: `scale` shrinks a cell or face about
+     * its centroid by a factor, `inset` moves each of its edges or faces inward by a distance.
+     */
+    export enum voronoiShrinkEnum {
+        scale = "scale",
+        inset = "inset",
+    }
+    /**
+     * How an affector's influence falls from its strength at the shape to 0 at its radius: `linear` evenly,
+     * `smooth` gently at both ends, `inverse` steeply near the shape, `exponential` quickly, then slowly.
+     */
+    export enum voronoiFalloffEnum {
+        linear = "linear",
+        smooth = "smooth",
+        inverse = "inverse",
+        exponential = "exponential",
+    }
+    /**
+     * How the influences of several affectors combine at a point: `max` takes the strongest, `min` the
+     * weakest, `sum` adds them up to at most 1, `mean` averages them, an affector out of reach counting 0.
+     */
+    export enum voronoiCombineEnum {
+        max = "max",
+        min = "min",
+        sum = "sum",
+        mean = "mean",
+    }
+    /**
+     * How `patterns.voronoi.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
+     * else by distance; `region` gives full influence inside; `surface` measures to the boundary either side.
+     */
+    export enum voronoiAffectorModeEnum {
+        auto = "auto",
+        region = "region",
+        surface = "surface",
+    }
+    /**
+     * How `patterns.voronoi.seeds2d` and `seeds3d` place seeds: `random` uniformly, `grid` on a square grid shifted at
+     * random by a jitter, `poisson` evenly spaced, the spacing graded by affectors.
+     */
+    export enum voronoiSeedMethodEnum {
+        random = "random",
+        grid = "grid",
+        poisson = "poisson",
+    }
+    /**
+     * What `patterns.voronoi.beams2d` and `beams3d` build: `solids`, a cylinder or prism a beam and a sphere at each
+     * node, or `graph`, only the beams' edges, reported the same way.
+     */
+    export enum voronoiBeamBuildEnum {
+        solids = "solids",
+        graph = "graph",
+    }
+    /**
+     * What `patterns.voronoi.frames3d` makes of each cell: `none` frames each face flat, `scale` makes the cell a
+     * hollow wall whose inside is the cell scaled toward its centroid, `inset` one whose inside is the cell with
+     * every face moved inward.
+     */
+    export enum voronoiWallEnum {
+        none = "none",
+        scale = "scale",
+        inset = "inset",
+    }
+    /**
+     * Whether `patterns.voronoi.foam` opens its voids into each other: `none` keeps every void sealed, `scale` cuts a
+     * window in each face two voided cells share, the face scaled about its centroid, `inset` the face with every
+     * edge moved inward.
+     */
+    export enum voronoiWindowsEnum {
+        none = "none",
+        scale = "scale",
+        inset = "inset",
+    }
+    /**
      * Which faces carry which color: the face indexes of each color, keyed by `#rrggbbaa`.
      */
     export interface FaceColorGroups {
@@ -21780,5 +21895,945 @@ export namespace OCCT {
          * @step 0.01
          */
         lift?: number | undefined = 0;
+    }
+    /**
+     * A planar face and seeds for `patterns.voronoi.cells2d` and `patterns.voronoi.cells2dWithReport`, which split the face
+     * into the seeds' Voronoi cells, as faces or as edges.
+     */
+    export class VoronoiCells2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], output?: voronoiCells2dOutputEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (face !== undefined) { this.face = face; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (output !== undefined) { this.output = output; }
+            if (walls !== undefined) { this.walls = walls; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The planar face the cells fill. Its edges may be curved and it may have holes; a face that is
+         * not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * The points the cells grow from, one cell a seed. Seeds off the face's plane are projected onto
+         * it along its normal.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Whether to build one face a cell, or the cells' edges with each edge two cells share made once.
+         * @default faces
+         */
+        output?: voronoiCells2dOutputEnum | undefined = voronoiCells2dOutputEnum.faces;
+        /**
+         * With `edges`, whether to also build the pieces of the face's boundary that close the cells. Faces
+         * come out the same either way.
+         * @default true
+         */
+        walls?: boolean | undefined = true;
+        /**
+         * What to do with a seed outside the face: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds that coincide, or for `edges` lie closer than a millionth of the face's
+         * diagonal: refuse them, or merge each into the first of them.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A solid and seeds for `patterns.voronoi.cells3d` and `patterns.voronoi.cells3dWithReport`, which split the solid into
+     * the seeds' Voronoi cells, as solids, faces or edges.
+     */
+    export class VoronoiCells3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], output?: voronoiCells3dOutputEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (output !== undefined) { this.output = output; }
+            if (walls !== undefined) { this.walls = walls; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The solid the cells fill, or a shape holding solids. Solids take any; faces and edges need one
+         * convex solid of planar faces, such as a box.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * The points the cells grow from, one cell a seed, each inside the solid.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Whether to build one solid a cell, the cells' faces with each face two cells share made once, or
+         * the cells' edges with each edge made once.
+         * @default solids
+         */
+        output?: voronoiCells3dOutputEnum | undefined = voronoiCells3dOutputEnum.solids;
+        /**
+         * With `faces` or `edges`, whether to also build those lying on the solid's boundary. Solids come
+         * out the same either way.
+         * @default true
+         */
+        walls?: boolean | undefined = true;
+        /**
+         * What to do with a seed outside the solid: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds that coincide, or for `faces` and `edges` lie closer than a
+         * hundred-thousandth of the solid's box diagonal: refuse them, or merge each into the first.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A planar face and seeds for `patterns.voronoi.delaunay2d` and `patterns.voronoi.delaunay2dWithReport`, which join the
+     * seeds whose Voronoi cells meet in the face, by edges or by triangles.
+     */
+    export class VoronoiDelaunay2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], output?: voronoiDelaunayOutputEnum, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (face !== undefined) { this.face = face; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (output !== undefined) { this.output = output; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The planar face the seeds' cells are cut to: two seeds are joined only where their cells meet
+         * inside it. A face that is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * The points to join, one cell a seed. Seeds off the face's plane are projected onto it along its
+         * normal, and the edges and triangles join the projections.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Whether to build an edge between every two seeds whose cells share an edge, or a triangle between
+         * every three whose cells meet at a point.
+         * @default edges
+         */
+        output?: voronoiDelaunayOutputEnum | undefined = voronoiDelaunayOutputEnum.edges;
+        /**
+         * What to do with a seed outside the face: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds closer than a millionth of the face's diagonal: refuse them, or merge each
+         * into the first of them.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A planar face and seeds for `patterns.voronoi.perforate` and `patterns.voronoi.perforateWithReport`, which make a hole of
+     * each seed's cell, shrunk by a scale or an inset and rounded at its corners.
+     */
+    export class VoronoiPerforateDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], factors?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, radius?: number, margin?: number, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (face !== undefined) { this.face = face; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (factors !== undefined) { this.factors = factors; }
+            if (shrink !== undefined) { this.shrink = shrink; }
+            if (scale !== undefined) { this.scale = scale; }
+            if (inset !== undefined) { this.inset = inset; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (margin !== undefined) { this.margin = margin; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The planar face to perforate, holes of its own included. A face that is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * The points whose cells become holes, one hole a seed. Seeds off the face's plane are projected onto
+         * it along its normal.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Per-seed values for `scale` or `inset`: scales from 0 to 1, closed up to 0.001 and opened at most
+         * to 0.999, or insets of at least the face's tolerance.
+         * @default []
+         */
+        factors?: number[] | undefined = [];
+        /**
+         * Whether each hole is its cell scaled about the cell's centroid, or its cell with every edge moved
+         * inward by `inset`.
+         * @default scale
+         */
+        shrink?: voronoiShrinkEnum | undefined = voronoiShrinkEnum.scale;
+        /**
+         * With `shrink` `scale`, the factor each cell is scaled by, from 0.001 to 0.999; a hole's area is
+         * its cell's times the factor squared.
+         * @default 0.8
+         * @minimum 0.001
+         * @maximum 0.999
+         * @step 0.05
+         */
+        scale?: number | undefined = 0.8;
+        /**
+         * With `shrink` `inset`, how far each edge of a cell moves inward, in model units, at least the
+         * face's tolerance; bars between neighbouring holes are twice as wide.
+         * @default 0.1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        inset?: number | undefined = 0.1;
+        /**
+         * The radius each hole's corners are rounded to, in model units; a corner too tight for it takes
+         * the largest radius that fits. 0 leaves corners sharp.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        radius?: number | undefined = 0;
+        /**
+         * The least distance a hole keeps from the face's outline and its own holes, in model units. A hole
+         * that would come closer is left out.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        margin?: number | undefined = 0;
+        /**
+         * What to do with a seed outside the face: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds that coincide: refuse them, or merge each into the first of them.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A convex solid and seeds for `patterns.voronoi.frames3d` and `patterns.voronoi.frames3dWithReport`, which build every
+     * face between the seeds' Voronoi cells once with a window, or with a `wall` each cell as a hollow solid.
+     */
+    export class VoronoiFrames3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, radius?: number, wall?: voronoiWallEnum, thickness?: number, wallInset?: number, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (sizes !== undefined) { this.sizes = sizes; }
+            if (shrink !== undefined) { this.shrink = shrink; }
+            if (scale !== undefined) { this.scale = scale; }
+            if (inset !== undefined) { this.inset = inset; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (wall !== undefined) { this.wall = wall; }
+            if (thickness !== undefined) { this.thickness = thickness; }
+            if (wallInset !== undefined) { this.wallInset = wallInset; }
+            if (walls !== undefined) { this.walls = walls; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The convex solid the cells fill, such as a box; a solid that is not convex of planar faces is
+         * refused.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * The points the cells grow from, one cell a seed, each inside the solid.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Per-seed values for `scale` or `inset`, a face taking its cells' mean: scales from 0 to 1, whole up
+         * to 0.001, or insets of at least the solid's tolerance.
+         * @default []
+         */
+        sizes?: number[] | undefined = [];
+        /**
+         * Whether each window is its face scaled about the face's centroid, or its face with every edge
+         * moved inward by `inset`.
+         * @default scale
+         */
+        shrink?: voronoiShrinkEnum | undefined = voronoiShrinkEnum.scale;
+        /**
+         * With `shrink` `scale`, the factor each face is scaled by for its window, from 0.001 to 0.999.
+         * @default 0.8
+         * @minimum 0.001
+         * @maximum 0.999
+         * @step 0.05
+         */
+        scale?: number | undefined = 0.8;
+        /**
+         * With `shrink` `inset`, how far each edge of a face moves inward for its window, in model units,
+         * so each frame's border is that wide.
+         * @default 0.1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        inset?: number | undefined = 0.1;
+        /**
+         * The radius each window's corners are rounded to, in model units; a tight corner takes the
+         * largest that fits. 0 leaves corners sharp, as a `wall` needs.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        radius?: number | undefined = 0;
+        /**
+         * Whether to frame each face flat, or make each cell a hollow wall, its inside scaled by
+         * `thickness` or inset by `wallInset` and each window a tunnel through it.
+         * @default none
+         */
+        wall?: voronoiWallEnum | undefined = voronoiWallEnum.none;
+        /**
+         * With `wall` `scale`, the wall's share of its cell: the inside is the cell scaled toward its
+         * centroid by 1 less the share.
+         * @default 0.1
+         * @minimum 0.001
+         * @maximum 0.999
+         * @step 0.05
+         */
+        thickness?: number | undefined = 0.1;
+        /**
+         * With `wall` `inset`, how far every face of a cell moves inward for its inside, in model units,
+         * so each wall is that thick.
+         * @default 0.1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        wallInset?: number | undefined = 0.1;
+        /**
+         * Whether to also frame the cells' faces on the solid's boundary; with a `wall`, whether those
+         * faces get windows or stay closed.
+         * @default true
+         */
+        walls?: boolean | undefined = true;
+        /**
+         * What to do with a seed outside the solid: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds closer than a hundred-thousandth of the solid's box diagonal: refuse them,
+         * or merge each into the first.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A planar face and seeds for `patterns.voronoi.beams2d` and `patterns.voronoi.beams2dWithReport`, which put a beam on
+     * every edge of the seeds' Voronoi cells, with a sphere at each node.
+     */
+    export class VoronoiBeams2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], sizes?: number[], radius?: number, sides?: number, nodeRadius?: number, build?: voronoiBeamBuildEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (face !== undefined) { this.face = face; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (sizes !== undefined) { this.sizes = sizes; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (sides !== undefined) { this.sides = sides; }
+            if (nodeRadius !== undefined) { this.nodeRadius = nodeRadius; }
+            if (build !== undefined) { this.build = build; }
+            if (walls !== undefined) { this.walls = walls; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The planar face the cells fill. Its edges may be curved and it may have holes; curved pieces of
+         * its boundary get no beam.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * The points the cells grow from, one cell a seed. Seeds off the face's plane are projected onto
+         * it along its normal.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * One radius a seed for `radius`, at least a ten-millionth; a beam takes the mean of the cells it
+         * lies between, so a field can grade the beams.
+         * @default []
+         */
+        sizes?: number[] | undefined = [];
+        /**
+         * The radius of every beam, in model units, at least a ten-millionth.
+         * @default 0.05
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.01
+         */
+        radius?: number | undefined = 0.05;
+        /**
+         * 0 for round beams, or from 3 to 12 for beams with that many flat sides.
+         * @default 0
+         * @minimum 0
+         * @maximum 12
+         * @step 1
+         */
+        sides?: number | undefined = 0;
+        /**
+         * The radius of the sphere at each node, in model units, 0 for none. Left out, each node takes the
+         * radius of its widest beam.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.01
+         */
+        nodeRadius?: number | undefined;
+        /**
+         * Whether to build the beams and spheres as solids, or only the edges the beams follow.
+         * @default solids
+         */
+        build?: voronoiBeamBuildEnum | undefined = voronoiBeamBuildEnum.solids;
+        /**
+         * Whether to also put beams on the cells' edges that lie on the face's boundary.
+         * @default true
+         */
+        walls?: boolean | undefined = true;
+        /**
+         * What to do with a seed outside the face: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds closer than a millionth of the face's diagonal: refuse them, or merge each
+         * into the first of them.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A convex solid and seeds for `patterns.voronoi.beams3d` and `patterns.voronoi.beams3dWithReport`, which put a beam on
+     * every edge of the seeds' Voronoi cells, with a sphere at each node.
+     */
+    export class VoronoiBeams3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], radius?: number, sides?: number, nodeRadius?: number, build?: voronoiBeamBuildEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (sizes !== undefined) { this.sizes = sizes; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (sides !== undefined) { this.sides = sides; }
+            if (nodeRadius !== undefined) { this.nodeRadius = nodeRadius; }
+            if (build !== undefined) { this.build = build; }
+            if (walls !== undefined) { this.walls = walls; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The convex solid the cells fill, such as a box; a solid that is not convex of planar faces is
+         * refused.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * The points the cells grow from, one cell a seed, each inside the solid.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * One radius a seed for `radius`, at least a ten-millionth; a beam takes the mean of the cells
+         * around its edge, so a field can grade the beams.
+         * @default []
+         */
+        sizes?: number[] | undefined = [];
+        /**
+         * The radius of every beam, in model units, at least a ten-millionth.
+         * @default 0.05
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.01
+         */
+        radius?: number | undefined = 0.05;
+        /**
+         * 0 for round beams, or from 3 to 12 for beams with that many flat sides.
+         * @default 0
+         * @minimum 0
+         * @maximum 12
+         * @step 1
+         */
+        sides?: number | undefined = 0;
+        /**
+         * The radius of the sphere at each node, in model units, 0 for none. Left out, each node takes the
+         * radius of its widest beam.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.01
+         */
+        nodeRadius?: number | undefined;
+        /**
+         * Whether to build the beams and spheres as solids, or only the edges the beams follow.
+         * @default solids
+         */
+        build?: voronoiBeamBuildEnum | undefined = voronoiBeamBuildEnum.solids;
+        /**
+         * Whether to also put beams on the cells' edges that lie on the solid's boundary.
+         * @default true
+         */
+        walls?: boolean | undefined = true;
+        /**
+         * What to do with a seed outside the solid: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds closer than a hundred-thousandth of the solid's box diagonal: refuse them,
+         * or merge each into the first.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A solid and seeds for `patterns.voronoi.foam` and `patterns.voronoi.foamWithReport`, which make the solid into
+     * foam: one solid holding a void in each seed's Voronoi cell, sealed or joined through windows.
+     */
+    export class VoronoiFoamDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, skin?: number, windows?: voronoiWindowsEnum, windowScale?: number, windowInset?: number, wallWindows?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (sizes !== undefined) { this.sizes = sizes; }
+            if (shrink !== undefined) { this.shrink = shrink; }
+            if (scale !== undefined) { this.scale = scale; }
+            if (inset !== undefined) { this.inset = inset; }
+            if (skin !== undefined) { this.skin = skin; }
+            if (windows !== undefined) { this.windows = windows; }
+            if (windowScale !== undefined) { this.windowScale = windowScale; }
+            if (windowInset !== undefined) { this.windowInset = windowInset; }
+            if (wallWindows !== undefined) { this.wallWindows = wallWindows; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The one solid the foam fills. In a solid that is not convex of planar faces, only cells wholly
+         * inside it get a void.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * The points the cells grow from, one cell and its void a seed, each inside the solid.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * Per-seed values for the voids' `scale` or `inset`: scales from 0 to 1, solid up to 0.001, or insets
+         * of at least the solid's tolerance.
+         * @default []
+         */
+        sizes?: number[] | undefined = [];
+        /**
+         * Whether each void is its cell scaled about the cell's centroid, or its cell with every face moved
+         * inward by `inset`.
+         * @default scale
+         */
+        shrink?: voronoiShrinkEnum | undefined = voronoiShrinkEnum.scale;
+        /**
+         * With `shrink` `scale`, the factor each cell is scaled by for its void, from 0.001 to 0.999.
+         * @default 0.8
+         * @minimum 0.001
+         * @maximum 0.999
+         * @step 0.05
+         */
+        scale?: number | undefined = 0.8;
+        /**
+         * With `shrink` `inset`, how far each face of a cell moves inward for its void, in model units, so
+         * two neighbouring voids are their two insets apart.
+         * @default 0.1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        inset?: number | undefined = 0.1;
+        /**
+         * How far every void keeps from the solid's outside, in model units. Left out, 0 for scaled voids
+         * and the inset for inset ones.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        skin?: number | undefined;
+        /**
+         * Whether the voids stay sealed, or open into each other through a window in each face two voids
+         * share, scaled by `windowScale` or inset by `windowInset`.
+         * @default none
+         */
+        windows?: voronoiWindowsEnum | undefined = voronoiWindowsEnum.none;
+        /**
+         * With `windows` `scale`, the factor each shared face is scaled by about its centroid for its
+         * window.
+         * @default 0.5
+         * @minimum 0.001
+         * @maximum 0.999
+         * @step 0.05
+         */
+        windowScale?: number | undefined = 0.5;
+        /**
+         * With `windows` `inset`, how far each edge of a shared face moves inward for its window, in model
+         * units.
+         * @default 0.1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        windowInset?: number | undefined = 0.1;
+        /**
+         * With `windows`, whether the voids also open through the solid's own faces, in a box or a convex
+         * solid of planar faces.
+         * @default false
+         */
+        wallWindows?: boolean | undefined = false;
+        /**
+         * What to do with a seed outside the solid: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds that coincide, or with windows seeds closer than a hundred-thousandth of
+         * the solid's box diagonal: refuse them, or merge each into the first of them.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A convex solid and seeds for `patterns.voronoi.compSolid`, which builds the seeds' Voronoi cells as one compsolid
+     * whose cells share every face they meet along.
+     */
+    export class VoronoiCompSolidDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (seeds !== undefined) { this.seeds = seeds; }
+            if (weights !== undefined) { this.weights = weights; }
+            if (outsideSeeds !== undefined) { this.outsideSeeds = outsideSeeds; }
+            if (coincidentSeeds !== undefined) { this.coincidentSeeds = coincidentSeeds; }
+        }
+        /**
+         * The convex solid the cells fill, such as a box; a solid that is not convex of planar faces is
+         * refused.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * The points the cells grow from, one cell a seed, each inside the solid.
+         * @default undefined
+         */
+        seeds!: Base.Point3[];
+        /**
+         * One weight a seed, in squared model units, making power cells: a heavier seed's cell grows, and
+         * one far outweighed may have none. Left empty, all weigh the same.
+         * @default []
+         */
+        weights?: number[] | undefined = [];
+        /**
+         * What to do with a seed outside the solid: refuse it, or drop it and report its cell as `dropped`.
+         * @default refuse
+         */
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined = voronoiOutsideSeedsEnum.refuse;
+        /**
+         * What to do with seeds closer than a hundred-thousandth of the solid's box diagonal: refuse them,
+         * or merge each into the first.
+         * @default refuse
+         */
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
+    }
+    /**
+     * A shape and how far and how strongly it reaches, for `patterns.voronoi.affector`, which makes it an affector that
+     * grades seeds, sizes, weights or factors.
+     */
+    export class VoronoiAffectorDto<T> {
+        constructor(shape?: T, radius?: number, strength?: number, falloff?: voronoiFalloffEnum, mode?: voronoiAffectorModeEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (strength !== undefined) { this.strength = strength; }
+            if (falloff !== undefined) { this.falloff = falloff; }
+            if (mode !== undefined) { this.mode = mode; }
+        }
+        /**
+         * The shape whose nearness grades the cells: points as vertices, curves, faces, shells or solids.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * How far the influence reaches from the shape, in model units; from this distance on it is 0.
+         * @default 1
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.1
+         */
+        radius?: number | undefined = 1;
+        /**
+         * The influence at the shape itself, from 0 to 1, which the falloff carries down to 0 at `radius`.
+         * @default 1
+         * @minimum 0
+         * @maximum 1
+         * @step 0.05
+         */
+        strength?: number | undefined = 1;
+        /**
+         * How the influence falls from `strength` at the shape to 0 at `radius`.
+         * @default linear
+         */
+        falloff?: voronoiFalloffEnum | undefined = voronoiFalloffEnum.linear;
+        /**
+         * Whether a solid or closed shell gives full influence inside it, or falls off with the distance to
+         * its boundary on both sides.
+         * @default auto
+         */
+        mode?: voronoiAffectorModeEnum | undefined = voronoiAffectorModeEnum.auto;
+    }
+    /**
+     * Points and affectors for `patterns.voronoi.field`, which gives the affectors' combined influence at each point,
+     * mapped onto a range.
+     */
+    export class VoronoiFieldDto<T> {
+        constructor(points?: Base.Point3[], affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum, from?: number, to?: number) {
+            if (points !== undefined) { this.points = points; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+            if (from !== undefined) { this.from = from; }
+            if (to !== undefined) { this.to = to; }
+        }
+        /**
+         * The points to read the field at, such as the seeds of the cells it should grade.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+        /**
+         * The affectors, each made by `patterns.voronoi.affector`. Left empty, the field is `from` at every point.
+         * @default []
+         */
+        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
+        /**
+         * How the influences of several affectors combine at a point.
+         * @default max
+         */
+        combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
+        /**
+         * The value a point out of every affector's reach gets, an influence of 0.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        from?: number | undefined = 0;
+        /**
+         * The value a point at full influence gets, an influence of 1; the values between follow linearly.
+         * @default 1
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        to?: number | undefined = 1;
+    }
+    /**
+     * How to place seeds and grade their spacing, shared by `patterns.voronoi.seeds2d` and
+     * `patterns.voronoi.seeds3d`.
+     */
+    export abstract class VoronoiSeedsSharedDto<T> {
+        /**
+         * How the seeds are placed: uniformly at random, on a jittered grid, or evenly spaced by Poisson
+         * sampling.
+         * @default random
+         */
+        method?: voronoiSeedMethodEnum | undefined = voronoiSeedMethodEnum.random;
+        /**
+         * With `random`, how many seeds to place.
+         * @default 100
+         * @minimum 0
+         * @maximum 1000000
+         * @step 1
+         */
+        count?: number | undefined = 100;
+        /**
+         * With `grid`, the distance between neighbouring grid points, in model units.
+         * @default 0.1
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.1
+         */
+        spacing?: number | undefined = 0.1;
+        /**
+         * With `grid`, how far each seed moves from its grid point at random, as a share of `spacing` from
+         * 0 to 1.
+         * @default 0
+         * @minimum 0
+         * @maximum 1
+         * @step 0.05
+         */
+        jitter?: number | undefined = 0;
+        /**
+         * With `poisson`, the spacing between seeds where the affectors' field is 0, in model units.
+         * @default 0.1
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.1
+         */
+        maxSpacing?: number | undefined = 0.1;
+        /**
+         * With `poisson`, the spacing where the field is 1, in model units. Left out, it is `maxSpacing`,
+         * so the spacing is even.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.1
+         */
+        minSpacing?: number | undefined;
+        /**
+         * How many rounds of Lloyd relaxation move each seed to its cell's centre, evening the cells out;
+         * at most 100.
+         * @default 0
+         * @minimum 0
+         * @maximum 100
+         * @step 1
+         */
+        relax?: number | undefined = 0;
+        /**
+         * The number the random draws start from; the same number gives the same seeds.
+         * @default 0
+         * @minimum 0
+         * @maximum 9007199254740991
+         * @step 1
+         */
+        seed?: number | undefined = 0;
+        /**
+         * With `poisson` and affectors, how many points along the longest side the field is sampled at,
+         * from 2 to 256; 0 reads it exactly, which is slower.
+         * @default 32
+         * @minimum 0
+         * @maximum 256
+         * @step 1
+         */
+        fieldResolution?: number | undefined = 32;
+        /**
+         * The affectors that grade the `poisson` spacing, each made by `patterns.voronoi.affector`.
+         * @default []
+         */
+        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
+        /**
+         * How the influences of several affectors combine at a point.
+         * @default max
+         */
+        combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
+    }
+    /**
+     * A planar face and how to place seeds in it, for `patterns.voronoi.seeds2d`.
+     */
+    export class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
+        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+            super();
+            if (face !== undefined) { this.face = face; }
+            if (method !== undefined) { this.method = method; }
+            if (count !== undefined) { this.count = count; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (jitter !== undefined) { this.jitter = jitter; }
+            if (maxSpacing !== undefined) { this.maxSpacing = maxSpacing; }
+            if (minSpacing !== undefined) { this.minSpacing = minSpacing; }
+            if (relax !== undefined) { this.relax = relax; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (fieldResolution !== undefined) { this.fieldResolution = fieldResolution; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The planar face to place the seeds in. Its edges may be curved and it may have holes.
+         * @default undefined
+         */
+        face!: F;
+    }
+    /**
+     * A solid and how to place seeds in it, for `patterns.voronoi.seeds3d`.
+     */
+    export class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
+        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+            super();
+            if (shape !== undefined) { this.shape = shape; }
+            if (method !== undefined) { this.method = method; }
+            if (count !== undefined) { this.count = count; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (jitter !== undefined) { this.jitter = jitter; }
+            if (maxSpacing !== undefined) { this.maxSpacing = maxSpacing; }
+            if (minSpacing !== undefined) { this.minSpacing = minSpacing; }
+            if (relax !== undefined) { this.relax = relax; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (fieldResolution !== undefined) { this.fieldResolution = fieldResolution; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The solid to place the seeds in; one that is not convex of planar faces tests each point.
+         * @default undefined
+         */
+        shape!: T;
     }
 }

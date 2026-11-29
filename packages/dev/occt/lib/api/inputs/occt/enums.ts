@@ -539,3 +539,118 @@ export enum sheetMetalBendLineEnum {
     insideCenter = "insideCenter",
     outsideCenter = "outsideCenter",
 }
+/**
+ * What `patterns.voronoi.cells2d` builds: `faces`, one face a cell, or `edges`, the cells' edges with each edge
+ * two cells share made once.
+ */
+export enum voronoiCells2dOutputEnum {
+    faces = "faces",
+    edges = "edges",
+}
+/**
+ * What `patterns.voronoi.cells3d` builds: `solids`, one solid a cell, `faces`, the cells' faces with each face
+ * two cells share made once, or `edges`, the cells' edges with each edge made once.
+ */
+export enum voronoiCells3dOutputEnum {
+    solids = "solids",
+    faces = "faces",
+    edges = "edges",
+}
+/**
+ * What `patterns.voronoi.delaunay2d` builds: `edges`, a straight edge between every two seeds whose cells share
+ * an edge, or `triangles`, a flat triangle between every three seeds whose cells meet at a point.
+ */
+export enum voronoiDelaunayOutputEnum {
+    edges = "edges",
+    triangles = "triangles",
+}
+/**
+ * What the `voronoi` methods do with a seed outside the face or solid: `refuse` it, naming its
+ * position in the list, or `drop` it, reporting its cell as `dropped`.
+ */
+export enum voronoiOutsideSeedsEnum {
+    refuse = "refuse",
+    drop = "drop",
+}
+/**
+ * What the `voronoi` methods do with seeds too close together: `refuse` them, naming both positions,
+ * or `merge` each into the first of them, reporting it as `merged`.
+ */
+export enum voronoiCoincidentSeedsEnum {
+    refuse = "refuse",
+    merge = "merge",
+}
+/**
+ * How `patterns.voronoi.perforate`, `frames3d` and `foam` size an opening: `scale` shrinks a cell or face about
+ * its centroid by a factor, `inset` moves each of its edges or faces inward by a distance.
+ */
+export enum voronoiShrinkEnum {
+    scale = "scale",
+    inset = "inset",
+}
+/**
+ * How an affector's influence falls from its strength at the shape to 0 at its radius: `linear` evenly,
+ * `smooth` gently at both ends, `inverse` steeply near the shape, `exponential` quickly, then slowly.
+ */
+export enum voronoiFalloffEnum {
+    linear = "linear",
+    smooth = "smooth",
+    inverse = "inverse",
+    exponential = "exponential",
+}
+/**
+ * How the influences of several affectors combine at a point: `max` takes the strongest, `min` the
+ * weakest, `sum` adds them up to at most 1, `mean` averages them, an affector out of reach counting 0.
+ */
+export enum voronoiCombineEnum {
+    max = "max",
+    min = "min",
+    sum = "sum",
+    mean = "mean",
+}
+/**
+ * How `patterns.voronoi.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
+ * else by distance; `region` gives full influence inside; `surface` measures to the boundary either side.
+ */
+export enum voronoiAffectorModeEnum {
+    auto = "auto",
+    region = "region",
+    surface = "surface",
+}
+/**
+ * How `patterns.voronoi.seeds2d` and `seeds3d` place seeds: `random` uniformly, `grid` on a square grid shifted at
+ * random by a jitter, `poisson` evenly spaced, the spacing graded by affectors.
+ */
+export enum voronoiSeedMethodEnum {
+    random = "random",
+    grid = "grid",
+    poisson = "poisson",
+}
+/**
+ * What `patterns.voronoi.beams2d` and `beams3d` build: `solids`, a cylinder or prism a beam and a sphere at each
+ * node, or `graph`, only the beams' edges, reported the same way.
+ */
+export enum voronoiBeamBuildEnum {
+    solids = "solids",
+    graph = "graph",
+}
+/**
+ * What `patterns.voronoi.frames3d` makes of each cell: `none` frames each face flat, `scale` makes the cell a
+ * hollow wall whose inside is the cell scaled toward its centroid, `inset` one whose inside is the cell with
+ * every face moved inward.
+ */
+export enum voronoiWallEnum {
+    none = "none",
+    scale = "scale",
+    inset = "inset",
+}
+/**
+ * Whether `patterns.voronoi.foam` opens its voids into each other: `none` keeps every void sealed, `scale` cuts a
+ * window in each face two voided cells share, the face scaled about its centroid, `inset` the face with every
+ * edge moved inward.
+ */
+export enum voronoiWindowsEnum {
+    none = "none",
+    scale = "scale",
+    inset = "inset",
+}

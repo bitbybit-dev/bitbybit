@@ -487,6 +487,14 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   parenthesises the operand of a unary `-` or `!` unless that is an atom or another sign, because
   TypeScript refuses a sign directly before `**`.
 
+## Where a feature family goes
+
+`OCCTService`'s top-level branches are fixed, because every dotted path is kept in users' scripts. The kernel's
+building blocks (`shapes`, `operations`, `booleans` and the rest) stay where they are, and a feature family built
+from them goes under a branch named for what people make: `parts` by discipline (`parts.mechanical`),
+`fabrication` by process (`fabrication.sheetMetal`) and `patterns` by family (`patterns.voronoi`). A new top-level
+branch is the maintainers' decision; `lib/occ-service-branches.test.ts` pins the list.
+
 ## Standard parts
 
 - A spur gear's outline is computed in base (`spurGearOutline`, kernel-neutral; public as points through
@@ -607,6 +615,65 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   axis, of the edges between the bend and a region, or of each layer face's iso curve at half its U
   range (U runs round the bend on the kernel's cylinders and cones), so a bend that gussets split
   still gives one line across its whole width.
+
+## Voronoi cells
+
+- `patterns.voronoi` is a thin layer over the kernel's Voronoi functions: the cells (`VoronoiCells2d`,
+  `VoronoiCells3d`), the dual (`VoronoiDelaunay2d`), the openings (`VoronoiPerforate`,
+  `VoronoiFrames3d`, `VoronoiFoam`), the beams (`VoronoiBeams2d`, `VoronoiBeams3d`), the compsolid
+  (`VoronoiCompSolid`), the seeds (`VoronoiSeeds2d`, `VoronoiSeeds3d`) and the field
+  (`VoronoiField`). Each takes the domain shape, the seeds and weights as flat numbers (the per-cell
+  factors or sizes too, where they apply) and one JSON settings object, and returns the shape with a
+  JSON record; the field returns its numbers alone. The settings are written from the DTO's flat
+  fields, every one stated, defaults included, an optional one only when it is set
+  (`voronoi-settings.ts`); the kernel reads them strictly, so each call sends only the keys its
+  settings know.
+- **One rule sizes every opening** (perforations, frames, foam): `shrink` `scale` (0.8 unless set)
+  or `inset`. The one `scale` setting lies from 0.001 to 0.999, refused otherwise; a per-cell value
+  may be anything from 0 to 1, 0.001 or less keeping the piece closed and 0.999 or more opening it
+  at 0.999; an inset is at least the face's or the solid's tolerance. The kernel holds the rule; the DTOs state
+  it and default the inset to 0.1, so switching to `inset` never starts from a refused value. The
+  frames' `wall` and the foam's `windows` follow it with one value for every cell: a wall's share of
+  its cell (`thickness`) and a window's scale (`windowScale`) lie from 0.001 to 0.999, a wall's or a
+  window's inset is a distance defaulting to 0.1, and `sizes` keep sizing the windows of the frames and
+  the voids of the foam.
+- **Frames and foam each have two forms.** `frames3d` with `wall` `none` frames each face flat; with
+  `scale` or `inset` each cell is one hollow solid inside itself, its windows tunnels to its inside,
+  so neighbours touch face to face and the compound holds one solid a cell (`walls` then says whether
+  the faces on the domain's boundary get windows), and the radius must be 0. `foam` with `windows`
+  `none` seals every void; with `scale` or `inset` each face two voided cells share gets a window,
+  the voids joined through them, so the foam is open-cell and the seeds go through the pairing
+  distance as the frames' do. Either way the foam is still one solid, and the record gains each
+  cell's `windows` and the totals `windows` and `wallWindows`; a walled frame's piece gives `hollow`,
+  `windows` and `closedWindows` in place of a flat frame's window.
+- **Grading goes through one field.** `affector` only assembles a plain descriptor (the shape, its
+  radius, strength, falloff and mode), as `assembly.manager.createPart` assembles a part, so a caller
+  can collect affectors into a list; `field` reads the descriptors' combined influence
+  at points, and the seed methods grade Poisson spacing with them. The shapes go to the kernel as a
+  list beside the settings, one entry each, `auto` sent as no mode. A descriptor crosses the worker
+  boundary whole: the worker resolves a shape reference at any depth of its inputs. A caller grades
+  any output by reading the field at the seeds and passing the values as `sizes`, weights or
+  factors; no output knows about affectors.
+- What TypeScript checks is only what the kernel cannot say well: a missing or deleted shape, a face
+  that is not a face (the bindings would refuse the wrong class with no name), seeds that are not
+  points of three numbers (flattened, a seed of two would shift every seed after it), and weights and
+  factors that are not lists of numbers. Everything else - a face that is not planar, a seed outside,
+  seeds too close, a weight or factor list of the wrong length, a factor or setting out of range, a
+  word outside a setting's list - is the kernel's refusal, renamed for the method called as
+  `sheetMetal` renames its own ("Standard_DomainError: VoronoiCells2d: seed 3 lies outside the
+  face" reads "patterns.voronoi.cells2d: seed 3 lies outside the face", `voronoi-refusals.ts`).
+- The cells, the dual, the perforations, the frames, the beams and the foam each have a `WithReport`
+  twin that parses the record into `Models.OCCT` types: per seed its state, measure, placement,
+  centroid and pieces, per piece its seeds and walls, and the number of booleans, with what each
+  output adds (a hole's or void's fate and size, a frame's window or a hollow cell's windows, the
+  beams' graph of nodes, struts and radii, the foam's skin and windows). The measure is `area` in the plane and `volume` in space, so each
+  report is typed apart. The plain method drops the record; the compsolid has no twin, its record
+  being the cells' own. The compound is cast to a compound, a perforation's shape to a face, the
+  foam's to a solid and the compsolid's to a compsolid, the uncast handle released; the seeds come
+  back as points read from the record, their compound of vertices released.
+- Every domain comes back unchanged, cut or not, which the lifetime cases hold. The report says how
+  each built cell met it: `placement` is `inside`, `crossing` or `outside`, and `booleans` counts the
+  crossing cells cut to its boundary by a boolean, 0 when every cell was cut exactly.
 
 ## Recipes
 

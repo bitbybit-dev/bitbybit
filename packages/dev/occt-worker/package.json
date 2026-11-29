@@ -144,6 +144,11 @@
             "types": "./dist/lib/api/occt/parts/mechanical/retaining-rings/index.d.ts",
             "default": "./dist/lib/api/occt/parts/mechanical/retaining-rings/index.js"
         },
+        "./lib/api/occt/patterns": {
+            "@bitbybit-dev/source": "./lib/api/occt/patterns/index.ts",
+            "types": "./dist/lib/api/occt/patterns/index.d.ts",
+            "default": "./dist/lib/api/occt/patterns/index.js"
+        },
         "./lib/api/occt/select": {
             "@bitbybit-dev/source": "./lib/api/occt/select/index.ts",
             "types": "./dist/lib/api/occt/select/index.d.ts",

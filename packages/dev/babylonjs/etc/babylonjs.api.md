@@ -12810,6 +12810,252 @@ namespace OCCT {
         // (undocumented)
         z = "z"
     }
+    class VoronoiAffectorDto<T> {
+        constructor(shape?: T, radius?: number, strength?: number, falloff?: voronoiFalloffEnum, mode?: voronoiAffectorModeEnum);
+        falloff?: voronoiFalloffEnum | undefined;
+        mode?: voronoiAffectorModeEnum | undefined;
+        radius?: number | undefined;
+        shape: T;
+        strength?: number | undefined;
+    }
+    enum voronoiAffectorModeEnum {
+        // (undocumented)
+        auto = "auto",
+        // (undocumented)
+        region = "region",
+        // (undocumented)
+        surface = "surface"
+    }
+    enum voronoiBeamBuildEnum {
+        // (undocumented)
+        graph = "graph",
+        // (undocumented)
+        solids = "solids"
+    }
+    class VoronoiBeams2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], sizes?: number[], radius?: number, sides?: number, nodeRadius?: number, build?: voronoiBeamBuildEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        build?: voronoiBeamBuildEnum | undefined;
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        face: F;
+        nodeRadius?: number | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        radius?: number | undefined;
+        seeds: Base.Point3[];
+        sides?: number | undefined;
+        sizes?: number[] | undefined;
+        walls?: boolean | undefined;
+        weights?: number[] | undefined;
+    }
+    class VoronoiBeams3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], radius?: number, sides?: number, nodeRadius?: number, build?: voronoiBeamBuildEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        build?: voronoiBeamBuildEnum | undefined;
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        nodeRadius?: number | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        radius?: number | undefined;
+        seeds: Base.Point3[];
+        shape: T;
+        sides?: number | undefined;
+        sizes?: number[] | undefined;
+        walls?: boolean | undefined;
+        weights?: number[] | undefined;
+    }
+    class VoronoiCells2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], output?: voronoiCells2dOutputEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        face: F;
+        output?: voronoiCells2dOutputEnum | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        seeds: Base.Point3[];
+        walls?: boolean | undefined;
+        weights?: number[] | undefined;
+    }
+    enum voronoiCells2dOutputEnum {
+        // (undocumented)
+        edges = "edges",
+        // (undocumented)
+        faces = "faces"
+    }
+    class VoronoiCells3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], output?: voronoiCells3dOutputEnum, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        output?: voronoiCells3dOutputEnum | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        seeds: Base.Point3[];
+        shape: T;
+        walls?: boolean | undefined;
+        weights?: number[] | undefined;
+    }
+    enum voronoiCells3dOutputEnum {
+        // (undocumented)
+        edges = "edges",
+        // (undocumented)
+        faces = "faces",
+        // (undocumented)
+        solids = "solids"
+    }
+    enum voronoiCoincidentSeedsEnum {
+        // (undocumented)
+        merge = "merge",
+        // (undocumented)
+        refuse = "refuse"
+    }
+    enum voronoiCombineEnum {
+        // (undocumented)
+        max = "max",
+        // (undocumented)
+        mean = "mean",
+        // (undocumented)
+        min = "min",
+        // (undocumented)
+        sum = "sum"
+    }
+    class VoronoiCompSolidDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        seeds: Base.Point3[];
+        shape: T;
+        weights?: number[] | undefined;
+    }
+    class VoronoiDelaunay2dDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], output?: voronoiDelaunayOutputEnum, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        face: F;
+        output?: voronoiDelaunayOutputEnum | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        seeds: Base.Point3[];
+        weights?: number[] | undefined;
+    }
+    enum voronoiDelaunayOutputEnum {
+        // (undocumented)
+        edges = "edges",
+        // (undocumented)
+        triangles = "triangles"
+    }
+    enum voronoiFalloffEnum {
+        // (undocumented)
+        exponential = "exponential",
+        // (undocumented)
+        inverse = "inverse",
+        // (undocumented)
+        linear = "linear",
+        // (undocumented)
+        smooth = "smooth"
+    }
+    class VoronoiFieldDto<T> {
+        constructor(points?: Base.Point3[], affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum, from?: number, to?: number);
+        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined;
+        combine?: voronoiCombineEnum | undefined;
+        from?: number | undefined;
+        points: Base.Point3[];
+        to?: number | undefined;
+    }
+    class VoronoiFoamDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, skin?: number, windows?: voronoiWindowsEnum, windowScale?: number, windowInset?: number, wallWindows?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        inset?: number | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        scale?: number | undefined;
+        seeds: Base.Point3[];
+        shape: T;
+        shrink?: voronoiShrinkEnum | undefined;
+        sizes?: number[] | undefined;
+        skin?: number | undefined;
+        wallWindows?: boolean | undefined;
+        weights?: number[] | undefined;
+        windowInset?: number | undefined;
+        windows?: voronoiWindowsEnum | undefined;
+        windowScale?: number | undefined;
+    }
+    class VoronoiFrames3dDto<T> {
+        constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, radius?: number, wall?: voronoiWallEnum, thickness?: number, wallInset?: number, walls?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        inset?: number | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        radius?: number | undefined;
+        scale?: number | undefined;
+        seeds: Base.Point3[];
+        shape: T;
+        shrink?: voronoiShrinkEnum | undefined;
+        sizes?: number[] | undefined;
+        thickness?: number | undefined;
+        wall?: voronoiWallEnum | undefined;
+        wallInset?: number | undefined;
+        walls?: boolean | undefined;
+        weights?: number[] | undefined;
+    }
+    enum voronoiOutsideSeedsEnum {
+        // (undocumented)
+        drop = "drop",
+        // (undocumented)
+        refuse = "refuse"
+    }
+    class VoronoiPerforateDto<F> {
+        constructor(face?: F, seeds?: Base.Point3[], weights?: number[], factors?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, radius?: number, margin?: number, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
+        coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
+        face: F;
+        factors?: number[] | undefined;
+        inset?: number | undefined;
+        margin?: number | undefined;
+        outsideSeeds?: voronoiOutsideSeedsEnum | undefined;
+        radius?: number | undefined;
+        scale?: number | undefined;
+        seeds: Base.Point3[];
+        shrink?: voronoiShrinkEnum | undefined;
+        weights?: number[] | undefined;
+    }
+    enum voronoiSeedMethodEnum {
+        // (undocumented)
+        grid = "grid",
+        // (undocumented)
+        poisson = "poisson",
+        // (undocumented)
+        random = "random"
+    }
+    class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
+        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum);
+        face: F;
+    }
+    class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
+        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum);
+        shape: T;
+    }
+    abstract class VoronoiSeedsSharedDto<T> {
+        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined;
+        combine?: voronoiCombineEnum | undefined;
+        count?: number | undefined;
+        fieldResolution?: number | undefined;
+        jitter?: number | undefined;
+        maxSpacing?: number | undefined;
+        method?: voronoiSeedMethodEnum | undefined;
+        minSpacing?: number | undefined;
+        relax?: number | undefined;
+        seed?: number | undefined;
+        spacing?: number | undefined;
+    }
+    enum voronoiShrinkEnum {
+        // (undocumented)
+        inset = "inset",
+        // (undocumented)
+        scale = "scale"
+    }
+    enum voronoiWallEnum {
+        // (undocumented)
+        inset = "inset",
+        // (undocumented)
+        none = "none",
+        // (undocumented)
+        scale = "scale"
+    }
+    enum voronoiWindowsEnum {
+        // (undocumented)
+        inset = "inset",
+        // (undocumented)
+        none = "none",
+        // (undocumented)
+        scale = "scale"
+    }
     class WireAlongParamDto<T> {
         constructor(shape?: T, isU?: boolean, param?: number);
         isU?: boolean | undefined;
@@ -13912,6 +14158,34 @@ namespace OCCT_3 {
     type UnionDto<T> = WithDefaults<Inputs_2.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
+    // (undocumented)
+    type VoronoiAffectorDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiAffectorDto<T>, "radius" | "strength" | "falloff" | "mode">;
+    // (undocumented)
+    type VoronoiBeams2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiBeams3dDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiBeams3dDto<T>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiCells2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiCells2dDto<F>, "weights" | "output" | "walls" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiCells3dDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiCells3dDto<T>, "weights" | "output" | "walls" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiCompSolidDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiCompSolidDto<T>, "weights" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiDelaunay2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiDelaunay2dDto<F>, "weights" | "output" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiFieldDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFieldDto<T>, "affectors" | "combine" | "from" | "to">;
+    // (undocumented)
+    type VoronoiFoamDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFoamDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "windows" | "windowScale" | "windowInset" | "wallWindows" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiFrames3dDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFrames3dDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "radius" | "wall" | "thickness" | "wallInset" | "walls" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiPerforateDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiPerforateDto<F>, "weights" | "factors" | "shrink" | "scale" | "inset" | "radius" | "margin" | "outsideSeeds" | "coincidentSeeds">;
+    // (undocumented)
+    type VoronoiSeeds2dDto<F, T> = WithDefaults<Inputs_2.OCCT.VoronoiSeeds2dDto<F, T>, "method" | "count" | "spacing" | "jitter" | "maxSpacing" | "relax" | "seed" | "fieldResolution" | "affectors" | "combine">;
+    // (undocumented)
+    type VoronoiSeeds3dDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiSeeds3dDto<T>, "method" | "count" | "spacing" | "jitter" | "maxSpacing" | "relax" | "seed" | "fieldResolution" | "affectors" | "combine">;
+    // (undocumented)
+    type VoronoiSeedsSharedDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiSeedsSharedDto<T>, "method" | "count" | "spacing" | "jitter" | "maxSpacing" | "relax" | "seed" | "fieldResolution" | "affectors" | "combine">;
     // (undocumented)
     type WireAlongParamDto<T> = WithDefaults<Inputs_2.OCCT.WireAlongParamDto<T>, "isU" | "param">;
     // (undocumented)

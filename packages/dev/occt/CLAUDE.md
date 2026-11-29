@@ -31,7 +31,7 @@ machine stops and names the file.
 
 Its only internal dependency is `@bitbybit-dev/base`, so it is built second, right after `base`.
 `@bitbybit-dev/occt-worker` wraps it for off-main-thread use and is what applications normally
-consume.
+consume. A new feature family goes under `parts`, `fabrication` or `patterns`, never a new top-level branch (ARCHITECTURE.md, "Where a feature family goes").
 
 Suites here are kernel-heavy: keep the `NODE_OPTIONS` the scripts already set, or failures look
 like test bugs rather than an exhausted heap.
