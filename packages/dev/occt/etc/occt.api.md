@@ -5339,6 +5339,46 @@ export interface EmbindModule {
     // (undocumented)
     ShapeUpgrade_UnifySameDomain_Perform(_0: TopoDS_Shape, _1: boolean, _2: boolean, _3: boolean): TopoDS_Shape;
     // (undocumented)
+    SheetBend(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: gp_Pnt, _4: gp_Pnt, _5: EmbindString, _6: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetCheck(_0: TopoDS_Shape, _1: EmbindString): string;
+    // (undocumented)
+    SheetClose(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Face, _4: TopoDS_Face, _5: TopoDS_Face, _6: EmbindString, _7: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetContour(_0: TopoDS_Wire, _1: gp_Dir, _2: EmbindString, _3: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetCut(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Wire[], _4: EmbindString, _5: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetFlange(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Edge, _4: TopoDS_Wire, _5: EmbindString, _6: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetFlanges(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Edge[], _4: EmbindString, _5: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetForm(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Wire[], _4: EmbindString, _5: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetGusset(_0: TopoDS_Shape, _1: EmbindString, _2: EmbindString, _3: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetHem(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Edge, _4: EmbindString, _5: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetJoin(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Edge, _4: TopoDS_Shape, _5: EmbindString, _6: TopoDS_Face, _7: TopoDS_Edge, _8: EmbindString, _9: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetLance(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: gp_Pnt, _4: gp_Pnt, _5: EmbindString, _6: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetLoft(_0: TopoDS_Wire, _1: TopoDS_Wire, _2: EmbindString, _3: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetPlate(_0: TopoDS_Face, _1: EmbindString, _2: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetRip(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: gp_Pnt, _4: gp_Pnt, _5: EmbindString, _6: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetRipEdge(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Edge, _3: EmbindString, _4: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetRoundCorners(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetSweep(_0: TopoDS_Wire, _1: TopoDS_Wire, _2: EmbindString, _3: EmbindString): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetTab(_0: TopoDS_Shape, _1: EmbindString, _2: TopoDS_Face, _3: TopoDS_Face): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    SheetTransform(_0: TopoDS_Shape, _1: EmbindString, _2: ArrayLike<number>): { shape: TopoDS_Shape; record: string; roles: string; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
     ShellAt(_0: TopoDS_Shape, _1: boolean, _2: number): TopoDS_Shell;
     // (undocumented)
     ShellsOf(_0: TopoDS_Shape, _1: boolean): TopoDS_Shell[];
@@ -5454,6 +5494,8 @@ export interface EmbindModule {
     // (undocumented)
     TDocStd_Document: {};
     // (undocumented)
+    ThickenPlanarShell(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
     ThreadCount(): number;
     // (undocumented)
     TightBoundingBox(_0: TopoDS_Shape): BoundingBoxResult;
@@ -5555,6 +5597,30 @@ export interface EmbindModule {
     VerticesOf(_0: TopoDS_Shape, _1: boolean): TopoDS_Vertex[];
     // (undocumented)
     VolumePropertiesOfEach(_0: TopoDS_Shape[]): Float64Array;
+    // (undocumented)
+    VoronoiBeams2d(_0: TopoDS_Face, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiBeams3d(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiCells2d(_0: TopoDS_Face, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiCells3d(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiCompSolid(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiDelaunay2d(_0: TopoDS_Face, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiField(_0: ArrayLike<number>, _1: TopoDS_Shape[], _2: EmbindString): Float64Array;
+    // (undocumented)
+    VoronoiFoam(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiFrames3d(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiPerforate(_0: TopoDS_Face, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiSeeds2d(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
+    // (undocumented)
+    VoronoiSeeds3d(_0: TopoDS_Shape, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
     // (undocumented)
     WireAt(_0: TopoDS_Shape, _1: boolean, _2: number): TopoDS_Wire;
     // (undocumented)
