@@ -1694,6 +1694,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cad/pro/lattices/plateau-foam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lattices - grow a Plateau foam inside a part
+         * @description Proprietary open-cell foam inside a solid part of an uploaded STEP file: seeds become cells inside the part, the cells' edges inside it become struts, the struts are relaxed so they meet at even angles as the borders of a real foam do, and they are blended smoothly where they meet, optionally joined to a closed skin of a given thickness on the part's surface. The seeds are grown on the server (evenly spaced, random or on a grid) or given by the caller, and the struts' radius is one number, a change from the part's surface to its core ('grading'), or one value for each seed. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far it may stray from the foam to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the foam comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the PlateauFoamReport (the part, every seed, the radii, the foam's record, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels over the part's box, whose foam needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlateauFoamBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/upload": {
         parameters: {
             query?: never;
@@ -3347,6 +3417,129 @@ export interface components {
             /** @description The id of an earlier draw or inspection of this same uploaded file, read in the same 'fileUnit', whose model to take: the parts are taken from the model that task kept instead of being read from the file again, which on a large file is most of what an inspection or a sheet takes, and the sheets are the same, byte for byte. The task must be this account's, completed and not expired, started with an API key of the same storage as this request's, and have kept its model, which its report says under run.model.kept; a task that does not qualify refuses the request before it is queued, saying why, with the error's details naming the field 'modelFromTask'. Should the kept model turn out unusable once the task runs, the file is read instead and run.model.notReused says why. */
             modelFromTask?: string;
         };
+        /** @description Grow a smooth open-cell foam inside a solid part: seeds become cells inside the part, the cells' edges become struts that meet like the borders of a real foam, blended smoothly where they meet, optionally graded from the part's skin to its core and joined to a closed skin, and the result is written as one closed triangle mesh, simplified unless asked not to. */
+        PlateauFoamBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
+            stepFileId: string;
+            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            solid?: number;
+            /** @description Seeds grown inside the part by the server. Give 'seeds' or 'points', not both. */
+            seeds?: components["schemas"]["PlateauFoamSeeds"];
+            /** @description Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both. */
+            points?: [
+                number,
+                number,
+                number
+            ][];
+            /** @description With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours. */
+            weights?: number[];
+            /** @description With 'points': one strut radius for each point, in millimetres, for callers who grade the foam themselves. A strut takes the mean of the values of the cells that meet at it. Leave 'radius' and 'grading' out with it. */
+            sizes?: number[];
+            /** @description The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own. */
+            radius?: number;
+            grading?: components["schemas"]["PlateauFoamGrading"];
+            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 5000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits. */
+            voxel?: number;
+            /** @description How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius. */
+            blend?: number;
+            /** @description The thickness of a closed skin on the part's surface, in millimetres, blended into the struts. Defaults to 0, no skin: the struts then end where the cells' edges meet the part's surface, or in a net of struts on it with 'surfaceStruts'. */
+            skin?: number;
+            /** @description How far each inner strut bows away from a straight line, as a share of its length from 0 to 0.25. Defaults to 0, straight struts. */
+            bow?: number;
+            /** @description Rounds of relaxation, which move the nodes inside the part, the points where struts meet, so the struts meet at more even angles, as in a real foam. Nodes on the part's surface stay where they are. 0 leaves the struts along the cells' edges. Defaults to 20, at most 1000. */
+            relaxRounds?: number;
+            /** @description How much of the way from the cells' own struts to the relaxed ones to go, from 0 to 1. Defaults to 1. */
+            relaxStrength?: number;
+            /** @description The share of each relaxation step taken, from 0.001 to 1. Defaults to 0.5. */
+            relaxDamping?: number;
+            /**
+             * @description Struts on the part's surface, for a foam without a skin: 'none' (the default) ends every strut where a cell's edge meets the surface; 'cellEdges' adds a strut along each line where a cell's face meets the surface; 'cellAndPartEdges' adds the part's own sharp edges as well. A seam, a pole and an edge where two faces meet smoothly never get a strut. With struts on the surface the edges are rounded unless 'edges' says otherwise. With a skin it changes nothing: the skin covers the surface.
+             * @enum {string}
+             */
+            surfaceStruts?: "none" | "cellEdges" | "cellAndPartEdges";
+            /**
+             * @description How a strut ends where the part's surface cuts it: 'sharp' leaves a clean sharp rim and keeps the part's outer surface exact; 'rounded' rounds the rim into a fillet of 'edgeRadius', its middle a quarter of that radius inside where the sharp line was, and keeps the part's outer extent wherever a strut's radius there is larger than 'edgeRadius'. Defaults to 'rounded' when 'surfaceStruts' puts struts on the surface of a foam without a skin, and to 'sharp' otherwise; a named value always wins. The part's own sharp edges stay sharp either way, and a skin at least 'edgeRadius' thick covers every rim, so under it both give the same outer surface.
+             * @enum {string}
+             */
+            edges?: "sharp" | "rounded";
+            /** @description With rounded edges, asked for or the default with struts on the surface: the radius of the rounded rims, in millimetres. Defaults to 0.5 of the least strut radius. Give it only when the edges are rounded. */
+            edgeRadius?: number;
+            /** @description Rounds of smoothing, which make the foam's mesh follow the foam more closely, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20; the default about doubles the time the foam takes to build. */
+            smoothRounds?: number;
+            /** @description Openings through the skin, so the resin or powder left inside a skinned foam after printing can drain out: a closed skin otherwise traps it in the foam. At most 64, and only with a 'skin'. */
+            escapeHoles?: components["schemas"]["PlateauFoamEscapeHole"][];
+            /**
+             * @description What happens to a point outside the part: 'refuse' (the default) refuses the request, 'drop' leaves the point out.
+             * @enum {string}
+             */
+            outsideSeeds?: "refuse" | "drop";
+            /**
+             * @description What happens to points too close to each other: 'refuse' (the default) refuses the request, 'merge' makes them one cell.
+             * @enum {string}
+             */
+            coincidentSeeds?: "refuse" | "merge";
+            /** @description How far, in millimetres, the written mesh may stray from the foam as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, a skinned foam's outer surface stays the part's own, and the sharp lines stay sharp. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified, with many more triangles. A foam that meshes to more than 6000000 triangles is refused: take a larger voxel. One whose mesh, simplified or not, comes to more than 1500000 triangles is refused too: give a larger simplifyTolerance, or take a larger voxel. */
+            simplifyTolerance?: number;
+            outputs?: components["schemas"]["PlateauFoamOutputOptions"];
+        };
+        /** @description The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made. */
+        PlateauFoamSeeds: {
+            /**
+             * @description How the seeds are placed inside the part: 'poisson' (the default) keeps every two seeds at least a spacing apart, for even cells; 'random' places a count of seeds anywhere; 'grid' places them on a regular grid, optionally jittered.
+             * @enum {string}
+             */
+            method?: "poisson" | "random" | "grid";
+            /** @description Poisson: the least distance between two seeds, in millimetres. With 'grading', the spacing in the part's core. */
+            maxSpacing?: number;
+            /** @description Poisson with 'grading': the spacing at the part's surface, at most 'maxSpacing', so cells are smaller near the skin. Without it every seed is 'maxSpacing' apart. */
+            minSpacing?: number;
+            /** @description Random: how many seeds to place, at most 10000. */
+            count?: number;
+            /** @description Grid: the distance between neighbouring grid points, in millimetres. */
+            spacing?: number;
+            /** @description Grid: how far each point may move from its grid point along each axis, as a share of the spacing from 0 to 1. Defaults to 0. */
+            jitter?: number;
+            /** @description The seed of the random choices: the same seed gives the same seeds. Defaults to 0. */
+            seed?: number;
+            /** @description Rounds of Lloyd relaxation, each moving every seed to the middle of its cell, which makes the cells more even. Defaults to 0, at most 100. */
+            relax?: number;
+        };
+        /** @description A change of the struts' radius, and of the seeds' spacing, from the part's surface to its core. */
+        PlateauFoamGrading: {
+            /** @description How deep below the part's surface the grading reaches, in millimetres: at the surface the struts take 'skinRadius' and the seeds 'seeds.minSpacing'; from this depth inward, 'radius' and 'seeds.maxSpacing'. */
+            depth: number;
+            /** @description The struts' radius at the part's surface, in millimetres. A strut's radius is the mean of the values of the cells that meet at it, each cell's value read at its seed. */
+            skinRadius?: number;
+            /**
+             * @description How the values change over the depth: 'linear' (the default), 'smooth', 'inverse' or 'exponential'.
+             * @enum {string}
+             */
+            falloff?: "linear" | "smooth" | "inverse" | "exponential";
+        };
+        /** @description One escape hole: a straight, flat-ended cylinder from outside the part through the skin to the foam's open interior past it, a voxel deep into the open space, so the resin or powder can run out. Its rims are sharp or rounded as 'edges' says. The report says whether it reached the open interior. */
+        PlateauFoamEscapeHole: {
+            /** @description Where the hole goes, [x, y, z] in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y, on or near the part's surface: the point is moved onto the nearest point of the surface, which may lie no farther from it than the hole's radius. The report gives the point used. */
+            point: [
+                number,
+                number,
+                number
+            ];
+            /** @description The hole's radius in millimetres, at least 2 voxels so the hole is meshed round and open. */
+            radius: number;
+            /** @description The hole's axis into the part, [x, y, z] of any length but none, in the same space as 'point', at most 80 degrees from the part's inward normal there. Defaults to that inward normal. */
+            direction?: [
+                number,
+                number,
+                number
+            ];
+        };
+        /** @description Which mesh files the foam is written to. */
+        PlateauFoamOutputOptions: {
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
+            formats: ("stl" | "3mf")[];
+        };
         /** @description Request a pre-signed upload URL. After receiving the URL, PUT the raw file bytes to it within the expiration window. */
         FileUploadBody: {
             /** @description Original filename including extension (e.g. 'part.step', 'model.obj'). Used for display and format detection. */
@@ -4097,6 +4290,187 @@ export interface components {
             ok: false;
             error: string;
         };
+        /** @description What the foam was built with and what it came to. */
+        PlateauFoamRecord: {
+            cells: {
+                /** @description The seeds the cells were built from. */
+                seeds: number;
+                /** @description The cells built. */
+                built: number;
+                /** @description The cells wholly inside the part. */
+                inside: number;
+                /** @description The cells the part's surface cuts. */
+                crossing: number;
+            };
+            /** @description The struts, one along each edge the cells share inside the part. */
+            struts: number;
+            /** @description The struts lying on the part's surface, which only a foam without a skin and with 'surfaceStruts' has. */
+            boundaryStruts: number;
+            /** @description The points where struts meet. */
+            nodes: number;
+            /** @description The nodes on the part's surface, which relaxation does not move. */
+            fixedNodes: number;
+            relaxation: {
+                rounds: number;
+                strength: number;
+                damping: number;
+                /** @description The node steps taken. */
+                relaxed: number;
+                /** @description The node steps held back near the part's surface. */
+                held: number;
+                /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
+                residual: number;
+                /** @description The same measure, averaged over the nodes. */
+                meanResidual: number;
+            };
+            /** @description The voxel used, in millimetres. */
+            voxel: number;
+            /** @description The blend used, in millimetres. */
+            blend: number;
+            /** @description The skin's thickness used, in millimetres. */
+            skin: number;
+            /** @description The bow used, as a share of a strut's length. */
+            bow: number;
+            /** @description Voxels along x, y and z. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels the server looked at to build the foam, a measure of the work it took. */
+            voxels: number;
+            /** @description The same work, counted in blocks of voxels. */
+            visitedBlocks: number;
+            /** @description The blocks of voxels near the foam's surface. */
+            activeBlocks: number;
+            /** @description The voxels near the foam's surface, which the server's limit of voxels near the surface counts: a foam near that limit takes a larger voxel. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            partRefinements: number;
+            /** @description Vertices of the foam's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the foam's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the foam's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the foam's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                refused: number;
+                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                restored: number;
+                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the foam's surface before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the foam's surface before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the foam's surface after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description The struts on the part's surface. */
+            surfaceStruts: {
+                /**
+                 * @description The struts on the part's surface the foam was built with: 'none' whenever it has a skin.
+                 * @enum {string}
+                 */
+                mode: "none" | "cellEdges" | "cellAndPartEdges";
+                /** @description The struts added along the lines where the cells meet the part's surface. */
+                cellEdges: number;
+                /** @description The struts added along the part's own sharp edges. */
+                partEdges: number;
+            };
+            /** @description The rims where the part cuts the struts, and how closely the mesh follows the sharp lines. */
+            edges: {
+                /**
+                 * @description How the struts' rims at the part's surface were made: 'sharp' or 'rounded'.
+                 * @enum {string}
+                 */
+                mode: "sharp" | "rounded";
+                /** @description The rounded rims' radius, in millimetres, with 'rounded'. */
+                radius?: number;
+                /** @description The vertices on the foam's sharp lines. */
+                creaseVertices: number;
+                /** @description The largest distance of those vertices from either surface meeting at their line, in millimetres. */
+                mostCreaseDistance: number;
+            };
+            /** @description The escape holes, in the order asked, empty without any. */
+            escapeHoles: {
+                /** @description The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use. */
+                point: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The hole's axis, a unit vector into the part. */
+                axis: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The hole's radius, in millimetres. */
+                radius: number;
+                /** @description How far the hole reaches along its axis from the surface point, in millimetres. */
+                depth: number;
+                /** @description Whether the hole reached the foam's open interior. When false it went through the part, or met only skin and struts as far as it looked, and may not drain. */
+                open: boolean;
+            }[];
+            /** @description Where the foam's outer surface came from. A skinned foam without escape holes takes the part's own triangulation as its outer surface, so its outside is the part's to that deflection. */
+            outerSurface: {
+                /**
+                 * @description The outer surface asked for: 'part', the part's own triangulation whenever the foam can take it, or 'field', meshed with the rest of the foam.
+                 * @enum {string}
+                 */
+                mode: "part" | "field";
+                /**
+                 * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the foam and follows the part's surface closely instead.
+                 * @enum {string}
+                 */
+                source: "part" | "field";
+                /** @description null when the outer surface is the part's triangulation; otherwise why it was meshed: 'asked' for 'field', 'noSkin' for a foam without a skin, 'escapeHoles' for a foam with escape holes, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used with this foam. Either way the foam is closed. */
+                reason: ("asked" | "noSkin" | "escapeHoles" | "thinSkin" | "crossing" | "open") | null;
+                /** @description The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed. */
+                triangles: number;
+                /** @description The largest deflection of the part's triangulation, in millimetres. */
+                deflection: number;
+            };
+            /** @description How far the foam's mesh was simplified: the tolerance, the triangles before and after, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles of the foam as meshed, before simplifying. */
+                trianglesBefore: number;
+                /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
+                trianglesAfter: number;
+                /** @description The vertices simplifying took out. */
+                collapses: number;
+                /** @description The simplifying steps left out because two triangles would have crossed. */
+                refusedCrossing: number;
+                /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of building the foam, each named by its key, and in all ('total'). 'relax', 'smooth' and 'simplify' follow 'relaxRounds', 'smoothRounds' and 'simplifyTolerance'; 'mesh' grows as the voxel gets smaller. */
+            timings: {
+                part: number;
+                cells: number;
+                relax: number;
+                mesh: number;
+                smooth: number;
+                outer: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
         /** @description Success envelope for health check */
         HealthResponse: {
             /** @constant */
@@ -4823,6 +5197,187 @@ export interface components {
             ok: false;
             error: string;
         };
+        /** @description What the foam was built with and what it came to. */
+        PlateauFoamRecordOutput: {
+            cells: {
+                /** @description The seeds the cells were built from. */
+                seeds: number;
+                /** @description The cells built. */
+                built: number;
+                /** @description The cells wholly inside the part. */
+                inside: number;
+                /** @description The cells the part's surface cuts. */
+                crossing: number;
+            };
+            /** @description The struts, one along each edge the cells share inside the part. */
+            struts: number;
+            /** @description The struts lying on the part's surface, which only a foam without a skin and with 'surfaceStruts' has. */
+            boundaryStruts: number;
+            /** @description The points where struts meet. */
+            nodes: number;
+            /** @description The nodes on the part's surface, which relaxation does not move. */
+            fixedNodes: number;
+            relaxation: {
+                rounds: number;
+                strength: number;
+                damping: number;
+                /** @description The node steps taken. */
+                relaxed: number;
+                /** @description The node steps held back near the part's surface. */
+                held: number;
+                /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
+                residual: number;
+                /** @description The same measure, averaged over the nodes. */
+                meanResidual: number;
+            };
+            /** @description The voxel used, in millimetres. */
+            voxel: number;
+            /** @description The blend used, in millimetres. */
+            blend: number;
+            /** @description The skin's thickness used, in millimetres. */
+            skin: number;
+            /** @description The bow used, as a share of a strut's length. */
+            bow: number;
+            /** @description Voxels along x, y and z. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels the server looked at to build the foam, a measure of the work it took. */
+            voxels: number;
+            /** @description The same work, counted in blocks of voxels. */
+            visitedBlocks: number;
+            /** @description The blocks of voxels near the foam's surface. */
+            activeBlocks: number;
+            /** @description The voxels near the foam's surface, which the server's limit of voxels near the surface counts: a foam near that limit takes a larger voxel. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            partRefinements: number;
+            /** @description Vertices of the foam's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the foam's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the foam's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the foam's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                refused: number;
+                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                restored: number;
+                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the foam's surface before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the foam's surface before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the foam's surface after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description The struts on the part's surface. */
+            surfaceStruts: {
+                /**
+                 * @description The struts on the part's surface the foam was built with: 'none' whenever it has a skin.
+                 * @enum {string}
+                 */
+                mode: "none" | "cellEdges" | "cellAndPartEdges";
+                /** @description The struts added along the lines where the cells meet the part's surface. */
+                cellEdges: number;
+                /** @description The struts added along the part's own sharp edges. */
+                partEdges: number;
+            };
+            /** @description The rims where the part cuts the struts, and how closely the mesh follows the sharp lines. */
+            edges: {
+                /**
+                 * @description How the struts' rims at the part's surface were made: 'sharp' or 'rounded'.
+                 * @enum {string}
+                 */
+                mode: "sharp" | "rounded";
+                /** @description The rounded rims' radius, in millimetres, with 'rounded'. */
+                radius?: number;
+                /** @description The vertices on the foam's sharp lines. */
+                creaseVertices: number;
+                /** @description The largest distance of those vertices from either surface meeting at their line, in millimetres. */
+                mostCreaseDistance: number;
+            };
+            /** @description The escape holes, in the order asked, empty without any. */
+            escapeHoles: {
+                /** @description The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use. */
+                point: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The hole's axis, a unit vector into the part. */
+                axis: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The hole's radius, in millimetres. */
+                radius: number;
+                /** @description How far the hole reaches along its axis from the surface point, in millimetres. */
+                depth: number;
+                /** @description Whether the hole reached the foam's open interior. When false it went through the part, or met only skin and struts as far as it looked, and may not drain. */
+                open: boolean;
+            }[];
+            /** @description Where the foam's outer surface came from. A skinned foam without escape holes takes the part's own triangulation as its outer surface, so its outside is the part's to that deflection. */
+            outerSurface: {
+                /**
+                 * @description The outer surface asked for: 'part', the part's own triangulation whenever the foam can take it, or 'field', meshed with the rest of the foam.
+                 * @enum {string}
+                 */
+                mode: "part" | "field";
+                /**
+                 * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the foam and follows the part's surface closely instead.
+                 * @enum {string}
+                 */
+                source: "part" | "field";
+                /** @description null when the outer surface is the part's triangulation; otherwise why it was meshed: 'asked' for 'field', 'noSkin' for a foam without a skin, 'escapeHoles' for a foam with escape holes, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used with this foam. Either way the foam is closed. */
+                reason: ("asked" | "noSkin" | "escapeHoles" | "thinSkin" | "crossing" | "open") | null;
+                /** @description The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed. */
+                triangles: number;
+                /** @description The largest deflection of the part's triangulation, in millimetres. */
+                deflection: number;
+            };
+            /** @description How far the foam's mesh was simplified: the tolerance, the triangles before and after, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles of the foam as meshed, before simplifying. */
+                trianglesBefore: number;
+                /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
+                trianglesAfter: number;
+                /** @description The vertices simplifying took out. */
+                collapses: number;
+                /** @description The simplifying steps left out because two triangles would have crossed. */
+                refusedCrossing: number;
+                /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of building the foam, each named by its key, and in all ('total'). 'relax', 'smooth' and 'simplify' follow 'relaxRounds', 'smoothRounds' and 'simplifyTolerance'; 'mesh' grows as the voxel gets smaller. */
+            timings: {
+                part: number;
+                cells: number;
+                relax: number;
+                mesh: number;
+                smooth: number;
+                outer: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
         /** @description Sheet-metal unfold metrics for a single face (surface type, developability, area before/after). */
         UnfoldFaceReport: {
             /** @constant */
@@ -4967,6 +5522,76 @@ export interface components {
         } & {
             [key: string]: unknown;
         }) | components["schemas"]["DrawingReportErrorOutput"];
+        /** @description The report of a Plateau foam: the part, the seeds, the struts' radii, the foam's record, the simplification and the timings. */
+        PlateauFoamReport: {
+            part: {
+                /** @description The solid filled, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            seeds: {
+                /**
+                 * @description 'generated' for seeds grown by the server, 'given' for the request's points.
+                 * @enum {string}
+                 */
+                source: "generated" | "given";
+                count: number;
+                /** @description The settings the seeds were grown with, so the same seeds can be grown again. */
+                settings?: {
+                    [key: string]: unknown;
+                };
+                /** @description Every seed, [x, y, z] in millimetres in the Y-up working space the request's 'points' use. */
+                points: [
+                    number,
+                    number,
+                    number
+                ][];
+            };
+            struts: {
+                /** @description The request's radius: everywhere, or in the core with grading. */
+                radius?: number;
+                /** @description The radius at the part's surface, with grading. */
+                skinRadius?: number;
+                /** @description The grading's depth. */
+                depth?: number;
+                /** @description The least radius any cell took. */
+                least: number;
+                /** @description The largest radius any cell took. */
+                most: number;
+            };
+            foam: components["schemas"]["PlateauFoamRecordOutput"];
+            /** @description The foam's mesh as meshed and as written; the record's 'simplification' gives more. Every mesh is checked closed and free of crossing triangles before it is written. */
+            simplification: {
+                /** @description How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed. */
+                tolerance: number;
+                /** @description The triangles of the foam as meshed. */
+                trianglesBefore: number;
+                /** @description The triangles written. */
+                trianglesAfter: number;
+                /** @description The volume of the foam as meshed, in cubic millimetres. */
+                volumeBefore: number;
+                /** @description The volume of the mesh written, in cubic millimetres. */
+                volumeAfter: number;
+            };
+            /** @description Milliseconds spent reading the part ('read'), placing the seeds ('seeds'), grading the radii ('sizes'), building the foam ('foam'), simplifying its mesh ('simplify'), checking the meshes ('check'), writing the files ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                seeds: number;
+                sizes: number;
+                foam: number;
+                simplify: number;
+                check: number;
+                write: number;
+                total: number;
+            };
+        };
     };
     responses: never;
     parameters: never;

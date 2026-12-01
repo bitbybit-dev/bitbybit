@@ -657,6 +657,8 @@ export type OperationPath =
     | "occt.operations.splitShapeWithShapes"
     | "occt.operations.splitShapeWithShapesWithHistory"
     | "occt.operations.sweepEvolved"
+    | "occt.operations.thickenPlanarShell"
+    | "occt.operations.thickenPlanarShellWithReport"
     | "occt.parts.mechanical.bearings.ansi.ballBearing"
     | "occt.parts.mechanical.bearings.ansi.ballBearingWithRoles"
     | "occt.parts.mechanical.bearings.iso.ballBearing"
@@ -12814,6 +12816,84 @@ export interface OperationParams {
         makeSolid?: boolean | PipelineRef;
     };
     /**
+     * Thickens a shell of planar faces into a solid, neighbours meeting in exact mitred joints.
+     *
+     * Each hole, of lines and arcs, becomes a tunnel. `inward` needs a closed shell; an open one
+     * thickens along or against the normals. A face that is not planar, a thickness its face cannot
+     * hold or a hole cutting a mitre is refused.
+     */
+    "occt.operations.thickenPlanarShell": {
+        /**
+         * A shell, a solid or a compound of faces, every face planar, bounded by straight edges, its holes
+         * of lines and circular arcs; faces sharing an edge are joined there.
+         */
+        shape: unknown | PipelineRef;
+        /**
+         * Every face's thickness, in model units, unless `thicknesses` gives them one by one; it must stay
+         * above the shape's tolerance.
+         */
+        thickness?: number | PipelineRef;
+        /**
+         * One thickness a face, in model units, in the order the shape's faces are listed, replacing
+         * `thickness`. Left empty, every face takes `thickness`.
+         */
+        thicknesses?: number[] | PipelineRef;
+        /**
+         * Which way each face thickens: `inward` into a closed shell, which its faces' outlines must close,
+         * or along or against each face's normal for an open one.
+         */
+        side?: "inward" | "normal" | "reversed" | PipelineRef;
+        /**
+         * Whether to join the pieces into one solid along their mitres, or keep one solid a face in a
+         * compound, in the faces' order.
+         */
+        output?: "solid" | "pieces" | PipelineRef;
+        /**
+         * What to do with a hole whose tunnel would cut a mitre or a side of its piece: refuse the call, or
+         * close the hole and report it.
+         */
+        cuttingHoles?: "refuse" | "close" | PipelineRef;
+    };
+    /**
+     * Thickens a shell of planar faces as `thickenPlanarShell` does, and reports what each face became.
+     *
+     * Each face gives its thickness, how many of its edges were mitred, cut square or walled, how many
+     * holes became tunnels and which were closed; the report also counts the corner faces left where
+     * two pieces end apart.
+     */
+    "occt.operations.thickenPlanarShellWithReport": {
+        /**
+         * A shell, a solid or a compound of faces, every face planar, bounded by straight edges, its holes
+         * of lines and circular arcs; faces sharing an edge are joined there.
+         */
+        shape: unknown | PipelineRef;
+        /**
+         * Every face's thickness, in model units, unless `thicknesses` gives them one by one; it must stay
+         * above the shape's tolerance.
+         */
+        thickness?: number | PipelineRef;
+        /**
+         * One thickness a face, in model units, in the order the shape's faces are listed, replacing
+         * `thickness`. Left empty, every face takes `thickness`.
+         */
+        thicknesses?: number[] | PipelineRef;
+        /**
+         * Which way each face thickens: `inward` into a closed shell, which its faces' outlines must close,
+         * or along or against each face's normal for an open one.
+         */
+        side?: "inward" | "normal" | "reversed" | PipelineRef;
+        /**
+         * Whether to join the pieces into one solid along their mitres, or keep one solid a face in a
+         * compound, in the faces' order.
+         */
+        output?: "solid" | "pieces" | PipelineRef;
+        /**
+         * What to do with a hole whose tunnel would cut a mitre or a side of its piece: refuse the call, or
+         * close the hole and report it.
+         */
+        cuttingHoles?: "refuse" | "close" | PipelineRef;
+    };
+    /**
      * Makes a deep groove ball bearing as a compound of its inner and outer rings with their
      * raceways, its balls, its cage and, when `shields` is true, a shield on each side.
      *
@@ -21545,17 +21625,18 @@ export interface OperationParams {
         transformation: unknown | PipelineRef;
     };
     /**
-     * Mirrors a shape across a line: the axis through `origin` along `direction`.
+     * Turns a shape a half turn, 180 degrees, about the line through `origin` along `direction`.
      *
-     * Every point lands as far behind the line as it was in front, which in 3D is the same as a
-     * half turn about that axis.
+     * Every point lands on the other side of the line, as far from it as before. This is OCCT's axial
+     * symmetry, not a mirror image: a left-handed shape stays left-handed. To mirror a shape across a
+     * plane, use `mirrorAlongNormal`.
      */
     "occt.transforms.mirror": {
-        /** The shape to mirror; it stays as it is and a mirrored copy comes back. */
+        /** The shape to turn; it stays as it is and a turned copy comes back. */
         shape: unknown | PipelineRef;
-        /** A point on the mirror axis. */
+        /** A point on the line the shape turns about. */
         origin?: [number, number, number] | PipelineRef;
-        /** The direction of the mirror axis. */
+        /** The direction of the line the shape turns about. */
         direction?: [number, number, number] | PipelineRef;
     };
     /**
@@ -21598,13 +21679,15 @@ export interface OperationParams {
         normals?: [number, number, number][] | PipelineRef;
     };
     /**
-     * Builds the matrix of a mirror across a line, the transform `mirror` applies: the axis through
+     * Builds the matrix of a half turn about a line, the transform `mirror` applies: the line through
      * `origin` along `direction`.
+     *
+     * For the matrix of a mirror across a plane, use `mirrorPlaneToMatrix`.
      */
     "occt.transforms.mirrorAxisToMatrix": {
-        /** A point on the mirror axis. */
+        /** A point on the line of the half turn. */
         origin?: [number, number, number] | PipelineRef;
-        /** The direction of the mirror axis; any length will do, but not a zero vector. */
+        /** The direction of the line of the half turn; any length will do, but not a zero vector. */
         direction?: [number, number, number] | PipelineRef;
     };
     /**
@@ -21623,16 +21706,17 @@ export interface OperationParams {
         point?: [number, number, number] | PipelineRef;
     };
     /**
-     * Applies `mirror` to several shapes, each across its own axis.
+     * Turns several shapes a half turn as `mirror` does, each about its own line.
      *
-     * All the lists must have the same length, or an error is thrown.
+     * All the lists must have the same length, or an error is thrown. To mirror shapes across planes,
+     * use `mirrorAlongNormalShapes`.
      */
     "occt.transforms.mirrorShapes": {
-        /** The shapes to mirror; they stay as they are and mirrored copies come back in the same order. */
+        /** The shapes to turn; they stay as they are and turned copies come back in the same order. */
         shapes: unknown[] | PipelineRef;
-        /** One point per shape on its mirror axis. */
+        /** One point per shape on the line it turns about. */
         origins?: [number, number, number][] | PipelineRef;
-        /** One mirror axis direction per shape. */
+        /** One direction per shape for the line it turns about. */
         directions?: [number, number, number][] | PipelineRef;
     };
     /**
