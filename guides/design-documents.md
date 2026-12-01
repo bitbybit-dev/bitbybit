@@ -12,7 +12,7 @@ type: reference
 
 A design document is a parametric CAD model kept as plain JSON: named parameters, an ordered list of features, and the parts they make. `bitbybit.occt.design.build` turns it into shapes with the Bitbybit OCCT Kernel, in the browser or in Node, and on CAD Cloud as one pipeline step that returns the parts as one STEP or glTF file, with the build's report. This page is written for agents as much as for people: the [Bitbybit CAD MCP](./mcp/bitbybit-mcp) returns its sections through `get_guide`, and the JSON Schema below lets an editor or an agent check a document before it is built.
 
-The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
+The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
 
 ## What a design document is
 
@@ -40,7 +40,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 
 ```json title="bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "id": "3f1c2a7e-8b4d-4c1a-9e2f-5d6b7a8c9e01",
   "meta": { "name": "Bracket" },
@@ -189,7 +189,7 @@ A shelf tray: a back wall with a closed hem along its top, a slanted front lip t
 
 ```json title="tray.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Shelf tray" },
   "parameters": {
@@ -239,7 +239,7 @@ An offset bracket: a foot flanged down at one end, and a fold across the strap a
 
 ```json title="offset-bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Offset bracket" },
   "parameters": {
@@ -281,7 +281,7 @@ A corner of two plates drawn where they lie, joined with one bend, with a slot c
 
 ```json title="joined-corner.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Joined corner" },
   "parameters": {
@@ -357,7 +357,7 @@ An assembly places parts of other documents. The documents are given to the buil
 
 ```json title="hinge.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.0/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "kind": "assembly",
   "meta": { "name": "Swivel pair" },

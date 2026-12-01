@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@bitbybit-dev/babylonjs": "1.8.0"
+    "@bitbybit-dev/babylonjs": "1.8.1"
   },
   "devDependencies": {
     "typescript": "~5.8.3",
