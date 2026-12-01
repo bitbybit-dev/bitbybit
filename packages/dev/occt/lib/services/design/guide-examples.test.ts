@@ -22,9 +22,9 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document and an assembly document", () => {
+    it("should show a part document, three sheet metal documents and an assembly document", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "hinge.design.json"]);
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {
@@ -65,5 +65,45 @@ describe("the design documents guide", () => {
         expect(result.issues).toEqual([]);
         expect(result.parts).toHaveLength(2);
         expect(result.joints?.map(joint => [joint.component, joint.type, joint.angle, joint.limits])).toEqual([["upper", "revolute", 30, { angle: [0, 90] }]]);
+    });
+
+    describe("the sheet metal documents", () => {
+        const sheetOf = (name: string, parameters: Record<string, number | string> = {}): [string, string][] | Models.OCCT.DesignBuiltSheet | undefined => {
+            const result = occt.design.build({ document: documents.get(name)!, parameters });
+            const failed = result.report.filter(entry => entry.status !== "ok").map(entry => [entry.id, entry.messages.join("; ")] as [string, string]);
+            return failed.length > 0 || result.issues.length > 0 || result.parts.length !== 1 ? failed : { ...result.parts[0]!.sheet!, record: "" };
+        };
+
+        it("should show sheet metal documents that validate without a problem", () => {
+            // Act
+            const issues = ["tray.design.json", "offset-bracket.design.json", "joined-corner.design.json"].map(name => occt.design.validate({ document: documents.get(name)! }));
+
+            // Assert
+            expect(issues).toEqual([[], [], []]);
+        });
+
+        it("should show a tray with two flanges and a hem in the gauge its choice parameter picks", () => {
+            // Act
+            const gauges = [sheetOf("tray.design.json"), sheetOf("tray.design.json", { stock: "steel2" })];
+
+            // Assert
+            expect(gauges).toEqual([{ record: "", thickness: 1, bends: 3, gauge: "steel1" }, { record: "", thickness: 2, bends: 3, gauge: "steel2" }]);
+        });
+
+        it("should show a bracket whose oblique fold becomes a jog when its rise is given", () => {
+            // Act
+            const bends = [sheetOf("offset-bracket.design.json"), sheetOf("offset-bracket.design.json", { rise: 8 })];
+
+            // Assert
+            expect(bends).toEqual([{ record: "", thickness: 2, bends: 2 }, { record: "", thickness: 2, bends: 3 }]);
+        });
+
+        it("should show two plates joined into one part with a slot cut and its corners rounded", () => {
+            // Act
+            const joined = sheetOf("joined-corner.design.json");
+
+            // Assert
+            expect(joined).toEqual({ record: "", thickness: 2, bends: 1 });
+        });
     });
 });

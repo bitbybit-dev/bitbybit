@@ -38,3 +38,16 @@ export const RESERVED: ReadonlySet<string> = new Set([
 export const IN_GROUPS = ", strategy: Bit.Inputs.OCCT.booleanStrategyEnum.inGroups";
 
 export const CONSTANT_CODE: ReadonlyMap<string, string> = new Map<string, string>([["pi", "Math.PI"], ["tau", "(2 * Math.PI)"], ["e", "Math.E"], ["true", "1"], ["false", "0"]]);
+
+/** The `Bit.Inputs.OCCT` enum each word of a sheet metal call is written with, by method and input, or by input for every method (`*`). */
+export const SHEET_ENUMS: ReadonlyMap<string, string> = new Map<string, string>([
+    ["plate.side", "sheetMetalPlateSideEnum"], ["contour.side", "sheetMetalContourSideEnum"], ["sweep.side", "sheetMetalContourSideEnum"], ["loft.side", "sheetMetalLoftSideEnum"],
+    ["loft.method", "sheetMetalLoftMethodEnum"], ["*.direction", "sheetMetalBendDirectionEnum"], ["*.lengthReference", "sheetMetalLengthReferenceEnum"],
+    ["flange.position", "sheetMetalFlangePositionEnum"], ["flanges.position", "sheetMetalFlangePositionEnum"], ["hem.position", "sheetMetalHemPositionEnum"],
+    ["bend.position", "sheetMetalFoldPositionEnum"], ["lance.position", "sheetMetalFoldPositionEnum"], ["*.taperFrom", "sheetMetalTaperFromEnum"], ["*.relief", "sheetMetalReliefEnum"],
+    ["*.cornerRelief", "sheetMetalCornerReliefEnum"], ["hem.style", "sheetMetalHemStyleEnum"], ["roundCorners.style", "sheetMetalCornerStyleEnum"], ["*.fixed", "sheetMetalFixedSideEnum"],
+    ["closeCorner.kind", "sheetMetalClosureEnum"], ["roundCorners.kind", "sheetMetalCornerKindEnum"], ["form.kind", "sheetMetalFormEnum"], ["*.gives", "sheetMetalBendTableValueEnum"],
+]);
+
+/** The rotation each axis of a design transform's `rotate` is written with, X, Y and Z in turn. */
+export const ROTATIONS_ABOUT: readonly string[] = ["rotationCenterX", "rotationCenterY", "rotationCenterZ"];

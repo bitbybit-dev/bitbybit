@@ -44,7 +44,7 @@ export class OCCTFastenersAnsi {
      * @returns The screw, the faces each role names and its seat
      * @group fasteners
      * @shortname ansi socket head cap screw with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.ansi.socketHeadCapScrewWithRoles({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.n10, length: 0.75 });
@@ -84,7 +84,7 @@ export class OCCTFastenersAnsi {
      * @returns The screw, the faces each role names and its seat
      * @group fasteners
      * @shortname ansi hex bolt with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.ansi.hexBoltWithRoles({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in3_8, length: 1.5 });
@@ -123,7 +123,7 @@ export class OCCTFastenersAnsi {
      * @returns The nut, the faces each role names and its seat
      * @group fasteners
      * @shortname ansi hex nut with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.ansi.hexNutWithRoles({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in1_4 });
@@ -161,7 +161,7 @@ export class OCCTFastenersAnsi {
      * @returns The washer, the faces each role names and its seat
      * @group fasteners
      * @shortname ansi washer with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.ansi.washerWithRoles({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in1_4 });
@@ -199,7 +199,7 @@ export class OCCTFastenersAnsi {
      * @returns The set screw, the faces each role names and its top
      * @group fasteners
      * @shortname ansi set screw with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.ansi.setScrewWithRoles({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.n10, length: 0.25 });

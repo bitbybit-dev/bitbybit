@@ -334,14 +334,14 @@ export class BabylonScene {
      * sensitivities.
      *
      * The camera is placed at `position` looking at `lookAt`; angle limits are in degrees and lower
-     * sensibilities react faster. A radius or alpha limit left out stays as it is; any other setting
-     * left out, `maxZ` included, is set to its default.
+     * sensibilities react faster. A radius or alpha limit or `minZ` left out stays as it is; other
+     * settings left out, `maxZ` included, take their defaults.
      * @param inputs - The position, the target, and the limits and sensitivities to set
      * @group camera
      * @shortname adjust active camera
      * @example
      * ```typescript
-     * bitbybit.babylon.scene.adjustActiveArcRotateCamera({ position: [20, 20, 20], lookAt: [0, 0, 0], lowerRadiusLimit: 5, upperRadiusLimit: 100, lowerBetaLimit: 1, upperBetaLimit: 179, angularSensibilityX: 1000, angularSensibilityY: 1000, panningSensibility: 1000, wheelPrecision: 3, maxZ: 1000 });
+     * bitbybit.babylon.scene.adjustActiveArcRotateCamera({ position: [20, 20, 20], lookAt: [0, 0, 0], lowerRadiusLimit: 5, upperRadiusLimit: 100, lowerBetaLimit: 1, upperBetaLimit: 179, angularSensibilityX: 1000, angularSensibilityY: 1000, panningSensibility: 1000, wheelPrecision: 3, maxZ: 3000, minZ: 1 });
      * ```
      */
     adjustActiveArcRotateCamera(inputs: Inputs.BabylonScene.CameraConfigurationDto): void {
@@ -370,6 +370,9 @@ export class BabylonScene {
         camera.panningSensibility = resolved.panningSensibility;
         camera.wheelPrecision = resolved.wheelPrecision;
         camera.maxZ = resolved.maxZ;
+        if (resolved.minZ !== undefined) {
+            camera.minZ = resolved.minZ;
+        }
     }
 
     /**

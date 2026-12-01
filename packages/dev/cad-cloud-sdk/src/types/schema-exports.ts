@@ -298,6 +298,22 @@ export type PipelineOutputFormat = components["schemas"]["PipelineOutputFormat"]
 export type PipelineOutputOptions = components["schemas"]["PipelineOutputOptions"];
 /** A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file. */
 export type PipelineStep = components["schemas"]["PipelineStep"];
+/** Grow a smooth open-cell foam inside a solid part: seeds become cells inside the part, the cells' edges become struts that meet like the borders of a real foam, blended smoothly where they meet, optionally graded from the part's skin to its core and joined to a closed skin, and the result is written as one closed triangle mesh, simplified unless asked not to. */
+export type PlateauFoamBody = components["schemas"]["PlateauFoamBody"];
+/** One escape hole: a straight, flat-ended cylinder from outside the part through the skin to the foam's open interior past it, a voxel deep into the open space, so the resin or powder can run out. Its rims are sharp or rounded as 'edges' says. The report says whether it reached the open interior. */
+export type PlateauFoamEscapeHole = components["schemas"]["PlateauFoamEscapeHole"];
+/** A change of the struts' radius, and of the seeds' spacing, from the part's surface to its core. */
+export type PlateauFoamGrading = components["schemas"]["PlateauFoamGrading"];
+/** Which mesh files the foam is written to. */
+export type PlateauFoamOutputOptions = components["schemas"]["PlateauFoamOutputOptions"];
+/** What the foam was built with and what it came to. */
+export type PlateauFoamRecord = components["schemas"]["PlateauFoamRecord"];
+/** What the foam was built with and what it came to. */
+export type PlateauFoamRecordOutput = components["schemas"]["PlateauFoamRecordOutput"];
+/** The report of a Plateau foam: the part, the seeds, the struts' radii, the foam's record, the simplification and the timings. */
+export type PlateauFoamReport = components["schemas"]["PlateauFoamReport"];
+/** The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made. */
+export type PlateauFoamSeeds = components["schemas"]["PlateauFoamSeeds"];
 /** 3D point as [x, y, z] tuple, each coordinate in [-1000, 1000] */
 export type Point3 = components["schemas"]["Point3"];
 /** Uniform scale factor. Range: [1e-6, 1000] */

@@ -107,7 +107,7 @@ export class OCCTGears {
      * @returns The gear, the faces each role names and its axis
      * @group gears
      * @shortname spur gear with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles, frames } = await bitbybit.occt.parts.mechanical.gears.spurGearWithRoles({ module: 0.2, teeth: 20, width: 1, bore: 0.8 });
@@ -151,7 +151,7 @@ export class OCCTGears {
      * @returns The gear, the faces each role names and its axis
      * @group helical
      * @shortname helical gear with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.gears.helicalGearWithRoles({ module: 0.2, teeth: 20, helixAngle: 20, herringbone: true });
@@ -195,7 +195,7 @@ export class OCCTGears {
      * @returns The gear, the faces each role names and its apex and back
      * @group bevel
      * @shortname bevel gear with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles, frames } = await bitbybit.occt.parts.mechanical.gears.bevelGearWithRoles({ module: 0.2, teeth: 20, mateTeeth: 30 });
@@ -272,7 +272,7 @@ export class OCCTGears {
      * @returns The ring, the faces each role names and its axis
      * @group gears
      * @shortname ring gear with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles, frames } = await bitbybit.occt.parts.mechanical.gears.ringGearWithRoles({ module: 0.2, teeth: 60, width: 1 });
@@ -338,7 +338,7 @@ export class OCCTGears {
      * @returns The rack, the faces each role names and its pitch frame
      * @group racks
      * @shortname rack with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles, frames } = await bitbybit.occt.parts.mechanical.gears.rackWithRoles({ module: 0.2, teeth: 12 });

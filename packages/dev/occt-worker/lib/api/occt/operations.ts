@@ -979,6 +979,52 @@ export class OCCTOperations {
     }
 
     /**
+     * Thickens a shell of planar faces into a solid, neighbours meeting in exact mitred joints.
+     *
+     * Each hole, of lines and arcs, becomes a tunnel. `inward` needs a closed shell; an open one
+     * thickens along or against the normals. A face that is not planar, a thickness its face cannot
+     * hold or a hole cutting a mitre is refused.
+     * @param inputs - The faces, their thicknesses, which way they thicken and what to give back
+     * @returns The solid, or a compound of one solid a face
+     * @group offsets
+     * @shortname thicken planar shell
+     * @drawable true
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 40, length: 40, height: 30, center: [0, 15, 0] });
+     * const faces = await bitbybit.occt.shapes.face.getFaces({ shape: box });
+     * const top = await bitbybit.occt.select.faces.facing({ shape: box, direction: [0, 1, 0], angle: 0 });
+     * const open = await bitbybit.occt.shapes.compound.makeCompound({ shapes: faces.filter((_, index) => !top.includes(index)) });
+     * const tray = await bitbybit.occt.operations.thickenPlanarShell({ shape: open, thickness: 2, side: Bit.Inputs.OCCT.planarThickenSideEnum.reversed });
+     * ```
+     */
+    thickenPlanarShell(inputs: Inputs.OCCT.ThickenPlanarShellDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("operations.thickenPlanarShell", inputs);
+    }
+
+    /**
+     * Thickens a shell of planar faces as `thickenPlanarShell` does, and reports what each face became.
+     *
+     * Each face gives its thickness, how many of its edges were mitred, cut square or walled, how many
+     * holes became tunnels and which were closed; the report also counts the corner faces left where
+     * two pieces end apart.
+     * @param inputs - The faces, their thicknesses, which way they thicken and what to give back
+     * @returns The solid or compound of solids, and the report
+     * @group offsets
+     * @shortname thicken planar shell with report
+     * @drawable false
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 40, length: 40, height: 30, center: [0, 15, 0] });
+     * const { shape, report } = await bitbybit.occt.operations.thickenPlanarShellWithReport({ shape: box, thicknesses: [2, 2, 2, 2, 4, 4] });
+     * console.log(report.faces.map(face => face.mitres));
+     * ```
+     */
+    thickenPlanarShellWithReport(inputs: Inputs.OCCT.ThickenPlanarShellDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Models.OCCT.ShapeWithPlanarThickeningReport<Inputs.OCCT.TopoDSShapePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("operations.thickenPlanarShellWithReport", inputs);
+    }
+
+    /**
      * Cuts a solid into parallel slices along a direction, like a loaf of bread, every `step` model
      * units from the bottom of the shape up.
      *

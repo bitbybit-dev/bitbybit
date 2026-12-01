@@ -2323,6 +2323,324 @@ export const schemaBundle = {
         "params"
       ]
     },
+    "PlateauFoamBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "seeds": {
+          "$ref": "#/$defs/PlateauFoamSeeds"
+        },
+        "points": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              }
+            ]
+          }
+        },
+        "weights": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "sizes": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          }
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "grading": {
+          "$ref": "#/$defs/PlateauFoamGrading"
+        },
+        "voxel": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "skin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "bow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.25
+        },
+        "relaxRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "relaxStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relaxDamping": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1
+        },
+        "surfaceStruts": {
+          "type": "string",
+          "enum": [
+            "none",
+            "cellEdges",
+            "cellAndPartEdges"
+          ]
+        },
+        "edges": {
+          "type": "string",
+          "enum": [
+            "sharp",
+            "rounded"
+          ]
+        },
+        "edgeRadius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "smoothRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "escapeHoles": {
+          "minItems": 1,
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlateauFoamEscapeHole"
+          }
+        },
+        "outsideSeeds": {
+          "type": "string",
+          "enum": [
+            "refuse",
+            "drop"
+          ]
+        },
+        "coincidentSeeds": {
+          "type": "string",
+          "enum": [
+            "refuse",
+            "merge"
+          ]
+        },
+        "simplifyTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outputs": {
+          "$ref": "#/$defs/PlateauFoamOutputOptions"
+        }
+      },
+      "required": [
+        "stepFileId"
+      ],
+      "additionalProperties": false
+    },
+    "PlateauFoamEscapeHole": {
+      "type": "object",
+      "properties": {
+        "point": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            }
+          ]
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "direction": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            }
+          ]
+        }
+      },
+      "required": [
+        "point",
+        "radius"
+      ],
+      "additionalProperties": false
+    },
+    "PlateauFoamGrading": {
+      "type": "object",
+      "properties": {
+        "depth": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "skinRadius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "falloff": {
+          "type": "string",
+          "enum": [
+            "linear",
+            "smooth",
+            "inverse",
+            "exponential"
+          ]
+        }
+      },
+      "required": [
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "PlateauFoamOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "stl",
+              "3mf"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formats"
+      ],
+      "additionalProperties": false
+    },
+    "PlateauFoamSeeds": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "poisson",
+            "random",
+            "grid"
+          ]
+        },
+        "maxSpacing": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "minSpacing": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "jitter": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "relax": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
     "Point3": {
       "type": "array",
       "prefixItems": [

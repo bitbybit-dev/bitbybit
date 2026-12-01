@@ -302,12 +302,13 @@ export class OCCTTransforms {
 
 
     /**
-     * Mirrors a shape across a line: the axis through `origin` along `direction`.
+     * Turns a shape a half turn, 180 degrees, about the line through `origin` along `direction`.
      *
-     * Every point lands as far behind the line as it was in front, which in 3D is the same as a
-     * half turn about that axis.
-     * @param inputs - The shape, a point on the axis and the axis direction
-     * @returns The mirrored shape
+     * Every point lands on the other side of the line, as far from it as before. This is OCCT's axial
+     * symmetry, not a mirror image: a left-handed shape stays left-handed. To mirror a shape across a
+     * plane, use `mirrorAlongNormal`.
+     * @param inputs - The shape, a point on the line and the line's direction
+     * @returns The turned copy of the shape
      * @group on single shape
      * @shortname mirror
      * @drawable true
@@ -576,11 +577,12 @@ export class OCCTTransforms {
 
 
     /**
-     * Applies `mirror` to several shapes, each across its own axis.
+     * Turns several shapes a half turn as `mirror` does, each about its own line.
      *
-     * All the lists must have the same length, or an error is thrown.
-     * @param inputs - The shapes and one axis origin and direction per shape
-     * @returns The mirrored shapes, in the same order
+     * All the lists must have the same length, or an error is thrown. To mirror shapes across planes,
+     * use `mirrorAlongNormalShapes`.
+     * @param inputs - The shapes and one point and direction per shape for its line
+     * @returns The turned copies, in the same order
      * @group on shapes
      * @shortname mirrors
      * @drawable true
@@ -900,10 +902,12 @@ export class OCCTTransforms {
     }
 
     /**
-     * Builds the matrix of a mirror across a line, the transform `mirror` applies: the axis through
+     * Builds the matrix of a half turn about a line, the transform `mirror` applies: the line through
      * `origin` along `direction`.
-     * @param inputs - A point on the axis and the axis direction
-     * @returns The mirror matrix, column-major
+     *
+     * For the matrix of a mirror across a plane, use `mirrorPlaneToMatrix`.
+     * @param inputs - A point on the line and the line's direction
+     * @returns The half-turn matrix, column-major
      * @group matrix builders
      * @shortname mirror axis to matrix
      * @drawable false

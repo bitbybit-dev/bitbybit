@@ -4,8 +4,8 @@ import * as BABYLON from "@babylonjs/core";
 import * as Inputs from "../inputs";
 import type { BabylonNode } from "./babylon/node";
 import type { Tag } from "@bitbybit-dev/core";
-import { DrawCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf } from "@bitbybit-dev/core";
-import type { DocumentDrawing, HatchedSectionDrawing } from "@bitbybit-dev/core";
+import { DrawCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
+import type { DocumentDrawing, DrawableSheetPart, DrawSheetPieces, HatchedSectionDrawing } from "@bitbybit-dev/core";
 import type { Context } from "../context";
 import { GridMaterial } from "@babylonjs/materials";
 import type { DrawHelper } from "../draw-helper";
@@ -336,6 +336,7 @@ export class Draw extends DrawCore {
             occtShapes: (i) => this.handleOcctShapes(i),
             occtShapeWithAppearance: (i) => this.handleShapeWithAppearance(i),
             occtShapesWithAppearance: (i) => this.handleShapesWithAppearance(i),
+            occtMixedShapes: (i) => this.handleShapesWithAppearance(i),
             designBuild: (i) => this.handleDesignBuild(i),
             occtDocument: (i) => this.handleOcctDocument(i),
             documentAnnotations: (i) => this.handleDocumentAnnotations(i),
@@ -503,6 +504,27 @@ export class Draw extends DrawCore {
      */
     optionsOcctShape(inputs: Inputs.Draw.DrawOcctShapeOptions): Inputs.Draw.DrawOcctShapeOptions {
         return resolveDto(Inputs.Draw.DrawOcctShapeOptions, inputs);
+    }
+
+    /**
+     * Builds the drawing options for a sheet metal part, as an `occt.fabrication.sheetMetal` operation returns it:
+     * a color for each kind of face, the edges' color and width, the edges where bends meet regions,
+     * and the bend lines when asked, with defaults for what is left out.
+     *
+     * Drawn with them, a part shows the looks `occt.fabrication.sheetMetal.colorByKind` gives it.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname occt sheet
+     * @beta
+     * @example
+     * ```typescript
+     * const options = bitbybit.draw.optionsOcctSheet({ bendColour: "#7f9cc0", drawBendLines: true, bendLineKind: Bit.Inputs.OCCT.sheetMetalBendLineEnum.insideCenter });
+     * const drawn = await bitbybit.draw.drawAnyAsync({ entity: bracket, options });
+     * ```
+     */
+    optionsOcctSheet(inputs: Inputs.Draw.DrawOcctSheetOptions): Inputs.Draw.DrawOcctSheetOptions {
+        return resolveDto(Inputs.Draw.DrawOcctSheetOptions, inputs);
     }
 
     /**
@@ -1231,16 +1253,42 @@ export class Draw extends DrawCore {
     }
 
     private handleShapeWithAppearance(inputs: Inputs.Draw.DrawAny) {
-        const options = this.mergedOcctShapeOptions(inputs);
+        const given = this.givenOcctOptions(inputs);
+        if (isSheetDrawOptions(given) && this.detectSheetPart(inputs.entity)) {
+            return this.handleSheetPart(inputs.entity, given);
+        }
+        const options = this.occtOptions(given);
         return this.drawHelper.drawShapeWithAppearance(inputs.entity as Inputs.Draw.ShapeWithAppearance, options).then(r => {
             this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occt, options, r);
             return r;
         });
     }
 
+    private sheetOptionsOf(given: Inputs.Draw.DrawOptions): Resolved.Draw.DrawOcctShapeOptions & DrawSheetPieces {
+        const shape = resolveDto(Inputs.Draw.DrawOcctShapeOptions, { ...this.context.drawDefaults?.occt, ...given }) as Resolved.Draw.DrawOcctShapeOptions;
+        return sheetDrawOptionsOf(shape, given, Inputs.Draw);
+    }
+
+    private handleSheetPart(part: DrawableSheetPart, given: Inputs.Draw.DrawOptions): Promise<BABYLON.Mesh> {
+        const options = this.sheetOptionsOf(given);
+        return this.drawHelper.drawSheetPart(part, options).then(r => {
+            this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occt, options, r);
+            return r;
+        });
+    }
+
     private handleShapesWithAppearance(inputs: Inputs.Draw.DrawAny) {
-        const options = this.mergedOcctShapeOptions(inputs);
-        return this.drawHelper.drawShapesWithAppearance(inputs.entity as Inputs.Draw.ShapeWithAppearance[], options).then(r => {
+        const given = this.givenOcctOptions(inputs);
+        const entities = asShapesWithAppearance(inputs.entity as (Inputs.OCCT.TopoDSShapePointer | Inputs.Draw.ShapeWithAppearance)[]);
+        if (isSheetDrawOptions(given) && entities.some(entity => this.detectSheetPart(entity))) {
+            const sheetOptions = this.sheetOptionsOf(given);
+            return this.drawHelper.drawSheetParts(entities, sheetOptions).then(r => {
+                this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occtShapes, sheetOptions, r);
+                return r;
+            });
+        }
+        const options = this.occtOptions(given);
+        return this.drawHelper.drawShapesWithAppearance(entities, options).then(r => {
             this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occtShapes, options, r);
             return r;
         });

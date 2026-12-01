@@ -44,7 +44,7 @@ export class OCCTKeysAnsi {
      * @returns The key, the faces each role names and its bottom
      * @group keys
      * @shortname ansi parallel key with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.keys.ansi.parallelKeyWithRoles({ shaftDiameter: 1, length: 1.25 });

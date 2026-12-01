@@ -92,11 +92,12 @@ export function scriptPlan(feature: Models.OCCT.DesignScriptFeature, path: strin
  */
 export function suppliedOutcome(feature: Models.OCCT.DesignFeature, supplied: Models.OCCT.DesignSuppliedOutcome<TopoDS_Shape>, path: string, run: DesignRun): DesignOutcome {
     const faces = faceCount(supplied.shape, run);
+    const sheet = supplied.sheet === undefined || !run.sheetOutcomes.has(feature.id) ? {} : { sheet: { record: supplied.sheet } };
     if (supplied.names !== undefined) {
         if (supplied.names.length !== faces) {
             throw new DesignProblem(path, `the outcome supplied for it names ${supplied.names.length} faces, but its shape has ${faces}`);
         }
-        return { kind: "body", shape: supplied.shape.clone(), names: supplied.names.map(list => [...list].sort()) };
+        return { kind: "body", shape: supplied.shape.clone(), names: supplied.names.map(list => [...list].sort()), ...sheet };
     }
     const names: FaceNames = Array.from({ length: faces }, () => []);
     Object.entries(supplied.roles ?? {}).forEach(([role, indexes]) => indexes.forEach(index => {
@@ -105,5 +106,5 @@ export function suppliedOutcome(feature: Models.OCCT.DesignFeature, supplied: Mo
         }
         names[index]!.push(nameOf(feature.id, role));
     }));
-    return { kind: "body", shape: supplied.shape.clone(), names: names.map(list => (list.length === 0 ? [nameOf(feature.id, "face")] : [...new Set(list)].sort())) };
+    return { kind: "body", shape: supplied.shape.clone(), names: names.map(list => (list.length === 0 ? [nameOf(feature.id, "face")] : [...new Set(list)].sort())), ...sheet };
 }

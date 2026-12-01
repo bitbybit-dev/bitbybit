@@ -44,7 +44,7 @@ export class OCCTKeysDin {
      * @returns The key, the faces each role names and its bottom
      * @group keys
      * @shortname din parallel key with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.keys.din.parallelKeyWithRoles({ shaftDiameter: 25, length: 28 });

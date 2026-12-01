@@ -1,4 +1,9 @@
 import type { SketchCommand } from "../sketch/sketch";
+import type {
+    DesignSheetSettings, DesignSheetPlateFeature, DesignSheetContourFeature, DesignSheetLoftFeature, DesignSheetSweepFeature, DesignSheetFlangeFeature,
+    DesignSheetHemFeature, DesignSheetBendFeature, DesignSheetLanceFeature, DesignSheetJoinFeature, DesignSheetCloseCornerFeature, DesignSheetRipFeature,
+    DesignSheetTabFeature, DesignSheetCutFeature, DesignSheetRoundCornersFeature, DesignSheetFormFeature, DesignSheetGussetFeature,
+} from "./sheet-document";
 
 /**
  * A number in a design document: a number, or an expression over the document's parameters such as
@@ -747,7 +752,23 @@ export type DesignFeature =
     | DesignThreadFeature
     | DesignImportFeature
     | DesignOperationFeature
-    | DesignScriptFeature;
+    | DesignScriptFeature
+    | DesignSheetPlateFeature
+    | DesignSheetContourFeature
+    | DesignSheetLoftFeature
+    | DesignSheetSweepFeature
+    | DesignSheetFlangeFeature
+    | DesignSheetHemFeature
+    | DesignSheetBendFeature
+    | DesignSheetLanceFeature
+    | DesignSheetJoinFeature
+    | DesignSheetCloseCornerFeature
+    | DesignSheetRipFeature
+    | DesignSheetTabFeature
+    | DesignSheetCutFeature
+    | DesignSheetRoundCornersFeature
+    | DesignSheetFormFeature
+    | DesignSheetGussetFeature;
 
 /**
  * How a part or a material looks: `color` as `#rrggbb`, and `metallic`, `roughness` and `opacity`
@@ -808,7 +829,8 @@ export type DesignProperties = Record<string, DesignPropertyValue>;
 
 /**
  * A material: what it is made of, as a bill of materials and the mass need it. `density` is in
- * kilograms per cubic metre; `standard` names the grade, such as `EN AW-6061`.
+ * kilograms per cubic metre; `standard` names the grade, such as `EN AW-6061`. A `sheet` block makes
+ * it a gauge, the sheet settings a feature that starts a sheet body takes by naming it.
  */
 export interface DesignMaterial extends DesignExtensible {
     id: string;
@@ -817,6 +839,7 @@ export interface DesignMaterial extends DesignExtensible {
     standard?: string;
     appearance?: DesignAppearance;
     properties?: DesignProperties;
+    sheet?: DesignSheetSettings;
 }
 
 /**
@@ -905,7 +928,8 @@ export interface DesignApis {
  * A parametric part model as data: named `parameters` and `configurations`, an ordered list of
  * `features` that build bodies, and the `parts` they are (every body that is not used up, when left
  * out). `id` is a UUID that stays with the document for life; `units` default to millimetres and
- * `up` to `y`; `apis` records the kernel API its operations were written against.
+ * `up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the
+ * defaults of every sheet body its features start.
  */
 export interface DesignPartDocument extends DesignExtensible {
     $schema?: string;
@@ -919,6 +943,7 @@ export interface DesignPartDocument extends DesignExtensible {
     apis?: DesignApis;
     parameters?: Record<string, DesignNumber | boolean | DesignParameter>;
     configurations?: DesignConfiguration[];
+    sheet?: DesignSheetSettings;
     features: DesignFeature[];
     parts?: DesignPart[];
     materials?: DesignMaterial[];

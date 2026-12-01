@@ -9,6 +9,8 @@ export * from "./draw-document-options";
 export * from "./draw-document-options-types";
 export * from "./draw-hatches";
 export * from "./draw-hatches-types";
+export * from "./draw-sheet";
+export * from "./draw-sheet-types";
 export * from "./conventions-surface";
 export * from "./draw-recipe";
 export * from "./draw-recipe-types";

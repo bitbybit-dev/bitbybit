@@ -101,6 +101,10 @@ each idea comes from, so the reasoning stays next to the code that implements it
   cut `section` kept, and empties the boxes and clash meshes, so the next build makes every feature
   again. It is for whoever frees every kernel object at once; the occt worker calls it from
   `cleanAllCache` and from the reset when a run outgrows its cache threshold.
+- `sheet-features.ts` makes the sheet features, each by its `occt.fabrication.sheetMetal` call;
+  `sheet-names.ts` names a sheet body's faces, `sheet-check.ts` checks the sheet features and the `sheet`
+  blocks, `sheet-kinds.ts` tells a sheet body from another, and `typescript-export-sheet.ts` writes the
+  sheet features as TypeScript. "Sheet metal" below says how they work.
 - `assembly-check.ts` is `validate` for an assembly document: each component's source against the
   `documents` given beside it, its joints and their limits, joints that close a loop, and the
   problems of every document it places under `/documents/<position>`. `assembly.ts` builds one: each
@@ -245,6 +249,45 @@ The migrations described below are not built yet.
   `getFace`) and a machining cut that misses the body (`parts.mechanical.machining.flat`, `keyway`,
   `knurl`, `ringGroove`). `ANSWERS_WITH_ITS_INPUT` in `operation-steps.ts` lists them, matched by
   shape; any other method keeps them only when it hands back the very handle it was given.
+
+## Sheet metal
+
+- **A sheet body is a body with a record.** The four start features (`sheetPlate`, `sheetContour`,
+  `sheetLoft`, `sheetSweep`) start one, named by the feature's id, and the body state carries the record
+  `occt.fabrication.sheetMetal` writes beside the shape; the cache keeps it with the outcome, and a
+  built part hands it back as `sheet`. Every sheet feature is one call of that API, passed the feature's
+  id as `name`, so the record names a feature's regions `<id>`, `<id>.2` and on, its bends `<id>.b1` and
+  on, and toTypeScript writes the same call. The API decides what a sheet operation does; the runner
+  only resolves references to faces and edges and passes the document's values through.
+- **One feature type per API method**, with two merged where one reads better: `sheetFlange` is `flange`
+  for an edge reference of count 1 and `flanges` for more, and `sheetRip` is `rip` along a `line` or
+  `ripEdge` along an `edge`. The pickers (`insideFace`, `edgeBetween`, `endFaceToward`...) are references:
+  the inside face a flange, a hem or a join starts from is the one inside face its edges lie on, and the
+  one a close corner extends is the one beside each end face. `transform` is not a sheet feature: the
+  `transform` feature moves a sheet body with its record through the API's `transform`, and so does a
+  `mirror` that keeps no original, the image named as copy 1. Every other feature leaves a body no record
+  describes, says so in its report, and a sheet feature after it is refused; validate follows which bodies
+  are sheet bodies from the feature types alone, a feature that may be suppressed leaving its body one.
+  Types are prefixed `sheet` because the API's own words (`loft`, `sweep`, `transform`, `cut`, `bend`)
+  name other features or are too general to stay free.
+- **Names come from three places.** The API's histories carry every name through each operation, the
+  roles the call returns name the faces it made (`<id>:<role>`, the API's role verbatim), and the record
+  names each region's `inside` and `outside` and each bend's `bend`, `bend.inner`, `bend.outer` and
+  `bend.ends`, with the record's name as `from`. The record's roles are given again from the record
+  after every sheet feature, since a fold's history hands the region's inside face on to the side that
+  moved as well; a record item an earlier feature made keeps the copy marks its faces carried. A plate's
+  walls also carry the sketch command of the edge they grew from, through the drawn face's history. The
+  histories are the ones the kernel returns with every sheet operation; the API keeps them beside the
+  shape it returns (`sheet-histories.ts`, a weak map), so its public methods stay as they are.
+- **Settings cascade** as the API's settings DTO is laid out, flat: the document's `sheet`, then the
+  `sheet` of the material a start feature names as `gauge`, then the start feature's own fields. The
+  record carries them to every later feature, which may give its own `bendRadius`, `kFactor` and relief
+  for itself. What a start feature reads outside itself is its plan's `inherited`, hashed with the
+  feature, its parameters counted as the feature's, so a change to the document's `sheet` rebuilds it.
+  A part whose body a start feature with a gauge made takes the gauge as its material when it names none.
+- **Outcomes a caller kept** for a feature whose outcome may be a sheet body are taken only with their
+  record (`sheet` on the supplied outcome); one without is made again, since a sheet feature after it
+  could not read the body.
 
 ## The format and what stays outside it
 

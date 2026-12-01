@@ -66,6 +66,31 @@ lines and ink in `hatchColour`, the lines `hatchWidth` wide in the unit of `edge
 unlit and two-sided, and nothing of a section casts a shadow. `hatchesDrawingOf` takes any hatches
 in any frame, which is how a drawing's hatches read from a DXF can be drawn the same way.
 
+## Sheet metal parts in their looks
+
+A sheet metal part (`detectSheetPart`: a shape with its appearance that carries its `roles` and its
+`record` text) is drawn as any shape with roles is, unless its options are sheet options
+(`isSheetDrawOptions`: they give any of `SHEET_OPTION_KEYS`, as each renderer's
+`draw.optionsOcctSheet` makes them). The decision rests on the options because the entity alone
+cannot make it: the same part drawn with OCCT shape options, or none, must draw as before, so it
+lives in the renderers' shape-with-appearance handler rather than in `drawableKinds()`.
+`sheetDrawOptionsOf` lays the sheet options over the renderer's shape options for the call (in
+BabylonJS those take the scene's drawing defaults first), and the renderer's `drawSheetPart` asks the
+worker for `occt.fabrication.sheetMetal.colorByKind` with the colors in its own words (`sheetLooksInputsOf`) and,
+only with `drawBendLines`, for `occt.fabrication.sheetMetal.bendLines` (`sheetLinesInputsOf`), both at once. It
+checks both answers where they arrive (`isShapeWithAppearance`, `isShapeReferences`), draws the part
+with the appearance it was handed, and draws the bend lines as edges alone in their color and width
+(`sheetLinesDrawOptionsOf`) as a child of the part's node, so one drawn entity holds both and hiding or
+replacing it takes both. A list holding sheet metal parts is drawn the same way by `drawSheetParts`:
+every part's `colorByKind` (and `bendLines`) is asked for at once, `lookedShapesOf` puts each answer
+in its part's place, and the whole list is drawn as one list of shapes with their appearance, one
+meshing call and one node, its bend lines a child of that node. A list may mix sheet metal parts with
+plain kernel shapes (the `occtMixedShapes` kind, any list of both shape references and shapes with an
+appearance, each reference drawn as a shape without one, `asShapesWithAppearance`); under sheet
+options its other shapes take the region color as their face color and the sheet's edges
+(`sheetPlainOptionsOf`), so nothing in it takes the shape options' default red. A single shape that is
+not a sheet metal part reads sheet options as shape options, as any options of the wrong kind are.
+
 ## JSCAD paths
 
 A JSCAD `Path2` is drawn as a polyline through `pathToPolylinePoints`, which corrects three things a

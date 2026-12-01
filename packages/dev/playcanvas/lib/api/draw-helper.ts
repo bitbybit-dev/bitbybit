@@ -1,8 +1,8 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf } from "@bitbybit-dev/core";
-import type { AnnotationsDrawing, DocumentDrawing, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
+import { DrawHelperCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { FaceLook, FaceRange, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { JSCADText } from "@bitbybit-dev/jscad-worker";
@@ -861,6 +861,58 @@ export class DrawHelper extends DrawHelperCore {
         const shapeGroup = this.lookedShapeEntity(mesh!, entity.appearance, resolved);
         this.context.scene.addChild(shapeGroup);
         return shapeGroup;
+    }
+
+    /**
+     * Draws a sheet metal part in its looks: the worker gives it the appearance its sheet options ask
+     * for, through `occt.fabrication.sheetMetal.colorByKind`, and its bend lines when asked, through
+     * `occt.fabrication.sheetMetal.bendLines`; the part is drawn with that appearance, its bend lines a child of
+     * what draws it.
+     * @param part - The sheet metal part
+     * @param options - The shape options with the sheet's settings over them
+     * @returns What draws the part, added to the scene
+     */
+    async drawSheetPart(part: DrawableSheetPart, options: Resolved.Draw.DrawOcctShapeOptions & DrawSheetPieces): Promise<pc.Entity> {
+        const [looked, lines] = await Promise.all([
+            this.occWorkerManager.genericCallToWorkerPromise("fabrication.sheetMetal.colorByKind", sheetLooksInputsOf(part, options)),
+            options.drawBendLines ? this.occWorkerManager.genericCallToWorkerPromise("fabrication.sheetMetal.bendLines", sheetLinesInputsOf(part, options)) : Promise.resolve([]),
+        ]);
+        if (!isShapeWithAppearance(looked) || !isShapeReferences(lines)) {
+            throw new Error("Coloring a sheet metal part by kind did not return a shape with its appearance, or its bend lines a list.");
+        }
+        const mesh = await this.drawShapeWithAppearance(looked, options);
+        if (lines.length > 0) {
+            const drawnLines = await this.drawShapes({ ...sheetLinesDrawOptionsOf(options), shapes: lines });
+            drawnLines.reparent(mesh);
+        }
+        return mesh;
+    }
+
+    /**
+     * Draws a list of shapes drawn with sheet options, sheet metal parts among them: the worker gives
+     * every part its looks and, when asked, its bend lines, all at once; every shape is then drawn
+     * with its appearance in one meshing, a shape that is not a part in the region color with the
+     * sheet's edges, and the bend lines as one child of what draws them all.
+     * @param entities - The shapes, sheet metal parts among them
+     * @param options - The shape options with the sheet's settings over them
+     * @returns What draws them all, one child per shape in order, added to the scene
+     */
+    async drawSheetParts(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Resolved.Draw.DrawOcctShapeOptions & DrawSheetPieces): Promise<pc.Entity> {
+        const [looked, lines] = await Promise.all([
+            Promise.all(entities.map(entity => isDrawableSheetPart(entity) ? this.occWorkerManager.genericCallToWorkerPromise("fabrication.sheetMetal.colorByKind", sheetLooksInputsOf(entity, options)) : Promise.resolve(entity))),
+            Promise.all(entities.map(entity => options.drawBendLines && isDrawableSheetPart(entity) ? this.occWorkerManager.genericCallToWorkerPromise("fabrication.sheetMetal.bendLines", sheetLinesInputsOf(entity, options)) : Promise.resolve([]))),
+        ]);
+        const shapes = lookedShapesOf(entities, looked);
+        const allLines = lines.flat();
+        if (!isShapeReferences(allLines)) {
+            throw new Error("Drawing the bend lines of sheet metal parts did not return a list of lines for each part.");
+        }
+        const drawn = await this.drawShapesWithAppearance(shapes, sheetPlainOptionsOf(options));
+        if (allLines.length > 0) {
+            const drawnLines = await this.drawShapes({ ...sheetLinesDrawOptionsOf(options), shapes: allLines });
+            drawnLines.reparent(drawn);
+        }
+        return drawn;
     }
 
     /**

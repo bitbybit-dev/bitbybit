@@ -21,6 +21,7 @@ import { DESIGN_SKETCH_PLANES, FULL_TURN } from "./constants";
 import { drawnGear, drawnRack, isGear, isRack } from "./gear-loop";
 import type { DrawnLoop } from "./loop-types";
 import type { Outline } from "./steps-types";
+import { movedSheet } from "./sheet-features";
 
 type Join = Models.OCCT.DesignJoin;
 
@@ -403,6 +404,10 @@ function mirrored(feature: Models.OCCT.DesignMirrorFeature, path: string, run: D
     const body = bodyOf(feature.body, run);
     const origin = pointOf(feature.plane.origin, run.parameters, pointer(path, "plane", "origin"));
     const normal = directionOf(feature.plane.normal, run.parameters, pointer(path, "plane", "normal"));
+    if (feature.keepOriginal === false && body.sheet !== undefined) {
+        const moved = movedSheet(body, run.base.transforms.stretchDirFromCenter({ center: origin, direction: normal, scale: -1 }), run);
+        return moved.kind === "body" ? { ...moved, names: copyNames(moved.names, feature.id, 1) } : moved;
+    }
     const image = run.occt.transforms.mirrorAlongNormal({ shape: body.shape, origin, normal });
     if (feature.keepOriginal === false) {
         return { kind: "body", shape: image, names: copyNames(body.names, feature.id, 1) };
@@ -422,6 +427,9 @@ function transformed(feature: Models.OCCT.DesignTransformFeature, path: string, 
         ...matrices.rotationCenterZ({ center, angle: z }),
         ...matrices.translationXYZ({ translation: point(feature.translate, "translate") }),
     ];
+    if (body.sheet !== undefined) {
+        return movedSheet(body, transformation, run);
+    }
     const shape = run.occt.transforms.transformByMatrix({ shape: body.shape, transformation });
     return { kind: "body", shape, names: body.names.map(list => [...list]) };
 }

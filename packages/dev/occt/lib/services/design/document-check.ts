@@ -15,6 +15,10 @@ import { checkLoops, checkPen, commandNames } from "./pen-check";
 import { isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
 import { DIMENSIONS } from "./constants";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
+import { SHEET_FEATURE_KEYS, checkRecordFrom, checkSheetFeature, checkSheetSettings, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
+import type { SheetCheckPrimitives } from "./sheet-check-types";
+import { SHEET_STARTS, isSheetType, maySheet } from "./sheet-kinds";
+import type { SheetFeatureType } from "./sheet-types";
 
 const FEATURE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -37,7 +41,7 @@ const COPYING_FEATURES = ["linearPattern", "polarPattern", "mirror"];
 
 /** The properties of the document and of each kind of object in it, besides `extras` and `extensions`. */
 export const DOCUMENT_KEYS = {
-    document: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "apis", "parameters", "configurations", "features", "parts", "materials", "assets"],
+    document: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "apis", "parameters", "configurations", "sheet", "features", "parts", "materials", "assets"],
     units: ["length", "angle"],
     meta: ["name", "description", "authors", "license", "generator", "revision"],
     configuration: ["id", "name", "values"],
@@ -61,7 +65,7 @@ export const DOCUMENT_KEYS = {
     source: ["document", "version", "part", "configuration", "parameters"],
     joint: ["id", "type", "component", "connector", "to", "flip", "angle", "offset", "limits"],
     jointLimits: ["angle", "offset"],
-    material: ["id", "name", "density", "standard", "appearance", "properties"],
+    material: ["id", "name", "density", "standard", "appearance", "properties", "sheet"],
     appearance: ["color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "edgeColor", "faces", "edges"],
     faceAppearance: ["faces", "color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength"],
     edgeAppearance: ["edges", "color"],
@@ -97,10 +101,11 @@ export const FEATURE_KEYS: Record<Models.OCCT.DesignFeature["type"], readonly st
     import: ["asset", "format", "child"],
     operation: ["operation", "params", "body"],
     script: ["script", "params", "body"],
+    ...SHEET_FEATURE_KEYS,
 };
 
 /** The feature types that start a body when they name none to join. */
-export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "operation", "script"];
+export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "operation", "script", ...SHEET_STARTS];
 
 /** What the check knows of the document before the value it reads. */
 
@@ -199,7 +204,10 @@ export const checkFaces: Check = (value, path, known) => {
         throw new DesignProblem(pointer(path, "role"), "a role is a name such as start, end, side or round");
     }
     const from = reference["from"];
-    if (from !== undefined) {
+    const type = known.features.get(of);
+    if (isSheetType(type)) {
+        checkSheetReference(type, of, reference["role"], from, path, known);
+    } else if (from !== undefined) {
         checkFrom(from, of, pointer(path, "from"), known);
     }
     const copy = reference["copy"];
@@ -232,6 +240,24 @@ export const checkFaces: Check = (value, path, known) => {
         checkHint(reference["hint"], pointer(path, "hint"));
     }
 };
+
+function checkSheetReference(type: SheetFeatureType, of: string, role: string, from: unknown, path: string, known: Known): void {
+    const problem = sheetRoleProblem(type, of, role);
+    if (problem !== undefined) {
+        throw new DesignProblem(pointer(path, "role"), problem);
+    }
+    if (from === undefined) {
+        return;
+    }
+    const kind = sheetFromKind(type, role);
+    if (kind === "record") {
+        checkRecordFrom(from, of, pointer(path, "from"));
+    } else if (kind === "command") {
+        checkFrom(from, of, pointer(path, "from"), known);
+    } else {
+        throw new DesignProblem(pointer(path, "from"), `the role ${role} of a ${type} takes no from`);
+    }
+}
 
 function checkHint(value: unknown, path: string): void {
     const hint = checkObject(value, ["v", "box", "faces"], path, false, "a hint { v: 1, box, faces }");
@@ -412,7 +438,9 @@ function checkExtent(feature: Record<string, unknown>, path: string, kinds: read
     }
 }
 
-const FIELDS: Record<Exclude<Models.OCCT.DesignFeature["type"], "sketch">, Record<string, Check>> = {
+const SHEET_PRIMITIVES: SheetCheckPrimitives = { number: checkNumber, point: checkPoint, boolean: checkBoolean, text: checkTextValue, profile: checkProfile, faces: checkFaces, edges: checkEdges, oneOf, optional };
+
+const FIELDS: Readonly<Record<Exclude<Models.OCCT.DesignFeature["type"], "sketch">, Readonly<Record<string, Check>>>> = {
     extrude: { profile: checkProfile, distance: checkNumber, direction: optional(checkPoint), body: optional(checkBody), join: oneOf(JOINS, true) },
     revolve: { profile: checkProfile, axis: checkAxis, angle: optional(checkNumber), body: optional(checkBody), join: oneOf(JOINS, true) },
     boolean: { operation: oneOf(["union", "difference", "intersection"], false), body: checkBody },
@@ -447,6 +475,7 @@ const FIELDS: Record<Exclude<Models.OCCT.DesignFeature["type"], "sketch">, Recor
     import: { asset: checkAsset, format: oneOf(["brep", "brep-binary", "step", "iges"], true), child: optional(checkChild) },
     operation: { body: optional(checkBody) },
     script: { script: checkAsset, body: optional(checkBody) },
+    ...sheetFields(SHEET_PRIMITIVES),
 };
 
 function isFeatureType(type: unknown): type is Models.OCCT.DesignFeature["type"] {
@@ -533,8 +562,29 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
     if (type === "operation") {
         checkOperation(feature, path, known);
     }
-    if ((BODY_STARTERS.includes(type) && feature["body"] === undefined) || type === "import") {
+    if (isSheetType(type)) {
+        checkSheetFeature(type, feature, path);
+    }
+    madeBy(feature, id, type, known);
+}
+
+function madeBy(feature: Record<string, unknown>, id: string, type: string, known: Known): void {
+    const starts = (BODY_STARTERS.includes(type) && feature["body"] === undefined) || type === "import";
+    if (starts) {
         known.bodies.add(id);
+    }
+    const written = starts ? id : typeof feature["body"] === "string" ? feature["body"] : undefined;
+    if (written !== undefined && type !== "sketch") {
+        if (maySheet({ type, keepOriginal: feature["keepOriginal"], suppressed: feature["suppressed"] }, known.sheetBodies.has(written))) {
+            known.sheetBodies.add(written);
+        } else {
+            known.sheetBodies.delete(written);
+        }
+    }
+    const joined = type === "sheetJoin" && isRecord(feature["to"]) ? feature["to"]["body"] : undefined;
+    if (typeof joined === "string" && joined !== written) {
+        known.bodies.delete(joined);
+        known.sheetBodies.delete(joined);
     }
     known.features.set(id, type);
 }
@@ -619,8 +669,8 @@ function takeAsMade(feature: unknown, known: Known): void {
         if (isRecord(feature["on"]) && "face" in feature["on"]) {
             known.faceSketches.add(id);
         }
-    } else if ((BODY_STARTERS.includes(String(type)) && feature["body"] === undefined) || type === "import") {
-        known.bodies.add(id);
+    } else if ((BODY_STARTERS.includes(String(type)) && feature["body"] === undefined) || type === "import" || type === "sheetJoin") {
+        madeBy(feature, id, String(type), known);
     } else if (type === "hole") {
         known.holePositions.set(id, positionIds(feature["at"]));
     } else if (type === "boolean" && Array.isArray(feature["tools"])) {
@@ -826,7 +876,12 @@ function checkMaterials(document: Record<string, unknown>, known: Known, record:
     if (document["materials"] === undefined) {
         return;
     }
-    record(() => checkIdList(document["materials"], "/materials", "materials").forEach(material => known.materials.add(String(material["id"]))));
+    record(() => checkIdList(document["materials"], "/materials", "materials").forEach(material => {
+        known.materials.add(String(material["id"]));
+        if (material["sheet"] !== undefined) {
+            known.gauges.add(String(material["id"]));
+        }
+    }));
     (Array.isArray(document["materials"]) ? document["materials"] : []).forEach((material: unknown, index) => record(() => {
         const path = pointer("/materials", index);
         const checked = checkObject(material, DOCUMENT_KEYS.material, path, true, "a material");
@@ -840,6 +895,9 @@ function checkMaterials(document: Record<string, unknown>, known: Known, record:
         }
         checkAppearance(checked["appearance"], pointer(path, "appearance"), known, false);
         checkProperties(checked["properties"], pointer(path, "properties"), known);
+        if (checked["sheet"] !== undefined) {
+            checkSheetSettings(checked["sheet"], pointer(path, "sheet"), known, SHEET_PRIMITIVES);
+        }
     }));
 }
 
@@ -920,7 +978,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), parameters: new Set(), materials: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */
@@ -956,6 +1014,11 @@ export function documentIssues(document: unknown, registry: DtoRegistry): Models
     checkParameters(document, known, record);
     checkAssets(document, known, record);
     checkMaterials(document, known, record);
+    record(() => {
+        if (document["sheet"] !== undefined) {
+            checkSheetSettings(document["sheet"], "/sheet", known, SHEET_PRIMITIVES);
+        }
+    });
     const features = document["features"];
     if (!Array.isArray(features)) {
         issues.push({ path: "/features", message: "features is a list" });

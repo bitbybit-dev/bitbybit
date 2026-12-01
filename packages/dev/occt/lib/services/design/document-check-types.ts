@@ -4,8 +4,10 @@ export interface Known {
     features: Map<string, string>;
     sketches: Map<string, Set<string>>;
     bodies: Set<string>;
+    sheetBodies: Set<string>;
     parameters: Set<string>;
     materials: Set<string>;
+    gauges: Set<string>;
     assets: Set<string>;
     pinnedAssets: Set<string>;
     holePositions: Map<string, Set<string>>;

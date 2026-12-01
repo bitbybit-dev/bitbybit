@@ -103,6 +103,17 @@ nested, and return any compound that also holds a face or a wire as it is.
 - On an unbounded plane face the maker offsets to the left of the wire seen from the face's normal,
   whatever the sign of the distance.
 - Its result is a wire or a compound holding one; anything else is a failed offset.
+- `operations.thickenPlanarShell` is not an offset: it hands the kernel's `ThickenPlanarShell` the
+  shape, one thickness a face (or none) and its settings as JSON (`thickness`, `side`, `output`,
+  `cuttingHoles`, `services/base/planar-thickening.ts`), and gets back one solid, or with `output`
+  each face's piece apart in a compound. A face that is not planar, a hole that would cut a mitre, a
+  thickness a face cannot hold or a vertex where the thickened faces do not meet is the kernel's
+  refusal, renamed for the method called ("ThickenPlanarShell: face 0 is not planar" reads
+  "operations.thickenPlanarShell: face 0 is not planar") and given its allowed range as the Voronoi
+  refusals are. The faces are numbered as the kernel lists them (`TopExp::MapShapes`), which is how
+  `thicknesses` and the report's `faces` line up. `thickenPlanarShellWithReport` parses the record:
+  per face its thickness, its mitres, square cuts and walls, its tunnels and the holes it closed, and
+  the corner faces left where two pieces end apart.
 
 ## Transforms
 
@@ -487,6 +498,14 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   parenthesises the operand of a unary `-` or `!` unless that is an atom or another sign, because
   TypeScript refuses a sign directly before `**`.
 
+## Where a feature family goes
+
+`OCCTService`'s top-level branches are fixed, because every dotted path is kept in users' scripts. The kernel's
+building blocks (`shapes`, `operations`, `booleans` and the rest) stay where they are, and a feature family built
+from them goes under a branch named for what people make: `parts` by discipline (`parts.mechanical`),
+`fabrication` by process (`fabrication.sheetMetal`) and `patterns` by family (`patterns.voronoi`). A new top-level
+branch is the maintainers' decision; `lib/occ-service-branches.test.ts` pins the list.
+
 ## Standard parts
 
 - A spur gear's outline is computed in base (`spurGearOutline`, kernel-neutral; public as points through
@@ -542,6 +561,134 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   its play and its helix accuracy are absolute millimetre values chosen for the kernel's tolerance; a
   spline takes its pressure angle and root round from the sizes, 30 degrees and DIN's root for
   DIN 5480, the flat root of B92.1 for ANSI.
+
+## Sheet metal
+
+- `fabrication.sheetMetal` is a thin layer over the kernel's sheet functions (`SheetPlate` ...
+  `SheetCheck`): one method per function, the shapes passed as the kernel takes them, and one JSON
+  settings object built from the DTO's flat fields
+  (`lib/services/fabrication/sheet-metal/sheet-settings.ts`). The kernel reads the settings strictly and merges them over the record's own, a whole key at a time, so a field the DTO
+  leaves out is left out of the JSON and the sheet's value applies. The relief and the corner relief
+  are the exception: a later operation's own width or type is laid over the record's relief object
+  here, field by field, since the kernel would replace the whole object.
+- **0 reads as left out** for every optional size whose own range starts above 0 (`bendRadius`,
+  `reliefWidth`, `gap`, `kerf`, a form's sizes) and for an optional K-factor: a value the kernel would
+  refuse, or one no material has, so a caller that fills every number with 0 still builds. A closure's
+  `gap` is the one optional size where 0 is meant: it welds the legs.
+- The two words the kernel spells the British way (`centred`, `centreline`) are written from the
+  enums' `centered` and `centerline`; every other enum value is the kernel's own word.
+- **A part is a value.** `SheetPart` is the shape, the record text, the roles of the last operation
+  and each region's frame read from the record. Every operation hands the kernel the part's shape and
+  record and returns a new part; nothing is kept between calls. The kernel's histories are plain
+  typed arrays and are dropped; only the shape is a kernel object.
+- **Names.** The kernel names what a feature adds after the feature: regions `F`, `F.2`, ...; bends
+  `F.b1`, ...; seams `F`, `F.m1` or `F.s1`; forms `F.<number>`; so a name is free when no id equals it
+  or starts with it and a dot. A feature left unnamed (or named with an empty text) takes its
+  operation's word and the lowest such free number (`sheet-records.ts`). A join reads both records:
+  a feature of the second part whose name has the default form (`plate1`, `flange2`) and is not free
+  in the first is renumbered in the second record before the call, its bends and seams following, so
+  two parts made with default names join; a name the caller chose is never changed, and a clash of
+  chosen names reaches the caller as the kernel's refusal.
+- Shapes are checked for being a shape and not deleted; a null shape is handed on, so the kernel
+  refuses it naming its function and argument. Every kernel refusal reaches the caller as
+  `readKernelException` words it, with the exception type and the kernel function it starts with
+  replaced by the method called ("Standard_NullObject: SheetHem: the edge is null" reads
+  "fabrication.sheetMetal.hem: the edge is null") and the rest verbatim (`sheet-refusals.ts`, through
+  `withKernelRefusals`, so the error stays one read from the kernel), as the rewordings elsewhere in
+  the package carry no exception type either; a message that starts with no sheet function, such as
+  OCCT's own, passes as it is.
+- `SheetCut` and `SheetForm` copy the profile and curve wires they are given before building on
+  them, so `cut` and `form` hand the caller's wires over as they are and they stay as they were (the
+  lifetime case "cutting a hole through a sheet metal plate" pins it).
+- The pickers read the record: a region's inside or outside face is the largest of the faces it
+  lists, and the edge pickers choose among that face's edges through `select.edges`, nearest by the
+  edge's middle or furthest along a direction, the longest of those lying as far. `endFaceToward`
+  chooses among the planar faces beside a region's inside face that the record names for nothing
+  (the walls), furthest along a direction by their centers, the largest of those lying as far: a
+  flange's ends so picked are its role `legEnds`, which only the part the flange returned still
+  holds, since a part's `roles` are its last operation's. A role lists its faces in ascending order,
+  which says nothing of where they lie.
+- `create` (`create.ts`) makes the list items the operations take, a bend table row and a flange
+  segment, as plain data with the DTO's defaults filled in, the way `sketch.commands` makes pen
+  commands; no kernel call.
+- **Looks and bend lines read the record, never guess from geometry.** Each bend lists its faces by
+  layer (`inner` the concave, `outer` the convex, `ends` through the thickness), its axis, its span
+  along the axis and its radii; regions and formed regions list their `inside` and `outside` faces,
+  forms their faces, all numbered as `getFaces` numbers them. A bend that turns `up` has its inside
+  layer on `inner`, one that turns `down` on `outer` (`sheet-looks.ts`). `colorByKind` groups the
+  faces as forms, then bends, then formed regions, then regions, the rest being the walls, and colors
+  the edges `select.edges.between` finds from the bends' layers to the regions' faces (in the edge
+  color by default, a tint for bends `#9fb8d6` and formed regions `#c6d2e0` over white regions being
+  what tells them apart in a light look); it returns the
+  part with an `appearance` under a new handle of the same shape, so a worker never caches one handle
+  twice, and the next operation drops the appearance, since it numbers the faces anew. `bendLines`
+  draws one straight wire per tangent line or center line, from the extreme ends, along the record's
+  axis, of the edges between the bend and a region, or of each layer face's iso curve at half its U
+  range (U runs round the bend on the kernel's cylinders and cones), so a bend that gussets split
+  still gives one line across its whole width.
+
+## Voronoi cells
+
+- `patterns.voronoi` is a thin layer over the kernel's Voronoi functions: the cells (`VoronoiCells2d`,
+  `VoronoiCells3d`), the dual (`VoronoiDelaunay2d`), the openings (`VoronoiPerforate`,
+  `VoronoiFrames3d`, `VoronoiFoam`), the beams (`VoronoiBeams2d`, `VoronoiBeams3d`), the compsolid
+  (`VoronoiCompSolid`), the seeds (`VoronoiSeeds2d`, `VoronoiSeeds3d`) and the field
+  (`VoronoiField`). Each takes the domain shape, the seeds and weights as flat numbers (the per-cell
+  factors or sizes too, where they apply) and one JSON settings object, and returns the shape with a
+  JSON record; the field returns its numbers alone. The settings are written from the DTO's flat
+  fields, every one stated, defaults included, an optional one only when it is set
+  (`voronoi-settings.ts`); the kernel reads them strictly, so each call sends only the keys its
+  settings know.
+- **One rule sizes every opening** (perforations, frames, foam): `shrink` `scale` (0.8 unless set)
+  or `inset`. The one `scale` setting lies from 0.001 to 0.999, refused otherwise; a per-cell value
+  may be anything from 0 to 1, 0.001 or less keeping the piece closed and 0.999 or more opening it
+  at 0.999; an inset is at least the face's or the solid's tolerance. The kernel holds the rule; the DTOs state
+  it and default the inset to 0.1, so switching to `inset` never starts from a refused value. The
+  frames' `wall` and the foam's `windows` follow it with one value for every cell: a wall's share of
+  its cell (`thickness`) and a window's scale (`windowScale`) lie from 0.001 to 0.999, a wall's or a
+  window's inset is a distance defaulting to 0.1, and `sizes` keep sizing the windows of the frames and
+  the voids of the foam.
+- **Frames and foam each have two forms.** `frames3d` with `wall` `none` frames each face flat; with
+  `scale` or `inset` each cell is one hollow solid inside itself, its windows tunnels to its inside,
+  so neighbours touch face to face and the compound holds one solid a cell (`walls` then says whether
+  the faces on the domain's boundary get windows), and the radius must be 0. `foam` with `windows`
+  `none` seals every void; with `scale` or `inset` each face two voided cells share gets a window,
+  the voids joined through them, so the foam is open-cell and the seeds go through the pairing
+  distance as the frames' do. Either way the foam is still one solid, and the record gains each
+  cell's `windows` and the totals `windows` and `wallWindows`; a walled frame's piece gives `hollow`,
+  `windows` and `closedWindows` in place of a flat frame's window.
+- **Grading goes through one field.** `affector` only assembles a plain descriptor (the shape, its
+  radius, strength, falloff and mode), as `assembly.manager.createPart` assembles a part, so a caller
+  can collect affectors into a list; `field` reads the descriptors' combined influence
+  at points, and the seed methods grade Poisson spacing with them. The shapes go to the kernel as a
+  list beside the settings, one entry each, `auto` sent as no mode. A descriptor crosses the worker
+  boundary whole: the worker resolves a shape reference at any depth of its inputs. A caller grades
+  any output by reading the field at the seeds and passing the values as `sizes`, weights or
+  factors; no output knows about affectors.
+- What TypeScript checks is only what the kernel cannot say well: a missing or deleted shape, a face
+  that is not a face (the bindings would refuse the wrong class with no name), seeds that are not
+  points of three numbers (flattened, a seed of two would shift every seed after it), and weights and
+  factors that are not lists of numbers. Everything else - a face that is not planar, a seed outside,
+  seeds too close, a weight or factor list of the wrong length, a factor or setting out of range, a
+  word outside a setting's list - is the kernel's refusal, renamed for the method called as
+  `sheetMetal` renames its own ("Standard_DomainError: VoronoiCells2d: seed 3 lies outside the
+  face" reads "patterns.voronoi.cells2d: seed 3 lies outside the face", `voronoi-refusals.ts`).
+  The kernel's settings reader says only that a setting "is not a number in its allowed range";
+  when the value given lies outside the bounds its DTO declares, the renamed refusal names that
+  range from the generated registry, in base's words ("patterns.voronoi.perforate: scale must be
+  from 0.001 to 0.999", `services/base/allowed-ranges.ts`), and keeps the kernel's words otherwise.
+- The cells, the dual, the perforations, the frames, the beams and the foam each have a `WithReport`
+  twin that parses the record into `Models.OCCT` types: per seed its state, measure, placement,
+  centroid and pieces, per piece its seeds and walls, and the number of booleans, with what each
+  output adds (a hole's or void's fate and size, a frame's window or a hollow cell's windows, the
+  beams' graph of nodes, struts and radii, the foam's skin and windows). The measure is `area` in the plane and `volume` in space, so each
+  report is typed apart. The plain method drops the record; the compsolid has no twin, its record
+  being the cells' own. The compound is cast to a compound, a perforation's shape to a face, the
+  foam's to a solid and the compsolid's to a compsolid, the uncast handle released; the seeds come
+  back as points read from the record, their compound of vertices released.
+- Every domain comes back unchanged, cut or not, which the lifetime cases hold. The report says how
+  each built cell met it: `placement` is `inside`, `crossing` or `outside`, and `booleans` counts the
+  crossing cells cut to its boundary by a boolean, 0 when every cell was cut exactly.
 
 ## Recipes
 

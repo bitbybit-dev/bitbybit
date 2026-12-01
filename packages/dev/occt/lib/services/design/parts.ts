@@ -11,6 +11,9 @@ import { bodyKey } from "./state";
 import { declaredValues, numberOf, parametersIn, propertyValue, textOf } from "./values";
 import { buildKeyOf, itemKeyOf, versionOf } from "./identity";
 import { DIMENSIONS } from "./constants";
+import { builtSheetOf, gaugeOf } from "./sheet-features";
+import { isSheetStart } from "./sheet-kinds";
+import type { SheetStartFeature } from "./sheet-types";
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 
@@ -156,7 +159,8 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
             issues.push({ path: pointer(path, "body"), message });
             return undefined;
         }
-        const materialId = part.material === undefined ? undefined : attempt(issues, () => materialIdOf(part.material!, materials, pointer(path, "material"), run));
+        const gauge = gaugeNamed(document, part.body, run, issues);
+        const materialId = part.material === undefined ? gauge : attempt(issues, () => materialIdOf(part.material!, materials, pointer(path, "material"), run));
         const materialIndex = materials.findIndex(material => material.id === materialId);
         if (materialId !== undefined && !builtMaterials.has(materialId)) {
             builtMaterials.set(materialId, materialOf(materials, materialId, run, issues));
@@ -191,6 +195,7 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
             ...(material === undefined ? {} : { material }),
             ...(appearance === undefined ? {} : { appearance }),
             ...(material?.density === undefined || volume === undefined ? {} : { mass: volume * metres ** DIMENSIONS * material.density }),
+            ...sheetOf(body, gauge),
         };
     };
     const built: Models.OCCT.DesignBuiltPart<TopoDS_Shape>[] = [];
@@ -203,6 +208,17 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
         });
         return built;
     }, () => built.forEach(part => release(part.shape)));
+}
+
+function gaugeNamed(document: Models.OCCT.DesignPartDocument, body: string, run: DesignRun, issues: Models.OCCT.DesignIssue[]): string | undefined {
+    const index = document.features.findIndex(feature => feature.id === body && isSheetStart(feature.type));
+    const start = document.features[index] as SheetStartFeature | undefined;
+    return start === undefined ? undefined : attempt(issues, () => gaugeOf(start, pointer("/features", index), run)?.id);
+}
+
+function sheetOf(body: BodyState, gauge: string | undefined): Pick<Models.OCCT.DesignBuiltPart<TopoDS_Shape>, "sheet"> {
+    const sheet = body.sheet === undefined ? undefined : builtSheetOf(body.sheet.record, gauge);
+    return sheet === undefined ? {} : { sheet };
 }
 
 const volumes = new WeakMap<TopoDS_Shape, number | null>();

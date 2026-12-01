@@ -23,20 +23,21 @@ import { OCCTSketch } from "./services/sketch/sketch";
 import { OCCTDesign } from "./services/design/design";
 import { OCCTRecipes } from "./services/recipes/recipes";
 import { OCCTParts } from "./services/parts/parts";
+import { OCCTFabrication } from "./services/fabrication/fabrication";
+import { OCCTPatterns } from "./services/patterns/patterns";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { checkedSettings, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "./api/resolved-inputs";
 
 /**
  * The entry point to the Bitbybit OCCT Kernel: every OCCT feature is reached through one of its
- * properties. `shapes` builds and reads vertices, edges, wires, faces, shells, solids and
- * compounds; `operations`, `booleans`, `fillets`, `transforms`, `corners`, `draft` and `features`
- * change shapes; `select` picks faces and edges by kind and place; `analysis` measures shapes;
- * `geom` handles curves and surfaces; `io` reads and writes STEP, IGES, STL and other files;
- * `sketch` draws flat outlines with a pen; `parts` makes standard parts; `design` and `recipes`
+ * properties. `shapes` builds and reads every kind of shape; `operations`, `booleans`, `fillets`,
+ * `transforms`, `corners`, `draft` and `features` change shapes; `select` picks faces and edges by
+ * kind and place; `analysis` measures shapes; `geom` handles curves and surfaces; `io` reads and
+ * writes STEP, IGES, STL and other files; `sketch` draws flat outlines with a pen; `parts` makes
+ * standard parts, `fabrication` sheet metal ones and `patterns` Voronoi cells; `design` and `recipes`
  * build models and solids kept as data; `assembly`, `dimensions`, `brepGraph`, `path` and `svg`
- * cover documents, annotations, topology graphs, machining paths and SVG. Its own methods mesh
- * shapes for drawing.
+ * cover documents, annotations, topology graphs, machining paths and SVG. Its own methods mesh shapes.
  */
 export class OCCTService {
     public readonly shapes: OCCTShapes;
@@ -58,6 +59,8 @@ export class OCCTService {
     public readonly path: OCCTPath;
     public readonly sketch: OCCTSketch;
     public readonly parts: OCCTParts;
+    public readonly fabrication: OCCTFabrication;
+    public readonly patterns: OCCTPatterns;
     public readonly svg: OCCTSVG;
     /** Experimental: parametric parts and assemblies kept as data, whose format may still change. @beta */
     public readonly design: OCCTDesign;
@@ -89,6 +92,8 @@ export class OCCTService {
         this.sketch = new OCCTSketch(occ, och, this.shapes, this.operations, this.booleans);
         this.recipes = new OCCTRecipes(occ, och, this.assembly.manager);
         this.parts = new OCCTParts(this.sketch, this.operations, this.booleans, this.shapes, this.transforms, this.analysis, och.operationsService, this.recipes, och.base);
+        this.fabrication = new OCCTFabrication(occ, och, this.select);
+        this.patterns = new OCCTPatterns(occ);
         this.svg = new OCCTSVG(occ, och);
         this.design = new OCCTDesign(occ, () => this, och.base);
     }

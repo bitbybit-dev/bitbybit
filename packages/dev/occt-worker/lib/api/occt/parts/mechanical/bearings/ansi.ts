@@ -43,7 +43,7 @@ export class OCCTBearingsAnsi {
      * @returns The bearing, the faces each role names and its axis
      * @group bearings
      * @shortname ansi ball bearing with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.bearings.ansi.ballBearingWithRoles({ designation: Bit.Inputs.Engineering.ansiBallBearingEnum.r188 });

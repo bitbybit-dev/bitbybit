@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { occtDtoRegistry } from "../../api/dto-registry";
 import { DOCUMENT_KEYS, FEATURE_KEYS, PATTERNS, SELECTORS, documentIssues } from "./document-check";
+import { SHEET_OBJECT_KEYS } from "./sheet-check";
 
 const OPERATIONS = occtDtoRegistry;
 
@@ -56,7 +57,7 @@ describe("design document check", () => {
 
         // Assert
         expect(paths).toEqual(["/features/2", "/features/3/id", "/features/4/id", "/features/5/type"]);
-        expect(message).toBe("\"melt\" is not a feature type: sketch, extrude, revolve, boolean, fillet, chamfer, linearPattern, polarPattern, mirror, transform, pushPull, removeFaces, sweep, loft, shell, hole, boss, pocket, keyway, flat, ringGroove, knurl, spline, thread, import, operation, script");
+        expect(message).toBe("\"melt\" is not a feature type: sketch, extrude, revolve, boolean, fillet, chamfer, linearPattern, polarPattern, mirror, transform, pushPull, removeFaces, sweep, loft, shell, hole, boss, pocket, keyway, flat, ringGroove, knurl, spline, thread, import, operation, script, sheetPlate, sheetContour, sheetLoft, sheetSweep, sheetFlange, sheetHem, sheetBend, sheetLance, sheetJoin, sheetCloseCorner, sheetRip, sheetTab, sheetCut, sheetRoundCorners, sheetForm, sheetGusset");
     });
 
     it("should check a machining feature's fields: its keys, its pattern and a size that is text", () => {
@@ -481,7 +482,10 @@ describe("design document check", () => {
         const schema = JSON.parse(readFileSync(new URL("../../../schemas/design-document/experimental.json", import.meta.url), "utf8")) as { $defs: Record<string, { properties: Record<string, unknown> }> };
         const keysOf = (name: string): string[] => Object.keys(schema.$defs[name]!.properties).sort();
         const extensible = (keys: readonly string[]): string[] => [...keys, "extras", "extensions"].sort();
-        const featureNames: Record<string, string> = { sketch: "DesignSketchFeature", extrude: "DesignExtrudeFeature", revolve: "DesignRevolveFeature", boolean: "DesignBooleanFeature", fillet: "DesignFilletFeature", chamfer: "DesignChamferFeature", linearPattern: "DesignLinearPatternFeature", polarPattern: "DesignPolarPatternFeature", mirror: "DesignMirrorFeature", transform: "DesignTransformFeature", pushPull: "DesignPushPullFeature", removeFaces: "DesignRemoveFacesFeature", operation: "DesignOperationFeature", sweep: "DesignSweepFeature", loft: "DesignLoftFeature", shell: "DesignShellFeature", hole: "DesignHoleFeature", boss: "DesignBossFeature", pocket: "DesignPocketFeature", keyway: "DesignKeywayFeature", flat: "DesignFlatFeature", ringGroove: "DesignRingGrooveFeature", knurl: "DesignKnurlFeature", spline: "DesignSplineFeature", thread: "DesignThreadFeature", import: "DesignImportFeature", script: "DesignScriptFeature" };
+        const featureNames: Record<string, string> = { sketch: "DesignSketchFeature", extrude: "DesignExtrudeFeature", revolve: "DesignRevolveFeature", boolean: "DesignBooleanFeature", fillet: "DesignFilletFeature", chamfer: "DesignChamferFeature", linearPattern: "DesignLinearPatternFeature", polarPattern: "DesignPolarPatternFeature", mirror: "DesignMirrorFeature", transform: "DesignTransformFeature", pushPull: "DesignPushPullFeature", removeFaces: "DesignRemoveFacesFeature", operation: "DesignOperationFeature", sweep: "DesignSweepFeature", loft: "DesignLoftFeature", shell: "DesignShellFeature", hole: "DesignHoleFeature", boss: "DesignBossFeature", pocket: "DesignPocketFeature", keyway: "DesignKeywayFeature", flat: "DesignFlatFeature", ringGroove: "DesignRingGrooveFeature", knurl: "DesignKnurlFeature", spline: "DesignSplineFeature", thread: "DesignThreadFeature", import: "DesignImportFeature", script: "DesignScriptFeature",
+            sheetPlate: "DesignSheetPlateFeature", sheetContour: "DesignSheetContourFeature", sheetLoft: "DesignSheetLoftFeature", sheetSweep: "DesignSheetSweepFeature", sheetFlange: "DesignSheetFlangeFeature", sheetHem: "DesignSheetHemFeature",
+            sheetBend: "DesignSheetBendFeature", sheetLance: "DesignSheetLanceFeature", sheetJoin: "DesignSheetJoinFeature", sheetCloseCorner: "DesignSheetCloseCornerFeature", sheetRip: "DesignSheetRipFeature", sheetTab: "DesignSheetTabFeature",
+            sheetCut: "DesignSheetCutFeature", sheetRoundCorners: "DesignSheetRoundCornersFeature", sheetForm: "DesignSheetFormFeature", sheetGusset: "DesignSheetGussetFeature" };
 
         // Act
         const features = Object.entries(FEATURE_KEYS).map(([type, keys]) => [keysOf(featureNames[type]!), extensible([...DOCUMENT_KEYS.feature, ...keys])]);
@@ -508,6 +512,10 @@ describe("design document check", () => {
         expect(keysOf("DesignFaceAppearance")).toEqual([...DOCUMENT_KEYS.faceAppearance].sort());
         expect(keysOf("DesignEdgeAppearance")).toEqual([...DOCUMENT_KEYS.edgeAppearance].sort());
         expect(keysOf("DesignAsset")).toEqual(extensible(DOCUMENT_KEYS.asset));
+        expect(keysOf("DesignSheetSettings")).toEqual([...SHEET_OBJECT_KEYS.settings].sort());
+        expect(keysOf("DesignSheetBendTableRow")).toEqual([...SHEET_OBJECT_KEYS.bendTableRow].sort());
+        expect(keysOf("DesignSheetFlangeSegment")).toEqual([...SHEET_OBJECT_KEYS.flangeSegment].sort());
+        expect(keysOf("DesignSheetJoinTarget")).toEqual([...SHEET_OBJECT_KEYS.joinTarget].sort());
         expect(keysOf("DesignPolarComponentPattern")).toEqual([...DOCUMENT_KEYS.polarComponentPattern].sort());
         expect(keysOf("DesignAxis")).toEqual([...DOCUMENT_KEYS.axis].sort());
         expect(keysOf("DesignLinearComponentPattern")).toEqual([...DOCUMENT_KEYS.linearComponentPattern].sort());

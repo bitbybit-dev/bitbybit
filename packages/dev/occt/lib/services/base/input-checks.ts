@@ -244,6 +244,18 @@ export function checkedPlacements(value: unknown, property: string): number[][] 
 }
 
 /**
+ * The transformation a caller handed in, as one column-major matrix: a matrix of sixteen finite
+ * numbers, or a list of them applied first to last.
+ */
+export function checkedTransformation(value: unknown, property: string): number[] {
+    const matrices = matricesOf(value);
+    if (matrices.length === 0 || !matrices.every(isTransformMatrix)) {
+        throw new InputError(`\`${property}\` is not a transformation: it needs a matrix of sixteen finite numbers, or a list of them.`, property);
+    }
+    return composed(matrices);
+}
+
+/**
  * Runs a kernel call that follows a wire as one curve, turning the kernel's refusal of a wire with no
  * edge that has a curve - an empty wire, or one of degenerate edges only such as the pole of a ball -
  * into an input error naming the property that held the wire.

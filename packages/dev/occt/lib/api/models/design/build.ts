@@ -114,6 +114,10 @@ export interface DesignBuiltMaterial {
  * build, whatever order the components are in. When the build is given several versions of the
  * document, the first eight digits of the version follow, so two revisions placed together stay two
  * parts. Tools may show the first eight digits of the key.
+ *
+ * A part whose body is a sheet body carries `sheet`: its record, which with the shape makes a part
+ * `occt.fabrication.sheetMetal` takes (`{ shape, record: sheet.record, roles: {}, frames: {} }`), its
+ * thickness, how many bends it has and the gauge it was started with.
  */
 export interface DesignBuiltPart<T> {
     id: string;
@@ -132,6 +136,18 @@ export interface DesignBuiltPart<T> {
     connectors: DesignBuiltConnector[];
     document?: string;
     parameters: Record<string, number | string>;
+    sheet?: DesignBuiltSheet;
+}
+
+/**
+ * What a built sheet part is as sheet metal: its `record` as `occt.fabrication.sheetMetal` writes it,
+ * its `thickness`, how many `bends` it has, and the material its start feature named as its `gauge`.
+ */
+export interface DesignBuiltSheet {
+    record: string;
+    thickness: number;
+    bends: number;
+    gauge?: string;
 }
 
 /**
@@ -191,13 +207,16 @@ export interface DesignBomLine {
  * An outcome the caller made, or kept from an earlier build, for the feature whose `hash` it carries: the
  * `shape`, and either the `names` of its faces in `shapes.face.getFaces` order, as a build names them,
  * or the `roles` a script gave its faces by index. A build takes it instead of making the feature, on
- * a copy of `shape`, which the caller keeps and deletes.
+ * a copy of `shape`, which the caller keeps and deletes. The outcome of a sheet feature also carries
+ * its `sheet` record, as a built part's `sheet.record` holds it; one without it is made again, since
+ * no sheet feature can follow a body without its record.
  */
 export interface DesignSuppliedOutcome<T> {
     hash: string;
     shape: T;
     names?: string[][];
     roles?: Record<string, number[]>;
+    sheet?: string;
 }
 
 /**

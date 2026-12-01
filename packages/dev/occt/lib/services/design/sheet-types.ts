@@ -1,0 +1,66 @@
+import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type * as Models from "../../api/models";
+import type { SheetRecordData } from "../fabrication/sheet-metal/sheet-record-types";
+import type { FaceNames } from "./names";
+import type { BodyState, SketchState } from "./state";
+
+export type SheetStartFeature = Models.OCCT.DesignSheetPlateFeature | Models.OCCT.DesignSheetContourFeature | Models.OCCT.DesignSheetLoftFeature | Models.OCCT.DesignSheetSweepFeature;
+
+export type SheetChangeFeature = Models.OCCT.DesignSheetFlangeFeature | Models.OCCT.DesignSheetHemFeature | Models.OCCT.DesignSheetBendFeature
+    | Models.OCCT.DesignSheetLanceFeature | Models.OCCT.DesignSheetJoinFeature | Models.OCCT.DesignSheetCloseCornerFeature | Models.OCCT.DesignSheetRipFeature
+    | Models.OCCT.DesignSheetTabFeature | Models.OCCT.DesignSheetCutFeature | Models.OCCT.DesignSheetRoundCornersFeature | Models.OCCT.DesignSheetFormFeature
+    | Models.OCCT.DesignSheetGussetFeature;
+
+export type SheetFeature = SheetStartFeature | SheetChangeFeature;
+
+export type SheetFeatureType = SheetFeature["type"];
+
+export type SheetPart = Models.OCCT.SheetPart<TopoDS_Shape>;
+
+/** What telling a sheet body from another reads of a feature: its type, whether a mirror keeps its original, and whether it may be suppressed. */
+export interface SheetFlowFeature {
+    readonly type: string;
+    readonly keepOriginal?: unknown;
+    readonly suppressed?: unknown;
+}
+
+/** The inputs of an `occt.fabrication.sheetMetal` call by name. */
+export type Values = Record<string, unknown>;
+
+/** A sheet body as a sheet feature reads it: as the build holds it, its record read, and as the API takes it. */
+export interface SheetBody {
+    readonly body: BodyState;
+    readonly record: SheetRecordData;
+    readonly part: SheetPart;
+}
+
+/** A body whose names a sheet call carries, and which of the call's histories carries them. */
+export interface SheetSource {
+    readonly names: FaceNames;
+    readonly history: number;
+}
+
+/**
+ * A sheet feature's call before it runs: the API method and its inputs, the faces and edges it took by
+ * index, the bodies whose names carry through it, and for a plate the sketch whose commands name its
+ * walls.
+ */
+export interface Prepared {
+    readonly method: string;
+    readonly inputs: Values;
+    readonly faces: Record<string, number>;
+    readonly edges: Record<string, number | number[]>;
+    readonly sources: readonly SheetSource[];
+    readonly walls?: SketchState;
+    readonly gauge?: number;
+}
+
+/** What writing a sheet feature as TypeScript needs of the exporter that writes the rest. */
+export interface SheetCodeWriting {
+    readonly code: (value: unknown) => string;
+    readonly variable: (id: string) => string;
+    readonly named: (id: string, name: string) => void;
+    readonly fresh: (id: string, suffix?: string) => string;
+    readonly line: (text: string) => void;
+    readonly outline: (sketchId: string) => string;
+}

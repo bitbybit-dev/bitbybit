@@ -44,7 +44,7 @@ export class OCCTRetainingRingsDin {
      * @returns The ring, the faces each role names and its centre
      * @group circlips
      * @shortname din retaining ring with roles
-     * @drawable false
+     * @drawable true
      * @example
      * ```typescript
      * const { shape, roles } = await bitbybit.occt.parts.mechanical.retainingRings.din.retainingRingWithRoles({ kind: Bit.Inputs.Engineering.retainingRingKindEnum.bore, diameter: 47 });

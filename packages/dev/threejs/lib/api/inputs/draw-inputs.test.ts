@@ -300,6 +300,29 @@ describe("Draw DTO unit tests", () => {
         });
     });
 
+    describe("DrawOcctSheetOptions", () => {
+        it("should take every color, the edges and the bend lines in its constructor, the sides' colors after the walls'", () => {
+            // Act
+            const options = new Draw.DrawOcctSheetOptions("#101010", "#202020", "#303030", "#404040", "#505050", "#00aa00", "#aa0000", "#606060", 3, "#707070", true, Inputs.OCCT.sheetMetalBendLineEnum.outsideCenter, "#808080", 4);
+
+            // Assert
+            expect(options).toStrictEqual(Object.assign(new Draw.DrawOcctSheetOptions(), {
+                regionColour: "#101010", bendColour: "#202020", formedColour: "#303030", formColour: "#404040", wallColour: "#505050",
+                insideColour: "#00aa00", outsideColour: "#aa0000", edgeColour: "#606060", edgeWidth: 3, tangentEdgeColour: "#707070",
+                drawBendLines: true, bendLineKind: Inputs.OCCT.sheetMetalBendLineEnum.outsideCenter, bendLineColour: "#808080", bendLineWidth: 4,
+            }));
+        });
+
+        it("should leave the walls and both sides of the material without a color of their own by default", () => {
+            // Act
+            const options = new Draw.DrawOcctSheetOptions();
+
+            // Assert
+            expect([options.wallColour, options.insideColour, options.outsideColour]).toEqual([undefined, undefined, undefined]);
+            expect([options.regionColour, options.bendColour, options.drawBendLines]).toEqual(["#ffffff", "#9fb8d6", false]);
+        });
+    });
+
     describe("DrawOcctDocumentOptions and DrawHatchedSectionOptions", () => {
         const DOCUMENT_ONLY = ["upAxis", "meshing", "edges", "drawAnnotations", "annotations"];
         const SECTION_ONLY = ["hatchColour", "hatchWidth"];
