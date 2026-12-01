@@ -15,6 +15,7 @@ import { featureName, framesOf, parsedRecord, recordApartFrom } from "./sheet-re
 import type { RecordAxis, RecordBend, RecordRegion, SheetFaceKinds, SheetRecordData } from "./sheet-record-types";
 import { axisDirectionOf, axisOriginOf, BEND_LAYER_KEYS, bendFacesOf, faceBeyond, faceKindsOf, faceSidesOf, insideLayerOf, outsideLayerOf, regionFacesOf, regionPlaneOf, sheetLookOf } from "./sheet-looks";
 import { OCCTSheetMetalCreate } from "./create";
+import { keepSheetHistories } from "./sheet-histories";
 import { refusalNaming } from "./sheet-refusals";
 import { closureSettings, contourSettings, cornersSettings, cutSettings, flangeSettings, flangesSettings, foldSettings, formSettings, gussetSettings, hemSettings, joinSettings, lanceSettings, loftSettings, plateSettings, ripSettings, sweepSettings } from "./sheet-settings";
 
@@ -882,6 +883,7 @@ export class OCCTSheetMetal {
     private made(method: string, resolved: unknown, call: () => SheetMade): Models.OCCT.SheetPart<TopoDS_Shape> {
         const made = withKernelRefusals(this.occ, call, refusalNaming(method, resolved));
         const shape = this.och.converterService.castAndRelease(made.shape);
+        keepSheetHistories(shape, made.histories);
         return releasedOnError([shape], () => ({
             shape,
             roles: JSON.parse(made.roles) as Record<string, number[]>,

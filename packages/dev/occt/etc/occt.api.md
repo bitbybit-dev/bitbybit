@@ -2515,7 +2515,21 @@ interface DesignBuiltPart<T> {
     // (undocumented)
     shapeHash: string;
     // (undocumented)
+    sheet?: DesignBuiltSheet;
+    // (undocumented)
     volume?: number;
+}
+
+// @public
+interface DesignBuiltSheet {
+    // (undocumented)
+    bends: number;
+    // (undocumented)
+    gauge?: string;
+    // (undocumented)
+    record: string;
+    // (undocumented)
+    thickness: number;
 }
 
 // @public
@@ -2768,7 +2782,7 @@ interface DesignFaceReference {
 }
 
 // @public
-type DesignFeature = DesignSketchFeature | DesignExtrudeFeature | DesignRevolveFeature | DesignBooleanFeature | DesignFilletFeature | DesignChamferFeature | DesignLinearPatternFeature | DesignPolarPatternFeature | DesignMirrorFeature | DesignTransformFeature | DesignPushPullFeature | DesignRemoveFacesFeature | DesignSweepFeature | DesignLoftFeature | DesignShellFeature | DesignHoleFeature | DesignBossFeature | DesignPocketFeature | DesignKeywayFeature | DesignFlatFeature | DesignRingGrooveFeature | DesignKnurlFeature | DesignSplineFeature | DesignThreadFeature | DesignImportFeature | DesignOperationFeature | DesignScriptFeature;
+type DesignFeature = DesignSketchFeature | DesignExtrudeFeature | DesignRevolveFeature | DesignBooleanFeature | DesignFilletFeature | DesignChamferFeature | DesignLinearPatternFeature | DesignPolarPatternFeature | DesignMirrorFeature | DesignTransformFeature | DesignPushPullFeature | DesignRemoveFacesFeature | DesignSweepFeature | DesignLoftFeature | DesignShellFeature | DesignHoleFeature | DesignBossFeature | DesignPocketFeature | DesignKeywayFeature | DesignFlatFeature | DesignRingGrooveFeature | DesignKnurlFeature | DesignSplineFeature | DesignThreadFeature | DesignImportFeature | DesignOperationFeature | DesignScriptFeature | DesignSheetPlateFeature | DesignSheetContourFeature | DesignSheetLoftFeature | DesignSheetSweepFeature | DesignSheetFlangeFeature | DesignSheetHemFeature | DesignSheetBendFeature | DesignSheetLanceFeature | DesignSheetJoinFeature | DesignSheetCloseCornerFeature | DesignSheetRipFeature | DesignSheetTabFeature | DesignSheetCutFeature | DesignSheetRoundCornersFeature | DesignSheetFormFeature | DesignSheetGussetFeature;
 
 // @public
 interface DesignFeatureBase extends DesignExtensible {
@@ -3169,6 +3183,8 @@ interface DesignMaterial extends DesignExtensible {
     // (undocumented)
     properties?: DesignProperties;
     // (undocumented)
+    sheet?: DesignSheetSettings;
+    // (undocumented)
     standard?: string;
 }
 
@@ -3294,6 +3310,8 @@ interface DesignPartDocument extends DesignExtensible {
     requires?: string[];
     // (undocumented)
     schemaVersion: 1;
+    // (undocumented)
+    sheet?: DesignSheetSettings;
     // (undocumented)
     units?: DesignUnits;
     // (undocumented)
@@ -3602,6 +3620,426 @@ interface DesignSectionSourcePart<T> {
 }
 
 // @public
+interface DesignSheetBendFeature extends DesignFeatureBase {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    direction?: "up" | "down";
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    fixed?: "left" | "right";
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    line: [DesignPoint, DesignPoint];
+    // (undocumented)
+    offset?: DesignNumber;
+    // (undocumented)
+    position?: "centerline" | "bendOutside";
+    // (undocumented)
+    type: "sheetBend";
+}
+
+// @public
+interface DesignSheetBendTableRow {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    gives?: "kFactor" | "allowance" | "deduction";
+    // (undocumented)
+    radius?: DesignNumber;
+    // (undocumented)
+    thickness?: DesignNumber;
+    // (undocumented)
+    value?: DesignNumber;
+}
+
+// @public
+interface DesignSheetCloseCornerFeature extends DesignFeatureBase {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    ends: [DesignFaceReference, DesignFaceReference];
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    kind?: "overlap" | "underlap" | "butt";
+    // (undocumented)
+    type: "sheetCloseCorner";
+}
+
+// @public
+interface DesignSheetContourFeature extends DesignSheetStartBase {
+    // (undocumented)
+    direction?: DesignPoint;
+    // (undocumented)
+    length?: DesignNumber;
+    // (undocumented)
+    profile: string;
+    // (undocumented)
+    side?: "left" | "right" | "centered";
+    // (undocumented)
+    symmetric?: boolean;
+    // (undocumented)
+    type: "sheetContour";
+}
+
+// @public
+interface DesignSheetCutFeature extends DesignFeatureBase {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    depth?: DesignNumber;
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    profile: string;
+    // (undocumented)
+    type: "sheetCut";
+}
+
+// @public
+interface DesignSheetFlangeFeature extends DesignFeatureBase {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    cornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    cornerReliefSize?: DesignNumber;
+    // (undocumented)
+    direction?: "up" | "down";
+    // (undocumented)
+    edges: DesignEdgeReference;
+    // (undocumented)
+    endSideAngle?: DesignNumber;
+    // (undocumented)
+    endSideOffset?: DesignNumber;
+    // (undocumented)
+    extentEnd?: DesignNumber;
+    // (undocumented)
+    extentStart?: DesignNumber;
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    length?: DesignNumber;
+    // (undocumented)
+    lengthReference?: "outerSharp" | "innerSharp" | "tangent";
+    // (undocumented)
+    outline?: string;
+    // (undocumented)
+    position?: "materialInside" | "materialOutside" | "bendOutside";
+    // (undocumented)
+    profile?: DesignSheetFlangeSegment[];
+    // (undocumented)
+    relief?: "rectangular" | "obround" | "tear" | "none";
+    // (undocumented)
+    reliefDepth?: DesignNumber;
+    // (undocumented)
+    reliefWidth?: DesignNumber;
+    // (undocumented)
+    startSideAngle?: DesignNumber;
+    // (undocumented)
+    startSideOffset?: DesignNumber;
+    // (undocumented)
+    taperFrom?: "tangent" | "edge";
+    // (undocumented)
+    type: "sheetFlange";
+}
+
+// @public
+interface DesignSheetFlangeSegment {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    length?: DesignNumber;
+}
+
+// @public
+interface DesignSheetFormFeature extends DesignFeatureBase {
+    // (undocumented)
+    along?: DesignPoint;
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    depth?: DesignNumber;
+    // (undocumented)
+    diameter?: DesignNumber;
+    // (undocumented)
+    direction?: "up" | "down";
+    // (undocumented)
+    draft?: DesignNumber;
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    height?: DesignNumber;
+    // (undocumented)
+    kerf?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    kind?: "dimple" | "louver" | "bridge" | "extrudedHole" | "emboss" | "bead";
+    // (undocumented)
+    length?: DesignNumber;
+    // (undocumented)
+    points?: DesignPoint[];
+    // (undocumented)
+    profile?: string;
+    // (undocumented)
+    type: "sheetForm";
+    // (undocumented)
+    width?: DesignNumber;
+}
+
+// @public
+interface DesignSheetGussetFeature extends DesignFeatureBase {
+    // (undocumented)
+    across: DesignFaceReference;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    depth?: DesignNumber;
+    // (undocumented)
+    positions: DesignNumber[];
+    // (undocumented)
+    type: "sheetGusset";
+    // (undocumented)
+    width?: DesignNumber;
+}
+
+// @public
+interface DesignSheetHemFeature extends DesignFeatureBase {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    direction?: "up" | "down";
+    // (undocumented)
+    edge: DesignEdgeReference;
+    // (undocumented)
+    extentEnd?: DesignNumber;
+    // (undocumented)
+    extentStart?: DesignNumber;
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    length?: DesignNumber;
+    // (undocumented)
+    position?: "inside" | "outside";
+    // (undocumented)
+    radius?: DesignNumber;
+    // (undocumented)
+    relief?: "rectangular" | "obround" | "tear" | "none";
+    // (undocumented)
+    reliefDepth?: DesignNumber;
+    // (undocumented)
+    reliefWidth?: DesignNumber;
+    // (undocumented)
+    style?: "closed" | "open" | "teardrop" | "rolled" | "double";
+    // (undocumented)
+    type: "sheetHem";
+}
+
+// @public
+interface DesignSheetJoinFeature extends DesignFeatureBase {
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    edge: DesignEdgeReference;
+    // (undocumented)
+    endRadius?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    relief?: "rectangular" | "obround" | "tear" | "none";
+    // (undocumented)
+    reliefDepth?: DesignNumber;
+    // (undocumented)
+    reliefWidth?: DesignNumber;
+    // (undocumented)
+    to: DesignSheetJoinTarget;
+    // (undocumented)
+    type: "sheetJoin";
+}
+
+// @public
+interface DesignSheetJoinTarget {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    edge: DesignEdgeReference;
+}
+
+// @public
+interface DesignSheetLanceFeature extends DesignFeatureBase {
+    // (undocumented)
+    angle?: DesignNumber;
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    depth?: DesignNumber;
+    // (undocumented)
+    direction?: "up" | "down";
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    fixed?: "left" | "right";
+    // (undocumented)
+    kerf?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    line: [DesignPoint, DesignPoint];
+    // (undocumented)
+    position?: "centerline" | "bendOutside";
+    // (undocumented)
+    type: "sheetLance";
+}
+
+// @public
+interface DesignSheetLoftFeature extends DesignSheetStartBase {
+    // (undocumented)
+    facetsPerBend?: DesignNumber;
+    // (undocumented)
+    filletRadius?: DesignNumber;
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    method?: "bent" | "formed";
+    // (undocumented)
+    profiles: [string, string];
+    // (undocumented)
+    side?: "inside" | "outside" | "centered";
+    // (undocumented)
+    type: "sheetLoft";
+}
+
+// @public
+interface DesignSheetPlateFeature extends DesignSheetStartBase {
+    // (undocumented)
+    profile: string;
+    // (undocumented)
+    side?: "back" | "front" | "centered";
+    // (undocumented)
+    type: "sheetPlate";
+}
+
+// @public
+interface DesignSheetRipFeature extends DesignFeatureBase {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    edge?: DesignEdgeReference;
+    // (undocumented)
+    face?: DesignFaceReference;
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    line?: [DesignPoint, DesignPoint];
+    // (undocumented)
+    type: "sheetRip";
+}
+
+// @public
+interface DesignSheetRoundCornersFeature extends DesignFeatureBase {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    kind?: "all" | "convex" | "concave";
+    // (undocumented)
+    size?: DesignNumber;
+    // (undocumented)
+    style?: "round" | "bevel";
+    // (undocumented)
+    type: "sheetRoundCorners";
+}
+
+// @public
+interface DesignSheetSettings {
+    // (undocumented)
+    bendRadius?: DesignNumber;
+    // (undocumented)
+    bendTable?: DesignSheetBendTableRow[];
+    // (undocumented)
+    cornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    cornerReliefSize?: DesignNumber;
+    // (undocumented)
+    kFactor?: DesignNumber;
+    // (undocumented)
+    minimumFlange?: DesignNumber;
+    // (undocumented)
+    minimumRadius?: DesignNumber;
+    // (undocumented)
+    relief?: "rectangular" | "obround" | "tear" | "none";
+    // (undocumented)
+    reliefDepth?: DesignNumber;
+    // (undocumented)
+    reliefWidth?: DesignNumber;
+    // (undocumented)
+    thickness?: DesignNumber;
+}
+
+// @public
+interface DesignSheetStartBase extends DesignFeatureBase, DesignSheetSettings {
+    // (undocumented)
+    gauge?: DesignText;
+}
+
+// @public
+interface DesignSheetSweepFeature extends DesignSheetStartBase {
+    // (undocumented)
+    gap?: DesignNumber;
+    // (undocumented)
+    path: string;
+    // (undocumented)
+    profile: string;
+    // (undocumented)
+    side?: "left" | "right" | "centered";
+    // (undocumented)
+    type: "sheetSweep";
+}
+
+// @public
+interface DesignSheetTabFeature extends DesignFeatureBase {
+    // (undocumented)
+    body: string;
+    // (undocumented)
+    face: DesignFaceReference;
+    // (undocumented)
+    profile: string;
+    // (undocumented)
+    type: "sheetTab";
+}
+
+// @public
 interface DesignShellFeature extends DesignFeatureBase {
     // (undocumented)
     body: string;
@@ -3669,6 +4107,8 @@ interface DesignSuppliedOutcome<T> {
     roles?: Record<string, number[]>;
     // (undocumented)
     shape: T;
+    // (undocumented)
+    sheet?: string;
 }
 
 // @public
@@ -9533,6 +9973,27 @@ declare namespace OCCT {
         DesignAssemblyDocument,
         DesignAssemblyConnector,
         DesignDocument,
+        DesignSheetBendTableRow,
+        DesignSheetSettings,
+        DesignSheetStartBase,
+        DesignSheetPlateFeature,
+        DesignSheetContourFeature,
+        DesignSheetLoftFeature,
+        DesignSheetSweepFeature,
+        DesignSheetFlangeSegment,
+        DesignSheetFlangeFeature,
+        DesignSheetHemFeature,
+        DesignSheetBendFeature,
+        DesignSheetLanceFeature,
+        DesignSheetJoinFeature,
+        DesignSheetJoinTarget,
+        DesignSheetCloseCornerFeature,
+        DesignSheetRipFeature,
+        DesignSheetTabFeature,
+        DesignSheetCutFeature,
+        DesignSheetRoundCornersFeature,
+        DesignSheetFormFeature,
+        DesignSheetGussetFeature,
         DesignIssue,
         DesignFeatureReport,
         DesignRepair,
@@ -9541,6 +10002,7 @@ declare namespace OCCT {
         DesignBuiltEdgeAppearance,
         DesignBuiltMaterial,
         DesignBuiltPart,
+        DesignBuiltSheet,
         DesignBuiltConnector,
         DesignBuiltComponent,
         DesignBuiltJoint,

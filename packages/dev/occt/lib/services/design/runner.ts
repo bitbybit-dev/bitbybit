@@ -12,6 +12,8 @@ import { importPlan, localPlan } from "./local-features";
 import { scriptPlan, suppliedOutcome } from "./scripts";
 import { operationPlan } from "./operation-steps";
 import { machiningPlan } from "./machining-features";
+import { sheetPlan } from "./sheet-features";
+import { isSheetType, keepsSheet, maySheet } from "./sheet-kinds";
 import { bodyPlan, sketchPlan, sweepPlan } from "./steps";
 import { cleanedUpOnError, DesignPending, DesignProblem, isKernelTrap, pointer, tagTrap } from "./problems";
 import { readKernelException } from "../../kernel-exception";
@@ -45,6 +47,10 @@ function writesOf(feature: Feature): string {
         case "sketch":
             return sketchKey(feature.id);
         case "import":
+        case "sheetPlate":
+        case "sheetContour":
+        case "sheetLoft":
+        case "sheetSweep":
             return bodyKey(feature.id);
         case "extrude":
         case "revolve":
@@ -87,12 +93,20 @@ function planOf(feature: Feature, path: string, run: DesignRun): DesignPlan {
             return operationPlan(feature, path, run);
         case "script":
             return scriptPlan(feature, path, run);
-        default:
+        case "boolean":
+        case "fillet":
+        case "chamfer":
+        case "linearPattern":
+        case "polarPattern":
+        case "mirror":
+        case "transform":
             return bodyPlan(feature, path, run);
+        default:
+            return sheetPlan(feature, path, run);
     }
 }
 
-function parametersUsed(feature: Feature, parameters: DesignRun["parameters"]): string {
+function parametersUsed(feature: unknown, parameters: DesignRun["parameters"]): string {
     return [...parametersIn(feature, parameters)].sort().map(name => `${name}=${JSON.stringify(parameters.get(name))}`).join(",");
 }
 
@@ -100,14 +114,19 @@ function stateOf(key: string, run: DesignRun): HollowState {
     return run.hollow.get(key) ?? (isBodyKey(key) ? run.bodies.get(nameInKey(key))! : run.sketches.get(nameInKey(key))!);
 }
 
+function readOf(feature: Feature, plan: DesignPlan): unknown {
+    return plan.inherited === undefined ? feature : [feature, plan.inherited];
+}
+
 function readsOf(feature: Feature, plan: DesignPlan, run: DesignRun): Set<string> {
-    return new Set([...parametersIn(feature, run.parameters), ...plan.reads.flatMap(key => [...stateOf(key, run).reads])]);
+    return new Set([...parametersIn(readOf(feature, plan), run.parameters), ...plan.reads.flatMap(key => [...stateOf(key, run).reads])]);
 }
 
 function hashOf(feature: Feature, plan: DesignPlan, run: DesignRun): string {
     const inputs = plan.reads.map(key => stateOf(key, run).hash);
     const unit = run.unit === Inputs.Base.unitOfLengthEnum.millimetre ? [] : [`unit:${run.unit}`];
-    return hashText([stableJson(feature), parametersUsed(feature, run.parameters), plan.salt ?? "", `rebind:${run.rebinding.mode}`, ...unit, ...inputs].join("\n"));
+    const read = readOf(feature, plan);
+    return hashText([stableJson(read), parametersUsed(read, run.parameters), plan.salt ?? "", `rebind:${run.rebinding.mode}`, ...unit, ...inputs].join("\n"));
 }
 
 function reportMessageOf(error: unknown): string {
@@ -118,7 +137,7 @@ function reportMessageOf(error: unknown): string {
 }
 
 function usedUp(feature: Feature): string[] {
-    return feature.type === "boolean" ? feature.tools : [];
+    return feature.type === "boolean" ? feature.tools : feature.type === "sheetJoin" ? [feature.to.body] : [];
 }
 
 function fail(feature: Feature, writes: string, run: DesignRun, reason: "failed" | "suppressed" | "pending"): void {
@@ -137,6 +156,10 @@ function makesItsOwn(feature: Feature): boolean {
     switch (feature.type) {
         case "sketch":
         case "import":
+        case "sheetPlate":
+        case "sheetContour":
+        case "sheetLoft":
+        case "sheetSweep":
             return true;
         case "extrude":
         case "revolve":
@@ -166,7 +189,7 @@ function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefi
     }
     const name = nameInKey(writes);
     if (outcome !== undefined) {
-        run.bodies.set(name, { shape: outcome.shape, names: outcome.names, hash, reads });
+        run.bodies.set(name, { shape: outcome.shape, names: outcome.names, hash, reads, ...(outcome.sheet === undefined ? {} : { sheet: outcome.sheet }) });
     }
     if (!run.order.includes(name)) {
         run.order.push(name);
@@ -223,7 +246,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
             }
             if (missing === undefined && mode !== "make") {
                 hash = hashOf(feature, plan, run);
-                noted?.({ writes, reads: plan.reads, ready: run.cache.has(hash) || (isBodyKey(writes) && run.supplied.has(hash)) });
+                noted?.({ writes, reads: plan.reads, ready: run.cache.has(hash) || (isBodyKey(writes) && suppliedFor(feature, hash, run) !== undefined) });
                 const kept = mode === "skip" ? run.cache.take(hash) : undefined;
                 if (kept !== undefined) {
                     run.used.add(hash);
@@ -237,8 +260,12 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                 let outcome = run.cache.take(hash);
                 report.cached = outcome !== undefined;
                 if (outcome === undefined) {
-                    const supplied = isBodyKey(writes) ? run.supplied.get(hash) : undefined;
+                    const supplied = isBodyKey(writes) ? suppliedFor(feature, hash, run) : undefined;
+                    const wasSheet = isBodyKey(writes) && run.bodies.get(nameInKey(writes))?.sheet !== undefined;
                     const made = supplied === undefined ? plan.make() : suppliedOutcome(feature, supplied, path, run);
+                    if (wasSheet && made.kind === "body" && made.sheet === undefined && !isSheetType(feature.type)) {
+                        run.notes.push(`"${nameInKey(writes)}" is no longer a sheet body: ${feature.type} keeps no sheet record, so a sheet feature after it refuses the body`);
+                    }
                     outcome = withRunNotes(made, run.rebinding.entries.slice(before), run.notes.slice(notesBefore));
                     run.cache.keep(hash, outcome);
                 } else {
@@ -275,6 +302,30 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
         report.messages.push(...new Set(run.notes.slice(notesBefore)));
     }
     return withRebinds(report, run.rebinding.entries.slice(before));
+}
+
+function suppliedFor(feature: Feature, hash: string, run: DesignRun): Models.OCCT.DesignSuppliedOutcome<TopoDS_Shape> | undefined {
+    const supplied = run.supplied.get(hash);
+    return supplied === undefined || (run.sheetOutcomes.has(feature.id) && supplied.sheet === undefined) ? undefined : supplied;
+}
+
+function sheetOutcomesOf(features: readonly Feature[]): Set<string> {
+    const sheets = new Set<string>();
+    const outcomes = new Set<string>();
+    features.filter(feature => feature.type !== "sketch").forEach(feature => {
+        const body = nameInKey(writesOf(feature));
+        const was = sheets.has(body);
+        if (keepsSheet(feature, was)) {
+            outcomes.add(feature.id);
+        }
+        if (maySheet(feature, was)) {
+            sheets.add(body);
+        } else {
+            sheets.delete(body);
+        }
+        usedUp(feature).forEach(tool => sheets.delete(tool));
+    });
+    return outcomes;
 }
 
 function withRunNotes(made: DesignOutcome, rebinds: readonly RebindEntry[], notes: readonly string[]): DesignOutcome {
@@ -355,6 +406,9 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         suppressed: new Set(),
         owners: new Map(),
         declaredAssets: document.assets ?? [],
+        materials: document.materials ?? [],
+        sheetDefaults: document.sheet,
+        sheetOutcomes: sheetOutcomesOf(document.features),
         order: [],
         used: context.used ?? new Set(),
         digests: context.digests ?? new Map(),

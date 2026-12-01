@@ -1,7 +1,6 @@
 import { isRecord } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import type { ExpressionNode } from "./expressions";
 import { namesIn, parseExpression } from "./expressions";
 import { tripleOf, unitVector } from "./placement";
 import { pointer } from "./problems";
@@ -15,106 +14,20 @@ import { takesLengthUnit } from "./helpers";
 import { operationPathOf } from "./format";
 import { occtDtoRegistry } from "../../api/dto-registry";
 import type { MachiningFeature } from "./machining-types";
-import { CONSTANT_CODE, DELETE, FIRST_PRINTABLE, FROM_FEATURE, IN_GROUPS, LAST_CONTROL, LINE_SEPARATOR, MACHINING_ENUMS, PARAGRAPH_SEPARATOR, RESERVED } from "./typescript-export.constants";
+import { DELETE, FIRST_PRINTABLE, FROM_FEATURE, IN_GROUPS, LAST_CONTROL, LINE_SEPARATOR, MACHINING_ENUMS, PARAGRAPH_SEPARATOR, RESERVED } from "./typescript-export.constants";
 import type { MathHelper } from "./typescript-math";
-import { IN_DEGREES, MATH_HELPERS, mathHelperDeclarations } from "./typescript-math";
+import { MATH_HELPERS, mathHelperDeclarations } from "./typescript-math";
+import { SheetCodeWriter } from "./typescript-export-sheet";
+import { expressionCode } from "./typescript-expressions";
+import { isSheetStart, isSheetType } from "./sheet-kinds";
+import type { SheetFeature } from "./sheet-types";
 
-
-/** TypeScript text and how tightly it binds, so it is wrapped in parentheses only where needed. */
-export type Code = { text: string; level: number };
-
-const LEVEL = { or: 1, and: 2, equality: 3, comparison: 4, sum: 5, product: 6, unary: 7, power: 8, atom: 9 };
-
-interface OperatorText {
-    text: string;
-    level: number;
-}
-
-const OPERATORS: Record<string, OperatorText> = {
-    "||": { text: "||", level: LEVEL.or }, "&&": { text: "&&", level: LEVEL.and },
-    "==": { text: "===", level: LEVEL.equality }, "!=": { text: "!==", level: LEVEL.equality },
-    "<": { text: "<", level: LEVEL.comparison }, "<=": { text: "<=", level: LEVEL.comparison }, ">": { text: ">", level: LEVEL.comparison }, ">=": { text: ">=", level: LEVEL.comparison },
-    "+": { text: "+", level: LEVEL.sum }, "-": { text: "-", level: LEVEL.sum }, "*": { text: "*", level: LEVEL.product }, "/": { text: "/", level: LEVEL.product },
-    "^": { text: "**", level: LEVEL.power },
-};
-
-function wrapped(code: Code, level: number): string {
-    return code.level < level ? `(${code.text})` : code.text;
-}
-
-function unaryOperand(code: Code): string {
-    return code.level === LEVEL.atom || code.level === LEVEL.unary ? code.text : `(${code.text})`;
-}
 
 function commentText(text: string): string {
     return Array.from(text, char => {
         const code = char.codePointAt(0)!;
         return code < FIRST_PRINTABLE || (code >= DELETE && code <= LAST_CONTROL) || code === LINE_SEPARATOR || code === PARAGRAPH_SEPARATOR ? " " : char;
     }).join("");
-}
-
-function asNumber(condition: Code): Code {
-    return { text: `(${wrapped(condition, LEVEL.or)} ? 1 : 0)`, level: LEVEL.atom };
-}
-
-const CONDITIONS = new Set(["==", "!=", "<", "<=", ">", ">=", "&&", "||"]);
-
-/**
- * An expression as TypeScript over the constants `names` gives its parameters, with how tightly it
- * binds. A comparison, `&&`, `||` or `!` computes 1 or 0 in a document, so where its result is a
- * value it is written as `(… ? 1 : 0)`; where only its truth counts (a `condition`: the test of an
- * `if`, an operand of `&&`, `||` or `!`) it stays plain TypeScript.
- */
-export function expressionCode(node: ExpressionNode, names: ReadonlyMap<string, string>, helper: (kind: MathHelper) => string, condition = false): Code {
-    switch (node.kind) {
-        case "number":
-            return { text: String(node.value), level: LEVEL.atom };
-        case "text":
-            return { text: JSON.stringify(node.value), level: LEVEL.atom };
-        case "name":
-            return { text: CONSTANT_CODE.get(node.name) ?? names.get(node.name) ?? node.name, level: LEVEL.atom };
-        case "negate": {
-            const text = unaryOperand(expressionCode(node.operand, names, helper));
-            return { text: text.startsWith("-") ? `-(${text})` : `-${text}`, level: LEVEL.unary };
-        }
-        case "not": {
-            const negated = { text: `!${unaryOperand(expressionCode(node.operand, names, helper, true))}`, level: LEVEL.unary };
-            return condition ? negated : asNumber(negated);
-        }
-        case "binary": {
-            const operator = OPERATORS[node.operator]!;
-            const logical = node.operator === "&&" || node.operator === "||";
-            const left = expressionCode(node.left, names, helper, logical);
-            const right = expressionCode(node.right, names, helper, logical);
-            const leftText = node.operator === "^" ? wrapped(left, LEVEL.atom) : wrapped(left, operator.level);
-            const rightText = node.operator === "^" ? wrapped(right, LEVEL.power) : wrapped(right, operator.level + (operator.level >= LEVEL.sum ? 1 : 0));
-            const code = { text: `${leftText} ${operator.text} ${rightText}`, level: operator.level };
-            return CONDITIONS.has(node.operator) && !condition ? asNumber(code) : code;
-        }
-        case "call": {
-            if (node.name === "if") {
-                const [test, then, otherwise] = [expressionCode(node.args[0]!, names, helper, true), expressionCode(node.args[1]!, names, helper, condition), expressionCode(node.args[2]!, names, helper, condition)];
-                return { text: `(${wrapped(test, LEVEL.or)} ? ${wrapped(then, LEVEL.or)} : ${wrapped(otherwise, LEVEL.or)})`, level: LEVEL.atom };
-            }
-            const args = node.args.map(arg => expressionCode(arg, names, helper));
-            switch (node.name) {
-                case "sin":
-                case "cos":
-                case "tan":
-                case "asin":
-                case "acos":
-                case "round":
-                    return { text: `${helper(node.name)}(${args[0]!.text})`, level: LEVEL.atom };
-                case "atan":
-                case "atan2":
-                    return { text: `Math.${node.name}(${args.map(arg => arg.text).join(", ")})${IN_DEGREES}`, level: LEVEL.product };
-                case "fraction":
-                    return { text: `bitbybit.math.toFractionText({ number: ${args[0]!.text}, denominator: ${args[1]!.text} })`, level: LEVEL.atom };
-                default:
-                    return { text: `Math.${node.name}(${args.map(arg => arg.text).join(", ")})`, level: LEVEL.atom };
-            }
-        }
-    }
 }
 
 function quietly(read: () => string[]): string[] {
@@ -141,6 +54,23 @@ function readsConfiguration(value: unknown): boolean {
     return isRecord(value) && Object.values(value).some(readsConfiguration);
 }
 
+function bodiesIn(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.flatMap(bodiesIn);
+    }
+    if (!isRecord(value)) {
+        return [];
+    }
+    return hasOnlyKey(value, "body") && typeof value["body"] === "string" ? [value["body"]] : Object.values(value).flatMap(bodiesIn);
+}
+
+function bodiesRead(feature: Models.OCCT.DesignFeature): string[] {
+    const own = "body" in feature && typeof feature.body === "string" ? [feature.body] : [];
+    const tools = feature.type === "boolean" ? feature.tools : [];
+    const params = feature.type === "operation" ? bodiesIn(feature.params) : [];
+    return [...own, ...tools, ...params];
+}
+
 interface ResultFeature {
     id: string;
     body?: string | undefined;
@@ -156,6 +86,7 @@ class Exporter {
     private readonly helpers: string[] = [];
     private readonly mathHelpers = new Map<MathHelper, string>();
     private formatterName: string | undefined = undefined;
+    private readonly sheets: SheetCodeWriter;
 
     private readonly helperName = (kind: MathHelper): string => {
         if (MATH_HELPERS[kind].uses !== undefined) {
@@ -169,7 +100,16 @@ class Exporter {
         return name;
     };
 
-    constructor(private readonly document: Models.OCCT.DesignPartDocument, private readonly run: DesignRun, private readonly trace: ReadonlyMap<string, DesignTrace>, private readonly choice: ParameterChoice) {}
+    constructor(private readonly document: Models.OCCT.DesignPartDocument, private readonly run: DesignRun, private readonly trace: ReadonlyMap<string, DesignTrace>, private readonly choice: ParameterChoice) {
+        this.sheets = new SheetCodeWriter({
+            code: value => this.code(value),
+            variable: id => this.variable(id),
+            named: (id, name) => this.variables.set(id, name),
+            fresh: (id, suffix) => this.fresh(id, suffix),
+            line: text => this.line(text),
+            outline: sketchId => this.outline(sketchId),
+        }, document);
+    }
 
     private fresh(id: string, suffix = ""): string {
         const words = `${id}${suffix}`.split(/[^A-Za-z0-9]+/).filter(word => word !== "");
@@ -484,6 +424,13 @@ class Exporter {
             return;
         }
         const trace = this.trace.get(path) ?? {};
+        if (isSheetType(feature.type)) {
+            return this.sheets.write(feature as SheetFeature, trace.sheet!);
+        }
+        if ((feature.type === "transform" || (feature.type === "mirror" && feature.keepOriginal === false)) && this.sheets.isSheet(feature.body)) {
+            return this.sheets.moved(feature);
+        }
+        this.sheets.unwrapped(bodiesRead(feature));
         switch (feature.type) {
             case "sketch":
                 return this.sketch(feature, trace);
@@ -613,8 +560,7 @@ class Exporter {
         const entries = built.map((part, index) => {
             const path = pointer("/parts", index);
             const properties = Object.entries(part.properties ?? {}).map(([key, value]) => `${/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key)}: ${this.property(value, pointer(path, "properties", key))}`);
-            const material = part.material === undefined ? "" : `, material: ${isExpressionObject(part.material) ? this.code(part.material.expr) : JSON.stringify(part.material)}`;
-            return `    { id: ${JSON.stringify(part.id)}, name: ${JSON.stringify(part.name ?? part.id)}, shape: ${this.variable(part.body)}${material}, properties: { ${properties.join(", ")} } },`;
+            return `    { id: ${JSON.stringify(part.id)}, name: ${JSON.stringify(part.name ?? part.id)}, shape: ${this.sheets.shapeOf(part.body)}${this.materialCode(part)}, properties: { ${properties.join(", ")} } },`;
         });
         this.helpers.forEach(helper => this.line(helper));
         this.line("const parts = [");
@@ -623,6 +569,20 @@ class Exporter {
         this.line("for (const part of parts) {");
         this.line("    await bitbybit.draw.drawAnyAsync({ entity: part.shape });");
         this.line("}");
+    }
+
+    private materialCode(part: Models.OCCT.DesignPart): string {
+        if (part.material !== undefined) {
+            return `, material: ${isExpressionObject(part.material) ? this.code(part.material.expr) : JSON.stringify(part.material)}`;
+        }
+        const gauge = this.gaugeOf(part.body);
+        return gauge === undefined ? "" : `, material: ${JSON.stringify(gauge)}`;
+    }
+
+    private gaugeOf(body: string): string | undefined {
+        const index = this.document.features.findIndex(feature => feature.id === body && isSheetStart(feature.type));
+        const gauge = index < 0 ? undefined : this.trace.get(pointer("/features", index))?.sheet?.gauge;
+        return gauge === undefined ? undefined : this.document.materials?.[gauge]?.id;
     }
 
     write(): string {

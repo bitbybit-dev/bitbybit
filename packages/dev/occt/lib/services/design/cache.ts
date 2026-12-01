@@ -3,12 +3,13 @@ import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt"
 import type * as Inputs from "../../api/inputs";
 import type { RebindEntry } from "./hints";
 import type { FaceNames } from "./names";
+import type { SheetState } from "./state";
 import { release } from "../base/release";
 import { recentlyUsed } from "./recent";
 
-/** What one feature made: a body with its face names, or a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in. */
+/** What one feature made: a body with its face names and, for a sheet body, its record, or a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in. */
 export type DesignOutcome = (
-    | { kind: "body"; shape: TopoDS_Shape; names: FaceNames }
+    | { kind: "body"; shape: TopoDS_Shape; names: FaceNames; sheet?: SheetState | undefined }
     | { kind: "sketch"; shape: TopoDS_Shape; commands: (string | undefined)[]; normal: [number, number, number]; frame: Inputs.Base.Frame }
 ) & { rebinds?: readonly RebindEntry[]; notes?: readonly string[] };
 

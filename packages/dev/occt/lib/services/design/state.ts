@@ -9,12 +9,18 @@ import type { Rebinding } from "./hints";
 import type { DesignProgress } from "./progress";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
 
-/** A body as the build holds it: its face names, the hash of the feature that made it as it is, and the parameters what made it read. */
+/** What a sheet body carries beside its shape: its record as `occt.fabrication.sheetMetal` writes it. */
+export interface SheetState {
+    record: string;
+}
+
+/** A body as the build holds it: its face names, the hash of the feature that made it as it is, the parameters what made it read, and its record when it is a sheet body. */
 export interface BodyState {
     shape: TopoDS_Shape;
     names: FaceNames;
     hash: string;
     reads: Set<string>;
+    sheet?: SheetState | undefined;
 }
 
 /** A sketch as the build holds it: per edge the command that drew it, and the way it faces. */
@@ -46,6 +52,16 @@ export interface DesignTrace {
     join?: string;
     lids?: DesignShellLid[];
     machining?: DesignMachiningTrace;
+    sheet?: DesignSheetTrace;
+}
+
+/** The `occt.fabrication.sheetMetal` call a sheet feature made: the method, its inputs as values, the faces and edges it took by index, and the position among the materials of the gauge a start feature named. */
+export interface DesignSheetTrace {
+    readonly method: string;
+    readonly inputs: Readonly<Record<string, unknown>>;
+    readonly faces: Readonly<Record<string, number>>;
+    readonly edges: Readonly<Record<string, number | readonly number[]>>;
+    readonly gauge?: number | undefined;
 }
 
 export interface DesignMachiningTrace {
@@ -78,6 +94,9 @@ export interface DesignRun {
     suppressed: Set<string>;
     owners: Map<string, string>;
     declaredAssets: readonly Models.OCCT.DesignAsset[];
+    materials: readonly Models.OCCT.DesignMaterial[];
+    sheetDefaults?: Models.OCCT.DesignSheetSettings | undefined;
+    sheetOutcomes: ReadonlySet<string>;
     assets?: DesignAssetData | undefined;
     order: string[];
     used: Set<string>;
@@ -89,11 +108,12 @@ export interface DesignRun {
     notes: string[];
 }
 
-/** What a feature reads, by key, and how it makes what it makes from them. */
+/** What a feature reads, by key, and how it makes what it makes from them. `inherited` is what it reads of the document outside itself, such as the sheet settings a sheet takes from the document and its gauge: hashed with the feature, and the parameters it reads count as the feature's. */
 export interface DesignPlan {
     reads: string[];
     make: () => DesignOutcome;
     salt?: string;
+    inherited?: unknown;
 }
 
 /** What a build is given besides the document: the package, the kernel and the cache it shares between builds. */

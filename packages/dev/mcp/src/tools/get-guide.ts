@@ -32,6 +32,8 @@ export const GUIDE_ALIASES: Readonly<Record<string, string>> = {
     "build-loop": "the-loop-an-agent-should-follow",
     validate: "the-loop-an-agent-should-follow",
     references: "references-naming-faces-and-edges",
+    sheet: "sheet-metal-parts",
+    "sheet-metal": "sheet-metal-parts",
     sketch: "sketches",
     assembly: "assemblies",
     "design-mistakes": "mistakes-to-avoid",
@@ -76,7 +78,7 @@ export const GUIDE_ALIASES: Readonly<Record<string, string>> = {
 const MAX_TOPIC_LENGTH = 128;
 
 const input = z.object({
-    topic: z.string().max(MAX_TOPIC_LENGTH).optional().describe("A section id or a short name such as integrate, browser, backend, server-side, pro, start, geometry, part-order, geometry-mistakes, coordinates, design, references, assembly, ifc, ifc-order, ifc-mistakes; omit to list the sections"),
+    topic: z.string().max(MAX_TOPIC_LENGTH).optional().describe("A section id or a short name such as integrate, browser, backend, server-side, pro, start, geometry, part-order, geometry-mistakes, coordinates, design, references, sheet-metal, assembly, ifc, ifc-order, ifc-mistakes; omit to list the sections"),
 });
 
 function findSection(guides: readonly GuideSection[], topic: string): GuideSection | undefined {

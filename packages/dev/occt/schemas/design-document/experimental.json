@@ -995,6 +995,54 @@
                     "$ref": "#/$defs/DesignScriptFeature"
                 },
                 {
+                    "$ref": "#/$defs/DesignSheetBendFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetCloseCornerFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetContourFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetCutFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetFlangeFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetFormFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetGussetFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetHemFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetJoinFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetLanceFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetLoftFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetPlateFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetRipFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetRoundCornersFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetSweepFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSheetTabFeature"
+                },
+                {
                     "$ref": "#/$defs/DesignShellFeature"
                 },
                 {
@@ -1955,7 +2003,7 @@
             "additionalProperties": false
         },
         "DesignMaterial": {
-            "description": "A material: what it is made of, as a bill of materials and the mass need it. `density` is in\nkilograms per cubic metre; `standard` names the grade, such as `EN AW-6061`.",
+            "description": "A material: what it is made of, as a bill of materials and the mass need it. `density` is in\nkilograms per cubic metre; `standard` names the grade, such as `EN AW-6061`. A `sheet` block makes\nit a gauge, the sheet settings a feature that starts a sheet body takes by naming it.",
             "type": "object",
             "properties": {
                 "id": {
@@ -1976,6 +2024,9 @@
                 },
                 "properties": {
                     "$ref": "#/$defs/DesignProperties"
+                },
+                "sheet": {
+                    "$ref": "#/$defs/DesignSheetSettings"
                 },
                 "extras": {},
                 "extensions": {
@@ -2258,7 +2309,7 @@
             "additionalProperties": false
         },
         "DesignPartDocument": {
-            "description": "A parametric part model as data: named `parameters` and `configurations`, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against.",
+            "description": "A parametric part model as data: named `parameters` and `configurations`, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the\ndefaults of every sheet body its features start.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -2320,6 +2371,9 @@
                     "items": {
                         "$ref": "#/$defs/DesignConfiguration"
                     }
+                },
+                "sheet": {
+                    "$ref": "#/$defs/DesignSheetSettings"
                 },
                 "features": {
                     "type": "array",
@@ -3400,6 +3454,1557 @@
             "required": [
                 "type",
                 "script",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetBendFeature": {
+            "description": "Folds the region whose inside face `face` names along the `line` through two points on its plane,\nat any angle to its outline, as `occt.fabrication.sheetMetal.bend` does; with an `offset` it jogs\ninstead, two opposite bends that land the far side parallel. The `fixed` side of the line stays.\nThe faces that moved are named `moved`; the region that moved and its bends are named by its id.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetBend"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "line": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "down",
+                        "up"
+                    ]
+                },
+                "position": {
+                    "type": "string",
+                    "enum": [
+                        "bendOutside",
+                        "centerline"
+                    ]
+                },
+                "fixed": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "right"
+                    ]
+                },
+                "offset": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "line",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetBendTableRow": {
+            "description": "One row of a shop's bend table: a sheet `thickness`, an inner bend `radius` and a bend `angle` in\ndegrees, and what a bend of them takes, `value`: its K-factor, its bend allowance or its bend\ndeduction, as `gives` says (`kFactor` when left out). Each number takes the default\n`occt.fabrication.sheetMetal.create.bendTableRow` gives it when left out.",
+            "type": "object",
+            "properties": {
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "radius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "gives": {
+                    "type": "string",
+                    "enum": [
+                        "allowance",
+                        "deduction",
+                        "kFactor"
+                    ]
+                },
+                "value": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "additionalProperties": false
+        },
+        "DesignSheetCloseCornerFeature": {
+            "description": "Closes the corner between two flanges of the sheet body `body` by extending their ends, as\n`occt.fabrication.sheetMetal.closeCorner` does: `ends` names each flange's end face at the corner,\nsuch as a flange's `legEnds` narrowed by a filter, and `kind` is `overlap` (the default),\n`underlap` or `butt`, `gap` apart.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetCloseCorner"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "ends": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignFaceReference"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignFaceReference"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "butt",
+                        "overlap",
+                        "underlap"
+                    ]
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "ends",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetContourFeature": {
+            "description": "Starts a sheet body from the open outline of straight lines the sketch `profile` draws, as\n`occt.fabrication.sheetMetal.contour` does: every corner a bend, the outline run `length` along\n`direction` (the sketch's normal when left out), or half of it each way when `symmetric`. Each\nsegment is a region. Its faces at the outline's ends are named `start` and `end`, and those where\nthe run starts and stops `sides`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetContour"
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "direction": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "length": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "centered",
+                        "left",
+                        "right"
+                    ]
+                },
+                "symmetric": {
+                    "type": "boolean"
+                },
+                "gauge": {
+                    "$ref": "#/$defs/DesignText"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendTable": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetBendTableRow"
+                    }
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumFlange": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "type",
+                "profile",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetCutFeature": {
+            "description": "Cuts every closed outline the sketch `profile` draws on the face `face` names square through the\nsheet body `body`, or pockets it `depth` deep, as `occt.fabrication.sheetMetal.cut` does. Its faces\nare named `walls` and `floors`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetCut"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "depth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "profile",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetFlangeFeature": {
+            "description": "Bends a flange off each straight edge `edges` names on a region's inside face of the sheet body\n`body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`\nmeasures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,\nthe extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last\nrun (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,\n`kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and\nneighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are\nnamed as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one\nflange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.\nIts regions and bends are named as a start feature's.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetFlange"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "edges": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "length": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "down",
+                        "up"
+                    ]
+                },
+                "lengthReference": {
+                    "type": "string",
+                    "enum": [
+                        "innerSharp",
+                        "outerSharp",
+                        "tangent"
+                    ]
+                },
+                "position": {
+                    "type": "string",
+                    "enum": [
+                        "bendOutside",
+                        "materialInside",
+                        "materialOutside"
+                    ]
+                },
+                "extentStart": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "extentEnd": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "startSideAngle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "startSideOffset": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "endSideAngle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "endSideOffset": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "taperFrom": {
+                    "type": "string",
+                    "enum": [
+                        "edge",
+                        "tangent"
+                    ]
+                },
+                "profile": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetFlangeSegment"
+                    }
+                },
+                "outline": {
+                    "type": "string"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "edges",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetFlangeSegment": {
+            "description": "One more bend and straight run of a flange after its first: the bend's `angle` in degrees, the\nsame way as the first when above 0 and the other way when below, the run's `length`, and the bend's\ninner `bendRadius` (the flange's when left out).",
+            "type": "object",
+            "properties": {
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "length": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "additionalProperties": false
+        },
+        "DesignSheetFormFeature": {
+            "description": "Stamps forms of one `kind` into the face `face` names, as `occt.fabrication.sheetMetal.form` does:\ndimples, louvers, bridges or extruded holes at `points`, embosses along the closed outlines or beads\nalong the paths the sketch `profile` draws, each kind with its own sizes. Every new face is named\n`forms`, and each form's also `<id>.<number>` from 1.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetForm"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "bead",
+                        "bridge",
+                        "dimple",
+                        "emboss",
+                        "extrudedHole",
+                        "louver"
+                    ]
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignPoint"
+                    }
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "along": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "down",
+                        "up"
+                    ]
+                },
+                "length": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "width": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "height": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "depth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "diameter": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "draft": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kerf": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetGussetFeature": {
+            "description": "Presses gussets across the one bend whose faces `across` names, such as `{ \"of\": \"lip\", \"role\":\n\"bend\" }`, at each of `positions` along it, as `occt.fabrication.sheetMetal.gusset` does. Every new\nface is named `forms`, and each gusset's also `<id>.<number>` from 1.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetGusset"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "across": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "positions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignNumber"
+                    }
+                },
+                "width": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "depth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "across",
+                "positions",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetHemFeature": {
+            "description": "Folds the straight edge `edge` names on a region's inside face of the sheet body `body` back over\nthe sheet, as `occt.fabrication.sheetMetal.hem` does: `closed` flat on it (the default), `open` with\na `gap`, a `teardrop`, a `rolled` edge of `radius` or a `double` hem. Its faces are named as a\nsingle flange's.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetHem"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "edge": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                },
+                "style": {
+                    "type": "string",
+                    "enum": [
+                        "closed",
+                        "double",
+                        "open",
+                        "rolled",
+                        "teardrop"
+                    ]
+                },
+                "length": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "down",
+                        "up"
+                    ]
+                },
+                "position": {
+                    "type": "string",
+                    "enum": [
+                        "inside",
+                        "outside"
+                    ]
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "radius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "extentStart": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "extentEnd": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "edge",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetJoinFeature": {
+            "description": "Joins the sheet body `body` to the sheet body `to.body` with one bend, from the edge `edge` names on\na region's inside face of the first to the edge `to.edge` names on one of the second, as\n`occt.fabrication.sheetMetal.join` does: cylindrical, or conical where `endRadius` differs from\n`bendRadius`. The second body is used up. Relief faces are named `reliefs`; the bend is named by its\nid.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetJoin"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "edge": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                },
+                "to": {
+                    "$ref": "#/$defs/DesignSheetJoinTarget"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "endRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "edge",
+                "to",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetJoinTarget": {
+            "description": "The sheet body a join joins to, `body`, and the edge `edge` names on a region's inside face of it,\nwhere the bend meets it.",
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "edge": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                }
+            },
+            "required": [
+                "body",
+                "edge"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetLanceFeature": {
+            "description": "Cuts a tongue `depth` long free on three sides of the hinge `line` on the plane of the region whose\ninside face `face` names, and bends it out, as `occt.fabrication.sheetMetal.lance` does. The slot's\nfaces are named `walls`; the tongue and its bend are named by its id.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetLance"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "line": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "depth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "down",
+                        "up"
+                    ]
+                },
+                "position": {
+                    "type": "string",
+                    "enum": [
+                        "bendOutside",
+                        "centerline"
+                    ]
+                },
+                "fixed": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "right"
+                    ]
+                },
+                "kerf": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "line",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetLoftFeature": {
+            "description": "Starts a sheet body lofted between the outlines of two sketches, as\n`occt.fabrication.sheetMetal.loft` does: `bent`, each curved edge split into `facetsPerBend` flat\nfacets joined by bends and a closed loft opened by a seam `gap` wide, or `formed`, one smooth region\nbetween open outlines of lines and arcs whose corners round at `filletRadius`. Its faces are named\n`start`, `end`, `sides`, `seam` and `reliefs`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetLoft"
+                },
+                "profiles": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "type": "string"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "centered",
+                        "inside",
+                        "outside"
+                    ]
+                },
+                "method": {
+                    "type": "string",
+                    "enum": [
+                        "bent",
+                        "formed"
+                    ]
+                },
+                "facetsPerBend": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "filletRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "gauge": {
+                    "$ref": "#/$defs/DesignText"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendTable": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetBendTableRow"
+                    }
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumFlange": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "type",
+                "profiles",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetPlateFeature": {
+            "description": "Starts a sheet body from the face the sketch `profile` draws, as\n`occt.fabrication.sheetMetal.plate` does: the face is the sheet's `inside` face and its thickness\ngrows to its `back` (the default), its `front` or both sides `centered`. The faces through the\nthickness are named `walls`, each also with the sketch command it was drawn by as `from`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetPlate"
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "back",
+                        "centered",
+                        "front"
+                    ]
+                },
+                "gauge": {
+                    "$ref": "#/$defs/DesignText"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendTable": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetBendTableRow"
+                    }
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumFlange": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "type",
+                "profile",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetRipFeature": {
+            "description": "Rips a slot `gap` wide through the sheet body `body`: along the `line` through two points across\nthe region whose inside face `face` names, in from its outline or a hole, as\n`occt.fabrication.sheetMetal.rip` does; or apart along the `edge` where two regions meet, as\n`occt.fabrication.sheetMetal.ripEdge` does. The slot's faces are named `walls`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetRip"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "line": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignPoint"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "edge": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetRoundCornersFeature": {
+            "description": "Rounds or bevels the blank corners of the region whose inside face `face` names, as\n`occt.fabrication.sheetMetal.roundCorners` does: those of `kind` (`all`, `convex` or `concave`),\n`size` across, in `style` `round` or `bevel`. The faces the corners became are named `rounds`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetRoundCorners"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "size": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "all",
+                        "concave",
+                        "convex"
+                    ]
+                },
+                "style": {
+                    "type": "string",
+                    "enum": [
+                        "bevel",
+                        "round"
+                    ]
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetSettings": {
+            "description": "The settings of a sheet, as `occt.fabrication.sheetMetal`'s start operations take them: its\n`thickness`, the inner `bendRadius` of its bends (the thickness when left out), the `kFactor` or\nthe `bendTable` a bend that folds drawn material is laid out by, the `relief` beside a bend that\nstops short of an end of its edge (`rectangular`, `obround`, `tear` or `none`) with its\n`reliefWidth` and `reliefDepth`, the `cornerRelief` where mitred flanges meet (`bendRegion`,\n`circular` or `square`) with its `cornerReliefSize`, and the shop's `minimumFlange` and\n`minimumRadius`. Each setting left out takes the start operation's default. The document's `sheet`\ngives the defaults of every sheet it starts, a material's makes it a gauge a start feature names,\nand a start feature's own settings lie over both; the sheet records them, so every later sheet\nfeature inherits them unless it gives its own.",
+            "type": "object",
+            "properties": {
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendTable": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetBendTableRow"
+                    }
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumFlange": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "additionalProperties": false
+        },
+        "DesignSheetSweepFeature": {
+            "description": "Starts a sheet body by carrying the open outline the sketch `profile` draws along the outline of\nstraight segments the sketch `path` draws, as `occt.fabrication.sheetMetal.sweep` does, its runs\nmeeting mitred at each corner of the path a `gap` apart. The mitres' faces are named `mitres`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetSweep"
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "side": {
+                    "type": "string",
+                    "enum": [
+                        "centered",
+                        "left",
+                        "right"
+                    ]
+                },
+                "gap": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "gauge": {
+                    "$ref": "#/$defs/DesignText"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                },
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "kFactor": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "bendTable": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSheetBendTableRow"
+                    }
+                },
+                "relief": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "obround",
+                        "rectangular",
+                        "tear"
+                    ]
+                },
+                "reliefWidth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "reliefDepth": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "cornerRelief": {
+                    "type": "string",
+                    "enum": [
+                        "bendRegion",
+                        "circular",
+                        "square"
+                    ]
+                },
+                "cornerReliefSize": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumFlange": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "minimumRadius": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "type",
+                "profile",
+                "path",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSheetTabFeature": {
+            "description": "Adds the face the sketch `profile` draws on the plane of the region whose inside face `face` names\nto that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab` does. The\ntab's faces through the thickness are named `walls`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "sheetTab"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "profile": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "profile",
                 "id"
             ],
             "additionalProperties": false

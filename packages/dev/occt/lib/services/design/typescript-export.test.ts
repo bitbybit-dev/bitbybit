@@ -11,7 +11,7 @@ import type * as Models from "../../api/models";
 import { InputError } from "@bitbybit-dev/base";
 import { sha256 } from "./digest";
 import { evaluateExpression, parseExpression } from "./expressions";
-import { expressionCode } from "./typescript-export";
+import { expressionCode } from "./typescript-expressions";
 import type { MathHelper } from "./typescript-math";
 import { mathHelperDeclarations, mathHelperUses } from "./typescript-math";
 
