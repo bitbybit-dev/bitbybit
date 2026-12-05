@@ -8,6 +8,17 @@ export interface HandedPart {
 
 export type SheetMade = ReturnType<BitbybitOcctModule["SheetPlate"]>;
 
+export interface InsidePlane {
+    readonly origin: number[];
+    readonly normal: number[];
+    readonly tolerance: number;
+}
+
+export interface PlacedOnPlane<T extends TopoDS_Shape> {
+    readonly shape: T;
+    readonly owned: T[];
+}
+
 export interface LineEnds {
     readonly from: unknown;
     readonly to: unknown;

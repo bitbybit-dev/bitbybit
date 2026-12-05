@@ -312,10 +312,10 @@ function checkCount(value: unknown, path: string, known: Known): void {
 }
 
 function checkPattern(component: Record<string, unknown>, path: string, known: Known): void {
-    const pattern = checkObject(component["pattern"], ["polar", "linear"], path, false, "a pattern { polar } or { linear }");
+    const pattern = checkObject(component["pattern"], ["polar", "helical", "linear"], path, false, "a pattern { polar }, { helical } or { linear }");
     const kinds = Object.keys(pattern);
     if (kinds.length !== 1) {
-        throw new DesignProblem(path, "a pattern is either { polar } or { linear }");
+        throw new DesignProblem(path, "a pattern is one of { polar }, { helical } or { linear }");
     }
     if (component["replicate"] !== undefined) {
         throw new DesignProblem(path, "a component is placed by replicate or by a pattern, not both");
@@ -329,6 +329,19 @@ function checkPattern(component: Record<string, unknown>, path: string, known: K
             if (polar[key] !== undefined) {
                 checkNumber(polar[key], pointer(at, key), known);
             }
+        }
+        return;
+    }
+    if (pattern["helical"] !== undefined) {
+        const at = pointer(path, "helical");
+        const helical = checkObject(pattern["helical"], DOCUMENT_KEYS.helicalComponentPattern, at, false, "a helical pattern { axis, count, angle, rise, start? }");
+        checkAxis(helical["axis"], pointer(at, "axis"), known);
+        checkCount(helical["count"], pointer(at, "count"), known);
+        for (const key of ["angle", "rise"]) {
+            checkNumber(helical[key], pointer(at, key), known);
+        }
+        if (helical["start"] !== undefined) {
+            checkNumber(helical["start"], pointer(at, "start"), known);
         }
         return;
     }

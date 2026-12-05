@@ -86,11 +86,12 @@ export interface DesignRun {
     cache: DesignCache;
     unit: Inputs.Base.unitOfLengthEnum;
     parameters: DesignValues;
+    functionsKey: string;
     derived: ReadonlyMap<string, readonly string[]>;
     bodies: Map<string, BodyState>;
     sketches: Map<string, SketchState>;
     hollow: Map<string, HollowState>;
-    failed: Map<string, "failed" | "suppressed" | "pending">;
+    failed: Map<string, "failed" | "suppressed" | "pending" | "unread">;
     suppressed: Set<string>;
     owners: Map<string, string>;
     declaredAssets: readonly Models.OCCT.DesignAsset[];

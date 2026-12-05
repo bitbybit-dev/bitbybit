@@ -1433,7 +1433,8 @@ export class SheetMetalTabDto<T, F> {
      */
     insideFace!: F;
     /**
-     * A flat face on the plane of `insideFace` that touches or overlaps it.
+     * A flat face on the plane of `insideFace` that touches or overlaps it. One within a hundredth of
+     * the thickness of that plane is put onto it; one farther, refused.
      * @default undefined
      */
     tab!: F;
@@ -1461,8 +1462,8 @@ export class SheetMetalCutDto<T, F, W> {
      */
     face!: F;
     /**
-     * Closed wires on the face's plane; each is cut square through the sheet. A profile may run over
-     * the region's outline as a notch.
+     * Closed wires on the face's plane, each cut square through the sheet. One within a hundredth of
+     * the thickness of that plane is put onto it; one farther, refused.
      * @default undefined
      */
     profiles!: W[];

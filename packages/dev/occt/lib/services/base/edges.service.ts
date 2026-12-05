@@ -226,7 +226,7 @@ export class EdgesService {
         });
     }
 
-    private isDegenerateEdge(shape: TopoDS_Shape): boolean {
+    isDegenerateEdge(shape: TopoDS_Shape): boolean {
         if (shape.ShapeType() !== this.occ.TopAbs_ShapeEnum.EDGE) {
             return false;
         }

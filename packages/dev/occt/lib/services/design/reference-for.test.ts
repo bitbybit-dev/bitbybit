@@ -243,6 +243,24 @@ describe("naming picked faces and edges", () => {
         expect(unnamed).toEqual({ refused: "no name covers exactly the 2 picked faces; pick faces one feature made", nudged: [], lost: [] });
     });
 
+    it("should list a number whose nudge suppresses the feature that made the picked faces as lost, though that feature draws its own sketch", () => {
+        // Arrange
+        const document = plate(
+            named("base"),
+            { id: "bossOutline", type: "sketch", on: { plane: "XY", offset: "height" }, pen: [{ type: "circle", centre: [20, 10], radius: 2 }] },
+            { id: "boss", type: "extrude", profile: "bossOutline", distance: 3, body: "plate", suppressed: "width > 40" },
+        );
+        const bossSide = occt.select.faces.ofType({ shape: bodyOf(document), type: Inputs.OCCT.surfaceTypeEnum.cylinder });
+
+        // Act
+        const found = unhinted({ document, body: "plate", faces: bossSide });
+
+        // Assert
+        expect(found.reference).toEqual(expect.objectContaining({ of: "boss" }));
+        expect(found.lost).toEqual(["width"]);
+        expect(found.nudged).toEqual(["height", "width"]);
+    });
+
     it("should list a number whose nudge turns the picked face away as lost, though the reference still finds one face", () => {
         // Arrange
         const document: Document = { ...plate(named("base"), { id: "turn", type: "transform", body: "plate", rotate: [0, "tilt", 0] }), parameters: { width: 40, height: 10, tilt: { value: 0, step: 30 } } };

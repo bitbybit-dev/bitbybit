@@ -205,7 +205,13 @@ export class OCCTDesign {
      * a tapped hole, faces named in the role `thread` on both, with the hole's rim and the screw's end
      * chamfer around it; anything else between the two is still listed. A part document's parts are
      * checked where they were built.
-     * @param inputs - The document, the documents an assembly places, the values to build with and the clearance
+     *
+     * Two parts that only touch still cost a full measurement of their faces, which adds up in an
+     * assembly of thin sheet parts laid against each other. `minimumVolume` lists only overlaps of at
+     * least that volume and skips every pair whose bounding boxes share less without measuring it, and
+     * `allowed` names pairs of components that may meet, each skipped; a name covers its pattern's copies
+     * and the components under it.
+     * @param inputs - The document, the documents an assembly places, the values to build with, the clearance, the least volume and the pairs allowed to meet
      * @returns The clashing pairs, with their distance, the volume they share and their nearest points
      * @group document
      * @shortname design clashes
@@ -215,6 +221,7 @@ export class OCCTDesign {
      * ```typescript
      * const clashes = await bitbybit.occt.design.clashes({ document: assembly, documents: [bracket, pin], clearance: 0.2 });
      * const overlaps = clashes.filter(clash => clash.volume > 0);
+     * const solidOverlaps = await bitbybit.occt.design.clashes({ document: assembly, documents: [bracket, pin], minimumVolume: 1, allowed: [["pin", "bracket"]] });
      * ```
      */
     clashes(inputs: Inputs.OCCT.DesignClashesDto): Promise<Models.OCCT.DesignClash[]> {

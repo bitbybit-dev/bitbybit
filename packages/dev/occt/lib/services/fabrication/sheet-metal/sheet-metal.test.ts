@@ -701,7 +701,80 @@ describe("OCCT sheet metal", () => {
             const refusal = kernelRefusalOf(() => sheetMetal.tab({ part: base, insideFace: insideOf(base, "plate1"), tab }));
 
             // Assert
-            expect(refusal).toBe("fabrication.sheetMetal.tab: the tab does not lie on the inside face's plane");
+            expect(refusal).toBe("`tab` lies 5 off the inside face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.");
+        });
+
+        it("should move a tab drawn a hair off the face onto it", () => {
+            // Arrange
+            const base = plate();
+            const tab = occt.shapes.face.createRectangleFace({ width: 20, length: 20, center: [-55, 0.003, 0], direction: [0, 1, 0] });
+
+            // Act
+            const tabbed = sheetMetal.tab({ part: base, insideFace: insideOf(base, "plate1"), tab });
+
+            // Assert
+            expectVolume(tabbed, PLATE_VOLUME + 15 * 20 * THICKNESS);
+        });
+
+        it("should cut through as on the face with a profile drawn a hair off it", () => {
+            // Arrange
+            const base = plate();
+            const hole = occt.shapes.wire.createCircleWire({ radius: 5, center: [0, -0.003, 0], direction: [0, 1, 0] });
+
+            // Act
+            const drilled = sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [hole] });
+
+            // Assert
+            expectVolume(drilled, PLATE_VOLUME - 25 * Math.PI * THICKNESS);
+        });
+
+        it("should pocket from the face with a profile drawn a hair off it", () => {
+            // Arrange
+            const base = plate();
+            const hole = occt.shapes.wire.createCircleWire({ radius: 5, center: [0, -0.003, 0], direction: [0, 1, 0] });
+
+            // Act
+            const pocketed = sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [hole], depth: 1 });
+
+            // Assert
+            expectVolume(pocketed, PLATE_VOLUME - 25 * Math.PI);
+        });
+
+        it("should turn a profile tilted a hair against the face onto it, and cut as on the face", () => {
+            // Arrange
+            const base = plate();
+            const tilted = occt.shapes.wire.createPolygonWire({ points: [[-5, 0.001, -5], [5, 0.001, -5], [5, 0.006, 5], [-5, 0.006, 5]] });
+
+            // Act
+            const drilled = sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [tilted] });
+
+            // Assert
+            expectVolume(drilled, PLATE_VOLUME - 100 * THICKNESS);
+        });
+
+        it("should refuse a profile tilted farther against the face, naming how far its far side lies", () => {
+            // Arrange
+            const base = plate();
+            const tilted = occt.shapes.wire.createPolygonWire({ points: [[25, 0, -5], [35, 0, -5], [35, 0.05, 5], [25, 0.05, 5]] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [tilted] }));
+
+            // Assert
+            expect(refusal).toBe("profile 1 lies 0.05 off the inside face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.");
+        });
+
+        it("should refuse a cut's profile farther off the face, naming which and how far", () => {
+            // Arrange
+            const base = plate();
+            const onFace = occt.shapes.wire.createCircleWire({ radius: 5, center: [-30, 0, 0], direction: [0, 1, 0] });
+            const offFace = occt.shapes.wire.createCircleWire({ radius: 5, center: [30, 1, 0], direction: [0, 1, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [onFace, offFace] }));
+
+            // Assert
+            expect(refusal).toBe("profile 2 lies 1 off the inside face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.");
         });
 
         it("should cut a hole through and pocket one, recording only the pocket", () => {

@@ -93,7 +93,36 @@ function frameOf(frame: Models.OCCT.DesignFrame, parameters: DesignValues, path:
     return { origin, normal, direction };
 }
 
+function isWholeTurns(angle: number): boolean {
+    const left = Math.abs(angle) % FULL_TURN;
+    return Math.min(left, FULL_TURN - left) < WHOLE_TURN_TOLERANCE;
+}
+
+function helicalMoves(helical: Models.OCCT.DesignHelicalComponentPattern, parameters: DesignValues, at: string, base: BaseBitByBit): Inputs.Base.TransformMatrixes[] {
+    const count = countOf(helical.count, parameters, pointer(at, "count"), 1, MAX_PATTERN_COUNT);
+    const center = pointOf(helical.axis.origin, parameters, pointer(at, "axis", "origin"));
+    const axis = directionOf(helical.axis.direction, parameters, pointer(at, "axis", "direction"));
+    const unit = base.vector.normalized({ vector: [...axis] });
+    if (unit === undefined) {
+        throw new DesignProblem(pointer(at, "axis", "direction"), "the direction has no length");
+    }
+    const angle = numberOf(helical.angle, parameters, pointer(at, "angle"));
+    const rise = numberOf(helical.rise, parameters, pointer(at, "rise"));
+    const turnsBack = rise === 0 ? Array.from({ length: count - 1 }, (_, index) => index + 1).find(apart => isWholeTurns(angle * apart)) : undefined;
+    if (turnsBack !== undefined) {
+        throw new DesignProblem(at, `with rise 0, an angle of ${formatNumber(angle)} puts copy ${turnsBack + 1} where copy 1 stands`);
+    }
+    const start = helical.start === undefined ? 0 : numberOf(helical.start, parameters, pointer(at, "start"));
+    return Array.from({ length: count }, (_, index) => [
+        ...base.transforms.rotationCenterAxis({ angle: start + angle * index, axis, center }),
+        ...base.transforms.translationXYZ({ translation: base.vector.mul({ vector: unit, scalar: rise * index }) as Inputs.Base.Vector3 }),
+    ]);
+}
+
 function patternMoves(pattern: Models.OCCT.DesignComponentPattern, parameters: DesignValues, path: string, base: BaseBitByBit): Inputs.Base.TransformMatrixes[] {
+    if ("helical" in pattern) {
+        return helicalMoves(pattern.helical, parameters, pointer(path, "helical"), base);
+    }
     if ("polar" in pattern) {
         const at = pointer(path, "polar");
         const { polar } = pattern;
@@ -125,7 +154,7 @@ function patternCountOf(component: Models.OCCT.DesignComponent): number {
     if (pattern === undefined) {
         return 1;
     }
-    const count = "polar" in pattern ? pattern.polar.count : pattern.linear.count;
+    const count = "polar" in pattern ? pattern.polar.count : "helical" in pattern ? pattern.helical.count : pattern.linear.count;
     return typeof count === "number" ? Math.max(1, count) : 1;
 }
 
@@ -223,6 +252,8 @@ function inSource<T>(path: string, run: () => T): T {
 
 const VERSION_MARK_LENGTH = 8;
 
+const WHOLE_TURN_TOLERANCE = 1e-9;
+
 interface BuiltPart {
     part: Part;
     cached: boolean;
@@ -231,7 +262,7 @@ interface BuiltPart {
 
 function builtPart(document: Models.OCCT.DesignPartDocument, index: number, version: string, revisions: number, source: Models.OCCT.DesignComponentSource, overrides: Record<string, number | string | boolean>, gathered: Gathered, path: string): BuiltPart {
     const choice = { configuration: source.configuration, overrides };
-    const values = inSource(path, () => parameterValues(document.parameters, document.configurations, choice));
+    const values = inSource(path, () => parameterValues(document, choice));
     const variant = stableJson({ document: source.document, version, configuration: source.configuration, values: Object.fromEntries([...values].filter(([name]) => name !== "configuration")) });
     let built = gathered.builds.get(variant);
     const cached = built !== undefined;
@@ -406,7 +437,7 @@ function assemble(document: Models.OCCT.DesignAssemblyDocument, parameters: Desi
                     if (source.kind === "assembly") {
                         const listedComponent: Models.OCCT.DesignBuiltComponent = { ...occurrence, assembly: true };
                         gathered.components.push(listedComponent);
-                        const inner = inSource(sourcePath, () => parameterValues(source.parameters, source.configurations, { configuration: component.source.configuration, overrides }));
+                        const inner = inSource(sourcePath, () => parameterValues(source, { configuration: component.source.configuration, overrides }));
                         gathered.products.set(occurrencePath, propertiesOf(source.properties, inner, pointer("/documents", sourceIndex), gathered));
                         const published = assemble(source, inner, `${occurrencePath}/`, occurrencePath, gathered);
                         if (how !== undefined && !published.connectors.has(how.joint.connector) && waitsFor(published.waiting, how.joint.connector)) {
@@ -500,7 +531,7 @@ function assemble(document: Models.OCCT.DesignAssemblyDocument, parameters: Desi
  * is thrown on with its feature's path under the document's position.
  */
 export function runAssembly(document: Models.OCCT.DesignAssemblyDocument, choice: ParameterChoice, library: BuildLibrary, context: DesignRunContext): Built {
-    const parameters = parameterValues(document.parameters, document.configurations, choice);
+    const parameters = parameterValues(document, choice);
     if (occurrencesOf(document, library, new Map()) > MAX_OCCURRENCES) {
         throw new DesignProblem("/components", `the assembly places more than ${MAX_OCCURRENCES} occurrences through its levels`);
     }

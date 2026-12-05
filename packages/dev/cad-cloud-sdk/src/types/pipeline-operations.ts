@@ -8572,6 +8572,12 @@ export interface OperationParams {
      * a tapped hole, faces named in the role `thread` on both, with the hole's rim and the screw's end
      * chamfer around it; anything else between the two is still listed. A part document's parts are
      * checked where they were built.
+     *
+     * Two parts that only touch still cost a full measurement of their faces, which adds up in an
+     * assembly of thin sheet parts laid against each other. `minimumVolume` lists only overlaps of at
+     * least that volume and skips every pair whose bounding boxes share less without measuring it, and
+     * `allowed` names pairs of components that may meet, each skipped; a name covers its pattern's copies
+     * and the components under it.
      */
     "occt.design.clashes": {
         /**
@@ -8601,6 +8607,16 @@ export interface OperationParams {
          * overlap.
          */
         clearance?: number | PipelineRef;
+        /**
+         * The least volume two parts must share to be listed; above 0, touches and near misses are left
+         * out, and pairs whose boxes share less go unmeasured.
+         */
+        minimumVolume?: number | PipelineRef;
+        /**
+         * Pairs of components that may meet, such as `["bracket", "panel"]`, neither measured nor listed;
+         * a name covers its pattern's copies, such as `"rack.1"`, and the components under it.
+         */
+        allowed?: unknown[] | PipelineRef;
     };
     /**
      * Checks a design document without building it and lists every problem found.
@@ -12569,7 +12585,10 @@ export interface OperationParams {
          * gives a full turn, and 0 is not allowed.
          */
         angle?: number | PipelineRef;
-        /** The direction of the axis, which passes through the origin. */
+        /**
+         * The direction of the axis, which passes through the origin. An axis off a flat profile's
+         * plane by a ten-thousandth of its size or less is put into it.
+         */
         direction?: [number, number, number] | PipelineRef;
         /** When true, the profile's geometry is copied instead of shared with the result. */
         copy?: boolean | PipelineRef;
@@ -12587,7 +12606,10 @@ export interface OperationParams {
          * gives a full turn, and 0 is not allowed.
          */
         angle?: number | PipelineRef;
-        /** The direction of the axis, which passes through the origin. */
+        /**
+         * The direction of the axis, which passes through the origin. An axis off a flat profile's
+         * plane by a ten-thousandth of its size or less is put into it.
+         */
         direction?: [number, number, number] | PipelineRef;
         /** When true, the profile's geometry is copied instead of shared with the result. */
         copy?: boolean | PipelineRef;

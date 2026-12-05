@@ -66,6 +66,22 @@ describe("design identity", () => {
             expect(before).toMatch(/^[0-9a-f]{64}$/);
         });
 
+        it("should keep a version through a function's description and extras, and change it with its args or expression", () => {
+            // Arrange
+            const withHalf = (half: Record<string, unknown>): Record<string, unknown> => ({ ...bracket, functions: { half } });
+
+            // Act
+            const before = versionOf(withHalf({ args: ["v"], expr: "v / 2", description: "Half" }));
+            const relabelled = versionOf(withHalf({ args: ["v"], expr: "v / 2", description: "Hälfte", extras: { pinned: true } }));
+            const changed = versionOf(withHalf({ args: ["v"], expr: "v / 3", description: "Half" }));
+            const renamed = versionOf(withHalf({ args: ["w"], expr: "w / 2", description: "Half" }));
+
+            // Assert
+            expect(relabelled).toBe(before);
+            expect(changed).not.toBe(before);
+            expect(renamed).not.toBe(before);
+        });
+
         it("should change a version with what reaches geometry, the bill of materials or an export", () => {
             // Arrange
             const before = versionOf(bracket);

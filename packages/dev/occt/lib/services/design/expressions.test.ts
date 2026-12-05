@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { ExpressionError, evaluateExpression, namesIn, parseExpression } from "./expressions";
+import { ExpressionError, callsIn, evaluateExpression, namesIn, parseExpression } from "./expressions";
+import type { DocumentFunctions } from "./expressions-types";
 
-const valueOf = (text: string, values: Record<string, number | string> = {}): number | string => evaluateExpression(parseExpression(text), new Map(Object.entries(values)));
+const valueOf = (text: string, values: Record<string, number | string> = {}, functions?: DocumentFunctions): number | string => evaluateExpression(parseExpression(text), new Map(Object.entries(values)), functions);
+
+const functionsOf = (declared: Record<string, [string[], string]>): DocumentFunctions =>
+    new Map(Object.entries(declared).map(([name, [args, expr]]) => [name, { args, tree: parseExpression(expr) }]));
 
 const failureOf = (run: () => unknown): ExpressionError => {
     try {
@@ -103,7 +107,7 @@ describe("design expressions", () => {
     describe("refusing", () => {
         it("should say where an expression stops making sense", () => {
             // Act
-            const failures = ["2 +", "(1 + 2", "1 2", "3 $ 4", "foo(1)", "min()", "sin(1, 2)", ")", "max(1,)", "if(1, 2)"].map(text => failureOf(() => parseExpression(text)));
+            const failures = ["2 +", "(1 + 2", "1 2", "3 $ 4", "min()", "sin(1, 2)", ")", "max(1,)", "if(1, 2)"].map(text => failureOf(() => parseExpression(text)));
 
             // Assert
             expect(failures.map(failure => [failure.message, failure.position])).toEqual([
@@ -111,7 +115,6 @@ describe("design expressions", () => {
                 ["\")\" is missing", 6],
                 ["\"2\" is left over after the expression", 2],
                 ["\"$\" is not part of an expression", 2],
-                ["\"foo\" is not a function expressions know", 0],
                 ["\"min\" takes at least 1 value, not 0", 0],
                 ["\"sin\" takes 1 value, not 2", 0],
                 ["\")\" cannot start a value", 0],
@@ -152,19 +155,23 @@ describe("design expressions", () => {
             expect(root.message).toBe("sqrt() gives NaN, not a finite number");
         });
 
-        it("should read a function's empty argument list before refusing its arity", () => {
+        it("should read a call of a name no function has, and refuse it when it is evaluated", () => {
             // Act
-            const failure = failureOf(() => parseExpression("pi()"));
+            const read = parseExpression("pi() + foo(1)");
+            const failure = failureOf(() => valueOf("pi()"));
+            const other = failureOf(() => valueOf("foo(1)"));
 
             // Assert
+            expect(callsIn(read).map(call => [call.name, call.args.length])).toEqual([["pi", 0], ["foo", 1]]);
             expect(failure.message).toBe("\"pi\" is not a function expressions know");
+            expect(other.message).toBe("\"foo\" is not a function expressions know");
         });
     });
 
     describe("limits and names", () => {
         it("should refuse an expression longer than the limit or nested deeper, and read one at the limit", () => {
             // Arrange
-            const longest = `1${"+1".repeat(999)}`;
+            const longest = `1${"+1".repeat(3999)}`;
             const deepest = `${"(".repeat(64)}1${")".repeat(64)}`;
 
             // Act
@@ -174,10 +181,10 @@ describe("design expressions", () => {
             const tooManyCalls = failureOf(() => parseExpression(`${"abs(".repeat(65)}1${")".repeat(65)}`));
 
             // Assert
-            expect(longest).toHaveLength(1999);
-            expect(valueOf(longest)).toBe(1000);
+            expect(longest).toHaveLength(7999);
+            expect(valueOf(longest)).toBe(4000);
             expect(valueOf(deepest)).toBe(1);
-            expect(tooLong.message).toBe("an expression is at most 2000 characters long: put parts of it in parameters");
+            expect(tooLong.message).toBe("an expression is at most 8000 characters long: put parts of it in parameters or in functions");
             expect(tooDeep.message).toBe("parentheses, calls, signs and powers nest at most 64 deep");
             expect(tooManySigns.message).toBe("parentheses, calls, signs and powers nest at most 64 deep");
             expect(tooManyCalls.message).toBe("parentheses, calls, signs and powers nest at most 64 deep");
@@ -347,4 +354,163 @@ describe("design expressions", () => {
             expect(tooLarge).toThrow("fraction() cannot write 1e+307 in parts of 64: it is too large");
         });
     });
+
+    describe("more maths", () => {
+        it("should raise to powers, take remainders from 0 up to the divisor, clamp, measure hypotenuses and give signs", () => {
+            // Act
+            const values = ["pow(2, 10)", "mod(370, 360)", "mod(-30, 360)", "mod(7.5, 2)", "clamp(5, 0, 3)", "clamp(-1, 0, 3)", "clamp(2, 0, 3)", "hypot(3, 4)", "hypot(-5)", "sign(-4)", "sign(0)", "sign(-0)", "sign(2)"].map(text => valueOf(text));
+
+            // Assert
+            expect(values).toEqual([1024, 10, 330, 1.5, 3, 0, 2, 5, 5, -1, 0, 0, 1]);
+            expect(Object.is(values[11], -0)).toBe(false);
+        });
+
+        it("should refuse a remainder by a divisor not above 0 and a clamp whose low limit is above its high one", () => {
+            // Act
+            const zero = failureOf(() => valueOf("mod(5, 0)"));
+            const negative = failureOf(() => valueOf("mod(5, -3)"));
+            const crossed = failureOf(() => valueOf("clamp(1, 3, 0)"));
+            const arity = failureOf(() => parseExpression("clamp(1, 2)"));
+
+            // Assert
+            expect(zero.message).toBe("mod() divides by a number above 0, not 0");
+            expect(negative.message).toBe("mod() divides by a number above 0, not -3");
+            expect(crossed.message).toBe("clamp() takes its low limit at or below its high one, not 3 above 0");
+            expect(arity.message).toBe("\"clamp\" takes 3 values, not 2");
+        });
+    });
+
+    describe("lookup", () => {
+        it("should step to the value of the largest key at or below a number, text values included", () => {
+            // Act
+            const values = [0.5, 0.8, 1.2, 3, 99].map(thickness => valueOf("lookup(t, [0.5, 1, 2], [0.8, 1.2, 2.5])", { t: thickness }));
+            const named = valueOf("lookup(t, [0, 1.5], ['thin', 'thick'])", { t: 2 });
+
+            // Assert
+            expect(values).toEqual([0.8, 0.8, 1.2, 2.5, 2.5]);
+            expect(named).toBe("thick");
+        });
+
+        it("should find text keys exactly", () => {
+            // Act
+            const density = valueOf("lookup(material, ['steel', 'aluminium'], [7.85, 2.7])", { material: "aluminium" });
+            const missing = failureOf(() => valueOf("lookup(material, ['steel', 'aluminium'], [7.85, 2.7])", { material: "brass" }));
+
+            // Assert
+            expect(density).toBe(2.7);
+            expect(missing.message).toBe("lookup() has no key 'brass'");
+        });
+
+        it("should interpolate between neighbouring keys in linear mode and give a key's own value at the key", () => {
+            // Act
+            const values = [0, 5, 10, 15, 20].map(x => valueOf("lookup(x, [0, 10, 20], [100, 200, 0], 'linear')", { x }));
+
+            // Assert
+            expect(values).toEqual([100, 150, 200, 100, 0]);
+        });
+
+        it("should evaluate only the value it gives", () => {
+            // Act
+            const value = valueOf("lookup(1, [0, 1], [1 / 0, 7])");
+
+            // Assert
+            expect(value).toBe(7);
+        });
+
+        it("should refuse a number below the first key, outside a linear lookup's keys, keys out of order and an unknown mode", () => {
+            // Act
+            const below = failureOf(() => valueOf("lookup(0, [1, 2], [10, 20])"));
+            const beyond = failureOf(() => valueOf("lookup(3, [1, 2], [10, 20], 'linear')"));
+            const before = failureOf(() => valueOf("lookup(0, [1, 2], [10, 20], 'linear')"));
+            const unordered = failureOf(() => valueOf("lookup(1, [2, 1], [10, 20])"));
+            const repeated = failureOf(() => valueOf("lookup(1, [1, 1], [10, 20])"));
+            const mixed = failureOf(() => valueOf("lookup(1, [1, 'a'], [10, 20])"));
+            const mode = failureOf(() => valueOf("lookup(1, [1, 2], [10, 20], 'nearest')"));
+            const textLinear = failureOf(() => valueOf("lookup('a', ['a'], [10], 'linear')"));
+            const textValue = failureOf(() => valueOf("lookup(1.5, [1, 2], ['a', 'b'], 'linear')"));
+
+            // Assert
+            expect(below.message).toBe("lookup() has no key at or below 0: the first is 1");
+            expect(beyond.message).toBe("a linear lookup() reads from its first key to its last, 1 to 2, not 3");
+            expect(before.message).toBe("a linear lookup() reads from its first key to its last, 1 to 2, not 0");
+            expect(unordered.message).toBe("lookup() takes its number keys from the smallest up, each larger than the one before");
+            expect(repeated.message).toBe("lookup() takes its number keys from the smallest up, each larger than the one before");
+            expect(mixed.message).toBe("text cannot be used in lookup()'s keys when it looks up a number");
+            expect(mode.message).toBe("lookup() reads in 'step' or 'linear' mode, not nearest");
+            expect(textLinear.message).toBe("a linear lookup() reads a number, not text");
+            expect(textValue.message).toBe("text cannot be used in a linear lookup()'s values");
+        });
+
+        it("should read lists only as lookup()'s keys and values, of one length and not empty", () => {
+            // Act
+            const failures = ["[1, 2]", "1 + [1]", "lookup(1, 2, [3])", "lookup(1, [1, 2], [3])", "lookup(1, [], [])", "lookup(1, [1], [2]", "min([1])"].map(text => failureOf(() => parseExpression(text)));
+
+            // Assert
+            expect(failures.map(failure => [failure.message, failure.position])).toEqual([
+                ["a list [...] is only lookup()'s keys or values", 0],
+                ["a list [...] is only lookup()'s keys or values", 4],
+                ["lookup() takes its keys as a list such as [1, 2, 3]", 10],
+                ["lookup() takes a value for each key: 2 keys, 1 values", 0],
+                ["lookup() takes at least one of its keys", 11],
+                ["\")\" is missing", 18],
+                ["a list [...] is only lookup()'s keys or values", 4],
+            ]);
+        });
+
+        it("should name the parameters read in its keys and values", () => {
+            // Act
+            const names = namesIn(parseExpression("lookup(t, [low, high], [a, if(b, c, 1)], mode)"));
+
+            // Assert
+            expect(names).toEqual(["t", "low", "high", "a", "b", "c", "mode"]);
+        });
+    });
+
+    describe("a document's own functions", () => {
+        it("should call a document's function with the values it gives, and let functions call one another", () => {
+            // Arrange
+            const functions = functionsOf({ reach: [["x", "y"], "hypot(x, y) / 2"], twice: [["v"], "reach(v, 0) * 4"] });
+
+            // Act
+            const reach = valueOf("reach(width, depth)", { width: 6, depth: 8 }, functions);
+            const twice = valueOf("twice(3)", {}, functions);
+
+            // Assert
+            expect(reach).toBe(5);
+            expect(twice).toBe(6);
+        });
+
+        it("should give a function only its arguments, never the caller's names", () => {
+            // Arrange
+            const functions = functionsOf({ leaky: [["x"], "x + width"] });
+
+            // Act
+            const failure = failureOf(() => valueOf("leaky(1)", { width: 5 }, functions));
+
+            // Assert
+            expect(failure.message).toBe("\"width\" is not a parameter");
+        });
+
+        it("should refuse a call with the wrong number of values and calls nested past the limit", () => {
+            // Arrange
+            const functions = functionsOf({ square: [["x"], "x * x"], loop: [["x"], "loop(x)"] });
+
+            // Act
+            const arity = failureOf(() => valueOf("square(1, 2)", {}, functions));
+            const deep = failureOf(() => valueOf("loop(1)", {}, functions));
+
+            // Assert
+            expect(arity.message).toBe("\"square\" takes 1 value, not 2");
+            expect(deep.message).toBe("functions call one another at most 64 deep");
+        });
+
+        it("should list the calls of a document's functions with how many values each gives, and leave the built-in ones out", () => {
+            // Act
+            const calls = callsIn(parseExpression("reach(a, b) + sin(lookup(x, [1], [twice(y)])) + if(c, square(1), 0)"));
+
+            // Assert
+            expect(calls.map(call => [call.name, call.args.length])).toEqual([["reach", 2], ["twice", 1], ["square", 1]]);
+        });
+    });
 });
+

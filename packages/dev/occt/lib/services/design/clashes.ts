@@ -4,10 +4,12 @@ import type * as Models from "../../api/models";
 import { release } from "../base/release";
 import { readKernelException } from "../../kernel-exception";
 import type { ClashItem } from "../analysis/clash-types";
+import { InputError } from "@bitbybit-dev/base";
+import { sharedBoxVolume } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-proximity";
 import { boxesApart, classifiedStates, meshableSolid, meshErrorFrom, once, pairNeedsMeasuring, placedBox, refinedMeshes, trianglesOf } from "../analysis/clash-candidates";
 import { followedBy, movedPoint, rigidInverse } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
 import { knownBox } from "./boxes";
-import type { ClashContext, PlacedPart, ThreadSide } from "./clash-types";
+import type { ClashContext, ClashFilter, PlacedPart, ThreadSide } from "./clash-types";
 import { beyondThreads, facesInRole } from "./thread-contacts";
 import { rounded } from "./section";
 import { cleanedUp } from "./problems";
@@ -73,9 +75,33 @@ function pairKeyOf(first: PlacedPart, firstInverse: Inputs.Base.TransformMatrix 
     return `${first.hash}\n${second.hash}\n${String(clearance)}\n${relative}${threads}`;
 }
 
-export function clashesOf(built: Models.OCCT.DesignBuildResult<TopoDS_Shape>, clearance: number, context: ClashContext): Models.OCCT.DesignClash[] {
+function covers(name: string, path: string): boolean {
+    return path === name || path.startsWith(`${name}.`) || path.startsWith(`${name}/`);
+}
+
+function checkAllowedNames(filter: ClashFilter, paths: readonly string[]): void {
+    const unknown = filter.allowed.flat().find(name => !paths.some(path => covers(name, path)));
+    if (unknown !== undefined) {
+        throw new InputError(`allowed names "${unknown}", which is no component of this build.`, "allowed");
+    }
+}
+
+function isAllowed(first: string, second: string, filter: ClashFilter): boolean {
+    return filter.allowed.some(([a, b]) => (covers(a, first) && covers(b, second)) || (covers(a, second) && covers(b, first)));
+}
+
+function sharesTooLittle(first: ClashItem, second: ClashItem, filter: ClashFilter): boolean {
+    if (filter.minimumVolume <= 0) {
+        return false;
+    }
+    const [a, b] = [first.box(), second.box()];
+    return a !== undefined && b !== undefined && sharedBoxVolume(a, b) < filter.minimumVolume;
+}
+
+export function clashesOf(built: Models.OCCT.DesignBuildResult<TopoDS_Shape>, clearance: number, filter: ClashFilter, context: ClashContext): Models.OCCT.DesignClash[] {
     const joined = new Set((built.joints ?? []).flatMap(joint => joint.to === undefined ? [] : [pairKey(joint.component, joint.to)]));
     const placed = placedOf(built);
+    checkAllowedNames(filter, placed.map(entry => entry.path));
     const items = placed.map(entry => clashItemOf(entry, context));
     const copies = new Map<number, TopoDS_Shape>();
     const copyOf = (index: number): TopoDS_Shape => {
@@ -97,7 +123,7 @@ export function clashesOf(built: Models.OCCT.DesignBuildResult<TopoDS_Shape>, cl
     });
     return cleanedUp(() => placed.flatMap((first, a) => placed.slice(a + 1).flatMap((second, offset): Models.OCCT.DesignClash[] => {
         const b = a + 1 + offset;
-        if (boxesApart(items[a]!.box(), items[b]!.box(), clearance)) {
+        if (boxesApart(items[a]!.box(), items[b]!.box(), clearance) || isAllowed(first.path, second.path, filter) || sharesTooLittle(items[a]!, items[b]!, filter)) {
             return [];
         }
         const needsMeasuring = (): boolean => orAfterKernelFailure(context, () => pairNeedsMeasuring(items[a]!, items[b]!, clearance, precision => context.occt.analysis.clashes.facesWithin({ shapeA: copyOf(a), shapeB: copyOf(b), clearance, precision }).length), () => true);
@@ -116,7 +142,7 @@ export function clashesOf(built: Models.OCCT.DesignBuildResult<TopoDS_Shape>, cl
         return found.flatMap((clash): Models.OCCT.DesignClash[] => {
             const components: [string, string] = [first.path, second.path];
             const isJoined = joined.has(pairKey(...components));
-            return isJoined && clash.volume <= SHARED_VOLUME ? [] : [{ components, distance: clash.distance, volume: clash.volume, pointA: clash.pointA, pointB: clash.pointB, joined: isJoined }];
+            return (isJoined && clash.volume <= SHARED_VOLUME) || clash.volume < filter.minimumVolume ? [] : [{ components, distance: clash.distance, volume: clash.volume, pointA: clash.pointA, pointB: clash.pointB, joined: isJoined }];
         });
     })), releaseCopies);
 }

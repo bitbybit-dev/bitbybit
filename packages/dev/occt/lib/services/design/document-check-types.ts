@@ -6,6 +6,7 @@ export interface Known {
     bodies: Set<string>;
     sheetBodies: Set<string>;
     parameters: Set<string>;
+    functions: Map<string, number | undefined>;
     materials: Set<string>;
     gauges: Set<string>;
     assets: Set<string>;

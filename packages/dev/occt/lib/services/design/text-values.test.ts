@@ -54,9 +54,9 @@ describe("text values in design documents", () => {
             const configurations = [{ id: "light", values: { heavy: false } }, { id: "named", values: { finish: { expr: "'steel'" } } }];
 
             // Act
-            const own = parameterValues(parameters, configurations, {});
-            const light = parameterValues(parameters, configurations, { configuration: "light" });
-            const named = parameterValues(parameters, configurations, { configuration: "named", overrides: { heavy: false } });
+            const own = parameterValues({ parameters, configurations }, {});
+            const light = parameterValues({ parameters, configurations }, { configuration: "light" });
+            const named = parameterValues({ parameters, configurations }, { configuration: "named", overrides: { heavy: false } });
 
             // Assert
             expect([own.get("finish"), light.get("finish"), named.get("finish")]).toEqual(["steel", "aluminium", "steel"]);
@@ -64,8 +64,8 @@ describe("text values in design documents", () => {
 
         it("should refuse a computed choice outside its options and a computed text that is a number", () => {
             // Act
-            const outside = problemOf(() => parameterValues({ finish: { type: "choice", value: { expr: "'brass'" }, options: FINISHES } }, undefined, {}));
-            const number = problemOf(() => parameterValues({ code: { type: "text", value: { expr: "1 + 2" } } }, undefined, {}));
+            const outside = problemOf(() => parameterValues({ parameters: { finish: { type: "choice", value: { expr: "'brass'" }, options: FINISHES } } }, {}));
+            const number = problemOf(() => parameterValues({ parameters: { code: { type: "text", value: { expr: "1 + 2" } } } }, {}));
 
             // Assert
             expect(outside.message).toBe("\"finish\" is \"brass\", not one of the options: steel, aluminium");

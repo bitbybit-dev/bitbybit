@@ -712,6 +712,43 @@ describe("OCCT design documents", () => {
             expect(brokenMessages[0]).toMatch(/^\/features\/2\/edges\/filter: the filter failed: /);
         });
 
+        it("should read a filter's numbers and points as expressions, and build again when a parameter only the filter reads changes", () => {
+            // Arrange
+            const rounded = (edgeX: number, from: unknown = "edgeX - 1"): Document => plate([{
+                id: "round", type: "fillet", body: "plate", radius: 1,
+                edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], filter: { select: "inBox", corner: [from, -1, "height - 1"], oppositeCorner: ["edgeX + 1", "depth + 1", "height + 1"] }, count: 1 },
+            }], { width: 40, depth: 20, height: 10, edgeX });
+            const roundAt = (document: Document): number => {
+                const part = occt.design.build({ document }).parts[0]!;
+                const round = facesNamed(part.faceNames, "round:round")[0]!;
+                return occt.analysis.signatures({ shape: part.shape }).faces[round]!.centre[0];
+            };
+
+            // Act
+            const atEnd = roundAt(rounded(40));
+            const atStart = roundAt(rounded(0));
+            const byExpr = roundAt(rounded(40, { expr: "edgeX - 1" }));
+
+            // Assert
+            expect(atEnd).toBeGreaterThan(38);
+            expect(atStart).toBeLessThan(2);
+            expect(byExpr).toBeGreaterThan(38);
+        });
+
+        it("should refuse a filter expression that is not a number at its own place, in a check before any build", () => {
+            // Arrange
+            const filtered = (corner: unknown[]): Document => plate([{ id: "round", type: "fillet", body: "plate", radius: 1, edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], filter: { select: "inBox", corner, oppositeCorner: [1, 1, 1] }, count: 1 } }]);
+            const byText = filtered(["nowhere", 0, 0]);
+            const byObject = filtered([0, 0, { expr: "nowhere * 2" }]);
+
+            // Act
+            const issues = [byText, byObject].flatMap(document => occt.design.validate({ document }).map(issue => issue.path));
+
+            // Assert
+            expect(issues).toEqual(["/features/2/edges/filter/corner/0", "/features/2/edges/filter/corner/2/expr"]);
+            expect(() => occt.design.build({ document: byText })).toThrow(/\/features\/2\/edges\/filter\/corner\/0: "nowhere" is not a parameter of this document/);
+        });
+
         it("should intersect a sweep with the body it names and mirror a body onto itself", () => {
             // Arrange
             const document = plate([
@@ -1513,6 +1550,40 @@ describe("OCCT design documents", () => {
             expect(again.report.map(entry => entry.cached)).toEqual([true, true, true]);
             expect(rounder.report.map(entry => entry.cached)).toEqual([true, true, false]);
             expect(taller.report.map(entry => entry.cached)).toEqual([true, false, false]);
+        });
+
+        it("should build a feature that calls the document's function, and rebuild it when the function changes", () => {
+            // Arrange
+            const withHalf = (expr: string): Document => ({
+                ...plate([], { width: 40, depth: 20, height: 10 }),
+                functions: { thick: { args: ["h"], expr } },
+                features: [rectangle("base", "width", "depth"), { id: "plate", type: "extrude", profile: "base", distance: "thick(height)" }],
+            });
+            occt.design.build({ document: withHalf("h / 2") });
+
+            // Act
+            const again = occt.design.build({ document: withHalf("h / 2") });
+            const described = occt.design.build({ document: { ...withHalf("h / 2"), functions: { thick: { args: ["h"], expr: "h / 2", description: "Half the height", extras: { pinned: true } } } } });
+            const thinner = occt.design.build({ document: withHalf("h / 4") });
+
+            // Assert
+            expect(again.report.map(entry => entry.cached)).toEqual([true, true]);
+            expect(described.report.map(entry => entry.cached)).toEqual([true, true]);
+            expect(thinner.report.map(entry => entry.cached)).toEqual([false, false]);
+            expect(volume(again.parts[0]!.shape)).toBeCloseTo(40 * 20 * 5, 6);
+            expect(volume(thinner.parts[0]!.shape)).toBeCloseTo(40 * 20 * 2.5, 6);
+        });
+
+        it("should keep the cache of a document without functions when it gains an empty functions object", () => {
+            // Arrange
+            const document = plate([], { width: 14, depth: 12, height: 3 });
+            occt.design.build({ document });
+
+            // Act
+            const empty = occt.design.build({ document: { ...document, functions: {} } });
+
+            // Assert
+            expect(empty.report.map(entry => entry.cached)).toEqual([true, true]);
         });
 
         it("should hand back bodies the caller can free without spoiling a later build", () => {

@@ -2258,6 +2258,8 @@ interface DesignAssemblyDocument extends DesignExtensible {
     // (undocumented)
     connectors?: DesignAssemblyConnector[];
     // (undocumented)
+    functions?: Record<string, DesignFunction>;
+    // (undocumented)
     id?: string;
     // (undocumented)
     joints?: DesignJoint[];
@@ -2618,6 +2620,8 @@ interface DesignComponent extends DesignExtensible {
 type DesignComponentPattern = {
     polar: DesignPolarComponentPattern;
 } | {
+    helical: DesignHelicalComponentPattern;
+} | {
     linear: DesignLinearComponentPattern;
 };
 
@@ -2919,6 +2923,16 @@ interface DesignFromStepReport {
 }
 
 // @public
+interface DesignFunction extends DesignExtensible {
+    // (undocumented)
+    args: string[];
+    // (undocumented)
+    description?: DesignLabel;
+    // (undocumented)
+    expr: string;
+}
+
+// @public
 interface DesignGearCommand {
     // (undocumented)
     addendum?: DesignNumber;
@@ -2946,6 +2960,20 @@ interface DesignGearCommand {
     teeth: DesignNumber;
     // (undocumented)
     type: "gear";
+}
+
+// @public
+interface DesignHelicalComponentPattern {
+    // (undocumented)
+    angle: DesignNumber;
+    // (undocumented)
+    axis: DesignAxis;
+    // (undocumented)
+    count: DesignNumber;
+    // (undocumented)
+    rise: DesignNumber;
+    // (undocumented)
+    start?: DesignNumber;
 }
 
 // @public
@@ -3294,6 +3322,8 @@ interface DesignPartDocument extends DesignExtensible {
     configurations?: DesignConfiguration[];
     // (undocumented)
     features: DesignFeature[];
+    // (undocumented)
+    functions?: Record<string, DesignFunction>;
     // (undocumented)
     id?: string;
     // (undocumented)
@@ -9897,6 +9927,7 @@ declare namespace OCCT {
         DesignChoiceOption,
         DesignParameter,
         DesignConfiguration,
+        DesignFunction,
         DesignFeatureBase,
         DesignPoint,
         DesignExpressions,
@@ -9967,6 +9998,7 @@ declare namespace OCCT {
         DesignReplicate,
         DesignAxis,
         DesignPolarComponentPattern,
+        DesignHelicalComponentPattern,
         DesignLinearComponentPattern,
         DesignComponentPattern,
         DesignComponent,
@@ -11024,12 +11056,14 @@ namespace OCCT_2 {
         sketches?: boolean | undefined;
     }
     class DesignClashesDto {
-        constructor(document?: Models_2.OCCT.DesignDocument, documents?: Models_2.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number);
+        constructor(document?: Models_2.OCCT.DesignDocument, documents?: Models_2.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]);
+        allowed?: [string, string][] | undefined;
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         clearance?: number | undefined;
         configuration?: string | undefined;
         document: Models_2.OCCT.DesignDocument;
         documents?: Models_2.OCCT.DesignDocument[] | undefined;
+        minimumVolume?: number | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
     }
     class DesignDocumentDto {
@@ -15026,7 +15060,7 @@ namespace OCCT_3 {
     // (undocumented)
     type DesignBuildDto<T> = Inputs_2.OCCT.DesignBuildDto<T>;
     // (undocumented)
-    type DesignClashesDto = WithDefaults<Inputs_2.OCCT.DesignClashesDto, "clearance">;
+    type DesignClashesDto = WithDefaults<Inputs_2.OCCT.DesignClashesDto, "clearance" | "minimumVolume">;
     // (undocumented)
     type DesignDocumentDto = Inputs_2.OCCT.DesignDocumentDto;
     // (undocumented)

@@ -8,7 +8,7 @@ import { OccHelper } from "../../occ-helper";
 import { OCCTService } from "../../occ-service";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { InputError } from "@bitbybit-dev/base";
+import { InputError, MathBitByBit } from "@bitbybit-dev/base";
 import { sha256 } from "./digest";
 import { evaluateExpression, parseExpression } from "./expressions";
 import { expressionCode } from "./typescript-expressions";
@@ -85,7 +85,7 @@ describe("design documents as TypeScript", () => {
         const program = javascriptOf(code)
             .replace("const assets = {};", "const assets = injectedAssets;")
             .replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "");
-        const bitbybit = { occt, draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
+        const bitbybit = { occt, math: new MathBitByBit(), draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
         return runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit, Bit: { Inputs }, injectedAssets: assets }) as Promise<Drawn[]>;
     };
 
@@ -102,6 +102,10 @@ describe("design documents as TypeScript", () => {
                 "(a && b) * 10", "(0 || b) * 10", "(a > 1) == 1", "if((a > 1) == 1, 10, 20)", "!a + 1", "(a < b) + (a > b) * 2", "flag == 1",
                 "a > b", "a && b", "!(a > b) * 5", "if(a && !b, 'x', 'y')", "min(a > b, 7)",
                 "floor(tan(45))", "round(-2.5) + round(2.5)", "sin(390) + cos(-90) + sin(10)", "asin(-0.5) + acos(-1) + asin(0)", "tau + e + true - false", "min(a, b, c) + max(c)",
+                "pow(a, 3) + hypot(a, b) + sign(b)", "mod(a, 2) + mod(b, 3)", "clamp(a, 0, 1) + clamp(b, -1, 1)", "lookup(a, [1, 2, 4], [10, 20, 40])",
+                "lookup(a, [1, 4], [10, 40], 'linear')", "lookup(finish, ['black', 'raw'], [1, 2])", "lookup(c, [0, 1], ['x', 'y'])",
+                "lookup(a, [3, 4], [lookup(c, [0, 1], [1, 2]), lookup(c, [10, 20], [3, 4])])", "lookup(a, [1, 4], [b, lookup(c, [0], [7])], 'linear')",
+                "atan2(sign(-0), -1)", "sign(-a) + sign(0)",
             ];
             const helpers = new Map<MathHelper, string>();
             const helper = (kind: MathHelper): string => {
@@ -117,7 +121,7 @@ describe("design documents as TypeScript", () => {
             const results = expressions.map(text => {
                 const code = expressionCode(parseExpression(text), names, helper).text;
                 const declarations = ts.transpile(mathHelperDeclarations(helpers).join("\n"));
-                const computed = runInNewContext(`${declarations}\n(${code})`, { ...Object.fromEntries(values), Math }) as number | string | boolean;
+                const computed = runInNewContext(`${declarations}\n(${code})`, { ...Object.fromEntries(values), Math, bitbybit: { math: new MathBitByBit() } }) as number | string | boolean;
                 return [computed, code];
             });
 
@@ -225,6 +229,67 @@ describe("design documents as TypeScript", () => {
             expect(code.indexOf("const roundHalfAway = ")).toBeLessThan(code.indexOf("const rise = "));
             expect(code).toContain("const rise = 20 * tanDegrees(angle + 15) + roundHalfAway(-2.5);");
             expect(volume(parts[0]!.shape)).toBeCloseTo(17 * 20 * 10, 6);
+        });
+
+        it("should declare the document's functions before the constants that call them, each over its own arguments, and build the same plate", async () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { width: 30, finish: { type: "choice", value: "raw", options: [{ value: "raw" }, { value: "black" }] }, depth: "reach(width, 3) + allowance(finish) + scaled(0)" },
+                functions: {
+                    reach: { args: ["x", "steps"], expr: "lookup(x, [0, 20, 40], [10, 15, 25], 'linear') + mod(steps, 2)" },
+                    allowance: { args: ["kind"], expr: "if(kind == 'raw', 0, 1)" },
+                    scaled: { args: ["new"], expr: "new * 2" },
+                },
+                features: [
+                    rectangle("base", "width", "depth", { plane: "XY" }),
+                    { id: "plate", type: "extrude", profile: "base", distance: "clamp(width / 3, 1, 5)" },
+                ],
+            };
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+            const parts = await execute(code);
+
+            // Assert
+            expect(code).toContain("const reach = (x: number, steps: number) => lookupIn(x, [0, 20, 40], [10, 15, 25], \"linear\") + bitbybit.math.wrap({ number: steps, min: 0, max: 2 });");
+            expect(code).toContain("const allowance = (kind: string) => (kind === \"raw\" ? 0 : 1);");
+            expect(code).toContain("const scaled = (newValue: number) => newValue * 2;");
+            expect(code.indexOf("const lookupIn = ")).toBeLessThan(code.indexOf("const reach = "));
+            expect(code.indexOf("const scaled = ")).toBeLessThan(code.indexOf("const depth = "));
+            expect(code).toContain("const depth = reach(width, 3) + allowance(finish) + scaled(0);");
+            expect(volume(parts[0]!.shape)).toBeCloseTo(30 * 21 * 5, 6);
+            expect(volume(parts[0]!.shape)).toBeCloseTo(volume(occt.design.build({ document }).parts[0]!.shape), 6);
+        });
+
+        it("should name an argument apart from the function it shares a name with, and declare as text the arguments that carry text", async () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { width: 30, finish: { type: "choice", value: "raw", options: [{ value: "raw" }, { value: "black" }] }, depth: "g(4) + outer(label(finish))" },
+                functions: {
+                    f: { args: ["x"], expr: "x * 2" },
+                    g: { args: ["f"], expr: "f(f) + 1" },
+                    inner: { args: ["k"], expr: "lookup(k, ['raw', 'black'], [1, 2])" },
+                    outer: { args: ["s"], expr: "inner(s) + 10" },
+                    label: { args: ["t"], expr: "t" },
+                },
+                features: [
+                    rectangle("base", "width", "depth", { plane: "XY" }),
+                    { id: "plate", type: "extrude", profile: "base", distance: 2 },
+                ],
+            };
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+            const parts = await execute(code);
+
+            // Assert
+            expect(code).toContain("const g = (fValue: number) => f(fValue) + 1;");
+            expect(code).toContain("const outer = (s: string) => inner(s) + 10;");
+            expect(code).toContain("const label = (t: string) => t;");
+            expect(volume(parts[0]!.shape)).toBeCloseTo(30 * 20 * 2, 6);
+            expect(volume(parts[0]!.shape)).toBeCloseTo(volume(occt.design.build({ document }).parts[0]!.shape), 6);
         });
 
         it("should write the chosen configuration, leave suppressed features out and write property templates", async () => {

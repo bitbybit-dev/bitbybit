@@ -62,7 +62,7 @@ describe("design assembly check", () => {
 
         // Assert
         expect(header).toEqual([
-            { path: "/features", message: "\"features\" is not a property here: use $schema, schemaVersion, kind, id, units, up, meta, requires, parameters, configurations, components, joints, connectors, properties, extras, extensions" },
+            { path: "/features", message: "\"features\" is not a property here: use $schema, schemaVersion, kind, id, units, up, meta, requires, parameters, configurations, functions, components, joints, connectors, properties, extras, extensions" },
             { path: "/kind", message: "one of assembly is expected" },
             { path: "/components", message: "components is a list" },
         ]);

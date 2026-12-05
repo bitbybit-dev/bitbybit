@@ -6453,7 +6453,8 @@ export namespace OCCT {
          */
         angle?: number | undefined = 360;
         /**
-         * The direction of the axis, which passes through the origin.
+         * The direction of the axis, which passes through the origin. An axis off a flat profile's
+         * plane by a ten-thousandth of its size or less is put into it.
          * @default [0, 1, 0]
          */
         direction?: Base.Vector3 | undefined = [0, 1, 0];
@@ -17491,18 +17492,20 @@ export namespace OCCT {
     }
 
     /**
-     * A design document with the configuration, parameter values, asset contents and the documents an
-     * assembly places, and the clearance to keep, for `design.clashes`, which finds the placed parts that
-     * overlap or come too close.
+     * A design document with its values, the documents it places, the clearance, the least volume and
+     * the pairs allowed to meet, for `design.clashes`, which finds the placed parts that overlap or come
+     * too close.
      */
     export class DesignClashesDto {
-        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number) {
+        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]) {
             if (document !== undefined) { this.document = document; }
             if (documents !== undefined) { this.documents = documents; }
             if (configuration !== undefined) { this.configuration = configuration; }
             if (parameters !== undefined) { this.parameters = parameters; }
             if (assets !== undefined) { this.assets = assets; }
             if (clearance !== undefined) { this.clearance = clearance; }
+            if (minimumVolume !== undefined) { this.minimumVolume = minimumVolume; }
+            if (allowed !== undefined) { this.allowed = allowed; }
         }
         /**
          * The document: an assembly document with its `components`, or a part document whose parts are
@@ -17546,6 +17549,22 @@ export namespace OCCT {
          * @step 0.1
          */
         clearance?: number | undefined = 0;
+        /**
+         * The least volume two parts must share to be listed; above 0, touches and near misses are left
+         * out, and pairs whose boxes share less go unmeasured.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        minimumVolume?: number | undefined = 0;
+        /**
+         * Pairs of components that may meet, such as `["bracket", "panel"]`, neither measured nor listed;
+         * a name covers its pattern's copies, such as `"rack.1"`, and the components under it.
+         * @default undefined
+         * @optional true
+         */
+        allowed?: [string, string][] | undefined;
     }
 
 
@@ -21356,7 +21375,8 @@ export namespace OCCT {
          */
         insideFace!: F;
         /**
-         * A flat face on the plane of `insideFace` that touches or overlaps it.
+         * A flat face on the plane of `insideFace` that touches or overlaps it. One within a hundredth of
+         * the thickness of that plane is put onto it; one farther, refused.
          * @default undefined
          */
         tab!: F;
@@ -21384,8 +21404,8 @@ export namespace OCCT {
          */
         face!: F;
         /**
-         * Closed wires on the face's plane; each is cut square through the sheet. A profile may run over
-         * the region's outline as a notch.
+         * Closed wires on the face's plane, each cut square through the sheet. One within a hundredth of
+         * the thickness of that plane is put onto it; one farther, refused.
          * @default undefined
          */
         profiles!: W[];

@@ -2,7 +2,7 @@ import { messageOf } from "@bitbybit-dev/base";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { unitOfDocument } from "./helpers";
+import { UNREAD_SKETCH_NOTE, unitOfDocument } from "./helpers";
 import type { DesignOutcome } from "./cache";
 import { hashText, stableJson } from "./cache";
 import type { RebindEntry } from "./hints";
@@ -126,7 +126,8 @@ function hashOf(feature: Feature, plan: DesignPlan, run: DesignRun): string {
     const inputs = plan.reads.map(key => stateOf(key, run).hash);
     const unit = run.unit === Inputs.Base.unitOfLengthEnum.millimetre ? [] : [`unit:${run.unit}`];
     const read = readOf(feature, plan);
-    return hashText([stableJson(read), parametersUsed(read, run.parameters), plan.salt ?? "", `rebind:${run.rebinding.mode}`, ...unit, ...inputs].join("\n"));
+    const functions = run.functionsKey === "" ? [] : [run.functionsKey];
+    return hashText([stableJson(read), parametersUsed(read, run.parameters), plan.salt ?? "", `rebind:${run.rebinding.mode}`, ...unit, ...functions, ...inputs].join("\n"));
 }
 
 function reportMessageOf(error: unknown): string {
@@ -140,7 +141,7 @@ function usedUp(feature: Feature): string[] {
     return feature.type === "boolean" ? feature.tools : feature.type === "sheetJoin" ? [feature.to.body] : [];
 }
 
-function fail(feature: Feature, writes: string, run: DesignRun, reason: "failed" | "suppressed" | "pending"): void {
+function fail(feature: Feature, writes: string, run: DesignRun, reason: "failed" | "suppressed" | "pending" | "unread"): void {
     run.failed.set(writes, reason);
     if (isSketchKey(writes)) {
         run.sketches.delete(feature.id);
@@ -239,7 +240,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
             }
         } else {
             const plan = planOf(feature, path, run);
-            const missing = plan.reads.find(key => run.failed.has(key));
+            const missing = plan.reads.find(key => run.failed.has(key) && run.failed.get(key) !== "unread");
             const blank = plan.reads.find(key => isSketchKey(key) && drawsNothing(run.sketches.get(nameInKey(key)), run));
             if (missing === undefined && blank !== undefined) {
                 throw new DesignProblem(path, `${describeKey(blank)} draws nothing yet`);
@@ -353,26 +354,74 @@ export interface FeaturesRun {
  */
 export function runFeatures(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext, trace?: Map<string, DesignTrace>): FeaturesRun {
     const run = newRun(document, choice, context, trace);
-    const modes = trace === undefined && (run.supplied.size > 0 || context.cache.size > 0) ? modesOf(document, choice, context) : undefined;
+    const cached = run.supplied.size > 0 || context.cache.size > 0;
+    const mayLeaveUnread = context.sketches !== true && document.features.some(feature => feature.suppressed !== undefined && feature.suppressed !== false);
+    const planned = trace === undefined && (cached || mayLeaveUnread) ? plannedOf(document, choice, { ...context, digests: run.digests }) : undefined;
+    const modes = planned !== undefined && cached ? modesOf(planned, context) : undefined;
+    const unread = planned !== undefined && mayLeaveUnread ? unreadSketches(document, planned) : new Set<number>();
     context.progress?.starting(document, document.features.length);
     const report = document.features.map((feature, index) => {
-        const made = step(feature, pointer("/features", index), run, modes?.[index] ?? "make");
+        const path = pointer("/features", index);
+        const made = unread.has(index) ? unreadStep(feature, run) : step(feature, path, run, modes?.[index] ?? "make");
         context.progress?.stepped();
         return made;
     });
     return { run, report };
 }
 
-function modesOf(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext): StepMode[] {
+interface Planning {
+    entries: (Planned | undefined)[];
+    made: string[];
+    readBySuppressed: Set<string>;
+    isComplete: boolean;
+}
+
+function plannedOf(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext): Planning {
     const dry = newRun(document, choice, { ...context, used: new Set() }, undefined);
-    const planned = document.features.map((feature, index): Planned | undefined => {
+    let isComplete = true;
+    const readBySuppressed = new Set<string>();
+    const entries = document.features.map((feature, index): Planned | undefined => {
         let noted: Planned | undefined;
-        step(feature, pointer("/features", index), dry, "plan", entry => {
+        const path = pointer("/features", index);
+        const report = step(feature, path, dry, "plan", entry => {
             noted = entry;
         });
+        isComplete &&= report.status !== "failed";
+        if (report.status === "suppressed") {
+            readsOfSuppressed(feature, path, dry).forEach(key => readBySuppressed.add(key));
+        }
         return noted;
     });
-    const required = new Set([...dry.hollow.keys()].filter(key => isBodyKey(key) || context.sketches === true));
+    return { entries, made: [...dry.hollow.keys()], readBySuppressed, isComplete };
+}
+
+function readsOfSuppressed(feature: Feature, path: string, run: DesignRun): string[] {
+    try {
+        return planOf(feature, path, run).reads;
+    } catch {
+        return [];
+    }
+}
+
+function unreadSketches(document: Models.OCCT.DesignPartDocument, planning: Planning): Set<number> {
+    if (!planning.isComplete) {
+        return new Set();
+    }
+    const read = new Set(planning.entries.flatMap(entry => entry?.reads ?? []));
+    return new Set(document.features.flatMap((feature, index) => {
+        const key = sketchKey(feature.id);
+        return feature.type === "sketch" && planning.entries[index] !== undefined && !read.has(key) && planning.readBySuppressed.has(key) ? [index] : [];
+    }));
+}
+
+function unreadStep(feature: Feature, run: DesignRun): Models.OCCT.DesignFeatureReport {
+    fail(feature, writesOf(feature), run, "unread");
+    return { id: feature.id, type: feature.type, status: "suppressed", ms: 0, cached: false, messages: [UNREAD_SKETCH_NOTE] };
+}
+
+function modesOf(planning: Planning, context: DesignRunContext): StepMode[] {
+    const planned = planning.entries;
+    const required = new Set(planning.made.filter(key => isBodyKey(key) || context.sketches === true));
     const shadowed = new Set<string>();
     const modes = planned.map((): StepMode => "make");
     for (let index = planned.length - 1; index >= 0; index--) {
@@ -392,12 +441,18 @@ function modesOf(document: Models.OCCT.DesignPartDocument, choice: ParameterChoi
     return modes;
 }
 
+function functionsKeyOf(functions: Readonly<Record<string, Models.OCCT.DesignFunction>> | undefined): string {
+    const entries = Object.entries(functions ?? {});
+    return entries.length === 0 ? "" : `functions:${stableJson(Object.fromEntries(entries.map(([name, own]) => [name, { args: own.args, expr: own.expr }])))}`;
+}
+
 function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext, trace: Map<string, DesignTrace> | undefined): DesignRun {
     const derived = new Map<string, readonly string[]>();
     return {
         ...context,
         unit: unitOfDocument(document),
-        parameters: parameterValues(document.parameters, document.configurations, choice, derived),
+        parameters: parameterValues(document, choice, derived),
+        functionsKey: functionsKeyOf(document.functions),
         derived,
         bodies: new Map(),
         sketches: new Map(),

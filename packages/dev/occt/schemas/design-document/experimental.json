@@ -85,7 +85,7 @@
             "additionalProperties": false
         },
         "DesignAssemblyDocument": {
-            "description": "An assembly as data: named `parameters` and `configurations`, the `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint, and joints form no\nclosed loop.",
+            "description": "An assembly as data: named `parameters` and `configurations`, `functions` its expressions call,\nthe `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint, and joints form no\nclosed loop.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -143,6 +143,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/DesignConfiguration"
+                    }
+                },
+                "functions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/$defs/DesignFunction"
                     }
                 },
                 "components": {
@@ -492,8 +498,20 @@
             "additionalProperties": false
         },
         "DesignComponentPattern": {
-            "description": "How a component is placed several times: copies turned about an axis (`polar`) or moved along a\ndirection (`linear`), each counted in the bill of materials.",
+            "description": "How a component is placed several times: copies turned about an axis (`polar`), turned about an\naxis and moved along it (`helical`), or moved along a direction (`linear`), each counted in the\nbill of materials and named `<id>.<n>` from 1.",
             "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "helical": {
+                            "$ref": "#/$defs/DesignHelicalComponentPattern"
+                        }
+                    },
+                    "required": [
+                        "helical"
+                    ],
+                    "additionalProperties": false
+                },
                 {
                     "type": "object",
                     "properties": {
@@ -1114,7 +1132,7 @@
             "additionalProperties": false
         },
         "DesignFilter": {
-            "description": "A selector applied to the faces or edges a reference's lineage found: `select` names a\n`select.faces` or `select.edges` method (`facing`, `extreme`, `ofType`, `nearest`, `bySize` and\nthe others) and the other properties are its inputs, without `shape` and `indexes`.",
+            "description": "A selector applied to the faces or edges a reference's lineage found: `select` names a\n`select.faces` or `select.edges` method (`facing`, `extreme`, `ofType`, `nearest`, `bySize` and\nthe others) and the other properties are its inputs, without `shape` and `indexes`. Its numbers and\nthe coordinates of its points take expressions, like any other number in the document.",
             "type": "object",
             "properties": {
                 "select": {
@@ -1211,6 +1229,34 @@
             ],
             "additionalProperties": false
         },
+        "DesignFunction": {
+            "description": "A function the document's expressions call by its name, such as\n`{ \"args\": [\"x\", \"y\"], \"expr\": \"sqrt(x ^ 2 + y ^ 2) / 2\" }` called as `reach(width, depth)`.\n`expr` reads only `args`, the constants and the document's other functions, never a parameter, so\na call's value follows from the values it gives alone. Functions may call one another but never\nthemselves, directly or through others, and a call gives exactly as many values as `args` names.\nA function may not share its name with a parameter, a constant or a built-in function.",
+            "type": "object",
+            "properties": {
+                "args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "expr": {
+                    "type": "string"
+                },
+                "description": {
+                    "$ref": "#/$defs/DesignLabel"
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "args",
+                "expr"
+            ],
+            "additionalProperties": false
+        },
         "DesignGearCommand": {
             "description": "An involute spur gear's outline around `centre`, in the sketch's coordinates, as\n`parts.mechanical.gears.spurGearProfile` draws it: `module` and `teeth` size it, and the other numbers shape\nthe teeth as that method's inputs do, with the same defaults. With `internal` true it draws the\nteeth of a ring gear instead, pointing in toward `centre` as `parts.mechanical.gears.ringGearProfile` draws\nthem, for the edge of a hole in a larger loop; a ring takes no `profileShift`. It is a loop by\nitself, so it is the only command of its pen or loop. The faces made of it are named by its id and\ntheir part, such as `<sketch>.<id>.tip`, `<sketch>.<id>.flank` and `<sketch>.<id>.root`.",
             "type": "object",
@@ -1271,6 +1317,34 @@
                 "centre",
                 "module",
                 "teeth"
+            ],
+            "additionalProperties": false
+        },
+        "DesignHelicalComponentPattern": {
+            "description": "Copies of a component turned about `axis` and moved along it, as the treads of a spiral stair or\nthe flights of a screw conveyor: `count` occurrences, each turned `angle` degrees about the axis and\nmoved `rise` along its direction from the one before, the first turned `start` degrees (0 by\ndefault) from where the component is placed. A negative `rise` moves against the direction, and a\nnegative `angle` turns the other way; with more than one copy they are not both 0. The axis is in\nthe assembly's own coordinates.",
+            "type": "object",
+            "properties": {
+                "axis": {
+                    "$ref": "#/$defs/DesignAxis"
+                },
+                "count": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "rise": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "start": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "axis",
+                "count",
+                "angle",
+                "rise"
             ],
             "additionalProperties": false
         },
@@ -2309,7 +2383,7 @@
             "additionalProperties": false
         },
         "DesignPartDocument": {
-            "description": "A parametric part model as data: named `parameters` and `configurations`, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the\ndefaults of every sheet body its features start.",
+            "description": "A parametric part model as data: named `parameters` and `configurations`, `functions` its\nexpressions call, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the\ndefaults of every sheet body its features start.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -2370,6 +2444,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/DesignConfiguration"
+                    }
+                },
+                "functions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/$defs/DesignFunction"
                     }
                 },
                 "sheet": {

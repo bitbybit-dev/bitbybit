@@ -1,4 +1,5 @@
-import type { ExpressionNode } from "./expressions";
+import type { ExpressionNode } from "./expressions-types";
+import { BUILT_IN_FUNCTIONS } from "./expressions";
 import { CONSTANT_CODE } from "./typescript-export.constants";
 import type { MathHelper } from "./typescript-math";
 import { IN_DEGREES } from "./typescript-math";
@@ -67,13 +68,28 @@ export function expressionCode(node: ExpressionNode, names: ReadonlyMap<string, 
             const code = { text: `${leftText} ${operator.text} ${rightText}`, level: operator.level };
             return CONDITIONS.has(node.operator) && !condition ? asNumber(code) : code;
         }
+        case "list":
+            return { text: `[${node.items.map(item => expressionCode(item, names, helper).text).join(", ")}]`, level: LEVEL.atom };
         case "call": {
             if (node.name === "if") {
                 const [test, then, otherwise] = [expressionCode(node.args[0]!, names, helper, true), expressionCode(node.args[1]!, names, helper, condition), expressionCode(node.args[2]!, names, helper, condition)];
                 return { text: `(${wrapped(test, LEVEL.or)} ? ${wrapped(then, LEVEL.or)} : ${wrapped(otherwise, LEVEL.or)})`, level: LEVEL.atom };
             }
             const args = node.args.map(arg => expressionCode(arg, names, helper));
+            if (!BUILT_IN_FUNCTIONS.includes(node.name)) {
+                return { text: `${names.get(functionKey(node.name)) ?? node.name}(${args.map(arg => arg.text).join(", ")})`, level: LEVEL.atom };
+            }
             switch (node.name) {
+                case "lookup": {
+                    const [key, keys, values, ...mode] = args;
+                    return { text: `${helper("lookup")}(${[key!.text, keys!.text, lazyValues(node.args[2]!, names, helper) ?? values!.text, ...mode.map(arg => arg.text)].join(", ")})`, level: LEVEL.atom };
+                }
+                case "sign":
+                    return { text: `Math.sign(${args[0]!.text}) + 0`, level: LEVEL.sum };
+                case "mod":
+                    return { text: `bitbybit.math.wrap({ number: ${args[0]!.text}, min: 0, max: ${args[1]!.text} })`, level: LEVEL.atom };
+                case "clamp":
+                    return { text: `bitbybit.math.clamp({ number: ${args[0]!.text}, min: ${args[1]!.text}, max: ${args[2]!.text} })`, level: LEVEL.atom };
                 case "sin":
                 case "cos":
                 case "tan":
@@ -91,4 +107,63 @@ export function expressionCode(node: ExpressionNode, names: ReadonlyMap<string, 
             }
         }
     }
+}
+
+/** The key a document's function is named under among the names expressions are written with, apart from any argument or parameter of the same name. */
+export function functionKey(name: string): string {
+    return `${name}()`;
+}
+
+function isLiteral(node: ExpressionNode): boolean {
+    return node.kind === "number" || node.kind === "text" || (node.kind === "negate" && node.operand.kind === "number");
+}
+
+function lazyValues(values: ExpressionNode, names: ReadonlyMap<string, string>, helper: (kind: MathHelper) => string): string | undefined {
+    if (values.kind !== "list" || values.items.every(isLiteral)) {
+        return undefined;
+    }
+    return `[${values.items.map(item => isLiteral(item) ? expressionCode(item, names, helper).text : `() => ${expressionCode(item, names, helper).text}`).join(", ")}]`;
+}
+
+function nameIn(node: ExpressionNode, args: readonly string[]): string | undefined {
+    return node.kind === "name" && args.includes(node.name) ? node.name : undefined;
+}
+
+/** The arguments of a function that its expression compares with text or looks up among text keys, which its TypeScript declares as strings. */
+export function textArguments(node: ExpressionNode, args: readonly string[]): Set<string> {
+    const found = new Set<string>();
+    const pending: ExpressionNode[] = [node];
+    while (pending.length > 0) {
+        const current = pending.pop()!;
+        switch (current.kind) {
+            case "negate":
+            case "not":
+                pending.push(current.operand);
+                break;
+            case "binary": {
+                const sides = [[current.left, current.right], [current.right, current.left]] as const;
+                sides.forEach(([side, other]) => {
+                    const name = nameIn(side, args);
+                    if (name !== undefined && (current.operator === "==" || current.operator === "!=") && other.kind === "text") {
+                        found.add(name);
+                    }
+                });
+                pending.push(current.left, current.right);
+                break;
+            }
+            case "call": {
+                const key = current.name === "lookup" ? nameIn(current.args[0]!, args) : undefined;
+                const keys = current.args[1];
+                if (key !== undefined && keys?.kind === "list" && keys.items.some(item => item.kind === "text")) {
+                    found.add(key);
+                }
+                pending.push(...current.args);
+                break;
+            }
+            case "list":
+                pending.push(...current.items);
+                break;
+        }
+    }
+    return found;
 }

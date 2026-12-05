@@ -130,7 +130,7 @@ export namespace OCCT {
     export type DecomposedMeshDto = Inputs.OCCT.DecomposedMeshDto;
     export type DescribeRecipeDto<T> = WithDefaults<Inputs.OCCT.DescribeRecipeDto<T>, "millimetresPerUnit" | "ifcSurfaces">;
     export type DesignBuildDto<T> = Inputs.OCCT.DesignBuildDto<T>;
-    export type DesignClashesDto = WithDefaults<Inputs.OCCT.DesignClashesDto, "clearance">;
+    export type DesignClashesDto = WithDefaults<Inputs.OCCT.DesignClashesDto, "clearance" | "minimumVolume">;
     export type DesignDocumentDto = Inputs.OCCT.DesignDocumentDto;
     export type DesignFromStepDto = WithDefaults<Inputs.OCCT.DesignFromStepDto, "name" | "seed" | "folder" | "unit">;
     export type DesignProbeFilletDto = WithDefaults<Inputs.OCCT.DesignProbeFilletDto, "maxAttempts">;

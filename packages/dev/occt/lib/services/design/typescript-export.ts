@@ -1,7 +1,7 @@
 import { isRecord } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { namesIn, parseExpression } from "./expressions";
+import { callsIn, namesIn, parseExpression } from "./expressions";
 import { tripleOf, unitVector } from "./placement";
 import { pointer } from "./problems";
 import type { DesignRun, DesignTrace } from "./state";
@@ -16,9 +16,10 @@ import { occtDtoRegistry } from "../../api/dto-registry";
 import type { MachiningFeature } from "./machining-types";
 import { DELETE, FIRST_PRINTABLE, FROM_FEATURE, IN_GROUPS, LAST_CONTROL, LINE_SEPARATOR, MACHINING_ENUMS, PARAGRAPH_SEPARATOR, RESERVED } from "./typescript-export.constants";
 import type { MathHelper } from "./typescript-math";
-import { MATH_HELPERS, mathHelperDeclarations } from "./typescript-math";
+import { MATH_HELPERS, MATH_HELPER_NAMES, mathHelperDeclarations } from "./typescript-math";
 import { SheetCodeWriter } from "./typescript-export-sheet";
-import { expressionCode } from "./typescript-expressions";
+import { expressionCode, functionKey } from "./typescript-expressions";
+import { textArgumentsOf } from "./typescript-arguments";
 import { isSheetStart, isSheetType } from "./sheet-kinds";
 import type { SheetFeature } from "./sheet-types";
 
@@ -167,6 +168,31 @@ class Exporter {
 
     private line(text = ""): void {
         this.lines.push(text);
+    }
+
+    private functions(): void {
+        const declared = this.document.functions ?? {};
+        const names = Object.keys(declared);
+        names.forEach(name => this.constants.set(functionKey(name), this.fresh(name)));
+        const functions = new Map(names.map(name => [name, { args: declared[name]!.args, tree: parseExpression(declared[name]!.expr) }]));
+        const text = textArgumentsOf(functions, this.document);
+        const written = new Set<string>();
+        const write = (name: string): void => {
+            if (written.has(name)) {
+                return;
+            }
+            written.add(name);
+            const { args, tree } = functions.get(name)!;
+            callsIn(tree).forEach(call => write(call.name));
+            const scope = new Map(this.constants);
+            args.forEach(arg => scope.set(arg, RESERVED.has(arg) || this.used.has(arg) || MATH_HELPER_NAMES.has(arg) ? `${arg}Value` : arg));
+            const params = args.map(arg => `${scope.get(arg)!}: ${text.get(name)!.has(arg) ? "string" : "number"}`).join(", ");
+            this.line(`const ${this.constants.get(functionKey(name))!} = (${params}) => ${expressionCode(tree, scope, this.helperName).text};`);
+        };
+        names.forEach(write);
+        if (names.length > 0) {
+            this.line();
+        }
     }
 
     private parameters(): void {
@@ -598,6 +624,7 @@ class Exporter {
         }
         this.line();
         const helpersAt = this.lines.length;
+        this.functions();
         this.parameters();
         this.line();
         this.document.features.forEach((feature, index) => this.feature(feature, pointer("/features", index)));

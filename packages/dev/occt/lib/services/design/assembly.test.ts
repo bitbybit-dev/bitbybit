@@ -299,6 +299,56 @@ describe("design assemblies", () => {
             expect(attempt).toThrow("/components: the assembly places more than 100000 occurrences through its levels");
         });
 
+        it("should turn each copy by the angle and move it by the rise along the axis from the one before, past a whole turn too, as a spiral stair's treads", () => {
+            // Act
+            const stair = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 5, angle: 90, rise: 3 } }), documents: [post] });
+            const down = occt.design.build({ document: ring({ helical: { axis: { origin: [0, 0, 0], direction: [0, 0, 2] }, count: 2, angle: -90, rise: -2, start: 90 } }), documents: [post] });
+
+            // Assert
+            expect(stair.components!.map(component => [component.path, component.name])).toEqual([["posts.1", "Post 1"], ["posts.2", "Post 2"], ["posts.3", "Post 3"], ["posts.4", "Post 4"], ["posts.5", "Post 5"]]);
+            expect(["posts.1", "posts.2", "posts.3", "posts.4", "posts.5"].map(path => placedBox(stair, path))).toEqual([
+                { min: [8, -2, 0], max: [12, 2, 6] },
+                { min: [-2, 8, 3], max: [2, 12, 9] },
+                { min: [-12, -2, 6], max: [-8, 2, 12] },
+                { min: [-2, -12, 9], max: [2, -8, 15] },
+                { min: [8, -2, 12], max: [12, 2, 18] },
+            ]);
+            expect(stair.bom!.map(line => line.quantity)).toEqual([5]);
+            expect(["posts.1", "posts.2"].map(path => placedBox(down, path))).toEqual([
+                { min: [-2, 8, 0], max: [2, 12, 6] },
+                { min: [8, -2, -2], max: [12, 2, 4] },
+            ]);
+        });
+
+        it("should fail a helical pattern with copies standing on one another, or whose axis has no length, saying where", () => {
+            // Act
+            const still = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 2, angle: "a", rise: 0 } }, { parameters: { a: 0 } }), documents: [post] });
+            const fullTurn = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 3, angle: 360, rise: 0 } }), documents: [post] });
+            const halfTurns = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 3, angle: -180, rise: 0 } }), documents: [post] });
+            const quarterTurns = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 4, angle: 90, rise: 0 } }), documents: [post] });
+            const single = occt.design.build({ document: ring({ helical: { axis: AROUND_Z, count: 1, angle: 0, rise: 0 } }), documents: [post] });
+            const pointless = occt.design.build({ document: ring({ helical: { axis: { origin: [0, 0, 0], direction: [0, 0, 0] }, count: 2, angle: 10, rise: 1 } }), documents: [post] });
+
+            // Assert
+            expect(still.report[0]!.messages).toEqual(["/components/0/pattern/helical: with rise 0, an angle of 0 puts copy 2 where copy 1 stands"]);
+            expect(fullTurn.report[0]!.messages).toEqual(["/components/0/pattern/helical: with rise 0, an angle of 360 puts copy 2 where copy 1 stands"]);
+            expect(halfTurns.report[0]!.messages).toEqual(["/components/0/pattern/helical: with rise 0, an angle of -180 puts copy 3 where copy 1 stands"]);
+            expect(quarterTurns.report[0]!.status).toBe("ok");
+            expect(single.components!.map(component => component.path)).toEqual(["posts.1"]);
+            expect(pointless.report[0]!.messages[0]).toMatch(/^\/components\/0\/pattern\/helical\/axis\/direction: /);
+        });
+
+        it("should refuse a helical pattern without its angle or rise, or with keys it does not have", () => {
+            // Act
+            const issuesOf = (pattern: unknown): string[] => occt.design.validate({ document: ring(pattern as Models.OCCT.DesignComponentPattern), documents: [post] }).map(issue => `${issue.path}: ${issue.message}`);
+            const noRise = issuesOf({ helical: { axis: AROUND_Z, count: 2, angle: 10 } });
+            const extra = issuesOf({ helical: { axis: AROUND_Z, count: 2, angle: 10, rise: 1, spacing: 2 } });
+
+            // Assert
+            expect(noRise).toEqual(["/components/0/pattern/helical/rise: a number or an expression is expected"]);
+            expect(extra[0]).toMatch(/^\/components\/0\/pattern\/helical\/spacing: "spacing" is not a property here/);
+        });
+
         it("should fail a pattern whose computed count or angle cannot be used, saying where", () => {
             // Act
             const noCopies = occt.design.build({ document: ring({ polar: { axis: AROUND_Z, count: "n" } }, { parameters: { n: 0 } }), documents: [post] });
@@ -332,7 +382,7 @@ describe("design assemblies", () => {
             const published = issuesOf(plateFirst({ connectors: [{ id: "tip", component: "posts", connector: "top" }] }));
 
             // Assert
-            expect(both).toEqual(["/components/0/pattern: a pattern is either { polar } or { linear }"]);
+            expect(both).toEqual(["/components/0/pattern: a pattern is one of { polar }, { helical } or { linear }"]);
             expect(zero).toEqual(["/components/0/pattern/polar/count: a count is a whole number from 1 to 1000, not 0"]);
             expect(half).toEqual(["/components/0/pattern/linear/count: a count is a whole number from 1 to 1000, not 2.5"]);
             expect(replicated).toEqual(["/components/1/pattern: a component is placed by replicate or by a pattern, not both"]);

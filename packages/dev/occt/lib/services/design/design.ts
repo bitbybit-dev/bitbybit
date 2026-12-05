@@ -280,7 +280,13 @@ export class OCCTDesign {
      * a tapped hole, faces named in the role `thread` on both, with the hole's rim and the screw's end
      * chamfer around it; anything else between the two is still listed. A part document's parts are
      * checked where they were built.
-     * @param inputs - The document, the documents an assembly places, the values to build with and the clearance
+     *
+     * Two parts that only touch still cost a full measurement of their faces, which adds up in an
+     * assembly of thin sheet parts laid against each other. `minimumVolume` lists only overlaps of at
+     * least that volume and skips every pair whose bounding boxes share less without measuring it, and
+     * `allowed` names pairs of components that may meet, each skipped; a name covers its pattern's copies
+     * and the components under it.
+     * @param inputs - The document, the documents an assembly places, the values to build with, the clearance, the least volume and the pairs allowed to meet
      * @returns The clashing pairs, with their distance, the volume they share and their nearest points
      * @group document
      * @shortname design clashes
@@ -290,6 +296,7 @@ export class OCCTDesign {
      * ```typescript
      * const clashes = await bitbybit.occt.design.clashes({ document: assembly, documents: [bracket, pin], clearance: 0.2 });
      * const overlaps = clashes.filter(clash => clash.volume > 0);
+     * const solidOverlaps = await bitbybit.occt.design.clashes({ document: assembly, documents: [bracket, pin], minimumVolume: 1, allowed: [["pin", "bracket"]] });
      * ```
      */
     clashes(inputs: Inputs.OCCT.DesignClashesDto): Models.OCCT.DesignClash[] {
@@ -297,9 +304,16 @@ export class OCCTDesign {
         if (!Number.isFinite(resolved.clearance) || resolved.clearance < 0) {
             throw new InputError(`The clearance is a number from 0, not ${resolved.clearance}.`, "clearance");
         }
+        if (!Number.isFinite(resolved.minimumVolume) || resolved.minimumVolume < 0) {
+            throw new InputError(`The minimum volume is a number from 0, not ${resolved.minimumVolume}.`, "minimumVolume");
+        }
+        const allowed = resolved.allowed ?? [];
+        if (!Array.isArray(allowed) || allowed.some(pair => !Array.isArray(pair) || pair.length !== 2 || pair.some(name => typeof name !== "string"))) {
+            throw new InputError("allowed is a list of pairs of component names, such as [[\"bracket\", \"panel\"]].", "allowed");
+        }
         const built = this.build({ document: resolved.document, documents: resolved.documents, configuration: resolved.configuration, parameters: resolved.parameters, assets: resolved.assets });
         try {
-            return cleanedUp(() => clashesOf(built, resolved.clearance, { occt: this.service(), occ: this.occ, base: this.base, boxes: this.boxes, store: this.clashStore }), () => releaseBuild(built));
+            return cleanedUp(() => clashesOf(built, resolved.clearance, { minimumVolume: resolved.minimumVolume, allowed }, { occt: this.service(), occ: this.occ, base: this.base, boxes: this.boxes, store: this.clashStore }), () => releaseBuild(built));
         } catch (error) {
             this.forgetAfterTrap(error);
             throw error;

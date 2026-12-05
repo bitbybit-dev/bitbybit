@@ -15,13 +15,14 @@ import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems"
 import type { DesignValues } from "./values";
 import { MAX_PATTERN_COUNT, countOf, directionOf, numberOf, pointOf } from "./values";
 import type { ProfileHistory } from "./helpers";
-import { bodyOf, contextOf, faceCount, faceFrame, notedBoolean, ownerOf, profileNames } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceFrame, idleToolNote, leftNoFace, notedBoolean, ownerOf, profileNames } from "./helpers";
 import { squaredFrame, tripleOf, unitVector } from "./placement";
 import { DESIGN_SKETCH_PLANES, FULL_TURN } from "./constants";
 import { drawnGear, drawnRack, isGear, isRack } from "./gear-loop";
 import type { DrawnLoop } from "./loop-types";
 import type { Outline } from "./steps-types";
 import { movedSheet } from "./sheet-features";
+import { checkedJoin } from "./join-checks";
 
 type Join = Models.OCCT.DesignJoin;
 
@@ -223,26 +224,50 @@ export function withOutlines<T>(sketches: SketchState[], run: DesignRun, use: (w
     }
 }
 
-export function combined(join: Join, shape: TopoDS_Shape, tools: TopoDS_Shape[], run: DesignRun): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+function holdsACorner(tool: TopoDS_Shape, body: TopoDS_Shape, run: DesignRun): boolean {
+    const points = run.occt.shapes.vertex.getVerticesAsPoints({ shape: body });
+    return run.occt.shapes.solid.filterSolidPoints({ shape: tool, points, keepIn: true, keepOn: true, keepOut: false, keepUnknown: false }).length > 0;
+}
+
+function noteIdleTools(join: Join, result: Models.OCCT.ShapeWithHistories<TopoDS_Shape>, body: TopoDS_Shape, tools: readonly TopoDS_Shape[], names: readonly (string | undefined)[], run: DesignRun): void {
+    if (join === "intersect" || faceCount(result.shape, run) === 0) {
+        return;
+    }
+    tools.forEach((tool, index) => {
+        if (leftNoFace(result.histories[index + 1]!) && (join === "add" || !holdsACorner(tool, body, run))) {
+            run.notes.push(idleToolNote(join, names[index]));
+        }
+    });
+}
+
+function combinedQuietly(join: Join, shape: TopoDS_Shape, tools: TopoDS_Shape[], run: DesignRun): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
     switch (join) {
         case "cut":
-            return notedBoolean(run.occt.booleans.differenceWithHistory({ shape, shapes: tools, strategy: Inputs.OCCT.booleanStrategyEnum.inGroups }), run);
+            return run.occt.booleans.differenceWithHistory({ shape, shapes: tools, strategy: Inputs.OCCT.booleanStrategyEnum.inGroups });
         case "intersect":
-            return notedBoolean(run.occt.booleans.intersectionWithHistory({ shapes: [shape, ...tools] }), run);
+            return run.occt.booleans.intersectionWithHistory({ shapes: [shape, ...tools] });
         default:
-            return notedBoolean(run.occt.booleans.unionWithHistory({ shapes: [shape, ...tools], strategy: Inputs.OCCT.booleanStrategyEnum.inGroups }), run);
+            return run.occt.booleans.unionWithHistory({ shapes: [shape, ...tools], strategy: Inputs.OCCT.booleanStrategyEnum.inGroups });
     }
+}
+
+export function combined(join: Join, shape: TopoDS_Shape, tools: TopoDS_Shape[], run: DesignRun): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+    return notedBoolean(combinedQuietly(join, shape, tools, run), run);
 }
 
 type Sweeping = Models.OCCT.DesignExtrudeFeature | Models.OCCT.DesignRevolveFeature | Models.OCCT.DesignSweepFeature | Models.OCCT.DesignLoftFeature;
 
-function joined(feature: Sweeping, tool: TopoDS_Shape, toolNames: FaceNames, run: DesignRun): DesignOutcome {
+function joined(feature: Sweeping, tool: TopoDS_Shape, toolNames: FaceNames, path: string, run: DesignRun): DesignOutcome {
     if (feature.body === undefined) {
         return { kind: "body", shape: tool, names: toolNames };
     }
     const body = bodyOf(feature.body, run);
     try {
-        const result = combined(feature.join ?? "add", body.shape, [tool], run);
+        const join = feature.join ?? "add";
+        const result = join === "intersect"
+            ? combined(join, body.shape, [tool], run)
+            : notedBoolean(checkedJoin(join, body.shape, tool, () => combinedQuietly(join, body.shape, [tool], run), path, run), run);
+        noteIdleTools(join, result, body.shape, [tool], [undefined], run);
         const sources: NamedSource[] = [{ names: body.names, history: result.histories[0]! }, { names: toolNames, history: result.histories[1]! }];
         return releasedOnError([result.shape], () => ({ kind: "body", shape: result.shape, names: carryNames(faceCount(result.shape, run), sources, new Map()) }));
     } finally {
@@ -259,7 +284,7 @@ function extruded(feature: Models.OCCT.DesignExtrudeFeature, path: string, run: 
     const along = feature.direction === undefined ? sketch.normal : unitVector(directionOf(feature.direction, run.parameters, pointer(path, "direction")), pointer(path, "direction"), run.base);
     const made = run.occt.operations.extrudeWithHistory({ shape: sketch.shape, direction: tripleOf(run.base.vector.mul({ vector: along, scalar: distance })) });
     const names = releasedOnError([made.shape], () => sweptNames(feature.id, made.shape, made.history, sketch.commands, run));
-    return joined(feature, made.shape, names, run);
+    return joined(feature, made.shape, names, path, run);
 }
 
 function revolved(feature: Models.OCCT.DesignRevolveFeature, path: string, run: DesignRun): DesignOutcome {
@@ -283,7 +308,7 @@ function revolved(feature: Models.OCCT.DesignRevolveFeature, path: string, run: 
             }
         }
         const names = releasedOnError([shape], () => sweptNames(feature.id, shape, made.history, sketch.commands, run));
-        return joined(feature, shape, names, run);
+        return joined(feature, shape, names, path, run);
     } finally {
         if (!atOrigin) {
             release(moved);
@@ -291,19 +316,19 @@ function revolved(feature: Models.OCCT.DesignRevolveFeature, path: string, run: 
     }
 }
 
-function swept(feature: Models.OCCT.DesignSweepFeature, run: DesignRun): DesignOutcome {
+function swept(feature: Models.OCCT.DesignSweepFeature, at: string, run: DesignRun): DesignOutcome {
     const profile = run.sketches.get(feature.profile)!;
     const path = run.sketches.get(feature.path)!;
     const made = withOutlines([path, profile], run, ([spine, outline]) => run.occt.operations.pipeWithHistory({ shape: spine!, shapes: [outline!] }));
     const names = carryNames(faceCount(made.shape, run), [], profileNames(feature.id, [{ history: made.histories[0]!, commands: profile.commands }]));
-    return joined(feature, made.shape, names, run);
+    return joined(feature, made.shape, names, at, run);
 }
 
-function lofted(feature: Models.OCCT.DesignLoftFeature, run: DesignRun): DesignOutcome {
+function lofted(feature: Models.OCCT.DesignLoftFeature, path: string, run: DesignRun): DesignOutcome {
     const profiles = feature.profiles.map(id => run.sketches.get(id)!);
     const made = withOutlines(profiles, run, wires => run.occt.operations.loftWithHistory({ shapes: wires, makeSolid: feature.solid !== false }));
     const histories = profiles.map((profile, index): ProfileHistory => ({ history: made.histories[index]!, commands: profile.commands }));
-    return joined(feature, made.shape, carryNames(faceCount(made.shape, run), [], profileNames(feature.id, histories)), run);
+    return joined(feature, made.shape, carryNames(faceCount(made.shape, run), [], profileNames(feature.id, histories)), path, run);
 }
 
 function sweepReads(feature: Sweeping): string[] {
@@ -322,9 +347,9 @@ export function sweepPlan(feature: Sweeping, path: string, run: DesignRun): Desi
                 case "revolve":
                     return revolved(feature, path, run);
                 case "sweep":
-                    return swept(feature, run);
+                    return swept(feature, path, run);
                 default:
-                    return lofted(feature, run);
+                    return lofted(feature, path, run);
             }
         },
     };
@@ -334,6 +359,7 @@ function booleaned(feature: Models.OCCT.DesignBooleanFeature, run: DesignRun): D
     const items = [feature.body, ...feature.tools].map(name => bodyOf(name, run));
     const join: Join = feature.operation === "difference" ? "cut" : feature.operation === "intersection" ? "intersect" : "add";
     const result = combined(join, items[0]!.shape, items.slice(1).map(item => item.shape), run);
+    noteIdleTools(join, result, items[0]!.shape, items.slice(1).map(item => item.shape), feature.tools, run);
     const sources = items.map((item, index): NamedSource => ({ names: item.names, history: result.histories[index]! }));
     return { kind: "body", shape: result.shape, names: carryNames(faceCount(result.shape, run), sources, new Map(), nameOf(feature.id, "new")) };
 }
