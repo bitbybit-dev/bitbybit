@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AnsiSetScrewPoint } from "./fastener-types";
-import { ansiClearanceHoleDiameter, ansiHexBoltSizes, ansiHexNutSizes, ansiSetScrewSizes, ansiSocketHeadCapScrewSizes, ansiWasherSizes } from "./ansi-fasteners";
+import { ansiClearanceHoleDiameter, ansiFlangeBoltSizes, ansiFlangeNutSizes, ansiFlatHeadScrewSizes, ansiHexBoltSizes, ansiHexNutSizes, ansiSetScrewSizes, ansiSocketHeadCapScrewSizes, ansiWasherSizes } from "./ansi-fasteners";
 import { ansiThread, ansiThreadSizes } from "../threads/ansi-threads";
+import { radiansOf } from "../services/helpers/geometry/scalars";
 import type { AnsiThreadSize } from "../threads/thread-types";
 
 const listedOnly = <T>(sizes: readonly AnsiThreadSize[], make: (size: AnsiThreadSize) => T): T[] => sizes.flatMap(size => { try { return [make(size)]; } catch { return []; } });
@@ -22,6 +23,29 @@ describe("ansi fasteners", () => {
         expect(quarter).toEqual({ headDiameter: 0.375, headHeight: 0.25, socketSize: 0.1875, socketDepth: 0.12, threadLength: 1, counterboreDiameter: 0.4375, counterboreDepth: 0.27 });
         expect([ten.headDiameter, ten.socketSize, ten.threadLength, ten.counterboreDiameter]).toEqual([0.312, 0.15625, 0.875, 0.375]);
         expect(() => ansiSocketHeadCapScrewSizes("9/16")).toThrow("`size` is 9/16, which ASME B18.3 gives no size for.");
+    });
+
+    it("should size a 5/16 flat head cap screw as B18.3 lists it, its 82 degree countersink as wide as the head's sharp diameter", () => {
+        // Act
+        const screw = ansiFlatHeadScrewSizes("5/16");
+
+        // Assert
+        expect(screw).toEqual({ headDiameter: 0.656, headHeight: 0.198, headAngle: 82, socketSize: 0.1875, socketDepth: 0.135, threadLength: 1.125, countersinkDiameter: 0.656, countersinkAngle: 82 });
+    });
+
+    it("should give every flat head cap screw from #4 to 3/4 but #12 and 9/16 a head whose cone runs from its diameter down to the body's at 82 degrees, and refuse the others naming the sizes it has", () => {
+        // Arrange
+        const listed = listedOnly(ansiThreadSizes(), size => [size, ansiFlatHeadScrewSizes(size)] as const);
+
+        // Act
+        const offCone = listed.map(([size, head]) => Math.abs(head.headHeight - (head.headDiameter - ansiThread(size, "UNC").diameter) / 2 / Math.tan(radiansOf(head.headAngle / 2))));
+
+        // Assert
+        expect(listed.map(([size]) => size)).toEqual(["#4", "#5", "#6", "#8", "#10", "1/4", "5/16", "3/8", "7/16", "1/2", "5/8", "3/4"]);
+        expect(Math.max(...offCone)).toBeLessThan(0.001);
+        expect(() => ansiFlatHeadScrewSizes("#2")).toThrow("`size` is #2, and flat head cap screws here come in #4, #5, #6, #8, #10, 1/4, 5/16, 3/8, 7/16, 1/2, 5/8, 3/4.");
+        expect(() => ansiFlatHeadScrewSizes("#12")).toThrow("`size` is #12, and flat head cap screws here come in #4,");
+        expect(() => ansiFlatHeadScrewSizes("9/16")).toThrow("`size` is 9/16, and flat head cap screws here come in #4,");
     });
 
     it("should thread a hex cap screw twice its diameter and a quarter inch up to 6 long, and half an inch more past 6", () => {
@@ -100,5 +124,46 @@ describe("ansi fasteners", () => {
         expect(rising(heads.map(head => head.headDiameter))).toBe(true);
         expect(rising(nuts.map(nut => nut.acrossFlats))).toBe(true);
         expect(washers.every(washer => washer.innerDiameter < washer.outerDiameter)).toBe(true);
+    });
+    describe("flange screws and nuts", () => {
+        it("should size an ASME B18.2.1 5/16 hex flange screw's hexagon, flange and head, threading it as a hex cap screw", () => {
+            // Act
+            const short = ansiFlangeBoltSizes("5/16", 1);
+            const long = ansiFlangeBoltSizes("5/16", 8);
+
+            // Assert
+            expect(short).toEqual({ acrossFlats: 0.5, flangeDiameter: 0.68, flangeThickness: 0.05, headHeight: 0.32, threadLength: 0.875 });
+            expect(long.threadLength).toBe(1.125);
+        });
+
+        it("should size an ASME B18.2.2 5/16 hex flange nut", () => {
+            // Act
+            const nut = ansiFlangeNutSizes("5/16");
+
+            // Assert
+            expect(nut).toEqual({ acrossFlats: 0.5, flangeDiameter: 0.68, flangeThickness: 0.04, height: 0.283 });
+        });
+
+        it("should give every listed flange screw and nut a flange wider than its hexagon's corners and thinner than it is high", () => {
+            // Arrange
+            const sizes = ansiThreadSizes();
+
+            // Act
+            const screws = listedOnly(sizes, size => ansiFlangeBoltSizes(size, 1));
+            const nuts = listedOnly(sizes, ansiFlangeNutSizes);
+
+            // Assert
+            expect([screws.length, nuts.length]).toEqual([8, 12]);
+            expect(screws.every(screw => screw.flangeDiameter > screw.acrossFlats * 2 / Math.sqrt(3) && screw.flangeThickness < screw.headHeight)).toBe(true);
+            expect(nuts.every(nut => nut.flangeDiameter > nut.acrossFlats * 2 / Math.sqrt(3) && nut.flangeThickness < nut.height)).toBe(true);
+        });
+
+        it("should refuse a flange screw or nut in a size its standard does not list", () => {
+            // Act & Assert
+            expect(() => ansiFlangeBoltSizes("#10", 1)).toThrow("`size` is #10, and hex flange screws here run from 1/4 to 3/4.");
+            expect(() => ansiFlangeBoltSizes("7/8", 2)).toThrow("1/4 to 3/4");
+            expect(() => ansiFlangeNutSizes("#4")).toThrow("`size` is #4, and hex flange nuts here run from #6 to 3/4.");
+            expect(() => ansiFlangeNutSizes("1")).toThrow("#6 to 3/4");
+        });
     });
 });

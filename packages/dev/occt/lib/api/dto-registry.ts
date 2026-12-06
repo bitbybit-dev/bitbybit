@@ -9,6 +9,9 @@ const OCCT_AlignDto: DtoConstraints = { shape: k.required(k.opaque), fromOrigin:
 const OCCT_AlignNormAndAxisDto: DtoConstraints = { shape: k.required(k.opaque), fromOrigin: k.point3, fromNorm: k.vector3, fromAx: k.vector3, toOrigin: k.point3, toNorm: k.vector3, toAx: k.vector3 };
 const OCCT_AlignShapesDto: DtoConstraints = { shapes: k.required(k.list(k.opaque)), fromOrigins: k.list(k.point3), fromDirections: k.list(k.vector3), toOrigins: k.list(k.point3), toDirections: k.list(k.vector3) };
 const OCCT_AnsiBallBearingDto: DtoConstraints = { designation: k.oneOf(["R1-4", "R1-5", "R133", "R144", "R155", "R156", "R166", "R168", "R188", "R1810", "R2", "R2-5", "R2-6", "R3", "R4", "R4A", "R6", "R8", "R10", "R12", "R14", "R16", "R18", "R20"]), shields: k.boolean, unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_AnsiFlangeBoltDto: DtoConstraints = { fullyThreaded: k.boolean, series: k.oneOf(["UNC", "UNF"]), length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#8", "#10", "#12", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "3/4", "7/8", "1"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_AnsiFlangeNutDto: DtoConstraints = { size: k.oneOf(["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#8", "#10", "#12", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "3/4", "7/8", "1"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_AnsiFlatHeadScrewDto: DtoConstraints = { series: k.oneOf(["UNC", "UNF"]), length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#8", "#10", "#12", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "3/4", "7/8", "1"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_AnsiHexBoltDto: DtoConstraints = { fullyThreaded: k.boolean, series: k.oneOf(["UNC", "UNF"]), length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#8", "#10", "#12", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "3/4", "7/8", "1"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_AnsiHexNutDto: DtoConstraints = { size: k.oneOf(["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#8", "#10", "#12", "1/4", "5/16", "3/8", "7/16", "1/2", "9/16", "5/8", "3/4", "7/8", "1"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_AnsiKeywayDto: DtoConstraints = { diameter: k.between(k.number, { min: 0, exclusiveMin: true }), length: k.between(k.number, { min: 0, exclusiveMin: true }), inHub: k.boolean, unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque, shape: k.required(k.opaque) };
@@ -225,6 +228,9 @@ const OCCT_IntersectCurveWithFaceDto: DtoConstraints = { shape: k.required(k.opa
 const OCCT_IntersectionDto: DtoConstraints = { shapes: k.required(k.list(k.opaque)), keepEdges: k.boolean };
 const OCCT_InvertTransformDto: DtoConstraints = { transformation: k.required(k.opaque) };
 const OCCT_IsoBallBearingDto: DtoConstraints = { designation: k.oneOf(["623", "624", "625", "626", "608", "609", "6000", "6001", "6002", "6003", "6004", "6005", "6006", "6007", "6008", "6009", "6010", "6200", "6201", "6202", "6203", "6204", "6205", "6206", "6207", "6208", "6209", "6210"]), shields: k.boolean, unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_IsoFlangeBoltDto: DtoConstraints = { fullyThreaded: k.boolean, length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_IsoFlangeNutDto: DtoConstraints = { size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
+const OCCT_IsoFlatHeadScrewDto: DtoConstraints = { length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_IsoHexBoltDto: DtoConstraints = { fullyThreaded: k.boolean, length: k.between(k.number, { min: 0, exclusiveMin: true }), modelledThread: k.boolean, size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_IsoHexNutDto: DtoConstraints = { size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
 const OCCT_IsoSetScrewDto: DtoConstraints = { point: k.oneOf(["flat", "cone", "dog", "cup"]), length: k.between(k.number, { min: 0, exclusiveMin: true }), size: k.oneOf(["M1.6", "M2", "M2.5", "M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20", "M24"]), unit: k.oneOf(["mm", "cm", "m", "in"]), frame: k.opaque };
@@ -791,6 +797,12 @@ export const occtDtoRegistry: DtoRegistry = {
     "parts.mechanical.bearings.ansi.ballBearingWithRoles": { dto: Inputs.OCCT.AnsiBallBearingDto, constraints: OCCT_AnsiBallBearingDto },
     "parts.mechanical.bearings.iso.ballBearing": { dto: Inputs.OCCT.IsoBallBearingDto, constraints: OCCT_IsoBallBearingDto },
     "parts.mechanical.bearings.iso.ballBearingWithRoles": { dto: Inputs.OCCT.IsoBallBearingDto, constraints: OCCT_IsoBallBearingDto },
+    "parts.mechanical.fasteners.ansi.flangeBolt": { dto: Inputs.OCCT.AnsiFlangeBoltDto, constraints: OCCT_AnsiFlangeBoltDto },
+    "parts.mechanical.fasteners.ansi.flangeBoltWithRoles": { dto: Inputs.OCCT.AnsiFlangeBoltDto, constraints: OCCT_AnsiFlangeBoltDto },
+    "parts.mechanical.fasteners.ansi.flangeNut": { dto: Inputs.OCCT.AnsiFlangeNutDto, constraints: OCCT_AnsiFlangeNutDto },
+    "parts.mechanical.fasteners.ansi.flangeNutWithRoles": { dto: Inputs.OCCT.AnsiFlangeNutDto, constraints: OCCT_AnsiFlangeNutDto },
+    "parts.mechanical.fasteners.ansi.flatHeadScrew": { dto: Inputs.OCCT.AnsiFlatHeadScrewDto, constraints: OCCT_AnsiFlatHeadScrewDto },
+    "parts.mechanical.fasteners.ansi.flatHeadScrewWithRoles": { dto: Inputs.OCCT.AnsiFlatHeadScrewDto, constraints: OCCT_AnsiFlatHeadScrewDto },
     "parts.mechanical.fasteners.ansi.hexBolt": { dto: Inputs.OCCT.AnsiHexBoltDto, constraints: OCCT_AnsiHexBoltDto },
     "parts.mechanical.fasteners.ansi.hexBoltWithRoles": { dto: Inputs.OCCT.AnsiHexBoltDto, constraints: OCCT_AnsiHexBoltDto },
     "parts.mechanical.fasteners.ansi.hexNut": { dto: Inputs.OCCT.AnsiHexNutDto, constraints: OCCT_AnsiHexNutDto },
@@ -803,6 +815,12 @@ export const occtDtoRegistry: DtoRegistry = {
     "parts.mechanical.fasteners.ansi.washerWithRoles": { dto: Inputs.OCCT.AnsiWasherDto, constraints: OCCT_AnsiWasherDto },
     "parts.mechanical.fasteners.dowelPin": { dto: Inputs.OCCT.DowelPinDto, constraints: OCCT_DowelPinDto },
     "parts.mechanical.fasteners.dowelPinWithRoles": { dto: Inputs.OCCT.DowelPinDto, constraints: OCCT_DowelPinDto },
+    "parts.mechanical.fasteners.iso.flangeBolt": { dto: Inputs.OCCT.IsoFlangeBoltDto, constraints: OCCT_IsoFlangeBoltDto },
+    "parts.mechanical.fasteners.iso.flangeBoltWithRoles": { dto: Inputs.OCCT.IsoFlangeBoltDto, constraints: OCCT_IsoFlangeBoltDto },
+    "parts.mechanical.fasteners.iso.flangeNut": { dto: Inputs.OCCT.IsoFlangeNutDto, constraints: OCCT_IsoFlangeNutDto },
+    "parts.mechanical.fasteners.iso.flangeNutWithRoles": { dto: Inputs.OCCT.IsoFlangeNutDto, constraints: OCCT_IsoFlangeNutDto },
+    "parts.mechanical.fasteners.iso.flatHeadScrew": { dto: Inputs.OCCT.IsoFlatHeadScrewDto, constraints: OCCT_IsoFlatHeadScrewDto },
+    "parts.mechanical.fasteners.iso.flatHeadScrewWithRoles": { dto: Inputs.OCCT.IsoFlatHeadScrewDto, constraints: OCCT_IsoFlatHeadScrewDto },
     "parts.mechanical.fasteners.iso.hexBolt": { dto: Inputs.OCCT.IsoHexBoltDto, constraints: OCCT_IsoHexBoltDto },
     "parts.mechanical.fasteners.iso.hexBoltWithRoles": { dto: Inputs.OCCT.IsoHexBoltDto, constraints: OCCT_IsoHexBoltDto },
     "parts.mechanical.fasteners.iso.hexNut": { dto: Inputs.OCCT.IsoHexNutDto, constraints: OCCT_IsoHexNutDto },

@@ -1,5 +1,6 @@
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { EngineeringFastenersAnsi, EngineeringFastenersIso, EngineeringThreadsAnsi, EngineeringThreadsIso, InputError, isRecord } from "@bitbybit-dev/base";
+import type { FlatHeadScrewSizes, SocketHeadCapScrewSizes } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { release } from "../base/release";
@@ -7,7 +8,7 @@ import { TAPPED_WALL_SHARE } from "./constants";
 import { faceSignatures } from "./helpers";
 import { tripleOf } from "./placement";
 import type { DesignRun } from "./state";
-import type { HoleSize } from "./hole-types";
+import type { HoleCounterbore, HoleCountersink, HoleHead, HoleSize } from "./hole-types";
 import { DesignProblem, pointer } from "./problems";
 import { isExpressionObject, textOf } from "./values";
 import type { DesignValues } from "./values";
@@ -15,7 +16,7 @@ import type { DesignValues } from "./values";
 const FASTENER_KEYS = ["standard", "size", "series", "fit", "head"];
 const STANDARDS = ["iso", "ansi"];
 const FITS = ["close", "normal", "loose", "tapped"];
-const HEADS = ["socket"];
+const HEADS = ["socket", "flat"];
 
 const ISO_SIZES: readonly Inputs.Engineering.isoThreadSizeEnum[] = Object.values(Inputs.Engineering.isoThreadSizeEnum);
 const ANSI_SIZES: readonly Inputs.Engineering.ansiThreadSizeEnum[] = Object.values(Inputs.Engineering.ansiThreadSizeEnum);
@@ -72,37 +73,54 @@ function sizedAt<T>(path: string, size: () => T): T {
     }
 }
 
-function isoHoleSize(text: string, fit: Inputs.Engineering.clearanceFitEnum | "tapped", socket: boolean, path: string, unit: Inputs.Base.unitOfLengthEnum): HoleSize {
+function counterboreOf(head: HoleHead, sizes: () => SocketHeadCapScrewSizes): HoleCounterbore | undefined {
+    if (head !== "socket") {
+        return undefined;
+    }
+    const { counterboreDiameter, counterboreDepth } = sizes();
+    return { diameter: counterboreDiameter, depth: counterboreDepth };
+}
+
+function countersinkOf(head: HoleHead, sizes: () => FlatHeadScrewSizes): HoleCountersink | undefined {
+    if (head !== "flat") {
+        return undefined;
+    }
+    const { countersinkDiameter, countersinkAngle } = sizes();
+    return { diameter: countersinkDiameter, angle: countersinkAngle };
+}
+
+function isoHoleSize(text: string, fit: Inputs.Engineering.clearanceFitEnum | "tapped", head: HoleHead, path: string, unit: Inputs.Base.unitOfLengthEnum): HoleSize {
     const size = isoSizeOf(text);
     if (size === undefined) {
         throw new DesignProblem(pointer(path, "size"), `"${text}" is not an ISO metric size from M1.6 to M24`);
     }
-    return sizedAt(path, () => {
-        const diameter = fit === "tapped" ? ISO_THREADS.thread({ size, unit }).diameter : ISO_FASTENERS.clearanceHole({ size, fit, unit });
-        const head = socket ? ISO_FASTENERS.socketHeadCapScrewSizes({ size, unit }) : undefined;
-        return { diameter, counterbore: head === undefined ? undefined : { diameter: head.counterboreDiameter, depth: head.counterboreDepth }, tapped: fit === "tapped" };
-    });
+    return sizedAt(path, () => ({
+        diameter: fit === "tapped" ? ISO_THREADS.thread({ size, unit }).diameter : ISO_FASTENERS.clearanceHole({ size, fit, unit }),
+        counterbore: counterboreOf(head, () => ISO_FASTENERS.socketHeadCapScrewSizes({ size, unit })),
+        countersink: countersinkOf(head, () => ISO_FASTENERS.flatHeadScrewSizes({ size, unit })),
+        tapped: fit === "tapped",
+    }));
 }
 
-function ansiHoleSize(text: string, series: Inputs.Engineering.ansiThreadSeriesEnum, fit: Inputs.Engineering.clearanceFitEnum | "tapped", socket: boolean, path: string, unit: Inputs.Base.unitOfLengthEnum): HoleSize {
+function ansiHoleSize(text: string, series: Inputs.Engineering.ansiThreadSeriesEnum, fit: Inputs.Engineering.clearanceFitEnum | "tapped", head: HoleHead, path: string, unit: Inputs.Base.unitOfLengthEnum): HoleSize {
     const size = ansiSizeOf(text);
     if (size === undefined) {
         throw new DesignProblem(pointer(path, "size"), `"${text}" is not a Unified inch size from #0 to 1`);
     }
-    return sizedAt(path, () => {
-        const diameter = fit === "tapped" ? ANSI_THREADS.thread({ size, series, unit }).diameter : ANSI_FASTENERS.clearanceHole({ size, fit, unit });
-        const head = socket ? ANSI_FASTENERS.socketHeadCapScrewSizes({ size, unit }) : undefined;
-        return { diameter, counterbore: head === undefined ? undefined : { diameter: head.counterboreDiameter, depth: head.counterboreDepth }, tapped: fit === "tapped" };
-    });
+    return sizedAt(path, () => ({
+        diameter: fit === "tapped" ? ANSI_THREADS.thread({ size, series, unit }).diameter : ANSI_FASTENERS.clearanceHole({ size, fit, unit }),
+        counterbore: counterboreOf(head, () => ANSI_FASTENERS.socketHeadCapScrewSizes({ size, unit })),
+        countersink: countersinkOf(head, () => ANSI_FASTENERS.flatHeadScrewSizes({ size, unit })),
+        tapped: fit === "tapped",
+    }));
 }
 
 export function holeSizeOf(fastener: Models.OCCT.DesignHoleFastener, parameters: DesignValues, path: string, unit: Inputs.Base.unitOfLengthEnum): HoleSize {
     const text = textOf(fastener.size, parameters, pointer(path, "size"));
     const fit = fastener.fit === "tapped" ? "tapped" : Inputs.Engineering.clearanceFitEnum[fastener.fit ?? "normal"];
-    const socket = fastener.head !== undefined;
     return fastener.standard === "ansi"
-        ? ansiHoleSize(text, fastener.series === undefined ? Inputs.Engineering.ansiThreadSeriesEnum.unc : fastener.series as Inputs.Engineering.ansiThreadSeriesEnum, fit, socket, path, unit)
-        : isoHoleSize(text, fit, socket, path, unit);
+        ? ansiHoleSize(text, fastener.series === undefined ? Inputs.Engineering.ansiThreadSeriesEnum.unc : fastener.series as Inputs.Engineering.ansiThreadSeriesEnum, fit, fastener.head, path, unit)
+        : isoHoleSize(text, fit, fastener.head, path, unit);
 }
 
 /**
@@ -141,9 +159,9 @@ export function checkHoleSizing(feature: Record<string, unknown>, path: string):
     }
     const head = isRecord(feature["fastener"]) ? feature["fastener"]["head"] : undefined;
     if (head !== undefined && isRecord(feature["fastener"]) && feature["fastener"]["fit"] === "tapped") {
-        throw new DesignProblem(pointer(path, "fastener", "head"), "a tapped hole takes the screw's thread, so it has no counterbore for its head");
+        throw new DesignProblem(pointer(path, "fastener", "head"), "a tapped hole takes the screw's thread, so it has no counterbore or countersink for its head");
     }
     if (head !== undefined && (feature["counterbore"] !== undefined || feature["countersink"] !== undefined)) {
-        throw new DesignProblem(pointer(path, "fastener", "head"), "a fastener's head makes the hole's counterbore, so the hole takes no counterbore or countersink of its own");
+        throw new DesignProblem(pointer(path, "fastener", "head"), "a fastener's head makes the hole's counterbore or countersink, so the hole takes neither of its own");
     }
 }

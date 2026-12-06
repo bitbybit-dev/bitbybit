@@ -27,14 +27,16 @@ const endsAndSample = <T>(all: readonly T[], sampled = SAMPLED): T[] => {
     return [all[0]!, ...inner.filter(each => picked.includes(each)), all[all.length - 1]!];
 };
 
-const listsSetScrew = (size: BaseInputs.Engineering.isoThreadSizeEnum): boolean => {
+const listedBy = (lookup: (size: BaseInputs.Engineering.isoThreadSizeEnum) => unknown) => (size: BaseInputs.Engineering.isoThreadSizeEnum): boolean => {
     try {
-        fasteners.iso.setScrewSizes({ size, point: BaseInputs.Engineering.isoSetScrewPointEnum.flat, length: 3 * diameterOf(size) });
+        lookup(size);
         return true;
     } catch {
         return false;
     }
 };
+
+const listsSetScrew = listedBy(size => fasteners.iso.setScrewSizes({ size, point: BaseInputs.Engineering.isoSetScrewPointEnum.flat, length: 3 * diameterOf(size) }));
 
 describe("OCCT parts: standard sizes", () => {
     let occt: OCCTService;
@@ -109,6 +111,26 @@ describe("OCCT parts: standard sizes", () => {
             expect(extent[0]).toBeCloseTo(head.headDiameter, 6);
         });
 
+        it.each(SIZES.filter(listedBy(size => fasteners.iso.flatHeadScrewSizes({ size }))))("should make an %s ISO 10642 countersunk head screw twice its diameter long overall valid, as tall as that, as wide as its head, and between its shank and its two cylinders in volume", size => {
+            // Arrange
+            const nominal = diameterOf(size);
+            const length = 2 * nominal;
+            const head = fasteners.iso.flatHeadScrewSizes({ size });
+            const shank = Math.PI * (nominal / 2) ** 2 * length;
+            const cylinders = Math.PI * (head.headDiameter / 2) ** 2 * head.headHeight + shank;
+
+            // Act
+            const made = checked(occt.parts.mechanical.fasteners.iso.flatHeadScrewWithRoles({ size, length }), volumeOf);
+            const extent = extentOf(occt.parts.mechanical.fasteners.iso.flatHeadScrew({ size, length }));
+
+            // Assert
+            expect([made.valid, made.named]).toEqual([true, true]);
+            expect(made.value).toBeGreaterThan(0.9 * shank);
+            expect(made.value).toBeLessThan(cylinders);
+            expect(extent[1]).toBeCloseTo(length, 6);
+            expect(extent[0]).toBeCloseTo(head.headDiameter, 6);
+        });
+
         it.each(endsAndSample(SIZES))("should make an %s ISO 4017 bolt three diameters long valid, its head as wide as its corners and lighter than its sharp hexagon and shank", size => {
             // Arrange
             const nominal = diameterOf(size);
@@ -124,6 +146,46 @@ describe("OCCT parts: standard sizes", () => {
             expect([made.valid, made.named]).toEqual([true, true]);
             expect(made.value).toBeLessThan(sharp);
             expect(made.value).toBeGreaterThan(minor + Math.PI * (CHAMFER_START * sizes.acrossFlats / 2) ** 2 * sizes.headHeight * 0.9);
+        });
+
+        it.each(SIZES.filter(listedBy(size => fasteners.iso.flangeBoltSizes({ size, length: 1 }))))("should make an %s ISO 4162 flange bolt three diameters long valid, as wide as its flange and as tall as its head and shank, and between its flange with its core and the sharp hexagon over its flange's cylinder", size => {
+            // Arrange
+            const nominal = diameterOf(size);
+            const length = 3 * nominal;
+            const sizes = fasteners.iso.flangeBoltSizes({ size, length });
+            const flange = Math.PI * (sizes.flangeDiameter / 2) ** 2;
+            const least = flange * sizes.flangeThickness + Math.PI * (threads.iso.thread({ size }).minorDiameter / 2) ** 2 * length;
+            const most = Math.max(flange, HEX_AREA_PER_FLAT_SQUARED * sizes.acrossFlats ** 2) * sizes.headHeight + Math.PI * (nominal / 2) ** 2 * length;
+
+            // Act
+            const made = checked(occt.parts.mechanical.fasteners.iso.flangeBoltWithRoles({ size, length }), volumeOf);
+            const extent = extentOf(occt.parts.mechanical.fasteners.iso.flangeBolt({ size, length }));
+
+            // Assert
+            expect([made.valid, made.named]).toEqual([true, true]);
+            expect(made.value).toBeGreaterThan(least);
+            expect(made.value).toBeLessThan(most);
+            expect([extent[0], extent[1]]).toEqual([expect.closeTo(sizes.flangeDiameter, 6), expect.closeTo(sizes.headHeight + length, 6)]);
+        });
+
+        it.each(SIZES.filter(listedBy(size => fasteners.iso.flangeNutSizes({ size }))))("should make an %s ISO 4161 flange nut valid, as wide as its flange and as tall as the table's height, and between its flange with the hexagon's inner cylinder and the sharp hexagon over its flange's cylinder, less its hole", size => {
+            // Arrange
+            const sizes = fasteners.iso.flangeNutSizes({ size });
+            const flange = Math.PI * (sizes.flangeDiameter / 2) ** 2;
+            const hole = Math.PI * (diameterOf(size) / 2) ** 2;
+            const inner = Math.PI * (CHAMFER_START * sizes.acrossFlats / 2) ** 2;
+            const least = (flange - inner) * sizes.flangeThickness + (inner - hole) * sizes.height;
+            const most = (Math.max(flange, HEX_AREA_PER_FLAT_SQUARED * sizes.acrossFlats ** 2) - hole) * sizes.height;
+
+            // Act
+            const made = checked(occt.parts.mechanical.fasteners.iso.flangeNutWithRoles({ size }), volumeOf);
+            const extent = extentOf(occt.parts.mechanical.fasteners.iso.flangeNut({ size }));
+
+            // Assert
+            expect([made.valid, made.named]).toEqual([true, true]);
+            expect(made.value).toBeGreaterThan(least);
+            expect(made.value).toBeLessThan(most);
+            expect([extent[0], extent[1]]).toEqual([expect.closeTo(sizes.flangeDiameter, 6), expect.closeTo(sizes.height, 6)]);
         });
 
         it.each(endsAndSample(SIZES.filter(listsSetScrew), 1).flatMap(size => POINTS.map(point => [size, point] as const)))("should make an %s set screw with a %s point three diameters long valid and that long, every face named once", (size, point) => {

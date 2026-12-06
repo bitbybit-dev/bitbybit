@@ -4,6 +4,7 @@ import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { Inputs as BaseInputs } from "@bitbybit-dev/base";
 import { OCCTService } from "../../occ-service";
 import type * as Models from "../../api/models";
+import type * as Inputs from "../../api/inputs";
 import { handlesIn } from "../../../../__test__/embind-ledger";
 
 type Part = Models.OCCT.DesignPartDocument;
@@ -39,6 +40,36 @@ const capScrew = (size: string): Part => ({
     parameters: { length: diameterOf(size) },
     features: [{ id: "part", type: "operation", operation: "occt.parts.mechanical.fasteners.iso.socketHeadCapScrew", params: { size, length: { expr: "length" } } }],
     parts: [{ id: "screw", body: "part", connectors: [{ id: "seat", on: { of: "part", role: "seat" }, axis: { of: "part", role: "thread" } }] }],
+});
+
+const countersunkPlate: Part = {
+    schemaVersion: 1,
+    id: PLATE_ID,
+    units: { length: "in" },
+    features: [
+        { id: "outline", type: "sketch", on: { plane: "XY" }, start: [-1, -1], pen: [{ type: "hLine", length: 2 }, { type: "vLine", length: 2 }, { type: "hLine", length: -2 }, { type: "close" }] },
+        { id: "plate", type: "extrude", profile: "outline", distance: 0.5 },
+        { id: "holes", type: "hole", body: "plate", on: { of: "plate", role: "end" }, at: [{ id: "middle", x: 0, y: 0 }], fastener: { standard: "ansi", size: "5/16", head: "flat" } },
+    ],
+    parts: [{ id: "plate", body: "plate", connectors: [{ id: "flush", on: { of: "plate", role: "end" }, axis: { of: "holes", role: "wall" } }] }],
+};
+
+const flatHeadScrew: Part = {
+    schemaVersion: 1,
+    id: SCREW_ID,
+    units: { length: "in" },
+    features: [{ id: "part", type: "operation", operation: "occt.parts.mechanical.fasteners.ansi.flatHeadScrew", params: { size: "5/16", length: 1 } }],
+    parts: [{ id: "screw", body: "part", connectors: [{ id: "seat", on: { of: "part", role: "top" }, axis: { of: "part", role: "thread" } }] }],
+};
+
+const countersunk = (flip: boolean): Assembly => ({
+    schemaVersion: 1,
+    kind: "assembly",
+    units: { length: "in" },
+    components: [
+        { id: "plate", source: { document: PLATE_ID, part: "plate" } },
+        { id: "screw", source: { document: SCREW_ID, part: "screw" }, replicate: { connector: "seat", to: { component: "plate", connector: "flush" }, flip } },
+    ],
 });
 
 const screwedDown: Assembly = {
@@ -92,6 +123,16 @@ describe("OCCT design: fastener assemblies and joints at their limits", () => {
         handlesIn(built).forEach(handle => { handle.delete(); });
     };
 
+    const placedScrew = (document: Assembly, documents: Part[]): { failed: Models.OCCT.DesignFeatureReport[]; box: Inputs.OCCT.BoundingBoxPropsDto } => {
+        const built = occt.design.build({ document, documents });
+        const component = built.components!.find(entry => entry.path === "screw.middle")!;
+        const moved = occt.transforms.transformByMatrix({ shape: built.parts.find(part => part.id === component.part)!.shape, transformation: component.world });
+        const box = occt.analysis.measure.tightBoundingBox({ shape: moved });
+        moved.delete();
+        freed(built);
+        return { failed: built.report.filter(entry => entry.status !== "ok"), box };
+    };
+
     const slideStatus = (document: Assembly, parameters: Record<string, number> = {}, configuration?: string): Models.OCCT.DesignFeatureReport => {
         const built = occt.design.build({ document, documents: [baseBlock, slideBlock], parameters, ...(configuration === undefined ? {} : { configuration }) });
         freed(built);
@@ -112,6 +153,37 @@ describe("OCCT design: fastener assemblies and joints at their limits", () => {
             expect(clashes).toEqual([]);
             expect(built.components!.map(component => component.path)).toEqual(["plate", "screws.left", "screws.right"]);
             expect(built.bom!.map(line => line.quantity)).toEqual([1, 2]);
+        });
+    });
+
+    describe("a flat head screw seated in the countersink its hole was sized for", () => {
+        it("should sit a 5/16-18 x 1 flat head screw flush with the plate by the connector on its head's top, its head filling the countersink and clashing with nothing", () => {
+            // Arrange
+            const documents = [countersunkPlate, flatHeadScrew];
+
+            // Act
+            const clashes = occt.design.clashes({ document: countersunk(true), documents });
+            const { failed, box } = placedScrew(countersunk(true), documents);
+
+            // Assert
+            expect(failed).toEqual([]);
+            expect(clashes).toEqual([]);
+            expect(box.min[2]).toBeCloseTo(-0.5, 6);
+            expect(box.max[2]).toBeCloseTo(0.5, 6);
+            expect(box.size[0]).toBeCloseTo(0.656, 6);
+        });
+
+        it("should stand the screw on its head above the plate without the flip, as its head's top faces the same way as the plate's", () => {
+            // Arrange
+            const documents = [countersunkPlate, flatHeadScrew];
+
+            // Act
+            const { failed, box } = placedScrew(countersunk(false), documents);
+
+            // Assert
+            expect(failed).toEqual([]);
+            expect(box.min[2]).toBeCloseTo(0.5, 6);
+            expect(box.max[2]).toBeCloseTo(1.5, 6);
         });
     });
 

@@ -1,22 +1,23 @@
 import type { TopoDS_Shape } from "../../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { InputError } from "@bitbybit-dev/base";
-import type { HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, ThreadSizes, WasherSizes } from "@bitbybit-dev/base";
+import type { FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, ThreadSizes, WasherSizes } from "@bitbybit-dev/base";
 import type * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
 import { checkedWithin } from "../../base/input-checks";
 import { kernelObjects, releasedOnError } from "../../base/release";
-import { dowelPinRule, hexBoltRule, hexNutRule, setScrewRule, socketScrewRule, washerRule } from "./fastener-faces";
+import { dowelPinRule, flatScrewRule, hexBoltRule, hexNutRule, setScrewRule, socketScrewRule, washerRule } from "./fastener-faces";
 import type { PartBuilder } from "../part-builder";
 import type { ScrewShape, SetScrewPointShape } from "../parts-types";
 import type { ThreadCutter } from "./thread-cutter";
 import {
-    DOWEL_CHAMFER_SHARE, FACE_TOLERANCE_SHARE, HEAD_CHAMFER_SHARE, HEX_CHAMFER_START, HEX_CHAMFER_TAN, HEX_CORNER_EXTRA, OVAL_POINT_SEGMENTS, SQRT_THREE,
+    DOWEL_CHAMFER_SHARE, FACE_TOLERANCE_SHARE, FLANGE_TOP_TAN, HEAD_CHAMFER_SHARE, HEX_CHAMFER_START, HEX_CHAMFER_TAN, HEX_CORNER_EXTRA, OVAL_POINT_SEGMENTS, SHOWN_PLACES, SQRT_THREE,
 } from "../parts.constants";
 
 type Point2 = Inputs.Base.Point2;
 type Unit = Inputs.Base.unitOfLengthEnum;
 
 const SEAT = "seat";
+const TOP = "top";
 
 export class FastenerShapes {
 
@@ -35,6 +36,25 @@ export class FastenerShapes {
         return this.build.named(shape, socketScrewRule(screw, thread.diameter * FACE_TOLERANCE_SHARE), frame, SEAT);
     }
 
+    flatScrew(thread: ThreadSizes, head: FlatHeadScrewSizes, length: number, modelled: boolean, unit: Unit, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
+        const overall = checkedWithin(length, "length", { above: 0 });
+        const tip = (thread.diameter - thread.minorDiameter) / 2;
+        const radius = thread.diameter / 2;
+        const seatDepth = (head.headDiameter / 2 - radius) / Math.tan(this.build.base.math.degToRad({ number: head.headAngle / 2 }));
+        const shortest = seatDepth + 2 * tip;
+        if (!(overall > shortest)) {
+            throw new InputError(`\`length\` is too short for the head and the chamfer at the tip: make it more than ${String(this.build.base.math.roundAndRemoveTrailingZeros({ number: shortest, decimalPlaces: SHOWN_PLACES }))}.`, "length");
+        }
+        const underHead = overall - seatDepth;
+        const screw = this.screwShape(thread.diameter, thread.minorDiameter, overall, Math.min(head.threadLength, underHead), head.socketSize, -head.socketDepth);
+        const outline: Point2[] = [
+            [0, -overall], [radius - tip, -overall], [radius, tip - overall], ...(screw.threaded < underHead ? [[radius, screw.threaded - overall] as Point2] : []),
+            [radius, -seatDepth], [head.headDiameter / 2, 0],
+        ];
+        const shape = this.threadedIf(this.recessed(outline, head.socketSize, screw.socketBottom, thread.diameter), thread, screw, modelled, unit);
+        return this.build.named(shape, flatScrewRule(screw, seatDepth, thread.diameter * FACE_TOLERANCE_SHARE), frame, TOP);
+    }
+
     bolt(thread: ThreadSizes, sizes: HexBoltSizes, length: number, fullyThreaded: boolean, modelled: boolean, unit: Unit, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
         const threaded = fullyThreaded ? length : sizes.threadLength;
         const screw = this.screwShape(thread.diameter, thread.minorDiameter, length, threaded, sizes.acrossFlats, 0);
@@ -48,6 +68,22 @@ export class FastenerShapes {
     nut(thread: ThreadSizes, sizes: HexNutSizes, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
         const radius = thread.diameter / 2;
         const shape = this.chamferedHex(sizes.acrossFlats, 0, sizes.height, [[radius, 0]], [[radius, sizes.height]], true);
+        return this.build.named(shape, hexNutRule(radius, sizes.height, thread.diameter * FACE_TOLERANCE_SHARE), frame, SEAT);
+    }
+
+    flangeBolt(thread: ThreadSizes, sizes: FlangeBoltSizes, length: number, fullyThreaded: boolean, modelled: boolean, unit: Unit, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
+        const screw = this.screwShape(thread.diameter, thread.minorDiameter, length, fullyThreaded ? length : sizes.threadLength, sizes.acrossFlats, 0);
+        const radius = thread.diameter / 2;
+        const head = this.flanged(this.chamferedHex(sizes.acrossFlats, 0, sizes.headHeight, [[0, 0]], [[0, sizes.headHeight]], false), sizes.flangeDiameter, sizes.flangeThickness, 0);
+        const shank = releasedOnError([head], () => this.build.revolved([[0, -length], [radius - screw.tip, -length], [radius, screw.tip - length], ...this.threadEnd(screw, radius), [radius, 0], [0, 0]]));
+        const shape = this.threadedIf(this.fused(head, shank, true), thread, screw, modelled, unit);
+        return this.build.named(shape, hexBoltRule(screw, thread.diameter * FACE_TOLERANCE_SHARE), frame, SEAT);
+    }
+
+    flangeNut(thread: ThreadSizes, sizes: FlangeNutSizes, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
+        const radius = thread.diameter / 2;
+        const hex = this.chamferedHex(sizes.acrossFlats, 0, sizes.height, [[radius, 0]], [[radius, sizes.height]], false);
+        const shape = this.flanged(hex, sizes.flangeDiameter, sizes.flangeThickness, radius);
         return this.build.named(shape, hexNutRule(radius, sizes.height, thread.diameter * FACE_TOLERANCE_SHARE), frame, SEAT);
     }
 
@@ -70,7 +106,7 @@ export class FastenerShapes {
         }
         const screw = this.screwShape(thread.diameter, thread.minorDiameter, length, length, sizes.socketSize, -sizes.socketDepth);
         const shape = this.recessed([...outline, [radius, outline[outline.length - 1]![1] + tip], [radius, -tip], [root, 0]], sizes.socketSize, -sizes.socketDepth, thread.diameter);
-        return this.build.named(shape, setScrewRule(screw, thread.diameter * FACE_TOLERANCE_SHARE), frame, "top");
+        return this.build.named(shape, setScrewRule(screw, thread.diameter * FACE_TOLERANCE_SHARE), frame, TOP);
     }
 
     pin(diameter: number, length: number, frame: Inputs.Base.Frame | undefined): Models.OCCT.ShapeWithRoles<TopoDS_Shape> {
@@ -149,6 +185,21 @@ export class FastenerShapes {
             ], size);
         } finally {
             releaseAll();
+        }
+    }
+
+    private flanged(hex: TopoDS_Shape, diameter: number, thickness: number, bore: number): TopoDS_Shape {
+        const edge = diameter / 2;
+        const flange = releasedOnError([hex], () => this.build.revolved([[bore, 0], [edge, 0], [edge, thickness], [bore, thickness + (edge - bore) * FLANGE_TOP_TAN]]));
+        return this.fused(hex, flange, false);
+    }
+
+    private fused(first: TopoDS_Shape, second: TopoDS_Shape, keepEdges: boolean): TopoDS_Shape {
+        try {
+            return this.build.soleSolid(this.build.booleans.union({ shapes: [first, second], keepEdges }));
+        } finally {
+            first.delete();
+            second.delete();
         }
     }
 

@@ -6,7 +6,7 @@ export type { AnsiSplinePitch, InvoluteSplineSizes } from "./splines/spline-type
 export type { KnurlPattern, KnurlSizes } from "./knurls/knurl-types";
 export type { BevelGearSizes, GearMove, GearPairSizes, GearPart, GearSizes, HelicalGearSizes, InternalGearPairSizes, PlanetarySet, RackMove, RackPart, RackSizes, SpurGearSpec } from "./gears/gear-types";
 export type { AnsiThreadSeries, AnsiThreadSize, AnsiThreadSizes, IsoThreadSize, IsoThreadSizes, ThreadSizes } from "./threads/thread-types";
-export type { AnsiSetScrewPoint, AnsiWasherSeries, ChamferedWasherSizes, ClearanceFit, HexBoltSizes, HexNutSizes, IsoSetScrewPoint, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fasteners/fastener-types";
+export type { AnsiSetScrewPoint, AnsiWasherSeries, ChamferedWasherSizes, ClearanceFit, FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, IsoSetScrewPoint, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fasteners/fastener-types";
 export type { AnsiBallBearingDesignation, BallBearingSizes, IsoBallBearingDesignation } from "./bearings/bearing-types";
 export type { ParallelKeySizes } from "./keys/key-types";
 export type { RetainingRingKind, RetainingRingSizes } from "./retaining-rings/retaining-ring-types";

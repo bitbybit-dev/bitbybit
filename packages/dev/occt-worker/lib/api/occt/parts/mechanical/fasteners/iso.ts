@@ -4,9 +4,10 @@ import { OCCTWorkerManager } from "../../../../../occ-worker/occ-worker-manager"
 
 /**
  * ISO metric fasteners made from their ISO sizes, in the unit asked for: cap screws with a hexagon
- * recess in a round head (ISO 4762), hexagon bolts (ISO 4017 and 4014), nuts (ISO 4032), plain washers
- * (ISO 7089 and 7090) and set screws (ISO 4026 to 4029). Threads are cosmetic, a face of their own
- * named `thread`, unless a cap screw or bolt models them; each part has a twin that names its faces.
+ * recess in a round head (ISO 4762), countersunk head screws (ISO 10642), hexagon bolts (ISO 4017
+ * and 4014), flange bolts (ISO 4162), nuts (ISO 4032), flange nuts (ISO 4161), plain washers (ISO 7089
+ * and 7090) and set screws (ISO 4026 to 4029). Threads are cosmetic, a face of their own named
+ * `thread`, unless a screw or bolt with a head models them; each part has a twin that names its faces.
  */
 export class OCCTFastenersIso {
     constructor(
@@ -55,6 +56,46 @@ export class OCCTFastenersIso {
     }
 
     /**
+     * Makes an ISO 10642 countersunk head screw: a flat head over a 90 degree cone that sits flush in a
+     * countersink, a hexagon recess, and a shank threaded from the tip as far as the standard gives.
+     *
+     * Its top lies on the frame's origin; the screw runs against the normal. `length` is overall.
+     * `modelledThread` models the thread.
+     * @param inputs - The size, the overall length, whether the thread is modelled, the unit and the frame
+     * @returns A new solid
+     * @group fasteners
+     * @shortname iso flat head screw
+     * @drawable true
+     * @example
+     * ```typescript
+     * const screw = await bitbybit.occt.parts.mechanical.fasteners.iso.flatHeadScrew({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m6, length: 20 });
+     * ```
+     */
+    flatHeadScrew(inputs: Inputs.OCCT.IsoFlatHeadScrewDto): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flatHeadScrew", inputs);
+    }
+
+    /**
+     * Makes a screw as `flatHeadScrew` does and names the role each face plays.
+     *
+     * The roles `top` (the flat top), `recess`, `seat` (the cone under the head), `shank`,
+     * `thread` and `end` (the tip) list face indexes as `shapes.face.getFaces` numbers them; a screw
+     * threaded to its head has no `shank`. The `top` frame is the input frame.
+     * @param inputs - The size, the overall length, whether the thread is modelled, the unit and the frame
+     * @returns The screw, the faces each role names and its top
+     * @group fasteners
+     * @shortname iso flat head screw with roles
+     * @drawable true
+     * @example
+     * ```typescript
+     * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.iso.flatHeadScrewWithRoles({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m6, length: 20 });
+     * ```
+     */
+    flatHeadScrewWithRoles(inputs: Inputs.OCCT.IsoFlatHeadScrewDto): Promise<Models.OCCT.ShapeWithRoles<Inputs.OCCT.TopoDSShapePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flatHeadScrewWithRoles", inputs);
+    }
+
+    /**
      * Makes a hexagon head bolt with chamfered top corners: threaded to the head after ISO 4017, or
      * after ISO 4014 only for the length the standard gives when `fullyThreaded` is false.
      *
@@ -95,6 +136,47 @@ export class OCCTFastenersIso {
     }
 
     /**
+     * Makes an ISO 4162 hexagon flange bolt: a chamfered hexagon on a round flange with a 20 degree
+     * sloped top, and a shank threaded from the tip as far as the standard gives, or to the flange when
+     * `fullyThreaded`.
+     *
+     * The flange's face sits on the frame's origin; the shank runs against the normal.
+     * `modelledThread` models the thread.
+     * @param inputs - The size, the length under the flange, how far it is threaded, whether the thread is modelled, the unit and the frame
+     * @returns A new solid
+     * @group fasteners
+     * @shortname iso flange bolt
+     * @drawable true
+     * @example
+     * ```typescript
+     * const bolt = await bitbybit.occt.parts.mechanical.fasteners.iso.flangeBolt({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8, length: 30 });
+     * ```
+     */
+    flangeBolt(inputs: Inputs.OCCT.IsoFlangeBoltDto): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flangeBolt", inputs);
+    }
+
+    /**
+     * Makes a flange bolt as `flangeBolt` does and names the role each face plays.
+     *
+     * The roles `head` (the hexagon and the flange's top and rim), `seat` (the flange's face), `shank`,
+     * `thread` and `end` (the tip) list face indexes as `shapes.face.getFaces` numbers them; a bolt
+     * threaded to its flange has no `shank`. The `seat` frame is the input frame.
+     * @param inputs - The size, the length under the flange, how far it is threaded, whether the thread is modelled, the unit and the frame
+     * @returns The bolt, the faces each role names and its seat
+     * @group fasteners
+     * @shortname iso flange bolt with roles
+     * @drawable true
+     * @example
+     * ```typescript
+     * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.iso.flangeBoltWithRoles({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8, length: 30 });
+     * ```
+     */
+    flangeBoltWithRoles(inputs: Inputs.OCCT.IsoFlangeBoltDto): Promise<Models.OCCT.ShapeWithRoles<Inputs.OCCT.TopoDSShapePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flangeBoltWithRoles", inputs);
+    }
+
+    /**
      * Makes an ISO 4032 hexagon nut, its corners chamfered on both sides and its hole at the thread's
      * nominal diameter, so a screw of its size passes through without overlapping it.
      *
@@ -131,6 +213,46 @@ export class OCCTFastenersIso {
      */
     hexNutWithRoles(inputs: Inputs.OCCT.IsoHexNutDto): Promise<Models.OCCT.ShapeWithRoles<Inputs.OCCT.TopoDSShapePointer>> {
         return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.hexNutWithRoles", inputs);
+    }
+
+    /**
+     * Makes an ISO 4161 hexagon nut with flange, its hole at the thread's nominal diameter so a screw
+     * of its size passes through. Its bearing face is modelled plain, without serrations.
+     *
+     * The flange's face lies on the frame's origin and the nut rises along the normal, a flat facing
+     * the frame's direction.
+     * @param inputs - The size, the unit and the frame
+     * @returns A new solid
+     * @group fasteners
+     * @shortname iso flange nut
+     * @drawable true
+     * @example
+     * ```typescript
+     * const nut = await bitbybit.occt.parts.mechanical.fasteners.iso.flangeNut({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8 });
+     * ```
+     */
+    flangeNut(inputs: Inputs.OCCT.IsoFlangeNutDto): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flangeNut", inputs);
+    }
+
+    /**
+     * Makes a flange nut as `flangeNut` does and names the role each face plays.
+     *
+     * The roles `seat` (the flange's face), `top`, `side` (the hexagon and the flange's top and rim) and
+     * `thread` (the hole) list face indexes as `shapes.face.getFaces` numbers them. The `seat` frame is
+     * the input frame.
+     * @param inputs - The size, the unit and the frame
+     * @returns The nut, the faces each role names and its seat
+     * @group fasteners
+     * @shortname iso flange nut with roles
+     * @drawable true
+     * @example
+     * ```typescript
+     * const { shape, roles } = await bitbybit.occt.parts.mechanical.fasteners.iso.flangeNutWithRoles({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8 });
+     * ```
+     */
+    flangeNutWithRoles(inputs: Inputs.OCCT.IsoFlangeNutDto): Promise<Models.OCCT.ShapeWithRoles<Inputs.OCCT.TopoDSShapePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("parts.mechanical.fasteners.iso.flangeNutWithRoles", inputs);
     }
 
     /**

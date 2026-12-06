@@ -267,6 +267,31 @@ describe("engineering", () => {
             expect(sizes).toEqual([0.281, 0.4375, 0.75, 0.4375, 0.625, 0.132]);
         });
 
+        it("should give a flat head screw's lengths in the unit asked for and keep its angles in degrees, ASME's inch head and ISO's metric one alike", () => {
+            // Act
+            const inch = engineering.mechanical.fasteners.ansi.flatHeadScrewSizes({ size: E.ansiThreadSizeEnum.in5_16, unit: mm });
+            const metric = engineering.mechanical.fasteners.iso.flatHeadScrewSizes({ size: E.isoThreadSizeEnum.m6, unit: Inputs.Base.unitOfLengthEnum.inch });
+
+            // Assert
+            expect([inch.headDiameter, inch.countersinkDiameter, inch.headAngle, inch.countersinkAngle]).toEqual([16.6624, 16.6624, 82, 82]);
+            expect(metric.headDiameter).toBeCloseTo(13.44 / 25.4, 6);
+            expect([metric.headAngle, metric.countersinkAngle]).toEqual([90, 90]);
+        });
+
+        it("should give flange bolts and nuts in the unit asked for, a bolt's length read in it too, and an M8 when no size is given", () => {
+            // Act
+            const inch = engineering.mechanical.fasteners.ansi.flangeBoltSizes({ size: E.ansiThreadSizeEnum.in5_16, length: 25.4, unit: mm });
+            const metric = engineering.mechanical.fasteners.iso.flangeNutSizes({ size: E.isoThreadSizeEnum.m8, unit: Inputs.Base.unitOfLengthEnum.inch });
+            const inchNut = engineering.mechanical.fasteners.ansi.flangeNutSizes({ size: E.ansiThreadSizeEnum.in3_8, unit: mm });
+            const unnamed = [engineering.mechanical.fasteners.iso.flangeBoltSizes({}), engineering.mechanical.fasteners.iso.flangeNutSizes({})];
+
+            // Assert
+            expect([inch.acrossFlats, inch.flangeDiameter, inch.threadLength].map(value => Number(value.toFixed(9)))).toEqual([12.7, 17.272, 22.225]);
+            expect(metric.flangeDiameter).toBeCloseTo(17.9 / 25.4, 9);
+            expect([inchNut.acrossFlats, inchNut.flangeDiameter, inchNut.flangeThickness, inchNut.height].map(value => Number(value.toFixed(9)))).toEqual([14.2748, 19.05, 1.016, 8.8138]);
+            expect(unnamed.map(sizes => sizes.acrossFlats)).toEqual([10, 13]);
+        });
+
         it("should give the inch machine elements in the unit asked for, as the inches they are", () => {
             // Act
             const elements = engineering.mechanical;

@@ -491,15 +491,16 @@ describe("design documents as TypeScript", () => {
             expect(box(parts[0]!.shape)).toEqual(box(built.parts[0]!.shape).map(value => expect.closeTo(value, 6)));
         });
 
-        it("should write holes sized by a fastener with the sizes the build drills, its head's counterbore included", async () => {
+        it("should write holes sized by a fastener with the sizes the build drills, its head's counterbore or countersink included", async () => {
             // Arrange
             const document: Document = {
                 schemaVersion: 1,
                 features: [
-                    rectangle("base", 40, 20, { plane: "XY" }),
+                    rectangle("base", 60, 20, { plane: "XY" }),
                     { id: "plate", type: "extrude", profile: "base", distance: 10 },
                     { id: "seated", type: "hole", body: "plate", on: { of: "plate", role: "end" }, at: [[10, 10]], fastener: { size: "M5", head: "socket" } },
                     { id: "tapped", type: "hole", body: "plate", on: { of: "plate", role: "end" }, at: [[30, 10]], fastener: { size: "M6", fit: "tapped" }, depth: 8 },
+                    { id: "flush", type: "hole", body: "plate", on: { of: "plate", role: "end" }, at: [[50, 10]], fastener: { size: "M5", head: "flat" } },
                 ],
             };
 
@@ -511,6 +512,8 @@ describe("design documents as TypeScript", () => {
             // Assert
             expect(code).not.toContain("undefined");
             expect(code).toContain("counterboredHoles");
+            expect(code).toContain("countersunkHoles({");
+            expect(code).toContain("countersinkDiameter: 11.2, countersinkAngle: 90");
             expect(parts.map(part => volume(part.shape))).toEqual(built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
         });
 

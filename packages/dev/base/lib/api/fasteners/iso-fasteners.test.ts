@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { IsoSetScrewPoint } from "./fastener-types";
-import { isoChamferedWasherSizes, isoClearanceHoleDiameter, isoHexBoltSizes, isoHexNutSizes, isoSetScrewSizes, isoSocketHeadCapScrewSizes, isoWasherSizes } from "./iso-fasteners";
-import { isoThread } from "../threads/iso-threads";
+import { isoChamferedWasherSizes, isoClearanceHoleDiameter, isoFlangeBoltSizes, isoFlangeNutSizes, isoFlatHeadScrewSizes, isoHexBoltSizes, isoHexNutSizes, isoSetScrewSizes, isoSocketHeadCapScrewSizes, isoWasherSizes } from "./iso-fasteners";
+import { isoThread, isoThreadSizes } from "../threads/iso-threads";
+import { radiansOf } from "../services/helpers/geometry/scalars";
+import type { IsoThreadSize } from "../threads/thread-types";
+
+const listedOnly = <T>(sizes: readonly IsoThreadSize[], make: (size: IsoThreadSize) => T): T[] => sizes.flatMap(size => { try { return [make(size)]; } catch { return []; } });
 
 describe("iso fasteners", () => {
     describe("holes and heads", () => {
@@ -17,6 +21,37 @@ describe("iso fasteners", () => {
 
             // Assert
             expect(screw).toEqual({ headDiameter: 8.5, headHeight: 5, socketSize: 4, socketDepth: 2.5, counterboreDiameter: 10, threadLength: 22, counterboreDepth: 5.5 });
+        });
+
+        it("should size an M6 countersunk head screw's 90 degree head, its socket, its thread and the countersink that takes it flush", () => {
+            // Act
+            const screw = isoFlatHeadScrewSizes("M6");
+
+            // Assert
+            expect(screw).toEqual({ headDiameter: 13.44, headHeight: 3.72, headAngle: 90, socketSize: 4, socketDepth: 2.2, threadLength: 24, countersinkDiameter: 13.44, countersinkAngle: 90 });
+        });
+
+        it("should give countersunk head screws the minimum socket depths and the thread lengths of ISO 10642's table, the non-preferred M14 among them", () => {
+            // Act
+            const read = (["M4", "M5", "M8", "M10", "M14", "M16", "M20"] as const).map(size => isoFlatHeadScrewSizes(size));
+
+            // Assert
+            expect(read.map(screw => screw.socketDepth)).toEqual([1.5, 1.9, 3, 3.6, 4.5, 4.8, 5.6]);
+            expect(read.map(screw => screw.threadLength)).toEqual([20, 22, 28, 32, 40, 44, 52]);
+            expect(isoFlatHeadScrewSizes("M14")).toEqual({ headDiameter: 30.8, headHeight: 8.4, headAngle: 90, socketSize: 10, socketDepth: 4.5, threadLength: 40, countersinkDiameter: 30.8, countersinkAngle: 90 });
+        });
+
+        it("should give every countersunk head screw from M3 to M20 a head whose cone runs from its diameter down to the thread's at its angle, and refuse the sizes outside", () => {
+            // Arrange
+            const listed = listedOnly(isoThreadSizes(), size => [size, isoFlatHeadScrewSizes(size)] as const);
+
+            // Act
+            const offCone = listed.map(([size, head]) => Math.abs(head.headHeight - (head.headDiameter - isoThread(size).diameter) / 2 / Math.tan(radiansOf(head.headAngle / 2))));
+
+            // Assert
+            expect(listed.map(([size]) => size)).toEqual(["M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M20"]);
+            expect(Math.max(...offCone)).toBeLessThan(0.01);
+            expect(() => isoFlatHeadScrewSizes("M2.5")).toThrow("`size` is M2.5, and countersunk head screws here run from M3 to M20.");
         });
 
         it("should thread more of a longer ISO 4014 bolt", () => {
@@ -96,6 +131,47 @@ describe("iso fasteners", () => {
             // Assert
             expect(washer).toEqual({ innerDiameter: 8.4, outerDiameter: 16, thickness: 1.6, chamferHeight: 0.4, chamferWidth: 0.23094 });
             expect(small).toThrow("`size` is M4; ISO 7090 starts at M5.");
+        });
+    });
+    describe("flange bolts and nuts", () => {
+        it("should size an ISO 4162 M8 flange bolt's hexagon, flange and head, threading it as ISO 4014 threads a bolt", () => {
+            // Act
+            const short = isoFlangeBoltSizes("M8", 40);
+            const long = isoFlangeBoltSizes("M8", 150);
+
+            // Assert
+            expect(short).toEqual({ acrossFlats: 10, flangeDiameter: 17, flangeThickness: 1.2, headHeight: 8.5, threadLength: 22 });
+            expect(long.threadLength).toBe(28);
+        });
+
+        it("should size an ISO 4161 M8 nut with flange", () => {
+            // Act
+            const nut = isoFlangeNutSizes("M8");
+
+            // Assert
+            expect(nut).toEqual({ acrossFlats: 13, flangeDiameter: 17.9, flangeThickness: 1.2, height: 8 });
+        });
+
+        it("should give every listed flange bolt and nut a flange wider than its hexagon's corners and thinner than it is high", () => {
+            // Arrange
+            const sizes = isoThreadSizes();
+
+            // Act
+            const bolts = listedOnly(sizes, size => isoFlangeBoltSizes(size, 40));
+            const nuts = listedOnly(sizes, isoFlangeNutSizes);
+
+            // Assert
+            expect([bolts.length, nuts.length]).toEqual([7, 8]);
+            expect(bolts.every(bolt => bolt.flangeDiameter > bolt.acrossFlats * 2 / Math.sqrt(3) && bolt.flangeThickness < bolt.headHeight)).toBe(true);
+            expect(nuts.every(nut => nut.flangeDiameter > nut.acrossFlats * 2 / Math.sqrt(3) && nut.flangeThickness < nut.height)).toBe(true);
+        });
+
+        it("should refuse a flange bolt or nut in a size its standard does not list, and a bolt no length long", () => {
+            // Act & Assert
+            expect(() => isoFlangeBoltSizes("M4", 20)).toThrow("`size` is M4, and hexagon flange bolts here run from M5 to M16.");
+            expect(() => isoFlangeBoltSizes("M20", 40)).toThrow("M5 to M16");
+            expect(() => isoFlangeBoltSizes("M8", 0)).toThrow("`length` is not more than 0.");
+            expect(() => isoFlangeNutSizes("M24")).toThrow("`size` is M24, and hexagon nuts with flange here run from M5 to M20.");
         });
     });
 });

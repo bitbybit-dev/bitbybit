@@ -210,6 +210,8 @@ function drilled(feature: Models.OCCT.DesignHoleFeature, path: string, run: Desi
             counterboreDiameter: numberOf(counterbore.diameter, run.parameters, pointer(path, "counterbore", "diameter")),
             counterboreDepth: numberOf(counterbore.depth, run.parameters, pointer(path, "counterbore", "depth")),
         })
+        : sized?.countersink !== undefined
+        ? run.occt.features.countersunkHolesWithHistory({ ...common, countersinkDiameter: sized.countersink.diameter, countersinkAngle: sized.countersink.angle })
         : countersink !== undefined
             ? run.occt.features.countersunkHolesWithHistory({
                 ...common,

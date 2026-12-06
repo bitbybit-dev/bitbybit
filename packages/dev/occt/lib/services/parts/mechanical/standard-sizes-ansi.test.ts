@@ -124,6 +124,26 @@ describe("OCCT parts: ANSI standard sizes", () => {
             expect(extent[0]).toBeCloseTo(head.headDiameter, 6);
         });
 
+        it.each(SIZES.filter(listedBy(size => fasteners.ansi.flatHeadScrewSizes({ size }))))("should make a %s ASME B18.3 flat head cap screw twice its diameter long overall valid, as tall as that, as wide as its head, and between its shank and its two cylinders in volume", size => {
+            // Arrange
+            const nominal = nominalOf(size);
+            const length = 2 * nominal;
+            const head = fasteners.ansi.flatHeadScrewSizes({ size });
+            const shank = Math.PI * (nominal / 2) ** 2 * length;
+            const cylinders = Math.PI * (head.headDiameter / 2) ** 2 * head.headHeight + shank;
+
+            // Act
+            const screw = checked(occt.parts.mechanical.fasteners.ansi.flatHeadScrewWithRoles({ size, series: seriesOf(size), length }), volumeOf);
+            const extent = extentOf(kept(occt.parts.mechanical.fasteners.ansi.flatHeadScrew({ size, series: seriesOf(size), length })));
+
+            // Assert
+            expect([screw.valid, screw.named]).toEqual([true, true]);
+            expect(screw.value).toBeGreaterThan(0.9 * shank);
+            expect(screw.value).toBeLessThan(cylinders);
+            expect(extent[1]).toBeCloseTo(length, 6);
+            expect(extent[0]).toBeCloseTo(head.headDiameter, 6);
+        });
+
         it.each(endsAndSample(SIZES.filter(listedBy(size => fasteners.ansi.hexBoltSizes({ size, length: 1 })))))("should make a %s ASME B18.2.1 hex cap screw three diameters long valid and lighter than its sharp hexagon and shank", size => {
             // Arrange
             const nominal = nominalOf(size);
@@ -139,6 +159,46 @@ describe("OCCT parts: ANSI standard sizes", () => {
             expect([bolt.valid, bolt.named]).toEqual([true, true]);
             expect(bolt.value).toBeLessThan(sharp);
             expect(bolt.value).toBeGreaterThan(minor + Math.PI * (CHAMFER_START * sizes.acrossFlats / 2) ** 2 * sizes.headHeight * 0.9);
+        });
+
+        it.each(SIZES.filter(listedBy(size => fasteners.ansi.flangeBoltSizes({ size, length: 1 }))))("should make a %s ASME B18.2.1 flange screw three diameters long valid, as wide as its flange and as tall as its head and shank, and between its flange with its core and the sharp hexagon over its flange's cylinder", size => {
+            // Arrange
+            const nominal = nominalOf(size);
+            const length = 3 * nominal;
+            const sizes = fasteners.ansi.flangeBoltSizes({ size, length });
+            const flange = Math.PI * (sizes.flangeDiameter / 2) ** 2;
+            const least = flange * sizes.flangeThickness + Math.PI * (threads.ansi.thread({ size, series: seriesOf(size) }).minorDiameter / 2) ** 2 * length;
+            const most = Math.max(flange, HEX_AREA_PER_FLAT_SQUARED * sizes.acrossFlats ** 2) * sizes.headHeight + Math.PI * (nominal / 2) ** 2 * length;
+
+            // Act
+            const screw = checked(occt.parts.mechanical.fasteners.ansi.flangeBoltWithRoles({ size, series: seriesOf(size), length }), volumeOf);
+            const extent = extentOf(kept(occt.parts.mechanical.fasteners.ansi.flangeBolt({ size, series: seriesOf(size), length })));
+
+            // Assert
+            expect([screw.valid, screw.named]).toEqual([true, true]);
+            expect(screw.value).toBeGreaterThan(least);
+            expect(screw.value).toBeLessThan(most);
+            expect([extent[0], extent[1]]).toEqual([expect.closeTo(sizes.flangeDiameter, 6), expect.closeTo(sizes.headHeight + length, 6)]);
+        });
+
+        it.each(SIZES.filter(listedBy(size => fasteners.ansi.flangeNutSizes({ size }))))("should make a %s ASME B18.2.2 flange nut valid, as wide as its flange and as tall as the table's height, and between its flange with the hexagon's inner cylinder and the sharp hexagon over its flange's cylinder, less its hole", size => {
+            // Arrange
+            const sizes = fasteners.ansi.flangeNutSizes({ size });
+            const flange = Math.PI * (sizes.flangeDiameter / 2) ** 2;
+            const hole = Math.PI * (nominalOf(size) / 2) ** 2;
+            const inner = Math.PI * (CHAMFER_START * sizes.acrossFlats / 2) ** 2;
+            const least = (flange - inner) * sizes.flangeThickness + (inner - hole) * sizes.height;
+            const most = (Math.max(flange, HEX_AREA_PER_FLAT_SQUARED * sizes.acrossFlats ** 2) - hole) * sizes.height;
+
+            // Act
+            const nut = checked(occt.parts.mechanical.fasteners.ansi.flangeNutWithRoles({ size }), volumeOf);
+            const extent = extentOf(kept(occt.parts.mechanical.fasteners.ansi.flangeNut({ size })));
+
+            // Assert
+            expect([nut.valid, nut.named]).toEqual([true, true]);
+            expect(nut.value).toBeGreaterThan(least);
+            expect(nut.value).toBeLessThan(most);
+            expect([extent[0], extent[1]]).toEqual([expect.closeTo(sizes.flangeDiameter, 6), expect.closeTo(sizes.height, 6)]);
         });
 
         it.each(endsAndSample(SIZES.filter(listedBy(size => fasteners.ansi.setScrewSizes({ size }))), 1).flatMap(size => POINTS.map(point => [size, point] as const)))("should make a %s set screw with a %s point three diameters long valid and that long, every face named once", (size, point) => {
@@ -278,6 +338,9 @@ describe("OCCT parts: ANSI standard sizes", () => {
                 [parts.fasteners.ansi.socketHeadCapScrew({ size: E.ansiThreadSizeEnum.in1_4, length: 1 }), parts.fasteners.ansi.socketHeadCapScrew({ size: E.ansiThreadSizeEnum.in1_4, length: MM_PER_INCH, unit: millimetre })],
                 [parts.fasteners.ansi.hexBolt({ size: E.ansiThreadSizeEnum.in5_16, length: 1, modelledThread: true }), parts.fasteners.ansi.hexBolt({ size: E.ansiThreadSizeEnum.in5_16, length: MM_PER_INCH, modelledThread: true, unit: millimetre })],
                 [parts.fasteners.ansi.hexNut({ size: E.ansiThreadSizeEnum.in3_8 }), parts.fasteners.ansi.hexNut({ size: E.ansiThreadSizeEnum.in3_8, unit: millimetre })],
+                [parts.fasteners.ansi.flatHeadScrew({ size: E.ansiThreadSizeEnum.in5_16, length: 1 }), parts.fasteners.ansi.flatHeadScrew({ size: E.ansiThreadSizeEnum.in5_16, length: MM_PER_INCH, unit: millimetre })],
+                [parts.fasteners.ansi.flangeBolt({ size: E.ansiThreadSizeEnum.in5_16, length: 1 }), parts.fasteners.ansi.flangeBolt({ size: E.ansiThreadSizeEnum.in5_16, length: MM_PER_INCH, unit: millimetre })],
+                [parts.fasteners.ansi.flangeNut({ size: E.ansiThreadSizeEnum.in3_8 }), parts.fasteners.ansi.flangeNut({ size: E.ansiThreadSizeEnum.in3_8, unit: millimetre })],
                 [parts.fasteners.ansi.washer({ size: E.ansiThreadSizeEnum.in3_8, series: E.ansiWasherSeriesEnum.wide }), parts.fasteners.ansi.washer({ size: E.ansiThreadSizeEnum.in3_8, series: E.ansiWasherSeriesEnum.wide, unit: millimetre })],
                 [parts.fasteners.ansi.setScrew({ size: E.ansiThreadSizeEnum.n10, length: 0.25, point: E.ansiSetScrewPointEnum.oval }), parts.fasteners.ansi.setScrew({ size: E.ansiThreadSizeEnum.n10, length: 0.25 * MM_PER_INCH, point: E.ansiSetScrewPointEnum.oval, unit: millimetre })],
                 [parts.bearings.ansi.ballBearing({ designation: E.ansiBallBearingEnum.r8 }), parts.bearings.ansi.ballBearing({ designation: E.ansiBallBearingEnum.r8, unit: millimetre })],

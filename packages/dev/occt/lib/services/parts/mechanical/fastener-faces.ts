@@ -32,6 +32,18 @@ export function socketScrewRule(screw: ScrewShape, tolerance: number): FaceRule 
     };
 }
 
+export function flatScrewRule(screw: ScrewShape, headHeight: number, tolerance: number): FaceRule {
+    return spot => {
+        if (spot.zMax <= -headHeight + tolerance) {
+            return shankRole(spot, screw, tolerance);
+        }
+        if (spot.kind === CONE) {
+            return "seat";
+        }
+        return isSocket(spot, screw, tolerance) ? "recess" : "top";
+    };
+}
+
 export function hexBoltRule(screw: ScrewShape, tolerance: number): FaceRule {
     return spot => {
         if (spot.z < -tolerance) {

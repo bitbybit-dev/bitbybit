@@ -374,6 +374,8 @@ class Exporter {
             this.line(`${body} = await occt.features.counterboredHoles({ ${common}, counterboreDiameter: ${sized.counterbore.diameter}, counterboreDepth: ${sized.counterbore.depth} });`);
         } else if (feature.counterbore !== undefined) {
             this.line(`${body} = await occt.features.counterboredHoles({ ${common}, counterboreDiameter: ${this.code(feature.counterbore.diameter)}, counterboreDepth: ${this.code(feature.counterbore.depth)} });`);
+        } else if (sized?.countersink !== undefined) {
+            this.line(`${body} = await occt.features.countersunkHoles({ ${common}, countersinkDiameter: ${sized.countersink.diameter}, countersinkAngle: ${sized.countersink.angle} });`);
         } else if (feature.countersink !== undefined) {
             this.line(`${body} = await occt.features.countersunkHoles({ ${common}, countersinkDiameter: ${this.code(feature.countersink.diameter)}, countersinkAngle: ${this.code(feature.countersink.angle)} });`);
         } else {

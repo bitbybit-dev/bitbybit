@@ -4,9 +4,9 @@ import { radiansOf, roundedToMillionths } from "../services/helpers/geometry/sca
 import { ansiThread, checkedAnsiSize } from "../threads/ansi-threads";
 import { UNIFIED_THREADS } from "../threads/ansi-threads.constants";
 import type { AnsiThreadSize } from "../threads/thread-types";
-import type { AnsiSetScrewPoint, AnsiWasherSeries, ClearanceFit, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fastener-types";
+import type { AnsiSetScrewPoint, AnsiWasherSeries, ClearanceFit, FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fastener-types";
 import {
-    ANSI_CLEARANCE_HOLES, ANSI_CONE_LONG_ANGLE, ANSI_CONE_SHORT_ANGLE, ANSI_COUNTERBORE_SINK, ANSI_CUP_ANGLE, ANSI_FLAT_ANGLE, ANSI_HEX_CAP_SCREWS, ANSI_HEX_NUTS, ANSI_PLAIN_WASHERS,
+    ANSI_CLEARANCE_HOLES, ANSI_CONE_LONG_ANGLE, ANSI_CONE_SHORT_ANGLE, ANSI_COUNTERBORE_SINK, ANSI_CUP_ANGLE, ANSI_FLANGE_NUTS, ANSI_FLANGE_SCREWS, ANSI_FLAT_ANGLE, ANSI_FLAT_HEAD_ANGLE, ANSI_FLAT_HEAD_CAP_SCREWS, ANSI_HEX_CAP_SCREWS, ANSI_HEX_NUTS, ANSI_PLAIN_WASHERS,
     ANSI_SET_SCREWS, ANSI_SOCKET_HEAD_CAP_SCREWS, HEX_CAP_LENGTH_BREAK, HEX_CAP_THREAD_EXTRA_LONG, HEX_CAP_THREAD_EXTRA_SHORT,
 } from "./ansi-fasteners.constants";
 import { checkedFit } from "./fasteners";
@@ -30,18 +30,46 @@ export function ansiSocketHeadCapScrewSizes(size: AnsiThreadSize): SocketHeadCap
     return { ...row, counterboreDepth: roundedToMillionths(row.counterboreDepth + ANSI_COUNTERBORE_SINK) };
 }
 
-export function ansiHexBoltSizes(size: AnsiThreadSize, length: number): HexBoltSizes {
-    const row = listed(ANSI_HEX_CAP_SCREWS[checkedAnsiSize(size)], size, "ASME B18.2.1");
+export function ansiFlatHeadScrewSizes(size: AnsiThreadSize): FlatHeadScrewSizes {
+    const row = ANSI_FLAT_HEAD_CAP_SCREWS[checkedAnsiSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and flat head cap screws here come in ${Object.keys(ANSI_FLAT_HEAD_CAP_SCREWS).join(", ")}.`, "size");
+    }
+    return { ...row, headAngle: ANSI_FLAT_HEAD_ANGLE, countersinkDiameter: row.headDiameter, countersinkAngle: ANSI_FLAT_HEAD_ANGLE };
+}
+
+function capScrewThreadLength(size: AnsiThreadSize, length: number): number {
     if (!(length > 0)) {
         throw new InputError("`length` is not more than 0.", "length");
     }
     const extra = length <= HEX_CAP_LENGTH_BREAK ? HEX_CAP_THREAD_EXTRA_SHORT : HEX_CAP_THREAD_EXTRA_LONG;
-    return { acrossFlats: row.acrossFlats, headHeight: row.height, threadLength: roundedToMillionths(2 * UNIFIED_THREADS[size].diameter + extra) };
+    return roundedToMillionths(2 * UNIFIED_THREADS[size].diameter + extra);
+}
+
+export function ansiHexBoltSizes(size: AnsiThreadSize, length: number): HexBoltSizes {
+    const row = listed(ANSI_HEX_CAP_SCREWS[checkedAnsiSize(size)], size, "ASME B18.2.1");
+    return { acrossFlats: row.acrossFlats, headHeight: row.height, threadLength: capScrewThreadLength(size, length) };
+}
+
+export function ansiFlangeBoltSizes(size: AnsiThreadSize, length: number): FlangeBoltSizes {
+    const row = ANSI_FLANGE_SCREWS[checkedAnsiSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and hex flange screws here run from 1/4 to 3/4.`, "size");
+    }
+    return { acrossFlats: row.acrossFlats, flangeDiameter: row.flangeDiameter, flangeThickness: row.flangeThickness, headHeight: row.height, threadLength: capScrewThreadLength(size, length) };
 }
 
 export function ansiHexNutSizes(size: AnsiThreadSize): HexNutSizes {
     const row = ANSI_HEX_NUTS[checkedAnsiSize(size)];
     return { acrossFlats: row.acrossFlats, height: row.height };
+}
+
+export function ansiFlangeNutSizes(size: AnsiThreadSize): FlangeNutSizes {
+    const row = ANSI_FLANGE_NUTS[checkedAnsiSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and hex flange nuts here run from #6 to 3/4.`, "size");
+    }
+    return { ...row };
 }
 
 export function ansiWasherSizes(size: AnsiThreadSize, series: AnsiWasherSeries): WasherSizes {

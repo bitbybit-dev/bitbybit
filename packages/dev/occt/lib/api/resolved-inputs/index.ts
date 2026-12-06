@@ -17,6 +17,9 @@ export namespace OCCT {
     export type AlignShapesDto<T> = WithDefaults<Inputs.OCCT.AlignShapesDto<T>, "fromOrigins" | "fromDirections" | "toOrigins" | "toDirections">;
     export type AnsiBallBearingDto = WithDefaults<Inputs.OCCT.AnsiBallBearingDto, "designation" | "shields" | "unit">;
     export type AnsiFastenerSharedDto = WithDefaults<Inputs.OCCT.AnsiFastenerSharedDto, "size" | "unit">;
+    export type AnsiFlangeBoltDto = WithDefaults<Inputs.OCCT.AnsiFlangeBoltDto, "fullyThreaded" | "series" | "length" | "modelledThread" | "size" | "unit">;
+    export type AnsiFlangeNutDto = WithDefaults<Inputs.OCCT.AnsiFlangeNutDto, "size" | "unit">;
+    export type AnsiFlatHeadScrewDto = WithDefaults<Inputs.OCCT.AnsiFlatHeadScrewDto, "series" | "length" | "modelledThread" | "size" | "unit">;
     export type AnsiHexBoltDto = WithDefaults<Inputs.OCCT.AnsiHexBoltDto, "fullyThreaded" | "series" | "length" | "modelledThread" | "size" | "unit">;
     export type AnsiHexNutDto = WithDefaults<Inputs.OCCT.AnsiHexNutDto, "size" | "unit">;
     export type AnsiKeywayDto<T> = WithDefaults<Inputs.OCCT.AnsiKeywayDto<T>, "diameter" | "length" | "inHub" | "unit">;
@@ -257,6 +260,9 @@ export namespace OCCT {
     export type InvertTransformDto = Inputs.OCCT.InvertTransformDto;
     export type IsoBallBearingDto = WithDefaults<Inputs.OCCT.IsoBallBearingDto, "designation" | "shields" | "unit">;
     export type IsoFastenerSharedDto = WithDefaults<Inputs.OCCT.IsoFastenerSharedDto, "size" | "unit">;
+    export type IsoFlangeBoltDto = WithDefaults<Inputs.OCCT.IsoFlangeBoltDto, "fullyThreaded" | "length" | "modelledThread" | "size" | "unit">;
+    export type IsoFlangeNutDto = WithDefaults<Inputs.OCCT.IsoFlangeNutDto, "size" | "unit">;
+    export type IsoFlatHeadScrewDto = WithDefaults<Inputs.OCCT.IsoFlatHeadScrewDto, "length" | "modelledThread" | "size" | "unit">;
     export type IsoHexBoltDto = WithDefaults<Inputs.OCCT.IsoHexBoltDto, "fullyThreaded" | "length" | "modelledThread" | "size" | "unit">;
     export type IsoHexNutDto = WithDefaults<Inputs.OCCT.IsoHexNutDto, "size" | "unit">;
     export type IsoScrewSharedDto = WithDefaults<Inputs.OCCT.IsoScrewSharedDto, "length" | "modelledThread" | "size" | "unit">;

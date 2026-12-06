@@ -521,15 +521,16 @@ export interface DesignHolePosition {
  * is `close`, `normal` (the default) or `loose` for a clearance hole after ISO 273 or ASME B18.2.8,
  * or `tapped` for a threaded hole at the thread's nominal diameter, whose walls are also named
  * `thread`; and `head` `socket` for the counterbore a socket head cap screw takes: DIN 974-1's, its
- * head height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep. The
- * hole is sized in the document's unit.
+ * head height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep; or
+ * `flat` for the countersink a flat head screw sits flush in, as wide as its head and at its angle: 90
+ * degrees for ISO 10642, 82 for ASME B18.3. The hole is sized in the document's unit.
  */
 export interface DesignHoleFastener {
     standard?: "iso" | "ansi";
     size: DesignText;
     series?: "UNC" | "UNF";
     fit?: "close" | "normal" | "loose" | "tapped";
-    head?: "socket";
+    head?: "socket" | "flat";
 }
 
 /**

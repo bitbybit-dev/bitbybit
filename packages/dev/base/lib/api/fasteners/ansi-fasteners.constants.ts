@@ -1,5 +1,5 @@
 import type { AnsiThreadSize } from "../threads/thread-types";
-import type { AnsiScrewHeadRow, AnsiSetScrewRow, AnsiWasherRow, ClearanceRow, HexRow } from "./fastener-types";
+import type { AnsiScrewHeadRow, AnsiSetScrewRow, AnsiWasherRow, ClearanceRow, FlangeRow, FlatHeadRow, HexRow } from "./fastener-types";
 
 export const ANSI_CLEARANCE_HOLES: Readonly<Partial<Record<AnsiThreadSize, ClearanceRow>>> = {
     "#0": { close: 0.067, normal: 0.076, loose: 0.094 },
@@ -43,6 +43,21 @@ export const ANSI_SOCKET_HEAD_CAP_SCREWS: Readonly<Partial<Record<AnsiThreadSize
     "1": { headDiameter: 1.5, headHeight: 1, socketSize: 0.75, socketDepth: 0.495, threadLength: 2.5, counterboreDiameter: 1.625, counterboreDepth: 1 },
 };
 
+export const ANSI_FLAT_HEAD_CAP_SCREWS: Readonly<Partial<Record<AnsiThreadSize, FlatHeadRow>>> = {
+    "#4": { headDiameter: 0.255, headHeight: 0.083, socketSize: 0.0625, socketDepth: 0.055, threadLength: 0.75 },
+    "#5": { headDiameter: 0.281, headHeight: 0.09, socketSize: 0.078125, socketDepth: 0.061, threadLength: 0.75 },
+    "#6": { headDiameter: 0.307, headHeight: 0.097, socketSize: 0.078125, socketDepth: 0.066, threadLength: 0.75 },
+    "#8": { headDiameter: 0.359, headHeight: 0.112, socketSize: 0.09375, socketDepth: 0.076, threadLength: 0.875 },
+    "#10": { headDiameter: 0.411, headHeight: 0.127, socketSize: 0.125, socketDepth: 0.087, threadLength: 0.875 },
+    "1/4": { headDiameter: 0.531, headHeight: 0.161, socketSize: 0.15625, socketDepth: 0.111, threadLength: 1 },
+    "5/16": { headDiameter: 0.656, headHeight: 0.198, socketSize: 0.1875, socketDepth: 0.135, threadLength: 1.125 },
+    "3/8": { headDiameter: 0.781, headHeight: 0.234, socketSize: 0.21875, socketDepth: 0.159, threadLength: 1.25 },
+    "7/16": { headDiameter: 0.844, headHeight: 0.234, socketSize: 0.25, socketDepth: 0.159, threadLength: 1.375 },
+    "1/2": { headDiameter: 0.938, headHeight: 0.251, socketSize: 0.3125, socketDepth: 0.172, threadLength: 1.5 },
+    "5/8": { headDiameter: 1.188, headHeight: 0.324, socketSize: 0.375, socketDepth: 0.22, threadLength: 1.75 },
+    "3/4": { headDiameter: 1.438, headHeight: 0.396, socketSize: 0.5, socketDepth: 0.22, threadLength: 2 },
+};
+
 export const ANSI_HEX_CAP_SCREWS: Readonly<Partial<Record<AnsiThreadSize, HexRow>>> = {
     "1/4": { acrossFlats: 0.4375, height: 0.15625 },
     "5/16": { acrossFlats: 0.5, height: 0.203125 },
@@ -54,6 +69,32 @@ export const ANSI_HEX_CAP_SCREWS: Readonly<Partial<Record<AnsiThreadSize, HexRow
     "3/4": { acrossFlats: 1.125, height: 0.46875 },
     "7/8": { acrossFlats: 1.3125, height: 0.546875 },
     "1": { acrossFlats: 1.5, height: 0.609375 },
+};
+
+export const ANSI_FLANGE_SCREWS: Readonly<Partial<Record<AnsiThreadSize, FlangeRow>>> = {
+    "1/4": { acrossFlats: 0.375, flangeDiameter: 0.56, flangeThickness: 0.04, height: 0.28 },
+    "5/16": { acrossFlats: 0.5, flangeDiameter: 0.68, flangeThickness: 0.05, height: 0.32 },
+    "3/8": { acrossFlats: 0.5625, flangeDiameter: 0.81, flangeThickness: 0.06, height: 0.39 },
+    "7/16": { acrossFlats: 0.625, flangeDiameter: 0.93, flangeThickness: 0.07, height: 0.46 },
+    "1/2": { acrossFlats: 0.75, flangeDiameter: 1.07, flangeThickness: 0.08, height: 0.51 },
+    "9/16": { acrossFlats: 0.8125, flangeDiameter: 1.19, flangeThickness: 0.09, height: 0.57 },
+    "5/8": { acrossFlats: 0.9375, flangeDiameter: 1.33, flangeThickness: 0.1, height: 0.62 },
+    "3/4": { acrossFlats: 1.125, flangeDiameter: 1.59, flangeThickness: 0.11, height: 0.73 },
+};
+
+export const ANSI_FLANGE_NUTS: Readonly<Partial<Record<AnsiThreadSize, FlangeRow>>> = {
+    "#6": { acrossFlats: 0.312, flangeDiameter: 0.422, flangeThickness: 0.02, height: 0.171 },
+    "#8": { acrossFlats: 0.344, flangeDiameter: 0.469, flangeThickness: 0.02, height: 0.203 },
+    "#10": { acrossFlats: 0.375, flangeDiameter: 0.5, flangeThickness: 0.03, height: 0.219 },
+    "#12": { acrossFlats: 0.438, flangeDiameter: 0.594, flangeThickness: 0.04, height: 0.236 },
+    "1/4": { acrossFlats: 0.438, flangeDiameter: 0.594, flangeThickness: 0.04, height: 0.236 },
+    "5/16": { acrossFlats: 0.5, flangeDiameter: 0.68, flangeThickness: 0.04, height: 0.283 },
+    "3/8": { acrossFlats: 0.562, flangeDiameter: 0.75, flangeThickness: 0.04, height: 0.347 },
+    "7/16": { acrossFlats: 0.688, flangeDiameter: 0.937, flangeThickness: 0.04, height: 0.395 },
+    "1/2": { acrossFlats: 0.75, flangeDiameter: 1.031, flangeThickness: 0.05, height: 0.458 },
+    "9/16": { acrossFlats: 0.875, flangeDiameter: 1.188, flangeThickness: 0.05, height: 0.506 },
+    "5/8": { acrossFlats: 0.938, flangeDiameter: 1.281, flangeThickness: 0.05, height: 0.569 },
+    "3/4": { acrossFlats: 1.125, flangeDiameter: 1.5, flangeThickness: 0.06, height: 0.675 },
 };
 
 export const ANSI_HEX_NUTS: Readonly<Record<AnsiThreadSize, HexRow>> = {
@@ -125,3 +166,4 @@ export const ANSI_CUP_ANGLE = 118;
 export const ANSI_FLAT_ANGLE = 90;
 export const ANSI_CONE_LONG_ANGLE = 90;
 export const ANSI_CONE_SHORT_ANGLE = 118;
+export const ANSI_FLAT_HEAD_ANGLE = 82;

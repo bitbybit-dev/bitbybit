@@ -28,6 +28,29 @@ export interface SocketHeadCapScrewSizes {
 }
 
 /**
+ * The sizes of a flat (countersunk) head screw with a hexagon recess, from
+ * `fasteners.iso.flatHeadScrewSizes` or `fasteners.ansi.flatHeadScrewSizes`, in the unit asked for.
+ */
+export interface FlatHeadScrewSizes {
+    /** The head's theoretical sharp diameter, where the cone under it meets its flat top. */
+    readonly headDiameter: number;
+    /** The head's height as the standard lists it, for reference: the cone from `headDiameter` at `headAngle` shapes the head. */
+    readonly headHeight: number;
+    /** The included angle of the cone under the head, in degrees: 82 for ASME B18.3, 90 for ISO 10642. */
+    readonly headAngle: number;
+    /** The width across the flats of the hexagon recess, the key that turns it. */
+    readonly socketSize: number;
+    /** How deep a key reaches into the recess, at least. */
+    readonly socketDepth: number;
+    /** The length of thread on a screw too long to be threaded to the head. */
+    readonly threadLength: number;
+    /** The diameter of the countersink that takes the head flush with the face. */
+    readonly countersinkDiameter: number;
+    /** The countersink's included angle, in degrees: the head's. */
+    readonly countersinkAngle: number;
+}
+
+/**
  * The sizes of a hexagon head bolt's head, from `fasteners.iso.hexBoltSizes` or
  * `fasteners.ansi.hexBoltSizes`, in the unit asked for.
  */
@@ -48,6 +71,38 @@ export interface HexNutSizes {
     /** The width across the flats. */
     readonly acrossFlats: number;
     /** The height of the nut. */
+    readonly height: number;
+}
+
+/**
+ * The sizes of a hexagon flange bolt's head, from `fasteners.iso.flangeBoltSizes` or
+ * `fasteners.ansi.flangeBoltSizes`, in the unit asked for.
+ */
+export interface FlangeBoltSizes {
+    /** The width across the flats of the hexagon. */
+    readonly acrossFlats: number;
+    /** The diameter of the flange under the hexagon, the most the standard allows. */
+    readonly flangeDiameter: number;
+    /** The flange's thickness at its edge, as the standard's table gives it. */
+    readonly flangeThickness: number;
+    /** The height of the head, flange included. */
+    readonly headHeight: number;
+    /** The length of thread on a bolt threaded only part of its length. */
+    readonly threadLength: number;
+}
+
+/**
+ * The sizes of a hexagon flange nut, from `fasteners.iso.flangeNutSizes` or
+ * `fasteners.ansi.flangeNutSizes`, in the unit asked for.
+ */
+export interface FlangeNutSizes {
+    /** The width across the flats of the hexagon. */
+    readonly acrossFlats: number;
+    /** The diameter of the flange, the most the standard allows. */
+    readonly flangeDiameter: number;
+    /** The flange's thickness at its edge, as the standard's table gives it. */
+    readonly flangeThickness: number;
+    /** The height of the nut, flange included. */
     readonly height: number;
 }
 
@@ -113,8 +168,23 @@ export interface ScrewHeadRow {
     readonly counterboreDiameter: number;
 }
 
+export interface FlatHeadRow {
+    readonly headDiameter: number;
+    readonly headHeight: number;
+    readonly socketSize: number;
+    readonly socketDepth: number;
+    readonly threadLength: number;
+}
+
 export interface HexRow {
     readonly acrossFlats: number;
+    readonly height: number;
+}
+
+export interface FlangeRow {
+    readonly acrossFlats: number;
+    readonly flangeDiameter: number;
+    readonly flangeThickness: number;
     readonly height: number;
 }
 
