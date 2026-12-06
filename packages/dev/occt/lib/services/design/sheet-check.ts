@@ -3,7 +3,7 @@ import type { Check, Known } from "./document-check-types";
 import { DesignProblem, pointer } from "./problems";
 import { checkObject } from "./structure";
 import { NOT_A_SHEET } from "./sheet-kinds";
-import { RECORD_ROLES } from "./sheet-names";
+import { isNumberedRim, OUTLINE_RIM_ROLE, RECORD_ROLES } from "./sheet-names";
 import type { SheetFeatureType } from "./sheet-types";
 import type { SheetCheckPrimitives, SheetFromKind, WordCheck } from "./sheet-check-types";
 
@@ -45,7 +45,7 @@ export const SHEET_FEATURE_KEYS: Readonly<Record<SheetFeatureType, readonly stri
     sheetRip: ["body", "face", "line", "edge", "gap"],
     sheetTab: ["body", "face", "profile"],
     sheetCut: ["body", "face", "profile", "depth"],
-    sheetRoundCorners: ["body", "face", "size", "kind", "style"],
+    sheetRoundCorners: ["body", "face", "size", "kind", "corners", "style"],
     sheetForm: ["body", "face", "kind", "points", "profile", "along", "direction", "length", "width", "height", "depth", "diameter", "draft", "angle", "kerf", "bendRadius", "kFactor"],
     sheetGusset: ["body", "across", "positions", "width", "depth", "bendRadius"],
 };
@@ -76,7 +76,6 @@ const API_ROLES: Readonly<Record<SheetFeatureType, readonly string[]>> = {
 
 const MAKES_REGIONS: readonly SheetFeatureType[] = ["sheetPlate", "sheetContour", "sheetLoft", "sheetSweep", "sheetFlange", "sheetHem", "sheetBend", "sheetLance", "sheetJoin", "sheetRip"];
 const NUMBERED_FLANGE_ROLE = /^[1-9][0-9]*\.(end|sides|legEnds|reliefs|rim\.[1-9][0-9]*)$/;
-const RIM_ROLE = /^rim\.[1-9][0-9]*$/;
 
 function rolesOf(type: SheetFeatureType): string[] {
     return [...API_ROLES[type], ...(MAKES_REGIONS.includes(type) ? RECORD_ROLES : [])];
@@ -87,9 +86,9 @@ function namesOwnItem(type: SheetFeatureType, of: string, role: string): boolean
         return role.startsWith(`${of}.`);
     }
     if (type === "sheetFlange") {
-        return RIM_ROLE.test(role) || NUMBERED_FLANGE_ROLE.test(role);
+        return role === OUTLINE_RIM_ROLE || isNumberedRim(role) || NUMBERED_FLANGE_ROLE.test(role);
     }
-    return type === "sheetHem" && RIM_ROLE.test(role);
+    return type === "sheetHem" && isNumberedRim(role);
 }
 
 /** What a reference's role is wrong with on a sheet feature `of` of `type`, or undefined when the feature names faces by it. */
@@ -100,7 +99,7 @@ export function sheetRoleProblem(type: SheetFeatureType, of: string, role: strin
     const roles = rolesOf(type);
     return roles.length === 0
         ? `a ${type} names no faces of its own: name the faces of the features it changed`
-        : `a ${type} names its faces ${roles.join(", ")}${type === "sheetFlange" ? ", rim.1 on, and for several edges 1.end, 1.sides and on" : type === "sheetForm" || type === "sheetGusset" ? `, and each one's "${of}.1" on` : ""}, not ${JSON.stringify(role)}`;
+        : `a ${type} names its faces ${roles.join(", ")}${type === "sheetFlange" ? ", rim and rim.1 on for an outline's edges, and for several edges 1.end, 1.sides and on" : type === "sheetForm" || type === "sheetGusset" ? `, and each one's "${of}.1" on` : ""}, not ${JSON.stringify(role)}`;
 }
 
 /** What `from` names on a role of a sheet feature: a region's or a bend's name, a sketch command, or nothing. */
@@ -108,7 +107,25 @@ export function sheetFromKind(type: SheetFeatureType, role: string): SheetFromKi
     if (RECORD_ROLES.includes(role)) {
         return "record";
     }
-    return type === "sheetPlate" && role === "walls" ? "command" : "none";
+    return (type === "sheetPlate" && role === "walls") || (type === "sheetFlange" && role === OUTLINE_RIM_ROLE) ? "command" : "none";
+}
+
+/** Remembers the sketch a flange draws by its `outline`, whose commands name the flange's `rim` faces. */
+export function rememberOutline(feature: Record<string, unknown>, id: string, known: Known): void {
+    if (feature["type"] === "sheetFlange" && typeof feature["outline"] === "string") {
+        known.flangeOutlines.set(id, feature["outline"]);
+    }
+}
+
+/** Refuses a `rim` reference to a flange that draws no outline, and a `from` on it that names a command of another sketch. */
+export function checkOutlineRim(of: string, from: unknown, path: string, known: Known): void {
+    const outline = known.flangeOutlines.get(of);
+    if (outline === undefined) {
+        throw new DesignProblem(pointer(path, "role"), `rim names the faces along the edges of a flange's outline, and "${of}" draws none: the far face of a flange is its end`);
+    }
+    if (typeof from === "string" && !from.startsWith(`${outline}.`)) {
+        throw new DesignProblem(pointer(path, "from"), `${JSON.stringify(from)} is not a command of "${outline}", the outline "${of}" draws`);
+    }
 }
 
 /** Refuses a `from` on a record role that is not the name of one of the feature's regions or bends. */
@@ -185,6 +202,19 @@ function listOf(check: Check, what: string, count?: number): Check {
     };
 }
 
+function corner(primitives: SheetCheckPrimitives): Check {
+    return (value, path, known) => {
+        if (Array.isArray(value)) {
+            primitives.point(value, path, known);
+            return;
+        }
+        primitives.edges(value, path, known);
+        if (edgeCount(value) !== 1) {
+            throw new DesignProblem(pointer(path, "count"), "a corner is one edge through the thickness: its count is 1");
+        }
+    };
+}
+
 function gauge(primitives: SheetCheckPrimitives): Check {
     return (value, path, known) => {
         if (value === undefined) {
@@ -241,7 +271,10 @@ export function sheetFields(primitives: SheetCheckPrimitives): Readonly<Record<S
         sheetRip: { body: sheetBody, face: primitives.optional(primitives.faces), line: primitives.optional(line(primitives)), edge: primitives.optional(primitives.edges), gap: number },
         sheetTab: { body: sheetBody, face: primitives.faces, profile: primitives.profile },
         sheetCut: { body: sheetBody, face: primitives.faces, profile: primitives.profile, depth: number },
-        sheetRoundCorners: { body: sheetBody, face: primitives.faces, size: number, kind: words(["all", "convex", "concave"], primitives), style: words(["round", "bevel"], primitives) },
+        sheetRoundCorners: {
+            body: sheetBody, face: primitives.faces, size: number, kind: words(["all", "convex", "concave"], primitives), corners: primitives.optional(listOf(corner(primitives), "corners")),
+            style: words(["round", "bevel"], primitives),
+        },
         sheetForm: {
             body: sheetBody, face: primitives.faces, kind: words([...AT_POINTS, ...ALONG_PROFILES], primitives), points: primitives.optional(listOf(primitives.point, "points")),
             profile: primitives.optional(primitives.profile), along: point, direction, length: number, width: number, height: number, depth: number, diameter: number, draft: number,
@@ -302,6 +335,9 @@ export function checkSheetFeature(type: SheetFeatureType, feature: Readonly<Reco
             refusedWith(feature, [atPoints ? "profile" : "points"], path, atPoints ? `a ${kind} is pressed at points, and takes no profile` : `an ${kind} runs along a profile, and takes no points`);
             return;
         }
+        case "sheetRoundCorners":
+            refusedWith(feature, feature["corners"] === undefined ? [] : ["kind"], path, "kind and corners both choose the corners: give one of them");
+            return;
         default:
             return;
     }

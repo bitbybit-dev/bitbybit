@@ -2,7 +2,7 @@ import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt"
 import type { DtoRegistry } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { give, nameOf } from "./names";
+import { give, giveByCommand, nameOf } from "./names";
 import { DesignProblem, pointer } from "./problems";
 import { release } from "../base/release";
 import { isKeptNotValid } from "../base/booleans.service";
@@ -264,8 +264,7 @@ export function profileNames(feature: string, profiles: readonly ProfileHistory[
     give(given, profiles[profiles.length - 1]!.history.lastFaces, nameOf(feature, "end"));
     for (const { history, commands } of profiles) {
         history.facesFromEdges.forEach((faces, edge) => {
-            const command = commands[edge];
-            give(given, faces, nameOf(feature, "side"), ...(command === undefined ? [] : [nameOf(feature, "side", command)]));
+            giveByCommand(given, faces, feature, "side", commands[edge]);
         });
     }
     return given;

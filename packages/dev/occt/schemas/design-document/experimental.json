@@ -3892,7 +3892,7 @@
             "additionalProperties": false
         },
         "DesignSheetFlangeFeature": {
-            "description": "Bends a flange off each straight edge `edges` names on a region's inside face of the sheet body\n`body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`\nmeasures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,\nthe extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last\nrun (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,\n`kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and\nneighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are\nnamed as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one\nflange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.\nIts regions and bends are named as a start feature's.",
+            "description": "Bends a flange off each straight edge `edges` names on a region's inside face of the sheet body\n`body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`\nmeasures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,\nthe extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last\nrun (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,\n`kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and\nneighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are\nnamed as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one\nflange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.\nWith an `outline`, each face along one of its edges is also a `rim`, with the sketch command that\ndrew the edge as `from`, as a plate's `walls` are, so the name stays when corners are added before it.\nIts regions and bends are named as a start feature's.",
             "type": "object",
             "properties": {
                 "type": {
@@ -4812,7 +4812,7 @@
             "additionalProperties": false
         },
         "DesignSheetRoundCornersFeature": {
-            "description": "Rounds or bevels the blank corners of the region whose inside face `face` names, as\n`occt.fabrication.sheetMetal.roundCorners` does: those of `kind` (`all`, `convex` or `concave`),\n`size` across, in `style` `round` or `bevel`. The faces the corners became are named `rounds`.",
+            "description": "Rounds or bevels the blank corners of the region whose inside face `face` names, as\n`occt.fabrication.sheetMetal.roundCorners` does: every one of `kind` (`all`, `convex` or `concave`),\nor only the `corners` listed, `size` across, in `style` `round` or `bevel`. A corner is a point at it,\nor an edge reference of count 1 naming its edge through the thickness, such as the edge between two\nof a plate's `walls`, which follows the corner when parameters move it. The faces the corners became are\nnamed `rounds`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -4834,6 +4834,19 @@
                         "concave",
                         "convex"
                     ]
+                },
+                "corners": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/DesignEdgeReference"
+                            },
+                            {
+                                "$ref": "#/$defs/DesignPoint"
+                            }
+                        ]
+                    }
                 },
                 "style": {
                     "type": "string",

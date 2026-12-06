@@ -4000,6 +4000,8 @@ interface DesignSheetRoundCornersFeature extends DesignFeatureBase {
     // (undocumented)
     body: string;
     // (undocumented)
+    corners?: (DesignPoint | DesignEdgeReference)[];
+    // (undocumented)
     face: DesignFaceReference;
     // (undocumented)
     kind?: "all" | "convex" | "concave";
@@ -13837,7 +13839,8 @@ namespace OCCT_2 {
         role: string;
     }
     class SheetMetalRoundCornersDto<T, F> {
-        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]);
+        at?: Base.Point3[] | undefined;
         insideFace: F;
         kind?: sheetMetalCornerKindEnum | undefined;
         part: Models_2.OCCT.SheetPart<T>;

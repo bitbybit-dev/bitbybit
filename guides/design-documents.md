@@ -172,7 +172,7 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 |---|---|---|
 | `sheetPlate` | `plate` | `walls` (per sketch command), `inside`, `outside` |
 | `sheetContour`, `sheetLoft`, `sheetSweep` | `contour`, `loft`, `sweep` | `start`, `end`, `sides`; `seam`, `reliefs` for a loft; `mitres` for a sweep |
-| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
+| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; with an `outline`, `rim` (per sketch command); for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
 | `sheetHem` | `hem`: `closed`, `open` with a `gap`, `teardrop`, `rolled`, `double` | as a flange's |
 | `sheetBend` | `bend`: a fold along a `line` of two points on the face's plane, at any angle to the outline; with an `offset`, a jog | `moved` |
 | `sheetLance` | `lance`: a tongue `depth` long cut free beside the hinge `line` and bent out | `walls` |
@@ -181,11 +181,11 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 | `sheetRip` | `rip` along a `line` across a region's inside `face`, or `ripEdge` along an `edge` where two regions meet | `walls` |
 | `sheetTab` | `tab`: the face a sketch draws on a region's plane, added to it | `walls` |
 | `sheetCut` | `cut`: every outline a sketch draws, through the sheet or a `depth` deep | `walls`, `floors` |
-| `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel` | `rounds` |
+| `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel`: every corner of a `kind`, or only the `corners` listed, each a point at it or the edge reference of its edge through the thickness | `rounds` |
 | `sheetForm` | `form`: dimples, louvers, bridges or extruded holes at `points`, embosses or beads along a sketch's outlines | `forms`, and each form's `<id>.1` and on |
 | `sheetGusset` | `gusset` across the one bend `across` names, at `positions` along it | `forms`, and each gusset's `<id>.1` and on |
 
-**Names a sheet adds.** Every region's sheet faces are `inside` and `outside`, every bend's faces `bend`, with `bend.inner`, `bend.outer` and `bend.ends`. `from` picks one region or bend by its name in the record: a feature's first region is named by its id, the next `<id>.2` and on, its bends `<id>.b1` and on. So `{ "of": "lip", "role": "inside" }` is the flange `lip`'s inside face, `{ "of": "lip", "role": "bend" }` its bend, and `{ "of": "channel", "role": "inside", "from": "channel.2" }` the second segment of a contour. A plate's `walls` carry the sketch command of their edge, so an edge of the plate is the one between its inside face and that wall: `{ "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }`. A flange's free edge lies between its `inside` and its `end`. The record keeps `inside` and `outside` on the faces each region holds, even where a fold moves part of a region away. A role a sheet feature never names is a problem `validate` reports.
+**Names a sheet adds.** Every region's sheet faces are `inside` and `outside`, every bend's faces `bend`, with `bend.inner`, `bend.outer` and `bend.ends`. `from` picks one region or bend by its name in the record: a feature's first region is named by its id, the next `<id>.2` and on, its bends `<id>.b1` and on. So `{ "of": "lip", "role": "inside" }` is the flange `lip`'s inside face, `{ "of": "lip", "role": "bend" }` its bend, and `{ "of": "channel", "role": "inside", "from": "channel.2" }` the second segment of a contour. A plate's `walls` carry the sketch command of their edge, so an edge of the plate is the one between its inside face and that wall: `{ "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }`. A flange's free edge lies between its `inside` and its `end`. A flange whose last run an `outline` sketch draws (in the plane z 0, x along the edge, y from the bend, its one straight bottom run on y 0) names the face along each of the outline's other edges `rim`, with the sketch command of its edge, as a plate's walls: `{ "of": "lip", "role": "rim", "from": "tab.top" }` stays on the top whatever corners are added before it, where `rim.1`, `rim.2` and on count the outline's edges in order and shift. The face along an edge no command with an id drew, such as a `filletCorner`'s arc, is only `rim`, and `validate` refuses a `rim` of a flange without an `outline`. The record keeps `inside` and `outside` on the faces each region holds, even where a fold moves part of a region away. A role a sheet feature never names is a problem `validate` reports.
 
 A shelf tray: a back wall with a closed hem along its top, a slanted front lip that stops short of the corners, with obround reliefs, and a gauge a choice parameter switches:
 
@@ -334,8 +334,106 @@ A corner of two plates drawn where they lie, joined with one bend, with a slot c
 ```
 
 - Each plate is a sheet body of its own until `sheetJoin` joins the wall to the floor with one bend of the floor's radius; the wall is used up, and the part is the floor's body.
-- The slot is drawn on the floor's plane, and `sheetCut` cuts every outline its sketch draws. On a face off the main planes, put the sketch `on` the face itself, `"on": { "face": { "of": "floor", "role": "inside" } }`, so it lies exactly on it. A profile within a hundredth of the thickness of the face's plane, parallel to it or tilted a hair, is put onto it; one farther off is refused, saying how far it lies.
-- `sheetRoundCorners` rounds the floor's convex corners; the corners where a side runs into a bend are left as they are.
+- The slot is drawn on the floor's plane, and `sheetCut` cuts every outline its sketch draws. On a face off the main planes, put the sketch `on` the face itself, `"on": { "face": { "of": "floor", "role": "inside" } }`, so it lies exactly on it. A profile within a hundredth of the thickness of the face's plane, parallel to it or tilted a hair, is put onto it; one farther off is refused, saying how far it lies. On a flat face, a profile on its plane that overlaps none of the face (drawn where a flange used to be, say, or past the outline) is refused too, rather than reporting a cut that took nothing.
+- `sheetRoundCorners` rounds the floor's convex corners; the corners where a side runs into a bend are left as they are. To round only some, list them in `corners` in place of `kind`: `"corners": [{ "between": [{ "of": "floor", "role": "walls", "from": "floorOutline.front" }, { "of": "floor", "role": "walls", "from": "floorOutline.side" }], "count": 1 }]` names the corner where those two walls meet wherever the parameters put it, and a point names the corner nearest it, within a tenth of the thickness.
+
+A flange folded again across its run at a slant. A flange's `profile` adds bends parallel to its first; a second bend at any other angle is a `sheetBend` across the flange's inside face:
+
+```json title="skewed-flange.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Skewed flange" },
+  "parameters": {
+    "width": { "value": 80, "min": 40, "max": 100, "unit": "mm" },
+    "depth": { "value": 50, "min": 20, "unit": "mm" },
+    "height": { "value": 40, "min": 30, "unit": "mm" },
+    "thickness": { "value": 2, "min": 1, "max": 3, "unit": "mm" },
+    "skew": { "value": 10, "min": 0, "max": 10, "unit": "deg" }
+  },
+  "sheet": { "thickness": "thickness", "bendRadius": "thickness" },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XY" }, "start": [0, 0],
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "width" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-width" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "base", "type": "sheetPlate", "profile": "outline" },
+    {
+      "id": "lip", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height",
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }
+    },
+    {
+      "id": "tip", "type": "sheetBend", "body": "base", "face": { "of": "lip", "role": "inside" }, "angle": 45,
+      "line": [
+        [-10, "depth - thickness", "height * 0.6 + (width / 2 + 10) * tan(skew)"],
+        ["width + 10", "depth - thickness", "height * 0.6 - (width / 2 + 10) * tan(skew)"]
+      ]
+    }
+  ]
+}
+```
+
+- The lip rises from the back edge, so its inside face is the plane `y = depth - thickness`, and the fold's `line` lies in that plane, reaching past both ends of the lip.
+- The line falls `skew` degrees across the lip's run, so `tip`'s bend leans `skew` degrees off the lip's; at `skew` 0 the two bends are parallel, as a `profile` would make them.
+- The part of the lip the fold moves becomes a region named `tip`, as for any fold, and the part beside the lip's first bend keeps `lip`.
+
+A tray corner closed tight, with a port cut through a flange off the main planes:
+
+```json title="closed-corner.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Closed corner" },
+  "parameters": {
+    "width": { "value": 80, "min": 40, "unit": "mm" },
+    "depth": { "value": 50, "min": 30, "unit": "mm" },
+    "height": { "value": 25, "min": 20, "unit": "mm" },
+    "portRadius": { "value": 4, "min": 2, "max": 5, "unit": "mm" }
+  },
+  "sheet": { "thickness": 2, "bendRadius": 2 },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XY" }, "start": [0, 0],
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "width" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-width" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "base", "type": "sheetPlate", "profile": "outline" },
+    {
+      "id": "back", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height", "extentStart": 10,
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }
+    },
+    {
+      "id": "side", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height", "extentEnd": 10,
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.right" }], "count": 1 }
+    },
+    {
+      "id": "corner", "type": "sheetCloseCorner", "body": "base", "gap": 0,
+      "ends": [
+        { "of": "back", "role": "legEnds", "filter": { "select": "extreme", "direction": [1, 0, 0] }, "count": 1 },
+        { "of": "side", "role": "legEnds", "filter": { "select": "extreme", "direction": [0, 1, 0] }, "count": 1 }
+      ]
+    },
+    {
+      "id": "portSketch", "type": "sketch", "on": { "face": { "of": "back", "role": "inside" }, "origin": ["width / 2", "depth", "height / 2"] },
+      "pen": [{ "type": "circle", "id": "hole", "centre": [0, 0], "radius": "portRadius" }]
+    },
+    { "id": "port", "type": "sheetCut", "body": "base", "face": { "of": "back", "role": "inside" }, "profile": "portSketch" }
+  ]
+}
+```
+
+- `extentStart` and `extentEnd` stop the two flanges 10 short of the corner they share, and `sheetCloseCorner` extends both legs' ends until they meet: each end is the flange's `legEnds` narrowed to the one furthest toward the other flange.
+- With `gap` 0 the legs meet tight, the one-piece corner a welded corner would give, made without a weld; a `gap` above 0 leaves a slot that wide, and `kind` (`overlap`, the default, `underlap`, or `butt`, which needs a `gap` above 0) says which leg covers the other's end.
+- The port's sketch lies `on` the back flange's inside face, its origin where `origin` meets that face square on, halfway up the flange, so the port stays on the flange's flat, clear of its bend and its top, through the ranges its parameters allow. A sketch on a main plane would have to be placed on the flange's plane by hand, and would leave it when `depth` changes.
 
 ## Script features
 

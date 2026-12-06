@@ -49,6 +49,7 @@ const THICKNESS = 2;
 const QUARTER_BEND_AREA = 3 * Math.PI;
 const CORNER_BEND_AREA = 4 * Math.PI;
 const PLATE_VOLUME = 100 * 60 * THICKNESS;
+const NOT_A_REGION_FACE = "`face` is no region's inside or outside face, so the cut has no side of the sheet to start from: pick one with `insideFace` or `outsideFace`.";
 const SETBACK = 4;
 const STRAIGHT_RUN = 16;
 const CLOSED_HEM_REACH = 2.1;
@@ -777,6 +778,130 @@ describe("OCCT sheet metal", () => {
             expect(refusal).toBe("profile 2 lies 1 off the inside face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.");
         });
 
+        it("should refuse a cut from the plate's end face, which is no region's inside or outside face", () => {
+            // Arrange
+            const base = plate();
+            const end = sheetMetal.endFaceToward({ part: base, region: "plate1", direction: [1, 0, 0] });
+            const onEnd = occt.shapes.wire.createCircleWire({ radius: 0.5, center: [50, -1, 0], direction: [1, 0, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: end, profiles: [onEnd] }));
+
+            // Assert
+            expect(refusal).toBe(NOT_A_REGION_FACE);
+        });
+
+        it("should refuse a cut from a bend's face, which is no region's inside or outside face either", () => {
+            // Arrange
+            const part = flanged(plate());
+            const bendFace = occt.shapes.face.getFace({ shape: part.shape, index: bendsOf(part)[0]!.faces.outer[0]! });
+            const hole = occt.shapes.wire.createCircleWire({ radius: 2, center: [51, 1, 0], direction: [1, 0, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part, face: bendFace, profiles: [hole] }));
+
+            // Assert
+            expect(refusal).toBe(NOT_A_REGION_FACE);
+        });
+
+        it("should refuse a cut's profile on the face's plane but past its outline, naming which", () => {
+            // Arrange
+            const base = plate();
+            const onFace = occt.shapes.wire.createCircleWire({ radius: 5, center: [-30, 0, 0], direction: [0, 1, 0] });
+            const pastOutline = occt.shapes.wire.createCircleWire({ radius: 5, center: [80, 0, 0], direction: [0, 1, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [onFace, pastOutline] }));
+
+            // Assert
+            expect(refusal).toBe("profile 2 lies on the face's plane but nowhere on the face, so it would cut nothing: draw it where it overlaps the face.");
+        });
+
+        it("should refuse a cut's profile that only touches the face's outline from outside", () => {
+            // Arrange
+            const base = plate();
+            const touching = occt.shapes.wire.createCircleWire({ radius: 5, center: [55, 0, 0], direction: [0, 1, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [touching] }));
+
+            // Assert
+            expect(refusal).toBe("profile 1 lies on the face's plane but nowhere on the face, so it would cut nothing: draw it where it overlaps the face.");
+        });
+
+        it("should cut a hole from the outside face with a profile drawn on its plane", () => {
+            // Arrange
+            const base = plate();
+            const hole = occt.shapes.wire.createCircleWire({ radius: 5, center: [-30, -THICKNESS, 0], direction: [0, 1, 0] });
+
+            // Act
+            const drilled = sheetMetal.cut({ part: base, face: sheetMetal.outsideFace({ part: base, region: "plate1" }), profiles: [hole] });
+
+            // Assert
+            expectVolume(drilled, PLATE_VOLUME - Math.PI * 5 ** 2 * THICKNESS);
+        });
+
+        it("should refuse a profile on the outside face's plane but past its outline, as on the inside face", () => {
+            // Arrange
+            const base = plate();
+            const pastOutline = occt.shapes.wire.createCircleWire({ radius: 5, center: [80, -THICKNESS, 0], direction: [0, 1, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: sheetMetal.outsideFace({ part: base, region: "plate1" }), profiles: [pastOutline] }));
+
+            // Assert
+            expect(refusal).toBe("profile 1 lies on the face's plane but nowhere on the face, so it would cut nothing: draw it where it overlaps the face.");
+        });
+
+        it("should put a profile a hair off the outside face's plane onto it before cutting", () => {
+            // Arrange
+            const base = plate();
+            const nearPlane = occt.shapes.wire.createCircleWire({ radius: 5, center: [-30, -THICKNESS + THICKNESS / 200, 0], direction: [0, 1, 0] });
+
+            // Act
+            const drilled = sheetMetal.cut({ part: base, face: sheetMetal.outsideFace({ part: base, region: "plate1" }), profiles: [nearPlane] });
+
+            // Assert
+            expectVolume(drilled, PLATE_VOLUME - Math.PI * 5 ** 2 * THICKNESS);
+        });
+
+        it("should refuse a profile on the inside face's plane handed the outside face, naming the outside face's plane", () => {
+            // Arrange
+            const base = plate();
+            const insidePlane = occt.shapes.wire.createCircleWire({ radius: 5, center: [-30, 0, 0], direction: [0, 1, 0] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: sheetMetal.outsideFace({ part: base, region: "plate1" }), profiles: [insidePlane] }));
+
+            // Assert
+            expect(refusal).toBe("profile 1 lies 2 off the outside face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.");
+        });
+
+        it("should notch a strip along the outline with a profile reaching far past both ends of it", () => {
+            // Arrange
+            const base = plate();
+            const strip = occt.shapes.wire.createRectangleWire({ width: 820, length: 10, center: [-52.5, 0, 30], direction: [0, 1, 0] });
+
+            // Act
+            const notched = sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [strip] });
+
+            // Assert
+            expectVolume(notched, PLATE_VOLUME - 100 * 5 * THICKNESS);
+        });
+
+        it("should leave a strip a hair from flat, whose every point misses the face, to the cut, which says it bounds no flat face", () => {
+            // Arrange
+            const base = plate();
+            const lift = THICKNESS / 1000;
+            const warped = occt.shapes.wire.createPolylineWire({ points: [[-462.5, 0, 25], [357.5, 0, 25], [357.5, lift, 35], [-462.5, 0, 35], [-462.5, 0, 25]] });
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.cut({ part: base, face: insideOf(base, "plate1"), profiles: [warped] }));
+
+            // Assert
+            expect(refusal).toBe("fabrication.sheetMetal.cut: profile 1 bounds no flat face");
+        });
+
         it("should cut a hole through and pocket one, recording only the pocket", () => {
             // Arrange
             const base = plate();
@@ -817,6 +942,34 @@ describe("OCCT sheet metal", () => {
             // Assert
             expectVolume(rounded, PLATE_VOLUME - 4 * (radius ** 2 - 0.25 * Math.PI * radius ** 2) * THICKNESS);
             expect(rounded.roles["rounds"]).toHaveLength(4);
+        });
+
+        it("should round only the corners points name, each point a vertex of its corner", () => {
+            // Arrange
+            const base = plate();
+            const radius = 5;
+            const frontRight: Inputs.Base.Point3 = [50, 0, 30];
+            const backLeft: Inputs.Base.Point3 = [-50, 0, -30];
+
+            // Act
+            const rounded = sheetMetal.roundCorners({ part: base, insideFace: insideOf(base, "plate1"), size: radius, at: [frontRight, backLeft] });
+
+            // Assert
+            expectVolume(rounded, PLATE_VOLUME - 2 * (radius ** 2 - 0.25 * Math.PI * radius ** 2) * THICKNESS);
+            expect(rounded.roles["rounds"]).toHaveLength(2);
+        });
+
+        it("should refuse a point that lies near no corner, by its place in the list", () => {
+            // Arrange
+            const base = plate();
+            const frontRight: Inputs.Base.Point3 = [50, 0, 30];
+            const middle: Inputs.Base.Point3 = [0, 0, 0];
+
+            // Act
+            const refusal = kernelRefusalOf(() => sheetMetal.roundCorners({ part: base, insideFace: insideOf(base, "plate1"), size: 5, at: [frontRight, middle] }));
+
+            // Assert
+            expect(refusal).toContain("at[1] is not within a tenth of the thickness of a corner of the face");
         });
 
         it("should refuse a round too large for the corner's sides", () => {

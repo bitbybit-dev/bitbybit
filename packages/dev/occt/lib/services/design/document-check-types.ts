@@ -12,6 +12,7 @@ export interface Known {
     assets: Set<string>;
     pinnedAssets: Set<string>;
     holePositions: Map<string, Set<string>>;
+    flangeOutlines: Map<string, string>;
     faceSketches: Set<string>;
     registry: DtoRegistry;
     operations: ReadonlySet<string>;

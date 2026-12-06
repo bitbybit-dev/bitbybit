@@ -51,6 +51,11 @@ export function give(given: Map<number, string[]>, faces: readonly number[], ...
     }
 }
 
+/** Names `faces` by `role` of `feature`, and also from `command` when the sketch command that drew them has an id. */
+export function giveByCommand(given: Map<number, string[]>, faces: readonly number[], feature: string, role: string, command: string | undefined): void {
+    give(given, faces, nameOf(feature, role), ...(command === undefined ? [] : [nameOf(feature, role, command)]));
+}
+
 /** A face name without its copy marks, and the copy each pattern level marks it with. */
 export interface NameParts {
     base: string;

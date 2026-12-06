@@ -15,7 +15,8 @@ import { checkLoops, checkPen, commandNames } from "./pen-check";
 import { designFunctions, isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
 import { DIMENSIONS, FILTER_POINT_KINDS } from "./constants";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
-import { SHEET_FEATURE_KEYS, checkRecordFrom, checkSheetFeature, checkSheetSettings, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
+import { SHEET_FEATURE_KEYS, checkOutlineRim, checkRecordFrom, checkSheetFeature, checkSheetSettings, rememberOutline, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
+import { OUTLINE_RIM_ROLE } from "./sheet-names";
 import type { SheetCheckPrimitives } from "./sheet-check-types";
 import { SHEET_STARTS, isSheetType, maySheet } from "./sheet-kinds";
 import type { SheetFeatureType } from "./sheet-types";
@@ -258,6 +259,9 @@ function checkSheetReference(type: SheetFeatureType, of: string, role: string, f
     const problem = sheetRoleProblem(type, of, role);
     if (problem !== undefined) {
         throw new DesignProblem(pointer(path, "role"), problem);
+    }
+    if (type === "sheetFlange" && role === OUTLINE_RIM_ROLE) {
+        checkOutlineRim(of, from, path, known);
     }
     if (from === undefined) {
         return;
@@ -577,6 +581,7 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
     }
     if (isSheetType(type)) {
         checkSheetFeature(type, feature, path);
+        rememberOutline(feature, id, known);
     }
     madeBy(feature, id, type, known);
 }
@@ -689,6 +694,7 @@ function takeAsMade(feature: unknown, known: Known): void {
     } else if (type === "boolean" && Array.isArray(feature["tools"])) {
         feature["tools"].filter(tool => tool !== feature["body"]).forEach(tool => known.bodies.delete(String(tool)));
     }
+    rememberOutline(feature, id, known);
 }
 
 /** Checks what every document starts with: its version, its properties, its kind, id, units, up axis, meta, the extensions it requires and the kernel APIs its operations were written against. */
@@ -997,7 +1003,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */

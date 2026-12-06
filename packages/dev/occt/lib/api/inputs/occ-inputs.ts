@@ -21429,15 +21429,16 @@ export namespace OCCT {
     }
     /**
      * A part, an inside face and the corners' finish for `fabrication.sheetMetal.roundCorners`, which rounds or
-     * bevels the blank corners of a region's outline.
+     * bevels the blank corners of a region's outline, those of a `kind` or those `at` names.
      */
     export class SheetMetalRoundCornersDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum) {
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]) {
             if (part !== undefined) { this.part = part; }
             if (insideFace !== undefined) { this.insideFace = insideFace; }
             if (size !== undefined) { this.size = size; }
             if (kind !== undefined) { this.kind = kind; }
             if (style !== undefined) { this.style = style; }
+            if (at !== undefined) { this.at = at; }
         }
         /**
          * The sheet metal part a previous operation returned.
@@ -21459,7 +21460,7 @@ export namespace OCCT {
          */
         size?: number | undefined = 2;
         /**
-         * Which corners are finished.
+         * Which corners are finished when `at` names none; with `at` given, it is not read.
          * @default all
          */
         kind?: sheetMetalCornerKindEnum | undefined = sheetMetalCornerKindEnum.all;
@@ -21468,6 +21469,13 @@ export namespace OCCT {
          * @default round
          */
         style?: sheetMetalCornerStyleEnum | undefined = sheetMetalCornerStyleEnum.round;
+        /**
+         * Points naming the corners to finish, each the corner nearest it within a tenth of the thickness;
+         * a point as near two is refused. Left out, `kind` chooses them.
+         * @default undefined
+         * @optional true
+         */
+        at?: Base.Point3[] | undefined;
     }
     /**
      * A part and a matrix that moves or mirrors it for `fabrication.sheetMetal.transform`, which carries the part's

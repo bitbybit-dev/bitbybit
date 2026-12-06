@@ -2,7 +2,10 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
+import { BaseBitByBit } from "@bitbybit-dev/base";
+import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
+import { handlesIn } from "../../../../__test__/embind-ledger";
 
 const GUIDE = new URL("../../../../../../guides/design-documents.md", import.meta.url);
 
@@ -10,6 +13,40 @@ function guideDocuments(): Map<string, Models.OCCT.DesignDocument> {
     const text = readFileSync(GUIDE, "utf8");
     const blocks = [...text.matchAll(/```json title="([^"]+\.design\.json)"\n([\s\S]*?)\n```/g)];
     return new Map(blocks.map(block => [block[1]!, JSON.parse(block[2]!) as Models.OCCT.DesignDocument]));
+}
+
+const SHEET_DOCUMENTS = ["tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json"];
+const DEGREE_PLACES = 6;
+const DEFAULT_SKEW = 10;
+const GIVEN_SKEW = 6;
+const LOWEST_FLANGE = 20;
+const SMALLEST_PORT = 2;
+const LARGEST_PORT = 5;
+const CLOSED_CORNER_THICKNESS = 2;
+const VOLUME_SHARE = 1e-6;
+const PORTS_APART = Math.PI * (LARGEST_PORT * LARGEST_PORT - SMALLEST_PORT * SMALLEST_PORT) * CLOSED_CORNER_THICKNESS;
+
+interface GuideRecord {
+    bends: { id: string; axis: { direction: Inputs.Base.Vector3 } }[];
+    seams: { feature: string; regions: string[]; gap: number }[];
+}
+
+interface GuideBuild {
+    failed: [string, string][];
+    record: GuideRecord;
+    volume: number;
+}
+
+const HALF_TURN = 180;
+const base = new BaseBitByBit();
+
+function linesApart(first: Inputs.Base.Vector3, second: Inputs.Base.Vector3): number {
+    const angle = base.vector.angleBetween({ first, second });
+    return Math.min(angle, HALF_TURN - angle);
+}
+
+function leanOf(record: GuideRecord): number {
+    return linesApart(record.bends[0]!.axis.direction, record.bends[1]!.axis.direction);
 }
 
 describe("the design documents guide", () => {
@@ -22,9 +59,9 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document, three sheet metal documents and an assembly document", () => {
+    it("should show a part document, five sheet metal documents and an assembly document", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {
@@ -68,6 +105,19 @@ describe("the design documents guide", () => {
     });
 
     describe("the sheet metal documents", () => {
+        const builtOf = (name: string, parameters: Record<string, number> = {}): GuideBuild => {
+            const result = occt.design.build({ document: documents.get(name)!, parameters });
+            try {
+                const part = result.parts[0];
+                return {
+                    failed: result.report.filter(entry => entry.status !== "ok").map(entry => [entry.id, entry.messages.join("; ")]),
+                    record: JSON.parse(part?.sheet?.record ?? "{\"bends\":[],\"seams\":[]}") as GuideRecord,
+                    volume: part === undefined ? Number.NaN : occt.shapes.solid.getSolidVolume({ shape: part.shape }),
+                };
+            } finally {
+                handlesIn(result).forEach(handle => { handle.delete(); });
+            }
+        };
         const sheetOf = (name: string, parameters: Record<string, number | string> = {}): [string, string][] | Models.OCCT.DesignBuiltSheet | undefined => {
             const result = occt.design.build({ document: documents.get(name)!, parameters });
             const failed = result.report.filter(entry => entry.status !== "ok").map(entry => [entry.id, entry.messages.join("; ")] as [string, string]);
@@ -76,10 +126,10 @@ describe("the design documents guide", () => {
 
         it("should show sheet metal documents that validate without a problem", () => {
             // Act
-            const issues = ["tray.design.json", "offset-bracket.design.json", "joined-corner.design.json"].map(name => occt.design.validate({ document: documents.get(name)! }));
+            const issues = SHEET_DOCUMENTS.map(name => occt.design.validate({ document: documents.get(name)! }));
 
             // Assert
-            expect(issues).toEqual([[], [], []]);
+            expect(issues).toEqual(SHEET_DOCUMENTS.map(() => []));
         });
 
         it("should show a tray with two flanges and a hem in the gauge its choice parameter picks", () => {
@@ -104,6 +154,37 @@ describe("the design documents guide", () => {
 
             // Assert
             expect(joined).toEqual({ record: "", thickness: 2, bends: 1 });
+        });
+
+        it("should show a flange whose second bend leans the skew off its first, parallel at a skew of 0", () => {
+            // Act
+            const [skewed, given, parallel] = [{}, { skew: GIVEN_SKEW }, { skew: 0 }].map(parameters => builtOf("skewed-flange.design.json", parameters));
+
+            // Assert
+            expect([skewed, given, parallel].map(built => [built!.failed, built!.record.bends.map(bend => bend.id)])).toEqual([[[], ["lip.b1", "tip.b1"]], [[], ["lip.b1", "tip.b1"]], [[], ["lip.b1", "tip.b1"]]]);
+            expect(leanOf(skewed!.record)).toBeCloseTo(DEFAULT_SKEW, DEGREE_PLACES);
+            expect(leanOf(given!.record)).toBeCloseTo(GIVEN_SKEW, DEGREE_PLACES);
+            expect(leanOf(parallel!.record)).toBeCloseTo(0, DEGREE_PLACES);
+        });
+
+        it("should show a corner closed tight at a gap of 0 between the back and side flanges", () => {
+            // Act
+            const built = builtOf("closed-corner.design.json");
+
+            // Assert
+            expect(built.failed).toEqual([]);
+            expect(built.record.seams.map(seam => [seam.feature, seam.regions, seam.gap])).toEqual([["corner", ["back", "side"], 0]]);
+        });
+
+        it("should show a port that cuts its whole circle through the back flange at the ends of its radius's range, on the default flange and the lowest", () => {
+            // Act
+            const ports = [{}, { height: LOWEST_FLANGE }].map(flange => [SMALLEST_PORT, LARGEST_PORT].map(portRadius => builtOf("closed-corner.design.json", { ...flange, portRadius })));
+            const [onDefault, onLowest] = ports.map(([small, large]) => Math.abs(small!.volume - large!.volume - PORTS_APART) / small!.volume);
+
+            // Assert
+            expect(ports.flat().map(built => built.failed)).toEqual([[], [], [], []]);
+            expect(onDefault).toBeLessThan(VOLUME_SHARE);
+            expect(onLowest).toBeLessThan(VOLUME_SHARE);
         });
     });
 });

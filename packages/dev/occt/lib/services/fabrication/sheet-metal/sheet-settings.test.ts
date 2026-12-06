@@ -279,6 +279,18 @@ describe("sheet metal settings", () => {
             expect(settings).toEqual({ kind: "all", style: "bevel", size: 2 });
         });
 
+        it("should write the points that name the corners in place of their kind, and the kind when a payload leaves the points null", () => {
+            // Arrange
+            const corners = (at: Inputs.Base.Point3[] | undefined): Settings => read(cornersSettings(resolveDto(Inputs.OCCT.SheetMetalRoundCornersDto, { part, insideFace: {}, kind: Inputs.OCCT.sheetMetalCornerKindEnum.convex, at }) as Resolved.OCCT.SheetMetalRoundCornersDto<unknown, unknown>));
+            const notSet = JSON.parse("null") as undefined;
+
+            // Act
+            const settings = [corners([[1, 2, 3]]), corners(notSet)];
+
+            // Assert
+            expect(settings).toEqual([{ at: [[1, 2, 3]], style: "round", size: 2 }, { kind: "convex", style: "round", size: 2 }]);
+        });
+
         it("should place forms at points and write only the sizes given", () => {
             // Act
             const settings = read(formSettings(resolveDto(Inputs.OCCT.SheetMetalFormDto, { part, face: {}, kind: Inputs.OCCT.sheetMetalFormEnum.louver, points: [[1, 2, 3], [4, 5, 6]], along: [1, 0, 0], length: 30, width: 8, height: 3, angle: 0, kerf: 0.3 }) as Resolved.OCCT.SheetMetalFormDto<unknown, unknown, unknown>));

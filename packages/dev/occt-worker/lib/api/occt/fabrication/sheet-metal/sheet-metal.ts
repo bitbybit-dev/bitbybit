@@ -335,11 +335,10 @@ export class OCCTSheetMetal {
     }
 
     /**
-     * Cuts closed profiles drawn on a region's face square through the sheet, or pockets them to a
-     * `depth`.
+     * Cuts profiles drawn on a region's face square through the sheet, or pockets them to a `depth`.
      *
-     * A profile may notch the outline, never reach a bend; on a formed region the cut follows the
-     * surface. A pocket is recorded as a form, `name`; a cut through records nothing. Roles `walls`
+     * On a flat face each must overlap it and may notch its outline, not reach a bend; a formed region's
+     * cut follows its surface. A pocket is a form, `name`; a cut through records nothing. Roles `walls`
      * and `floors`.
      * @param inputs - The part, the face, the profiles and the depth
      * @returns The cut part
@@ -358,8 +357,8 @@ export class OCCTSheetMetal {
     }
 
     /**
-     * Rounds or bevels the blank corners of a region's outline: the edges through the thickness where
-     * two of its sides meet.
+     * Rounds or bevels the blank corners of a region's outline, those of a `kind` or those `at` names:
+     * the edges through the thickness where two of its sides meet.
      *
      * A round is a cylinder along the region's normal, never a bend; corners where a side runs into a
      * bend are left alone. Role `rounds` holds the faces each corner became.

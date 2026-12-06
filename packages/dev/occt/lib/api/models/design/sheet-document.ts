@@ -131,6 +131,8 @@ export interface DesignSheetFlangeSegment {
  * neighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are
  * named as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one
  * flange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.
+ * With an `outline`, each face along one of its edges is also a `rim`, with the sketch command that
+ * drew the edge as `from`, as a plate's `walls` are, so the name stays when corners are added before it.
  * Its regions and bends are named as a start feature's.
  */
 export interface DesignSheetFlangeFeature extends DesignFeatureBase {
@@ -311,8 +313,11 @@ export interface DesignSheetCutFeature extends DesignFeatureBase {
 
 /**
  * Rounds or bevels the blank corners of the region whose inside face `face` names, as
- * `occt.fabrication.sheetMetal.roundCorners` does: those of `kind` (`all`, `convex` or `concave`),
- * `size` across, in `style` `round` or `bevel`. The faces the corners became are named `rounds`.
+ * `occt.fabrication.sheetMetal.roundCorners` does: every one of `kind` (`all`, `convex` or `concave`),
+ * or only the `corners` listed, `size` across, in `style` `round` or `bevel`. A corner is a point at it,
+ * or an edge reference of count 1 naming its edge through the thickness, such as the edge between two
+ * of a plate's `walls`, which follows the corner when parameters move it. The faces the corners became are
+ * named `rounds`.
  */
 export interface DesignSheetRoundCornersFeature extends DesignFeatureBase {
     type: "sheetRoundCorners";
@@ -320,6 +325,7 @@ export interface DesignSheetRoundCornersFeature extends DesignFeatureBase {
     face: DesignFaceReference;
     size?: DesignNumber;
     kind?: "all" | "convex" | "concave";
+    corners?: (DesignPoint | DesignEdgeReference)[];
     style?: "round" | "bevel";
 }
 

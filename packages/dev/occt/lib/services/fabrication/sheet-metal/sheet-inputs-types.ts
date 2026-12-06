@@ -8,7 +8,10 @@ export interface HandedPart {
 
 export type SheetMade = ReturnType<BitbybitOcctModule["SheetPlate"]>;
 
-export interface InsidePlane {
+export type SheetFaceSide = "inside" | "outside";
+
+export interface FacePlane {
+    readonly side: SheetFaceSide;
     readonly origin: number[];
     readonly normal: number[];
     readonly tolerance: number;

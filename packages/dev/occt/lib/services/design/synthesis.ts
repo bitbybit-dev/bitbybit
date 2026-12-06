@@ -2,6 +2,7 @@ import { messageOf } from "@bitbybit-dev/base";
 import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { nameParts } from "./names";
+import { isNumberedRim } from "./sheet-names";
 import { nothing, unlessTrapped } from "./problems";
 import type { ResolveContext } from "./references";
 import { edgesBetween, facesFound } from "./references";
@@ -46,6 +47,8 @@ const SUPERSETS = 3;
 
 const UNKNOWN_ORDER = Number.MAX_SAFE_INTEGER;
 
+const COUNTED_ROLE = 2;
+
 /** The reference a face name stands for: its feature, role and source, and the copies it is of. */
 export function referenceOfName(name: string): FaceReference {
     const { base, copies } = nameParts(name);
@@ -85,7 +88,7 @@ function candidatesOf(names: readonly string[], context: ResolveContext, order: 
         if (faces === undefined) {
             return [];
         }
-        const specificity = (reference.from === undefined ? 0 : 1) + nameParts(name).copies.size;
+        const specificity = (reference.from === undefined ? 0 : 1) + (isNumberedRim(reference.role) ? COUNTED_ROLE : 0) + nameParts(name).copies.size;
         return [{ name, reference, faces, specificity, order: order.get(reference.of) ?? UNKNOWN_ORDER }];
     }).sort(byPreference);
 }

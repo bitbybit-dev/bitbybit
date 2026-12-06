@@ -277,7 +277,10 @@ The migrations described below are not built yet.
   `bend.ends`, with the record's name as `from`. The record's roles are given again from the record
   after every sheet feature, since a fold's history hands the region's inside face on to the side that
   moved as well; a record item an earlier feature made keeps the copy marks its faces carried. A plate's
-  walls also carry the sketch command of the edge they grew from, through the drawn face's history. The
+  walls also carry the sketch command of the edge they grew from, through the drawn face's history. A
+  flange drawn by an outline names every face of the API's `rim.<k>` a `rim`, and a `rim` from the
+  command that drew the outline's `k`-th edge along its wire, the order the kernel numbers its rims in
+  (`rimsByCommand`); an edge drawn by no command with an id gives only the plain name. The
   histories are the ones the kernel returns with every sheet operation; the API keeps them beside the
   shape it returns (`sheet-histories.ts`, a weak map), so its public methods stay as they are.
 - **Settings cascade** as the API's settings DTO is laid out, flat: the document's `sheet`, then the

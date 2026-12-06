@@ -2,10 +2,10 @@
     "kernels": [
         {
             "dir": "bitbybit-dev-occt",
-            "file": "bitbybit-dev-occt.a7098fba.wasm",
-            "bytes": 33349164,
-            "sha256": "74a7c60d7575ee85802b815d25a257750c4739a73702edfefdc6d6f2da27d162",
-            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt.a7098fba/bitbybit-dev-occt.a7098fba.wasm"
+            "file": "bitbybit-dev-occt.1e516882.wasm",
+            "bytes": 33357517,
+            "sha256": "f3d97d03910685b0fc5a381359481075c51785403d740d35966812ec7ae46483",
+            "url": ""
         },
         {
             "dir": "bitbybit-dev-occt-64-bit",
