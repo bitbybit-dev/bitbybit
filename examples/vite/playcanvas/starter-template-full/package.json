@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@bitbybit-dev/playcanvas": "1.8.1",
+    "@bitbybit-dev/playcanvas": "1.8.2",
     "playcanvas": "2.24.0"
   },
   "devDependencies": {

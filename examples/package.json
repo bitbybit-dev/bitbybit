@@ -1,6 +1,6 @@
 {
     "name": "bitbybit-examples",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "description": "Monorepo for browser CAD which holds bitbybit.dev npm packages",
     "scripts": {
         "list": "node scripts/examples.mjs list",

@@ -16,7 +16,7 @@
     "@angular/material": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
-    "@bitbybit-dev/babylonjs": "1.8.1",
+    "@bitbybit-dev/babylonjs": "1.8.2",
     "rxjs": "^7.8.1",
     "tslib": "^2.8.0",
     "zone.js": "~0.15.0"
