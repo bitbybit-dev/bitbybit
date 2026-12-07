@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ALLOW_FILE = path.join(ROOT, "scripts", "advisories.allow.json");
-const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".next", ".nuxt", ".output", ".angular", ".verify-logs", ".git", "coverage"]);
+const LOCKFILE_NAMES = new Set(["package-lock.json", "pnpm-lock.yaml"]);
+const GIT_LIST_BYTES = 64 * 1024 * 1024;
 const RANK = { low: 0, moderate: 1, medium: 1, high: 2, critical: 3 };
 const MAX_ADVISORY_PAGES = 25;
 
@@ -112,20 +114,12 @@ function fromPnpmLock(file) {
     return found;
 }
 
-function discover(dir, out) {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.isDirectory()) {
-            if (!SKIP_DIRS.has(entry.name)) {
-                discover(path.join(dir, entry.name), out);
-            }
-        } else if (entry.name === "package-lock.json" || entry.name === "pnpm-lock.yaml") {
-            out.push(path.join(dir, entry.name));
-        }
-    }
-    return out;
+function discover() {
+    const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*package-lock.json", "*pnpm-lock.yaml"], { cwd: ROOT, encoding: "utf8", maxBuffer: GIT_LIST_BYTES });
+    return [...new Set(listed.split("\0").filter((p) => LOCKFILE_NAMES.has(path.basename(p))))].map((p) => path.join(ROOT, p)).filter((p) => existsSync(p));
 }
 
-const lockfiles = explicit.length ? explicit.map((p) => path.resolve(p)) : discover(ROOT, []);
+const lockfiles = explicit.length ? explicit.map((p) => path.resolve(p)) : discover();
 const lockfilesByVersionByName = new Map();
 for (const file of lockfiles) {
     const rows = file.endsWith("pnpm-lock.yaml") ? fromPnpmLock(file) : fromNpmLock(file);

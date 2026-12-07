@@ -484,7 +484,8 @@ before the documentation publishes the one and the registry the other.
 
 ## check-advisories.mjs
 
-`npm run check:advisories` checks every `package-lock.json` and `pnpm-lock.yaml` in the repository
+`npm run check:advisories` checks every `package-lock.json` and `pnpm-lock.yaml` the repository holds (as
+git lists them, so an ignored folder such as a local scaffold is left out)
 against the GitHub Advisory Database, the database Dependabot raises its alerts from. After `--` it
 takes `--severity moderate|high|critical` (default moderate), `--json`, and lockfile paths to check
 instead of discovering them.
