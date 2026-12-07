@@ -13,8 +13,8 @@ import { carryNames } from "./names";
 import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems";
 import { resolveEdges, resolveFaces } from "./references";
 import { NOT_A_SHEET } from "./sheet-kinds";
-import { sheetFaceNames, wallsByCommand } from "./sheet-names";
-import type { Prepared, SheetBody, SheetFeature, SheetPart, SheetStartFeature, Values } from "./sheet-types";
+import { rimsByCommand, sheetFaceNames, wallsByCommand } from "./sheet-names";
+import type { ChosenCorners, DrawnOutline, Prepared, SheetBody, SheetFeature, SheetPart, SheetStartFeature, Values } from "./sheet-types";
 import type { BodyState, DesignPlan, DesignRun, SketchState } from "./state";
 import { bodyKey, sketchKey } from "./state";
 import { directionOf, numberOf, pointOf, textOf } from "./values";
@@ -26,7 +26,13 @@ export const SHEET_SETTINGS = ["thickness", "bendRadius", "kFactor", "bendTable"
 /** The fields of a sheet feature that are words, passed to the API as they are written. */
 export const SHEET_WORDS = ["side", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "style", "fixed", "kind", "gives"];
 
-const SHAPED = new Set(["id", "type", "name", "suppressed", "extras", "extensions", "body", "edges", "edge", "face", "ends", "line", "to", "across", "profiles", "path", "outline", "gauge", "points", "positions", "bendTable"]);
+const SHAPED = new Set(["id", "type", "name", "suppressed", "extras", "extensions", "body", "edges", "edge", "face", "ends", "line", "to", "across", "profiles", "path", "outline", "gauge", "points", "positions", "bendTable", "corners"]);
+
+/** Where along its edge a corner named by an edge reference is taken. */
+export const EDGE_MIDDLE = 0.5;
+
+/** The key of a round-corners call's edges under which the edges its corners' references took are traced. */
+export const CORNER_EDGES = "corners";
 
 const WORDS = new Set(SHEET_WORDS);
 
@@ -270,6 +276,31 @@ function startPrepared(feature: SheetStartFeature, path: string, run: DesignRun,
     }
 }
 
+function outlineOf(sketch: SketchState, picks: Picks, run: DesignRun): DrawnOutline {
+    const wire = picks.outline(sketch);
+    const along = run.occt.shapes.edge.getEdgesAlongWire({ shape: wire });
+    const drawn = cleanedUpOnError(() => run.occt.shapes.edge.getEdges({ shape: sketch.shape }), () => along.forEach(release));
+    return cleanedUp(() => {
+        const commands = along.map(edge => {
+            const index = drawn.findIndex(each => each.IsSame(edge));
+            return index < 0 ? undefined : sketch.commands[index];
+        });
+        return { wire, commands };
+    }, () => [...along, ...drawn].forEach(release));
+}
+
+function cornersOf(corners: readonly (Models.OCCT.DesignPoint | Models.OCCT.DesignEdgeReference)[], body: BodyState, path: string, run: DesignRun, picks: Picks): ChosenCorners {
+    const located = corners.map((corner, index) => {
+        const at = pointer(path, index);
+        if (Array.isArray(corner)) {
+            return { point: pointOf(corner, run.parameters, at), edges: [] };
+        }
+        const edges = edgesOf(corner, body, at, run);
+        return { point: run.occt.shapes.edge.pointOnEdgeAtParam({ shape: picks.edge(body.shape, edges[0]!), param: EDGE_MIDDLE }), edges };
+    });
+    return { points: located.map(each => each.point), edges: located.flatMap(each => each.edges) };
+}
+
 function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path: string, run: DesignRun, picks: Picks): Prepared {
     const { body, record, part } = sheetBody(feature.body, pointer(path, "body"), run);
     const own = ownInputs(feature, path, run);
@@ -280,9 +311,11 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
             const at = pointer(path, "edges");
             const edges = edgesOf(feature.edges, body, at, run);
             const face = insideFaceOfEdges(edges, body, record, at, run);
-            const outline = feature.outline === undefined ? {} : { outline: picks.outline(sketchOf(feature.outline, run)) };
             if (edges.length === 1) {
-                return { method: "flange", inputs: { part, insideFace: inside(face), edge: picks.edge(body.shape, edges[0]!), ...own, ...outline }, faces: { insideFace: face }, edges: { edge: edges[0]! }, sources };
+                const drawn = feature.outline === undefined ? undefined : outlineOf(sketchOf(feature.outline, run), picks, run);
+                const outline = drawn === undefined ? {} : { outline: drawn.wire };
+                const rims = drawn === undefined ? {} : { rims: drawn.commands };
+                return { method: "flange", inputs: { part, insideFace: inside(face), edge: picks.edge(body.shape, edges[0]!), ...own, ...outline }, faces: { insideFace: face }, edges: { edge: edges[0]! }, sources, ...rims };
             }
             return { method: "flanges", inputs: { part, insideFace: inside(face), edges: edges.map(edge => picks.edge(body.shape, edge)), ...own }, faces: { insideFace: face }, edges: { edges }, sources };
         }
@@ -329,7 +362,9 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
         }
         case "sheetRoundCorners": {
             const face = insideFaceNamed(feature.face, body, record, pointer(path, "face"), run);
-            return { method: "roundCorners", inputs: { part, insideFace: inside(face), ...own }, faces: { insideFace: face }, edges: {}, sources };
+            const chosen = feature.corners === undefined ? undefined : cornersOf(feature.corners, body, pointer(path, "corners"), run, picks);
+            const corners = chosen === undefined ? {} : { at: chosen.points };
+            return { method: "roundCorners", inputs: { part, insideFace: inside(face), ...own, ...corners }, faces: { insideFace: face }, edges: chosen === undefined ? {} : { [CORNER_EDGES]: [...chosen.edges] }, sources };
         }
         case "sheetForm": {
             const face = oneFace(feature.face, body, pointer(path, "face"), run);
@@ -364,6 +399,13 @@ function joinPrepared(feature: Models.OCCT.DesignSheetJoinFeature, path: string,
     };
 }
 
+function givenNames(feature: string, prepared: Prepared, part: SheetPart, history: Models.OCCT.ShapeHistory | undefined): Map<number, string[]> {
+    if (prepared.walls !== undefined) {
+        return wallsByCommand(feature, history, prepared.walls.commands);
+    }
+    return prepared.rims === undefined ? new Map<number, string[]>() : rimsByCommand(feature, part.roles, prepared.rims);
+}
+
 function sheetMade(feature: SheetFeature, path: string, run: DesignRun): DesignOutcome {
     const picks = new Picks(run);
     const call = cleanedUp(() => {
@@ -377,7 +419,7 @@ function sheetMade(feature: SheetFeature, path: string, run: DesignRun): DesignO
     return cleanedUpOnError(() => {
         const histories = sheetHistoriesOf(shape)!;
         const sources: NamedSource[] = call.prepared.sources.map(source => ({ names: source.names, history: histories[source.history]! }));
-        const given = call.prepared.walls === undefined ? new Map<number, string[]>() : wallsByCommand(feature.id, histories[0], call.prepared.walls.commands);
+        const given = givenNames(feature.id, call.prepared, call.part, histories[0]);
         const names = sheetFaceNames(feature.id, faceCount(shape, run), call.part.record, call.part.roles, sources, given);
         return { kind: "body", shape, names, sheet: { record: call.part.record } };
     }, () => release(shape));

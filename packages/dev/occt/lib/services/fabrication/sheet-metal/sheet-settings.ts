@@ -14,6 +14,8 @@ const HEM_LENGTH = 10;
 
 const given = (value: number | undefined | null): number | undefined => value === undefined || value === null || value === 0 ? undefined : value;
 
+const pointsGiven = (value: Inputs.Base.Point3[] | undefined | null): Inputs.Base.Point3[] | undefined => value ?? undefined;
+
 const isObject = (value: unknown): value is SettingsObject => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const objectAt = (settings: SettingsObject | undefined, key: string): SettingsObject => {
@@ -198,7 +200,8 @@ export function cutSettings(resolved: Resolved.OCCT.SheetMetalCutDto<unknown, un
 }
 
 export function cornersSettings(resolved: Resolved.OCCT.SheetMetalRoundCornersDto<unknown, unknown>): string {
-    return text({ kind: resolved.kind, style: resolved.style, size: resolved.size });
+    const at = pointsGiven(resolved.at);
+    return text(defined({ ...(at === undefined ? { kind: resolved.kind } : { at }), style: resolved.style, size: resolved.size }));
 }
 
 export function formSettings(resolved: Resolved.OCCT.SheetMetalFormDto<unknown, unknown, unknown>): string {

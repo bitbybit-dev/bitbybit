@@ -86,6 +86,20 @@ export interface DesignConfiguration extends DesignExtensible {
 }
 
 /**
+ * A function the document's expressions call by its name, such as
+ * `{ "args": ["x", "y"], "expr": "sqrt(x ^ 2 + y ^ 2) / 2" }` called as `reach(width, depth)`.
+ * `expr` reads only `args`, the constants and the document's other functions, never a parameter, so
+ * a call's value follows from the values it gives alone. Functions may call one another but never
+ * themselves, directly or through others, and a call gives exactly as many values as `args` names.
+ * A function may not share its name with a parameter, a constant or a built-in function.
+ */
+export interface DesignFunction extends DesignExtensible {
+    args: string[];
+    expr: string;
+    description?: DesignLabel;
+}
+
+/**
  * What every feature may carry besides its own fields: a display `name`, and `suppressed`, which
  * leaves the feature out when true or when its expression is not 0. A suppressed feature that
  * changes a body leaves the body as it was; one that makes a body or a sketch makes none.
@@ -196,7 +210,8 @@ export interface DesignFrame {
 /**
  * A selector applied to the faces or edges a reference's lineage found: `select` names a
  * `select.faces` or `select.edges` method (`facing`, `extreme`, `ofType`, `nearest`, `bySize` and
- * the others) and the other properties are its inputs, without `shape` and `indexes`.
+ * the others) and the other properties are its inputs, without `shape` and `indexes`. Its numbers and
+ * the coordinates of its points take expressions, like any other number in the document.
  */
 export interface DesignFilter {
     select: string;
@@ -506,15 +521,16 @@ export interface DesignHolePosition {
  * is `close`, `normal` (the default) or `loose` for a clearance hole after ISO 273 or ASME B18.2.8,
  * or `tapped` for a threaded hole at the thread's nominal diameter, whose walls are also named
  * `thread`; and `head` `socket` for the counterbore a socket head cap screw takes: DIN 974-1's, its
- * head height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep. The
- * hole is sized in the document's unit.
+ * head height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep; or
+ * `flat` for the countersink a flat head screw sits flush in, as wide as its head and at its angle: 90
+ * degrees for ISO 10642, 82 for ASME B18.3. The hole is sized in the document's unit.
  */
 export interface DesignHoleFastener {
     standard?: "iso" | "ansi";
     size: DesignText;
     series?: "UNC" | "UNF";
     fit?: "close" | "normal" | "loose" | "tapped";
-    head?: "socket";
+    head?: "socket" | "flat";
 }
 
 /**
@@ -925,7 +941,8 @@ export interface DesignApis {
 }
 
 /**
- * A parametric part model as data: named `parameters` and `configurations`, an ordered list of
+ * A parametric part model as data: named `parameters` and `configurations`, `functions` its
+ * expressions call, an ordered list of
  * `features` that build bodies, and the `parts` they are (every body that is not used up, when left
  * out). `id` is a UUID that stays with the document for life; `units` default to millimetres and
  * `up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the
@@ -943,6 +960,7 @@ export interface DesignPartDocument extends DesignExtensible {
     apis?: DesignApis;
     parameters?: Record<string, DesignNumber | boolean | DesignParameter>;
     configurations?: DesignConfiguration[];
+    functions?: Record<string, DesignFunction>;
     sheet?: DesignSheetSettings;
     features: DesignFeature[];
     parts?: DesignPart[];
@@ -1040,6 +1058,22 @@ export interface DesignPolarComponentPattern {
 }
 
 /**
+ * Copies of a component turned about `axis` and moved along it, as the treads of a spiral stair or
+ * the flights of a screw conveyor: `count` occurrences, each turned `angle` degrees about the axis and
+ * moved `rise` along its direction from the one before, the first turned `start` degrees (0 by
+ * default) from where the component is placed. A negative `rise` moves against the direction, and a
+ * negative `angle` turns the other way; with more than one copy they are not both 0. The axis is in
+ * the assembly's own coordinates.
+ */
+export interface DesignHelicalComponentPattern {
+    axis: DesignAxis;
+    count: DesignNumber;
+    angle: DesignNumber;
+    rise: DesignNumber;
+    start?: DesignNumber;
+}
+
+/**
  * Copies of a component moved along `direction`: `count` occurrences, each `spacing` further on than
  * the one before, the first where the component is placed.
  */
@@ -1050,10 +1084,11 @@ export interface DesignLinearComponentPattern {
 }
 
 /**
- * How a component is placed several times: copies turned about an axis (`polar`) or moved along a
- * direction (`linear`), each counted in the bill of materials.
+ * How a component is placed several times: copies turned about an axis (`polar`), turned about an
+ * axis and moved along it (`helical`), or moved along a direction (`linear`), each counted in the
+ * bill of materials and named `<id>.<n>` from 1.
  */
-export type DesignComponentPattern = { polar: DesignPolarComponentPattern } | { linear: DesignLinearComponentPattern };
+export type DesignComponentPattern = { polar: DesignPolarComponentPattern } | { helical: DesignHelicalComponentPattern } | { linear: DesignLinearComponentPattern };
 
 /**
  * One placed occurrence of a part or of another assembly: its `source`, and where it goes, `at` a
@@ -1077,7 +1112,8 @@ export interface DesignComponent extends DesignExtensible {
 }
 
 /**
- * An assembly as data: named `parameters` and `configurations`, the `components` that place parts
+ * An assembly as data: named `parameters` and `configurations`, `functions` its expressions call,
+ * the `components` that place parts
  * and other assemblies, each built from a document given to the build with values this assembly's
  * parameters can drive, the `joints` that place them against each other, and the `connectors` it
  * publishes for the assemblies that place it, and its own `properties`, such as its part number,
@@ -1095,6 +1131,7 @@ export interface DesignAssemblyDocument extends DesignExtensible {
     requires?: string[];
     parameters?: Record<string, DesignNumber | boolean | DesignParameter>;
     configurations?: DesignConfiguration[];
+    functions?: Record<string, DesignFunction>;
     components: DesignComponent[];
     joints?: DesignJoint[];
     connectors?: DesignAssemblyConnector[];

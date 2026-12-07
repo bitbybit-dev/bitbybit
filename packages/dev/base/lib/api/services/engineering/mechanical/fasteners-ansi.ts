@@ -1,14 +1,14 @@
 import * as Inputs from "../../../inputs";
 import type * as Resolved from "../../../resolved-inputs";
 import { resolveDto } from "../../../kernel-calls";
-import { ansiClearanceHoleDiameter, ansiHexBoltSizes, ansiHexNutSizes, ansiSetScrewSizes, ansiSocketHeadCapScrewSizes, ansiWasherSizes } from "../../../fasteners/ansi-fasteners";
-import type { HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "../../../fasteners/fastener-types";
+import { ansiClearanceHoleDiameter, ansiFlangeBoltSizes, ansiFlangeNutSizes, ansiFlatHeadScrewSizes, ansiHexBoltSizes, ansiHexNutSizes, ansiSetScrewSizes, ansiSocketHeadCapScrewSizes, ansiWasherSizes } from "../../../fasteners/ansi-fasteners";
+import type { FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "../../../fasteners/fastener-types";
 import { checkedUnitOfLength, lengthsConverted, snappedLength, tableLength } from "../../helpers/geometry/lengths";
-import { HEX_BOLT_LENGTHS, HEX_NUT_LENGTHS, SCREW_HEAD_LENGTHS, SET_SCREW_LENGTHS, WASHER_LENGTHS } from "../../../fasteners/fasteners.constants";
+import { FLANGE_BOLT_LENGTHS, FLANGE_NUT_LENGTHS, FLAT_HEAD_LENGTHS, HEX_BOLT_LENGTHS, HEX_NUT_LENGTHS, SCREW_HEAD_LENGTHS, SET_SCREW_LENGTHS, WASHER_LENGTHS } from "../../../fasteners/fasteners.constants";
 
 /**
  * The sizes of ASME inch fasteners from #0 to 1 inch, with no CAD kernel needed: clearance holes
- * (B18.2.8), cap screws with a hexagon recess and set screws (B18.3), hex cap screws (B18.2.1), hex nuts (B18.2.2
+ * (B18.2.8), cap screws with a hexagon recess, flat head cap screws and set screws (B18.3), hex cap and flange screws (B18.2.1), hex and flange nuts (B18.2.2
  * and B18.6.3) and plain washers (B18.22.1), in the unit asked for. `occt.parts.mechanical.fasteners.ansi`
  * builds them as solids.
  * @beta
@@ -56,6 +56,27 @@ export class EngineeringFastenersAnsi {
     }
 
     /**
+     * Gives the head of an ASME B18.3 flat countersunk head cap screw, #4 to 3/4 but #12 and 9/16: its
+     * 82 degree head, hexagon recess, threaded length and the countersink that takes it flush.
+     *
+     * The head's diameter is its theoretical sharp one, as wide as the countersink. Example: 5/16 ->
+     * head 0.656 across and 0.198 deep, a 3/16 recess
+     * @param inputs - The size and the unit
+     * @returns The head's sizes in `unit`
+     * @group screws
+     * @shortname ansi flat head screw sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const head = bitbybit.engineering.mechanical.fasteners.ansi.flatHeadScrewSizes({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in5_16 });
+     * ```
+     */
+    flatHeadScrewSizes(inputs: Inputs.Engineering.AnsiSizeDto): FlatHeadScrewSizes {
+        const resolved = resolveDto(Inputs.Engineering.AnsiSizeDto, inputs) as Resolved.Engineering.AnsiSizeDto;
+        return lengthsConverted(ansiFlatHeadScrewSizes(resolved.size), FLAT_HEAD_LENGTHS, "in", checkedUnitOfLength(resolved.unit, "unit"));
+    }
+
+    /**
      * Gives an ASME B18.2.1 hex cap screw's width across flats, head height and threaded length.
      *
      * A screw up to 6 inches long is threaded twice its diameter and a quarter of an inch, a longer
@@ -77,6 +98,27 @@ export class EngineeringFastenersAnsi {
     }
 
     /**
+     * Gives an ASME B18.2.1 hex flange screw, 1/4 to 3/4: its width across flats, the flange's
+     * diameter and edge thickness, the head's height and the threaded length, as for a hex cap screw.
+     *
+     * Example: 5/16, 1 inch long -> 1/2 across flats, a 0.68 flange, 0.32 high, 0.875 threaded
+     * @param inputs - The size, the length and the unit
+     * @returns The screw's sizes in `unit`
+     * @group screws
+     * @shortname ansi flange bolt sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const screw = bitbybit.engineering.mechanical.fasteners.ansi.flangeBoltSizes({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in5_16, length: 1 });
+     * ```
+     */
+    flangeBoltSizes(inputs: Inputs.Engineering.AnsiFlangeBoltSizesDto): FlangeBoltSizes {
+        const resolved = resolveDto(Inputs.Engineering.AnsiFlangeBoltSizesDto, inputs) as Resolved.Engineering.AnsiFlangeBoltSizesDto;
+        const unit = checkedUnitOfLength(resolved.unit, "unit");
+        return lengthsConverted(ansiFlangeBoltSizes(resolved.size, tableLength(resolved.length, unit, "in")), FLANGE_BOLT_LENGTHS, "in", unit);
+    }
+
+    /**
      * Gives an ASME hex nut: a B18.6.3 machine screw nut from #0 to #12, a B18.2.2 hex nut from 1/4
      * up, as its width across flats and its height.
      *
@@ -94,6 +136,26 @@ export class EngineeringFastenersAnsi {
     hexNutSizes(inputs: Inputs.Engineering.AnsiSizeDto): HexNutSizes {
         const resolved = resolveDto(Inputs.Engineering.AnsiSizeDto, inputs) as Resolved.Engineering.AnsiSizeDto;
         return lengthsConverted(ansiHexNutSizes(resolved.size), HEX_NUT_LENGTHS, "in", checkedUnitOfLength(resolved.unit, "unit"));
+    }
+
+    /**
+     * Gives an ASME B18.2.2 hex flange nut, #6 to 3/4: its width across flats, the flange's diameter
+     * and edge thickness, and its height.
+     *
+     * Example: 5/16 -> 1/2 across flats, a 0.68 flange, 0.283 high
+     * @param inputs - The size and the unit
+     * @returns The nut's sizes in `unit`
+     * @group nuts and washers
+     * @shortname ansi flange nut sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const nut = bitbybit.engineering.mechanical.fasteners.ansi.flangeNutSizes({ size: Bit.Inputs.Engineering.ansiThreadSizeEnum.in5_16 });
+     * ```
+     */
+    flangeNutSizes(inputs: Inputs.Engineering.AnsiSizeDto): FlangeNutSizes {
+        const resolved = resolveDto(Inputs.Engineering.AnsiSizeDto, inputs) as Resolved.Engineering.AnsiSizeDto;
+        return lengthsConverted(ansiFlangeNutSizes(resolved.size), FLANGE_NUT_LENGTHS, "in", checkedUnitOfLength(resolved.unit, "unit"));
     }
 
     /**

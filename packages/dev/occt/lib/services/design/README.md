@@ -24,8 +24,9 @@ each idea comes from, so the reasoning stays next to the code that implements it
   and import, and `helpers.ts`
   what they share (face frames, profile names). A feature that fails takes what it makes or changes
   with it, a suppressed one that makes a body or a sketch makes none, and the features that read
-  either are skipped. `parts.ts` then builds the parts: properties, material, appearance, volume and
-  mass.
+  either are skipped. A sketch that only suppressed features read is not drawn: it reports
+  `suppressed`, with a note saying why, unless the build asks for the sketches. `parts.ts` then builds
+  the parts: properties, material, appearance, volume and mass.
 - A WebAssembly trap is never reported as a failed feature: after one the kernel cannot be trusted,
   so the build throws it on, tagged `occt.design.crashed` with the id and path of the feature it was
   making (`tagTrap` in `problems.ts`; an inner build's tag stays, and a trap inside a document an
@@ -276,7 +277,10 @@ The migrations described below are not built yet.
   `bend.ends`, with the record's name as `from`. The record's roles are given again from the record
   after every sheet feature, since a fold's history hands the region's inside face on to the side that
   moved as well; a record item an earlier feature made keeps the copy marks its faces carried. A plate's
-  walls also carry the sketch command of the edge they grew from, through the drawn face's history. The
+  walls also carry the sketch command of the edge they grew from, through the drawn face's history. A
+  flange drawn by an outline names every face of the API's `rim.<k>` a `rim`, and a `rim` from the
+  command that drew the outline's `k`-th edge along its wire, the order the kernel numbers its rims in
+  (`rimsByCommand`); an edge drawn by no command with an id gives only the plain name. The
   histories are the ones the kernel returns with every sheet operation; the API keeps them beside the
   shape it returns (`sheet-histories.ts`, a weak map), so its public methods stay as they are.
 - **Settings cascade** as the API's settings DTO is laid out, flat: the document's `sheet`, then the
@@ -373,7 +377,8 @@ sum         = product { ( "+" | "-" ) product }
 product     = unary { ( "*" | "/" ) unary }
 unary       = ( "-" | "+" | "!" ) unary | power
 power       = primary [ "^" unary ]            (so -2^2 is -4, and 2^3^2 is 2^9)
-primary     = number | 'text' | name | name "(" [ expression { "," expression } ] ")" | "(" expression ")"
+primary     = number | 'text' | name | name "(" [ argument { "," argument } ] ")" | "(" expression ")"
+argument    = expression | "[" expression { "," expression } "]"   (a list only as lookup()'s keys and values)
 ```
 
 - **Values** are numbers or text. Text comes from text and choice parameters or a quoted literal, and
@@ -389,10 +394,23 @@ primary     = number | 'text' | name | name "(" [ expression { "," expression } 
   numbers and names, and trigonometry in degrees:
   `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2(y, x)`. An angle is folded into one turn first,
   and multiples of 30 and 45 degrees give their exact values, so `cos(90)` is 0 and `tan(45)` is 1,
-  and `asin`/`acos` of those values give whole angles.
+  and `asin`/`acos` of those values give whole angles. Also `pow(base, exponent)`, `mod(value,
+  divisor)` (from 0 up to a divisor above 0, so `mod(-1, 3)` is 2), `clamp(value, low, high)` (low
+  at or below high), `hypot` (one value or more) and `sign` (-1, 0 or 1).
+- **`lookup(x, [keys], [values], mode?)`** reads a table. Text keys match exactly; number keys rise
+  from the first, and the default `'step'` mode gives the value of the largest key at or below `x`,
+  while `'linear'` interpolates between the two keys around it and refuses an `x` outside them. Only
+  the value given is evaluated (two in `'linear'`), so a row that would fail for this `x` does not.
+- **A document's `functions`**, `{ "name": { "args": [...], "expr": "...", "description"?: ... } }`,
+  are called like the built-in ones. A function reads only its args, may call other functions but
+  never itself, directly or through others, and shares no name with a parameter, a constant or a
+  built-in. Its `description` and `extras` are editor text: they change neither the document's
+  version nor any feature's hash, while its `args` and `expr` change both.
 - **Every step is finite.** A step that gives infinity or not-a-number (a division by 0, `sqrt(-1)`,
   `tan(90)`) is an error where it happens, even inside a condition that would not use it.
-- **Limits**: 2,000 characters, 64 levels of nesting.
+- **Limits**: 8,000 characters and 64 levels of nesting in one expression; 100 functions in a
+  document, each nesting at most 1,000 deep with the functions it calls; and 10,000 function calls
+  for one value, so a document whose functions fan out cannot hold a build for minutes.
 - **What a string means depends on where it sits, and `{ "expr": "..." }` is the one escape.** Where
   a number or a boolean is expected (a dimension, a parameter's value, a switch such as
   `suppressed`), a string is an expression. Where text is expected (a colour, a material, a text or
@@ -404,7 +422,12 @@ primary     = number | 'text' | name | name "(" [ expression { "," expression } 
   `{ "expr" }` for a computed number.
 - `toTypeScript` writes expressions as TypeScript that computes the same values to the bit: it
   declares small helpers for the trigonometry and the rounding above, since JavaScript's `Math` does
-  neither the same way.
+  neither the same way, and one for `lookup`, which takes a value that is not a literal as a function
+  so that only the value given is computed. `mod` and `clamp` call `bitbybit.math`. A document's
+  functions become arrow constants before the parameters, each after those it calls; an argument
+  named like a reserved word or a name already taken gets a `Value` suffix, and an argument is typed
+  `string` when its function compares it with text or looks it up among text keys, or when a call
+  passes it text.
 
 ## The document is the truth
 
@@ -511,13 +534,16 @@ than it expects:
   caller decides, never inside the library.
 - **`outcomes` is general:** an outcome supplied under any feature's hash, with its face `names`, is
   taken instead of making the feature, which is how a caller restores bodies it kept.
-- **Only what is needed is made.** When the build holds outcomes (the cache, or `outcomes`), the
-  features first run dry: their plans, hashes and reads, no shapes. Then, from the last feature back,
-  a feature whose outcome only feeds outcomes the build already holds is skipped: it reports `cached`,
-  keeps its hash and reads for the features after it, and its cached outcome stays kept, with its
-  rebinds reported again. Every other feature is made, so a build that holds nothing makes all of
-  them, and so does one that traces. A caller that kept each part's last outcome therefore rebuilds a
-  document by reading those back, with nothing before them made.
+- **Only what is needed is made.** When the build holds outcomes (the cache, or `outcomes`), or a
+  feature declares `suppressed`, the features first run dry: their plans, hashes and reads, no
+  shapes. The dry run and the build share one map of asset digests, so an import is hashed once.
+  With outcomes held, from the last feature back, a feature whose outcome only feeds outcomes the
+  build already holds is skipped: it reports `cached`, keeps its hash and reads for the features
+  after it, and its cached outcome stays kept, with its rebinds reported again. With a feature
+  suppressed, the dry run finds the sketches only suppressed features read, which are not drawn.
+  Every other feature is made, so a build that holds nothing makes all of them but those sketches,
+  and one that traces makes all of them. A caller that kept each part's last outcome therefore
+  rebuilds a document by reading those back, with nothing before them made.
 - **An assembly builds its documents without their sketches**, since it hands none back.
 - **An assembly hands back the scripts its documents wait for.** Each placed document's pending
   scripts come back in the assembly's `pending`, one per outcome hash, with their paths under

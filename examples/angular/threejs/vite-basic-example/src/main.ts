@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, provideZoneChangeDetection, ChangeDetectionStrategy } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { BitByBitBase, Inputs } from "@bitbybit-dev/threejs";
 import { initThreeJS } from "./init-threejs";
@@ -7,6 +7,7 @@ import { initWithKernels } from "./init-kernels";
 
 @Component({
     selector: "app-root",
+    changeDetection: ChangeDetectionStrategy.Eager,
     template: `
      <a
       class="logo"
@@ -151,4 +152,4 @@ export class App {
     }
 }
 
-bootstrapApplication(App);
+bootstrapApplication(App, { providers: [provideZoneChangeDetection()] });

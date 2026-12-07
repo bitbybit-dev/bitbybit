@@ -7,6 +7,8 @@ const base = { id: "base", type: "sheetPlate", profile: "outline" };
 const inside = { of: "base", role: "inside" };
 const eastEdge = { between: [inside, { of: "base", role: "walls", from: "outline.east" }], count: 1 };
 const lip = { id: "lip", type: "sheetFlange", body: "base", edges: eastEdge };
+const tab = { id: "tab", type: "sketch", on: { plane: "XZ" }, start: [0, 0], pen: [{ type: "hLine", id: "foot", length: 20 }, { type: "vLine", id: "top", length: 10 }, { type: "close", id: "back" }] };
+const drawn = { id: "drawn", type: "sheetFlange", body: "base", edges: eastEdge, outline: "tab" };
 const line = [[10, -1, 0], [10, 21, 0]];
 
 const issuesOf = (document: Record<string, unknown>): { path: string; message: string }[] => documentIssues({ schemaVersion: 1, ...document }, occtDtoRegistry);
@@ -17,13 +19,16 @@ describe("checking a document's sheet features", () => {
     it("should accept a sheet document whose every reference names a role its feature makes", () => {
         // Act
         const issues = pathsOf(
-            lip,
+            lip, tab, drawn,
             { id: "tray", type: "sheetFlange", body: "base", edges: { between: [inside, { of: "base", role: "walls" }], count: 3 }, gap: 0.5, cornerRelief: "square" },
             { id: "hem", type: "sheetHem", body: "base", edge: { between: [{ of: "lip", role: "inside", from: "lip" }, { of: "lip", role: "rim.1" }], count: 1 } },
+            { id: "seam", type: "sheetHem", body: "base", edge: { between: [{ of: "drawn", role: "inside", from: "drawn" }, { of: "drawn", role: "rim", from: "tab.top" }], count: 1 } },
+            { id: "rims", type: "sheetBend", body: "base", face: { of: "drawn", role: "rim" }, line },
             { id: "vents", type: "sheetForm", body: "base", face: inside, kind: "louver", points: [[5, 5, 0]], along: [1, 0, 0] },
             { id: "a", type: "sheetBend", body: "base", face: { of: "vents", role: "vents.1" }, line },
             { id: "b", type: "sheetBend", body: "base", face: { of: "tray", role: "2.end" }, line },
             { id: "c", type: "sheetBend", body: "base", face: { of: "lip", role: "bend.inner", from: "lip.b1" }, line },
+            { id: "rounded", type: "sheetRoundCorners", body: "base", face: inside, corners: [[40, 20, 0], { between: [{ of: "base", role: "walls", from: "outline.south" }, { of: "base", role: "walls", from: "outline.west" }], count: 1 }] },
         );
 
         // Assert
@@ -33,19 +38,47 @@ describe("checking a document's sheet features", () => {
     it("should refuse a role the sheet feature never names, and a from that names none of its regions or bends", () => {
         // Act
         const issues = issuesOf({ features: [
-            outline, base, lip,
+            outline, base, lip, tab, drawn,
             { id: "a", type: "sheetBend", body: "base", face: { of: "lip", role: "top" }, line },
             { id: "b", type: "sheetBend", body: "base", face: { of: "base", role: "inside", from: "lip" }, line },
             { id: "c", type: "sheetBend", body: "base", face: { of: "lip", role: "end", from: "lip" }, line },
             { id: "d", type: "sheetBend", body: "base", face: { of: "base", role: "walls", from: "outline.up" }, line },
+            { id: "e", type: "sheetBend", body: "base", face: { of: "drawn", role: "rim", from: "tab.side" }, line },
+            { id: "f", type: "sheetBend", body: "base", face: { of: "lip", role: "rim.1", from: "outline.north" }, line },
+            { id: "g", type: "sheetBend", body: "base", face: { of: "lip", role: "rim" }, line },
+            { id: "h", type: "sheetBend", body: "base", face: { of: "drawn", role: "rim", from: "outline.north" }, line },
         ] });
 
         // Assert
-        expect(issues.map(issue => issue.path)).toEqual(["/features/3/face/role", "/features/4/face/from", "/features/5/face/from", "/features/6/face/from"]);
-        expect(issues.slice(0, 3).map(issue => issue.message)).toEqual([
-            "a sheetFlange names its faces end, sides, legEnds, reliefs, corners, inside, outside, bend, bend.inner, bend.outer, bend.ends, rim.1 on, and for several edges 1.end, 1.sides and on, not \"top\"",
+        expect(issues.map(issue => issue.path)).toEqual([
+            "/features/5/face/role", "/features/6/face/from", "/features/7/face/from", "/features/8/face/from", "/features/9/face/from", "/features/10/face/from", "/features/11/face/role", "/features/12/face/from",
+        ]);
+        expect([...issues.slice(0, 3), ...issues.slice(-3)].map(issue => issue.message)).toEqual([
+            "a sheetFlange names its faces end, sides, legEnds, reliefs, corners, inside, outside, bend, bend.inner, bend.outer, bend.ends, rim and rim.1 on for an outline's edges, and for several edges 1.end, 1.sides and on, not \"top\"",
             "\"lip\" is not the name of a region or a bend of \"base\": its regions are \"base\", \"base.2\" and on, its bends \"base.b1\" and on",
             "the role end of a sheetFlange takes no from",
+            "the role rim.1 of a sheetFlange takes no from",
+            "rim names the faces along the edges of a flange's outline, and \"lip\" draws none: the far face of a flange is its end",
+            "\"outline.north\" is not a command of \"tab\", the outline \"drawn\" draws",
+        ]);
+    });
+
+    it("should refuse corners given with a kind, an empty list of corners, a corner that is neither a point nor an edge reference, and one that names several edges", () => {
+        // Act
+        const issues = issuesOf({ features: [
+            outline, base,
+            { id: "a", type: "sheetRoundCorners", body: "base", face: inside, kind: "convex", corners: [[0, 0, 0]] },
+            { id: "b", type: "sheetRoundCorners", body: "base", face: inside, corners: [] },
+            { id: "c", type: "sheetRoundCorners", body: "base", face: inside, corners: ["outline.south"] },
+            { id: "d", type: "sheetRoundCorners", body: "base", face: inside, corners: [{ between: [{ of: "base", role: "walls" }, { of: "base", role: "walls" }], count: 4 }] },
+        ] });
+
+        // Assert
+        expect(issues.map(issue => issue.path)).toEqual(["/features/2/kind", "/features/3/corners", "/features/4/corners/0", "/features/5/corners/0/count"]);
+        expect([...issues.slice(0, 2), ...issues.slice(-1)].map(issue => issue.message)).toEqual([
+            "kind and corners both choose the corners: give one of them",
+            "corners is a list of one or more",
+            "a corner is one edge through the thickness: its count is 1",
         ]);
     });
 

@@ -2,12 +2,22 @@ import type * as Models from "../../api/models";
 import { parsedRecord } from "../fabrication/sheet-metal/sheet-records";
 import type { SheetRecordData } from "../fabrication/sheet-metal/sheet-record-types";
 import type { FaceNames, NamedSource } from "./names";
-import { carryNames, give, nameOf, nameParts } from "./names";
+import { carryNames, give, giveByCommand, nameOf, nameParts } from "./names";
 
 /** The roles a sheet body's record names its faces by, given again from the record after every sheet feature. */
 export const RECORD_ROLES: readonly string[] = ["inside", "outside", "bend", "bend.inner", "bend.outer", "bend.ends"];
 
+/** The role every rim face of a flange drawn by an outline carries, alone and with the sketch command that drew its edge. */
+export const OUTLINE_RIM_ROLE = "rim";
+
+const NUMBERED_RIM = /^rim\.[1-9][0-9]*$/;
 const ROLE_IN_NAME = 1;
+const FIRST_RIM = 1;
+
+/** Whether `role` is a rim the API numbers, `rim.1` and on: a count of edges, which shifts when an edge is added before it. */
+export function isNumberedRim(role: string): boolean {
+    return NUMBERED_RIM.test(role);
+}
 
 interface RecordFace {
     readonly face: number;
@@ -76,6 +86,18 @@ export function wallsByCommand(feature: string, history: Models.OCCT.ShapeHistor
         if (command !== undefined) {
             give(given, faces, nameOf(feature, "walls", command));
         }
+    });
+    return given;
+}
+
+/**
+ * The names of the rim faces a flange drawn by an outline makes: every face of the API's `rim.<k>` is a
+ * `rim`, and also a `rim` from the sketch command that drew the outline's `k`-th edge along its wire.
+ */
+export function rimsByCommand(feature: string, roles: Readonly<Record<string, readonly number[]>>, commands: readonly (string | undefined)[]): Map<number, string[]> {
+    const given = new Map<number, string[]>();
+    commands.forEach((command, index) => {
+        giveByCommand(given, roles[`${OUTLINE_RIM_ROLE}.${index + FIRST_RIM}`] ?? [], feature, OUTLINE_RIM_ROLE, command);
     });
     return given;
 }

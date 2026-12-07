@@ -12,6 +12,12 @@ export interface ClashContext {
     readonly store: ClashStore;
 }
 
+/** What `design.clashes` leaves out: overlaps below `minimumVolume` (and every touch and near miss when it is above 0), and the pairs `allowed` names. */
+export interface ClashFilter {
+    readonly minimumVolume: number;
+    readonly allowed: readonly (readonly [string, string])[];
+}
+
 export interface PlacedPart {
     readonly path: string;
     readonly hash: string;

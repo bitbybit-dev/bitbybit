@@ -9,6 +9,7 @@ import { runDesign, runFeatures } from "./runner";
 import { BaseBitByBit } from "@bitbybit-dev/base";
 import { sha256 } from "./digest";
 import { namesOf, openWindow } from "../../../../__test__/embind-ledger";
+import { UNREAD_SKETCH_NOTE } from "./helpers";
 
 const base = new BaseBitByBit();
 
@@ -57,6 +58,26 @@ const scriptedBlock: Models.OCCT.DesignPartDocument = {
         { id: "lug", type: "script", script: "lugScript", params: { block: { body: "block" }, list: [{ body: "block" }] } },
     ],
 };
+
+const squareAt = (id: string, x: number): Models.OCCT.DesignSketchFeature => ({
+    id,
+    type: "sketch",
+    on: { plane: "XY" },
+    start: [x, 0],
+    pen: [{ type: "hLine", length: 10 }, { type: "vLine", length: 10 }, { type: "hLine", length: -10 }, { type: "close" }],
+});
+
+const brokenCircle: Models.OCCT.DesignSketchFeature = { id: "broken", type: "sketch", on: { plane: "XY" }, pen: [{ type: "circle", centre: [0, 0], radius: 0 }] };
+
+const withBrokenBoss = (bossSuppressed: boolean): Models.OCCT.DesignPartDocument => ({
+    schemaVersion: 1,
+    features: [
+        squareAt("base", 0),
+        { id: "block", type: "extrude", profile: "base", distance: 5 },
+        brokenCircle,
+        { id: "boss", type: "extrude", profile: "broken", distance: 2, body: "block", suppressed: bossSuppressed },
+    ],
+});
 
 describe("design runner", () => {
     let kernel: BitbybitOcctModule;
@@ -300,5 +321,67 @@ describe("design runner", () => {
         // Assert
         expect([parts, sketches]).toEqual(["no volume", "no faces"]);
         expect(namesOf(opened.made().filter(handle => !handle.isDeleted()))).toEqual([]);
+    });
+
+    describe("a sketch that no feature that runs reads", () => {
+        const lineOf = (built: Models.OCCT.DesignBuildResult<unknown>, id: string): Models.OCCT.DesignFeatureReport => built.report.find(entry => entry.id === id)!;
+
+        it("should report a sketch only a suppressed feature reads as suppressed, without drawing it, so one that would fail does not", () => {
+            // Act
+            const built = occt.design.build({ document: withBrokenBoss(true) });
+
+            // Assert
+            expect(lineOf(built, "broken")).toEqual(expect.objectContaining({ status: "suppressed", messages: [UNREAD_SKETCH_NOTE] }));
+            expect(lineOf(built, "boss").status).toBe("suppressed");
+            expect(lineOf(built, "block").status).toBe("ok");
+            expect(occt.shapes.solid.getSolidVolume({ shape: built.parts[0]!.shape })).toBeCloseTo(500, 6);
+        });
+
+        it("should still be drawn, and fail, while a feature that runs reads it", () => {
+            // Act
+            const built = occt.design.build({ document: withBrokenBoss(false) });
+
+            // Assert
+            expect(lineOf(built, "broken").status).toBe("failed");
+            expect(lineOf(built, "boss")).toEqual(expect.objectContaining({ status: "skipped", messages: ["sketch \"broken\" failed earlier"] }));
+        });
+
+        it("should keep the reason of a reader skipped for another input", () => {
+            // Arrange
+            const document: Models.OCCT.DesignPartDocument = {
+                schemaVersion: 1,
+                features: [
+                    squareAt("base", 0),
+                    { id: "block", type: "extrude", profile: "base", distance: 5, suppressed: true },
+                    squareAt("bossSketch", 2),
+                    { id: "spare", type: "extrude", profile: "bossSketch", distance: 2, suppressed: true },
+                    { id: "boss", type: "extrude", profile: "bossSketch", distance: 2, body: "block" },
+                ],
+            };
+
+            // Act
+            const built = occt.design.build({ document });
+
+            // Assert
+            expect(lineOf(built, "bossSketch")).toEqual(expect.objectContaining({ status: "suppressed", messages: [UNREAD_SKETCH_NOTE] }));
+            expect(lineOf(built, "boss")).toEqual(expect.objectContaining({ status: "skipped", messages: ["body \"block\" was suppressed"] }));
+        });
+
+        it("should still be drawn when nothing reads it, so its failure is reported", () => {
+            // Act
+            const built = occt.design.build({ document: { schemaVersion: 1, features: [squareAt("base", 0), { id: "block", type: "extrude", profile: "base", distance: 5 }, brokenCircle] } });
+
+            // Assert
+            expect(lineOf(built, "broken").status).toBe("failed");
+        });
+
+        it("should be drawn for an editor that asks for the sketches", () => {
+            // Act
+            const built = occt.design.build({ document: { schemaVersion: 1, features: [squareAt("base", 0), { id: "block", type: "extrude", profile: "base", distance: 5 }, squareAt("spare", 20), { id: "unused", type: "extrude", profile: "spare", distance: 1, suppressed: true }] }, sketches: true });
+
+            // Assert
+            expect(lineOf(built, "spare").status).toBe("ok");
+            expect(built.sketches?.map(sketch => sketch.id)).toEqual(["base", "spare"]);
+        });
     });
 });

@@ -2592,6 +2592,171 @@ export const schemaBundle = {
       ],
       "additionalProperties": false
     },
+    "PlateauFoamPreviewBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "seeds": {
+          "$ref": "#/$defs/PlateauFoamSeeds"
+        },
+        "points": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              }
+            ]
+          }
+        },
+        "weights": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "sizes": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          }
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "grading": {
+          "$ref": "#/$defs/PlateauFoamGrading"
+        },
+        "voxel": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "skin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "bow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.25
+        },
+        "relaxRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "relaxStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "relaxDamping": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1
+        },
+        "surfaceStruts": {
+          "type": "string",
+          "enum": [
+            "none",
+            "cellEdges",
+            "cellAndPartEdges"
+          ]
+        },
+        "edges": {
+          "type": "string",
+          "enum": [
+            "sharp",
+            "rounded"
+          ]
+        },
+        "edgeRadius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "smoothRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "escapeHoles": {
+          "minItems": 1,
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlateauFoamEscapeHole"
+          }
+        },
+        "outsideSeeds": {
+          "type": "string",
+          "enum": [
+            "refuse",
+            "drop"
+          ]
+        },
+        "coincidentSeeds": {
+          "type": "string",
+          "enum": [
+            "refuse",
+            "merge"
+          ]
+        },
+        "simplifyTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outputs": {
+          "$ref": "#/$defs/PlateauFoamOutputOptions"
+        }
+      },
+      "required": [
+        "stepFileId"
+      ],
+      "additionalProperties": false
+    },
     "PlateauFoamSeeds": {
       "type": "object",
       "properties": {
@@ -2757,6 +2922,185 @@ export const schemaBundle = {
       },
       "required": [
         "stepFileId"
+      ],
+      "additionalProperties": false
+    },
+    "TpmsBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "gyroid",
+            "schwarzP",
+            "diamond",
+            "neovius",
+            "iwp"
+          ]
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "sheet",
+            "network"
+          ]
+        },
+        "cellSize": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1e-7,
+              "maximum": 1000000000
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 1e-7,
+                  "maximum": 1000000000
+                },
+                {
+                  "type": "number",
+                  "minimum": 1e-7,
+                  "maximum": 1000000000
+                },
+                {
+                  "type": "number",
+                  "minimum": 1e-7,
+                  "maximum": 1000000000
+                }
+              ]
+            }
+          ]
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "origin": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            }
+          ]
+        },
+        "rotation": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            },
+            {
+              "type": "number",
+              "minimum": -360,
+              "maximum": 360
+            }
+          ]
+        },
+        "voxel": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "skin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "edges": {
+          "type": "string",
+          "enum": [
+            "sharp",
+            "rounded"
+          ]
+        },
+        "edgeRadius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "smoothRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "simplifyTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outputs": {
+          "$ref": "#/$defs/TpmsOutputOptions"
+        }
+      },
+      "required": [
+        "stepFileId",
+        "cellSize"
+      ],
+      "additionalProperties": false
+    },
+    "TpmsOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "stl",
+              "3mf"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formats"
       ],
       "additionalProperties": false
     },

@@ -239,7 +239,8 @@ export class RevolveDto<T> {
      */
     angle?: number | undefined = 360;
     /**
-     * The direction of the axis, which passes through the origin.
+     * The direction of the axis, which passes through the origin. An axis off a flat profile's
+     * plane by a ten-thousandth of its size or less is put into it.
      * @default [0, 1, 0]
      */
     direction?: Base.Vector3 | undefined = [0, 1, 0];

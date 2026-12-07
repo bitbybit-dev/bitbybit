@@ -1058,6 +1058,9 @@
         "pointsOnTree": {
             "internal": "the clash check's choice of points for its inside test, not a building block"
         },
+        "sharedBoxVolume": {
+            "internal": "the clash check's bound on the volume two parts can share, read from their boxes to skip pairs below a least volume"
+        },
         "treeBox": {
             "internal": "the box of a tree, read by the tree queries"
         },

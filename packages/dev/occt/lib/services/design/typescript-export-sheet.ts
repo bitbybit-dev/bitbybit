@@ -1,6 +1,6 @@
 import { isRecord } from "@bitbybit-dev/base";
 import type * as Models from "../../api/models";
-import { SHEET_SETTINGS, entriesOf } from "./sheet-features";
+import { CORNER_EDGES, EDGE_MIDDLE, SHEET_SETTINGS, entriesOf } from "./sheet-features";
 import { isSheetStart } from "./sheet-kinds";
 import type { SheetChangeFeature, SheetCodeWriting, SheetFeature } from "./sheet-types";
 import type { DesignSheetTrace } from "./state";
@@ -99,7 +99,7 @@ export class SheetCodeWriter {
         const edge = (key: string, index: number): string => `await occt.shapes.edge.getEdge({ shape: ${on(key)}.shape, index: ${index} })`;
         const parts = feature.type === "sheetJoin" ? [`first: ${part}`, `second: ${second}`] : [`part: ${part}`];
         const faces = Object.entries(call.faces).map(([key, index]) => face(key, index));
-        const edges = Object.entries(call.edges).map(([key, picked]) => `${key}: ${typeof picked === "number" ? edge(key, picked) : `[${picked.map(index => edge(key, index)).join(", ")}]`}`);
+        const edges = Object.entries(call.edges).filter(([key]) => feature.type !== "sheetRoundCorners" || key !== CORNER_EDGES).map(([key, picked]) => `${key}: ${typeof picked === "number" ? edge(key, picked) : `[${picked.map(index => edge(key, index)).join(", ")}]`}`);
         return [...parts, ...faces, ...edges, ...this.sketchFields(feature)];
     }
 
@@ -131,10 +131,28 @@ export class SheetCodeWriter {
             if (key === "across") {
                 return `${key}: ${JSON.stringify(value)}`;
             }
+            if (key === "at" && feature.type === "sheetRoundCorners") {
+                return `${key}: ${this.cornersCode(feature, call)}`;
+            }
             const inheritable = isSheetStart(feature.type) && SHEET_SETTINGS.includes(key);
             const source = own[key] ?? (inheritable ? gauge[key] ?? inherited[key] : undefined);
             return `${key}: ${this.valueCode(call.method, key, source ?? value)}`;
         });
+    }
+
+    private cornersCode(feature: Models.OCCT.DesignSheetRoundCornersFeature, call: DesignSheetTrace): string {
+        const corners = feature.corners ?? [];
+        const traced = call.edges[CORNER_EDGES];
+        const edges = Array.isArray(traced) ? traced : [];
+        const shape = `${this.writing.variable(feature.body)}.shape`;
+        const written = corners.map((corner, index) => {
+            if (Array.isArray(corner)) {
+                return this.writing.code(corner);
+            }
+            const edge = edges[corners.slice(0, index).filter(earlier => !Array.isArray(earlier)).length];
+            return `await occt.shapes.edge.pointOnEdgeAtParam({ shape: await occt.shapes.edge.getEdge({ shape: ${shape}, index: ${edge} }), param: ${EDGE_MIDDLE} })`;
+        });
+        return `[${written.join(", ")}]`;
     }
 
     private valueCode(method: string, key: string, value: unknown): string {

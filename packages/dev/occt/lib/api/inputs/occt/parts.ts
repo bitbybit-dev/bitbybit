@@ -837,7 +837,7 @@ export abstract class IsoFastenerSharedDto {
      */
     unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
     /**
-     * Where it sits: the origin where it bears, as under a head, the normal along its axis away from
+     * Where it sits: the origin at its seat or a flat head's top, the normal along its axis away from
      * the part. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
@@ -881,6 +881,37 @@ export class IsoSocketHeadCapScrewDto extends IsoScrewSharedDto {
     }
 }
 /**
+ * An ISO 10642 countersunk head screw with a hexagon recess, M3 to M20, for
+ * `parts.mechanical.fasteners.iso.flatHeadScrew` and its twin with face roles: its size, its overall
+ * length, the unit and where its head lies flush.
+ */
+export class IsoFlatHeadScrewDto extends IsoFastenerSharedDto {
+    constructor(size?: Engineering.isoThreadSizeEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        super();
+        if (size !== undefined) { this.size = size; }
+        if (length !== undefined) { this.length = length; }
+        if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * The length of the screw from the top of its head to its tip, in `unit`, as a countersunk screw
+     * is measured.
+     * @default 10
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    length?: number | undefined = 10;
+    /**
+     * When true the threaded length is modelled, as `parts.mechanical.machining.iso.thread` cuts it, its
+     * faces all named `thread`; when false the thread is a light cosmetic face.
+     * @default false
+     */
+    modelledThread?: boolean | undefined = false;
+}
+/**
  * An ISO hexagon head bolt for `parts.mechanical.fasteners.iso.hexBolt` and its twin with face roles:
  * threaded to the head after ISO 4017, or only part of its length after ISO 4014.
  */
@@ -902,6 +933,59 @@ export class IsoHexBoltDto extends IsoScrewSharedDto {
     fullyThreaded?: boolean | undefined = true;
 }
 /**
+ * An ISO 4162 hexagon flange bolt for `parts.mechanical.fasteners.iso.flangeBolt` and its twin with face
+ * roles: threaded for the length the standard gives, or to the flange.
+ */
+export class IsoFlangeBoltDto {
+    constructor(size?: Engineering.isoThreadSizeEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        if (size !== undefined) { this.size = size; }
+        if (length !== undefined) { this.length = length; }
+        if (fullyThreaded !== undefined) { this.fullyThreaded = fullyThreaded; }
+        if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * When true the bolt is threaded to its flange; when false only for the length ISO 4162 gives,
+     * leaving a plain shank a modelled thread shows.
+     * @default false
+     */
+    fullyThreaded?: boolean | undefined = false;
+    /**
+     * The length of the bolt from under its flange to its tip, in `unit`.
+     * @default 10
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    length?: number | undefined = 10;
+    /**
+     * When true the threaded length is modelled, as `parts.mechanical.machining.iso.thread` cuts it, its
+     * faces all named `thread`; when false the thread is a light cosmetic face.
+     * @default false
+     */
+    modelledThread?: boolean | undefined = false;
+    /**
+     * The thread size, from M5 to M16.
+     * @default m8
+     */
+    size?: Engineering.isoThreadSizeEnum | undefined = Engineering.isoThreadSizeEnum.m8;
+    /**
+     * The unit the bolt is made in and its lengths are read in; the size names a metric thread
+     * whatever it is.
+     * @default millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+    /**
+     * Where it sits: the origin at its flange's face, the normal along its axis out of the part. Left
+     * out, the ground, facing +Y.
+     * @default undefined
+     * @optional true
+     */
+    frame?: Base.Frame | undefined;
+}
+/**
  * An ISO 4032 hexagon nut for `parts.mechanical.fasteners.iso.hexNut` and its twin with face roles: its size,
  * the unit and where it bears.
  */
@@ -912,6 +996,34 @@ export class IsoHexNutDto extends IsoFastenerSharedDto {
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
+}
+/**
+ * An ISO 4161 hexagon nut with flange for `parts.mechanical.fasteners.iso.flangeNut` and its twin with
+ * face roles: its size, the unit and where it bears.
+ */
+export class IsoFlangeNutDto {
+    constructor(size?: Engineering.isoThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        if (size !== undefined) { this.size = size; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * The thread size, from M5 to M20.
+     * @default m8
+     */
+    size?: Engineering.isoThreadSizeEnum | undefined = Engineering.isoThreadSizeEnum.m8;
+    /**
+     * The unit the nut is made in; the size names a metric thread whatever it is.
+     * @default millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+    /**
+     * Where it sits: the origin at its flange's face, the normal along its axis out of the part. Left
+     * out, the ground, facing +Y.
+     * @default undefined
+     * @optional true
+     */
+    frame?: Base.Frame | undefined;
 }
 /**
  * An ISO plain washer for `parts.mechanical.fasteners.iso.washer` and its twin with face roles: its size,

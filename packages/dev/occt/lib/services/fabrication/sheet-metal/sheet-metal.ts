@@ -7,21 +7,27 @@ import type * as Resolved from "../../../api/resolved-inputs";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import { withKernelErrorsRead, withKernelRefusals } from "../../base/kernel-refusals";
 import { kernelObjects, madeFromEach, release, released, releasedOnError } from "../../base/release";
+import { flatProfileOf, profilePointsOf } from "../../base/flat-profile";
+import type { FlatProfile } from "../../base/flat-profile-types";
 import { checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedTransformation } from "../../base/input-checks";
 import { massesAndCentres } from "../../base/kernel-arrays";
 import { handedPart, handedShape, handedShapes } from "./sheet-inputs";
-import type { HandedPart, LineEnds, SheetMade } from "./sheet-inputs-types";
+import type { FacePlane, HandedPart, LineEnds, PlacedOnPlane, SheetFaceSide, SheetMade } from "./sheet-inputs-types";
 import { featureName, framesOf, parsedRecord, recordApartFrom } from "./sheet-records";
 import type { RecordAxis, RecordBend, RecordRegion, SheetFaceKinds, SheetRecordData } from "./sheet-record-types";
 import { axisDirectionOf, axisOriginOf, BEND_LAYER_KEYS, bendFacesOf, faceBeyond, faceKindsOf, faceSidesOf, insideLayerOf, outsideLayerOf, regionFacesOf, regionPlaneOf, sheetLookOf } from "./sheet-looks";
 import { OCCTSheetMetalCreate } from "./create";
 import { keepSheetHistories } from "./sheet-histories";
 import { refusalNaming } from "./sheet-refusals";
+import { refuseProfilesOffFace } from "./sheet-profile-overlap";
 import { closureSettings, contourSettings, cornersSettings, cutSettings, flangeSettings, flangesSettings, foldSettings, formSettings, gussetSettings, hemSettings, joinSettings, lanceSettings, loftSettings, plateSettings, ripSettings, sweepSettings } from "./sheet-settings";
 
 const EXTREME_EDGE_TOLERANCE = 1e-6;
 const HALFWAY = 0.5;
 const STALE_PLANE_SHARE = 1e-3;
+const ONTO_PLANE_SHARE = 1e-2;
+const ON_PLANE_PRECISION = 1e-7;
+const SHOWN_DIGITS = 3;
 const STALE_RECORD = "`part` holds a record that no longer matches its shape, as after a boolean or a transform outside the sheet metal operations; `fabrication.sheetMetal.check` says why.";
 
 /**
@@ -447,15 +453,15 @@ export class OCCTSheetMetal {
         const part = handedPart(inputs.part, "part");
         const face = handedShape<TopoDS_Face>(inputs.insideFace, "insideFace");
         const tab = handedShape<TopoDS_Face>(inputs.tab, "tab");
-        return this.made("tab", inputs, () => this.occ.SheetTab(part.shape, part.record, face, tab));
+        const [placed] = this.ontoFacePlane(this.facePlaneOf(part, face, "inside"), [tab], "tab", () => "`tab`");
+        return released(placed!.owned, () => this.made("tab", inputs, () => this.occ.SheetTab(part.shape, part.record, face, placed!.shape)));
     }
 
     /**
-     * Cuts closed profiles drawn on a region's face square through the sheet, or pockets them to a
-     * `depth`.
+     * Cuts profiles drawn on a region's face square through the sheet, or pockets them to a `depth`.
      *
-     * A profile may notch the outline, never reach a bend; on a formed region the cut follows the
-     * surface. A pocket is recorded as a form, `name`; a cut through records nothing. Roles `walls`
+     * On a flat face each must overlap it and may notch its outline, not reach a bend; a formed region's
+     * cut follows its surface. A pocket is a form, `name`; a cut through records nothing. Roles `walls`
      * and `floors`.
      * @param inputs - The part, the face, the profiles and the depth
      * @returns The cut part
@@ -475,12 +481,25 @@ export class OCCTSheetMetal {
         const profiles = handedShapes<TopoDS_Wire>(inputs.profiles, "profiles");
         const settings = cutSettings(inputs);
         const name = featureName(inputs.name, "pocket", [parsedRecord(part.record)]);
-        return this.made("cut", inputs, () => this.occ.SheetCut(part.shape, part.record, face, profiles, settings, name));
+        const plane = this.facePlaneOf(part, face, "inside") ?? this.facePlaneOf(part, face, "outside");
+        if (plane === undefined && !this.isRegionFace(part, face)) {
+            throw new InputError("`face` is no region's inside or outside face, so the cut has no side of the sheet to start from: pick one with `insideFace` or `outsideFace`.", "face");
+        }
+        const profileLabel = (index: number): string => `profile ${index + 1}`;
+        const placed = this.ontoFacePlane(plane, profiles, "profiles", profileLabel);
+        const owned = placed.flatMap(each => each.owned);
+        return released(owned, () => {
+            const shapes = placed.map(each => each.shape);
+            if (plane !== undefined) {
+                refuseProfilesOffFace(this.och, face, shapes, plane.tolerance, "profiles", profileLabel);
+            }
+            return this.made("cut", inputs, () => this.occ.SheetCut(part.shape, part.record, face, shapes, settings, name));
+        });
     }
 
     /**
-     * Rounds or bevels the blank corners of a region's outline: the edges through the thickness where
-     * two of its sides meet.
+     * Rounds or bevels the blank corners of a region's outline, those of a `kind` or those `at` names:
+     * the edges through the thickness where two of its sides meet.
      *
      * A round is a cylinder along the region's normal, never a bend; corners where a side runs into a
      * bend are left alone. Role `rounds` holds the faces each corner became.
@@ -928,6 +947,91 @@ export class OCCTSheetMetal {
             throw new InputError(STALE_RECORD, "part");
         }
         return kinds;
+    }
+
+    private ontoFacePlane<T extends TopoDS_Shape>(plane: FacePlane | undefined, shapes: readonly T[], property: string, label: (index: number) => string): PlacedOnPlane<T>[] {
+        if (plane === undefined) {
+            return shapes.map(shape => ({ shape, owned: [] }));
+        }
+        const moved: T[] = [];
+        return releasedOnError(moved, () => shapes.map((shape, index) => {
+            const placed = this.placedOnPlane(shape, plane, property, label(index));
+            if (placed === undefined) {
+                return { shape, owned: [] };
+            }
+            moved.push(placed);
+            return { shape: placed, owned: [placed] };
+        }));
+    }
+
+    private facePlaneOf(part: HandedPart, face: TopoDS_Face, side: SheetFaceSide): FacePlane | undefined {
+        const record = parsedRecord(part.record);
+        if (record === undefined || !(record.thickness > 0)) {
+            return undefined;
+        }
+        const holds = this.holdsFace(part, face);
+        const region = record.regions.find(candidate => holds(regionFacesOf(record, [candidate.id], [side])));
+        const plane = region === undefined ? undefined : regionPlaneOf(region);
+        const { vector } = this.och.base;
+        const normal = plane === undefined ? undefined : vector.normalized({ vector: plane.normal });
+        if (plane === undefined || normal === undefined) {
+            return undefined;
+        }
+        const origin = side === "inside" ? plane.origin : vector.add({ first: plane.origin, second: vector.mul({ vector: normal, scalar: record.thickness }) });
+        return { side, origin, normal, tolerance: ONTO_PLANE_SHARE * record.thickness };
+    }
+
+    private isRegionFace(part: HandedPart, face: TopoDS_Face): boolean {
+        const record = parsedRecord(part.record);
+        return record === undefined || this.holdsFace(part, face)(regionFacesOf(record));
+    }
+
+    private holdsFace(part: HandedPart, face: TopoDS_Face): (indexes: readonly number[]) => boolean {
+        const count = this.occ.CountSubShapes(part.shape, this.occ.TopAbs_ShapeEnum.FACE, false);
+        return indexes => indexes.some(index => {
+            if (!Number.isInteger(index) || index < 0 || index >= count) {
+                return false;
+            }
+            const candidate = this.occ.FaceAt(part.shape, false, index);
+            return released([candidate], () => candidate.IsSame(face));
+        });
+    }
+
+    private placedOnPlane<T extends TopoDS_Shape>(shape: T, plane: FacePlane, property: string, label: string): T | undefined {
+        const { vector } = this.och.base;
+        const points = profilePointsOf(shape, this.och.edgesService, this.och.shapeGettersService);
+        const offsets = points.map(point => vector.dot({ first: vector.sub({ first: point, second: plane.origin }), second: plane.normal }));
+        const farthest = Math.max(...offsets.map(Math.abs));
+        if (!(farthest > ON_PLANE_PRECISION)) {
+            return undefined;
+        }
+        if (farthest > plane.tolerance) {
+            throw new InputError(`${label} lies ${Number(farthest.toPrecision(SHOWN_DIGITS))} off the ${plane.side} face's plane, more than a hundredth of the thickness: draw it on the face, or move it onto it.`, property);
+        }
+        if (Math.max(...offsets) - Math.min(...offsets) <= ON_PLANE_PRECISION) {
+            return this.movedAlongNormal(shape, plane, offsets.reduce((sum, offset) => sum + offset, 0) / offsets.length);
+        }
+        const own = flatProfileOf(points, this.och.base);
+        if (own === undefined) {
+            return undefined;
+        }
+        const turned = this.turnedParallel(shape, own, plane);
+        const centre = vector.dot({ first: vector.sub({ first: own.origin, second: plane.origin }), second: plane.normal });
+        return released([turned], () => this.movedAlongNormal(turned, plane, centre));
+    }
+
+    private movedAlongNormal<T extends TopoDS_Shape>(shape: T, plane: FacePlane, offset: number): T {
+        const translation = this.och.base.vector.mul({ vector: plane.normal, scalar: -offset }) as Inputs.Base.Vector3;
+        return this.och.transformsService.translate({ shape, translation }) as T;
+    }
+
+    private turnedParallel<T extends TopoDS_Shape>(shape: T, own: FlatProfile, plane: FacePlane): T {
+        const { vector } = this.och.base;
+        const target = plane.normal as Inputs.Base.Vector3;
+        const facing = vector.dot({ first: own.normal, second: target }) < 0 ? vector.neg({ vector: own.normal }) as Inputs.Base.Vector3 : own.normal;
+        const axis = vector.cross({ first: facing, second: target }) as Inputs.Base.Vector3;
+        const angle = vector.signedAngleBetween({ first: facing, second: target, reference: axis });
+        return this.och.transformsService.rotateAroundCenter({ shape, angle, center: own.origin, axis }) as T;
     }
 
     private regionsOnTheirPlanes(shape: TopoDS_Shape, record: SheetRecordData): boolean {

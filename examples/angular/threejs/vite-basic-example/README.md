@@ -1,1 +1,1 @@
-Angular v20 example using Bitbybit with ThreeJS
+Angular v22 example using Bitbybit with ThreeJS

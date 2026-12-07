@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, signal } from "@angular/core";
+import { Component, ViewEncapsulation, signal, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { bootstrapApplication } from "@angular/platform-browser";
@@ -107,6 +107,7 @@ interface Laptop {
             </div>
         </div>
     `,
+    changeDetection: ChangeDetectionStrategy.Eager,
     styles: [`
         @import 'https://fonts.googleapis.com/icon?family=Material+Icons';
         @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@200;300&display=swap');

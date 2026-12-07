@@ -74,6 +74,15 @@ describe("naming picked faces and edges", () => {
         return { ...found, reference: "between" in reference ? { ...reference, between: [withoutHint(reference.between[0]), withoutHint(reference.between[1])] } : withoutHint(reference) };
     };
 
+    const facesNamed = (document: Document, name: string): number[] => {
+        const answer = occt.design.build({ document });
+        try {
+            return (answer.parts[0]?.faceNames ?? []).flatMap((names, face) => names.includes(name) ? [face] : []);
+        } finally {
+            handlesIn(answer).forEach(handle => { handle.delete(); });
+        }
+    };
+
     const keptAfter = <T>(act: () => T): { answer: T; kept: string[] } => {
         const opened = openWindow();
         let answer: T;
@@ -142,6 +151,32 @@ describe("naming picked faces and edges", () => {
         // Assert
         expect(byCommand).toEqual({ reference: { of: "plate", role: "side", from: "base.east", count: 1 }, nudged: [], lost: [] });
         expect(byFilter).toEqual({ reference: { of: "plate", role: "side", filter: { select: "facing", direction: [1, 0, 0] }, count: 1 }, nudged: [], lost: [] });
+    });
+
+    it("should name a rim of a flange drawn by an outline by the command that drew its edge, which a corner added before it does not move, rather than by its number", () => {
+        // Arrange
+        const tab: Models.OCCT.DesignSketchFeature = {
+            id: "tab", type: "sketch", on: { plane: "XY" }, start: [0, 0],
+            pen: [{ type: "hLine", id: "foot", length: 20 }, { type: "vLine", id: "right", length: 10 }, { type: "hLine", id: "top", length: -20 }, { type: "close", id: "left" }],
+        };
+        const document: Document = {
+            schemaVersion: 1,
+            parameters: { width: 40 },
+            sheet: { thickness: 2, bendRadius: 2 },
+            features: [
+                named("base"),
+                { id: "plate", type: "sheetPlate", profile: "base" },
+                tab,
+                { id: "lip", type: "sheetFlange", body: "plate", edges: { between: [{ of: "plate", role: "inside" }, { of: "plate", role: "walls", from: "base.east" }], count: 1 }, angle: 90, length: 10, outline: "tab" },
+            ],
+        };
+        const top = facesNamed(document, "lip:rim:tab.top");
+
+        // Act
+        const found = unhinted({ document, body: "plate", faces: top, nudge: false });
+
+        // Assert
+        expect([top.length, found.reference]).toEqual([1, { of: "lip", role: "rim", from: "tab.top", count: 1 }]);
     });
 
     it("should name edges by the two sets of faces they lie between", () => {
@@ -241,6 +276,24 @@ describe("naming picked faces and edges", () => {
         expect(fragile.lost).toEqual(["width"]);
         expect(fragile.nudged).toEqual(["height", "width"]);
         expect(unnamed).toEqual({ refused: "no name covers exactly the 2 picked faces; pick faces one feature made", nudged: [], lost: [] });
+    });
+
+    it("should list a number whose nudge suppresses the feature that made the picked faces as lost, though that feature draws its own sketch", () => {
+        // Arrange
+        const document = plate(
+            named("base"),
+            { id: "bossOutline", type: "sketch", on: { plane: "XY", offset: "height" }, pen: [{ type: "circle", centre: [20, 10], radius: 2 }] },
+            { id: "boss", type: "extrude", profile: "bossOutline", distance: 3, body: "plate", suppressed: "width > 40" },
+        );
+        const bossSide = occt.select.faces.ofType({ shape: bodyOf(document), type: Inputs.OCCT.surfaceTypeEnum.cylinder });
+
+        // Act
+        const found = unhinted({ document, body: "plate", faces: bossSide });
+
+        // Assert
+        expect(found.reference).toEqual(expect.objectContaining({ of: "boss" }));
+        expect(found.lost).toEqual(["width"]);
+        expect(found.nudged).toEqual(["height", "width"]);
     });
 
     it("should list a number whose nudge turns the picked face away as lost, though the reference still finds one face", () => {

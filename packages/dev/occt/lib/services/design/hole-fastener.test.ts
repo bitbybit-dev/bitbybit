@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { BaseBitByBit } from "@bitbybit-dev/base";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
 import type * as Models from "../../api/models";
@@ -34,6 +35,12 @@ describe("OCCT design: holes sized by their fastener", () => {
     };
     const volumeOf = (document: Document): number => occt.shapes.solid.getSolidVolume({ shape: built(document).shape as never });
     const hole = (diameter: number, depth: number): number => Math.PI * diameter * diameter / 4 * depth;
+    const countersink = (clearance: number, diameter: number, angle: number): number => {
+        const depth = (diameter - clearance) / 2 / Math.tan(new BaseBitByBit().math.degToRad({ number: angle / 2 }));
+        const outer = diameter / 2;
+        const inner = clearance / 2;
+        return Math.PI * depth / 3 * (outer * outer + outer * inner + inner * inner) - hole(clearance, depth);
+    };
     const issuesOf = (document: Document): string[] => occt.design.validate({ document }).map(issue => `${issue.path}: ${issue.message}`);
 
     it("should drill an M6 clearance hole 6.6 across for a normal fit, 6.4 for a close one and 7 for a loose one, none of them threaded", () => {
@@ -82,6 +89,17 @@ describe("OCCT design: holes sized by their fastener", () => {
         expect(volume).toBeCloseTo(PLATE - hole(5.5, 10 - 5.5) - hole(10, 5.5), 4);
     });
 
+    it("should sink a flat head with a 90 degree countersink as wide as the head ISO 10642 gives, its clearance hole below", () => {
+        // Act
+        const part = built(plate({ fastener: { size: "M6", head: "flat" } }));
+
+        // Assert
+        const volume = occt.shapes.solid.getSolidVolume({ shape: part.shape as never });
+        const cones = occt.analysis.signatures({ shape: part.shape as never }).faces.filter(face => face.type === Inputs.OCCT.surfaceTypeEnum.cone);
+        expect(volume).toBeCloseTo(PLATE - hole(6.6, 10) - countersink(6.6, 13.44, 90), 4);
+        expect(cones).toHaveLength(1);
+    });
+
     it("should take its size from a text parameter", () => {
         // Act
         const volume = volumeOf(plate({ fastener: { size: { expr: "size" } } }, { size: { value: "M8", type: "text" } }));
@@ -99,6 +117,9 @@ describe("OCCT design: holes sized by their fastener", () => {
             ...issuesOf(plate({ fastener: { size: "M6", fit: "snug" as "close" } })),
             ...issuesOf(plate({ fastener: { size: "M6", head: "socket" }, counterbore: { diameter: 12, depth: 3 } })),
             ...issuesOf(plate({ fastener: { size: "M6", fit: "tapped", head: "socket" } })),
+            ...issuesOf(plate({ fastener: { size: "M6", head: "flat" }, countersink: { diameter: 14, angle: 90 } })),
+            ...issuesOf(plate({ fastener: { size: "M6", fit: "tapped", head: "flat" } })),
+            ...issuesOf(plate({ fastener: { size: "M6", head: "pan" as "flat" } })),
         ];
 
         // Assert
@@ -107,9 +128,20 @@ describe("OCCT design: holes sized by their fastener", () => {
             "/features/2: a hole is sized by its diameter or by its fastener, one of the two",
             "/features/2/fastener/size: an ISO fastener's size is one of M1.6, M2, M2.5, M3, M4, M5, M6, M8, M10, M12, M14, M16, M20, M24, or { expr }",
             "/features/2/fastener/fit: a fastener's fit is close, normal, loose, tapped",
-            "/features/2/fastener/head: a fastener's head makes the hole's counterbore, so the hole takes no counterbore or countersink of its own",
-            "/features/2/fastener/head: a tapped hole takes the screw's thread, so it has no counterbore for its head",
+            "/features/2/fastener/head: a fastener's head makes the hole's counterbore or countersink, so the hole takes neither of its own",
+            "/features/2/fastener/head: a tapped hole takes the screw's thread, so it has no counterbore or countersink for its head",
+            "/features/2/fastener/head: a fastener's head makes the hole's counterbore or countersink, so the hole takes neither of its own",
+            "/features/2/fastener/head: a tapped hole takes the screw's thread, so it has no counterbore or countersink for its head",
+            "/features/2/fastener/head: a fastener's head is socket, flat",
         ]);
+    });
+
+    it("should refuse a flat head in a size the countersunk head screw table does not list, naming the sizes it does", () => {
+        // Act
+        const report = occt.design.build({ document: plate({ fastener: { size: "M24", head: "flat" } }) }).report.flatMap(entry => entry.messages);
+
+        // Assert
+        expect(report).toContain("/features/2/fastener/size: `size` is M24, and countersunk head screws here run from M3 to M20.");
     });
 
     it("should size an M6 hole and its socket head's counterbore in an inch document in inches, as the millimetres they are", () => {
@@ -142,6 +174,22 @@ describe("OCCT design: holes sized by their fastener", () => {
             expect(clearance).toBeCloseTo(INCH_PLATE - hole(0.281, 0.5), 9);
             expect(tapped).toBeCloseTo(INCH_PLATE - hole(0.25, 0.5), 9);
             expect(counterbored).toBeCloseTo(INCH_PLATE - hole(0.281, 0.23) - hole(0.4375, 0.27), 9);
+        });
+
+        it("should sink a 5/16 flat head with an 82 degree countersink as wide as the head ASME B18.3 gives", () => {
+            // Act
+            const volume = volumeOf(inchPlate({ fastener: { standard: "ansi", size: "5/16", head: "flat" } }));
+
+            // Assert
+            expect(volume).toBeCloseTo(INCH_PLATE - hole(0.344, 0.5) - countersink(0.344, 0.656, 82), 9);
+        });
+
+        it("should refuse a flat head in a size the flat head cap screw table does not list, naming the sizes it does", () => {
+            // Act
+            const report = occt.design.build({ document: inchPlate({ fastener: { standard: "ansi", size: "#2", head: "flat" } }) }).report.flatMap(entry => entry.messages);
+
+            // Assert
+            expect(report).toContain("/features/2/fastener/size: `size` is #2, and flat head cap screws here come in #4, #5, #6, #8, #10, 1/4, 5/16, 3/8, 7/16, 1/2, 5/8, 3/4.");
         });
 
         it("should size an ANSI hole in a millimetre document as the inches it is", () => {

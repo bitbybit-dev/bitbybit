@@ -395,6 +395,10 @@ export function pointsOnTree(tree: TriangleTree, most: number): Vec[] {
     return Array.from({ length: count }, (_, index) => corner(tree.corners, Math.floor(index * triangles / count), index % CORNERS));
 }
 
+export function sharedBoxVolume(a: TreeBox, b: TreeBox): number {
+    return [0, 1, 2].reduce((volume, axis) => volume * Math.max(0, Math.min(a.max[axis]!, b.max[axis]!) - Math.max(a.min[axis]!, b.min[axis]!)), 1);
+}
+
 export function treeBox(tree: TriangleTree): TreeBox | undefined {
     return tree.starts.length === 0 ? undefined : { min: [tree.boxes[0]!, tree.boxes[1]!, tree.boxes[2]!], max: [tree.boxes[AXES]!, tree.boxes[AXES + 1]!, tree.boxes[AXES + 2]!] };
 }

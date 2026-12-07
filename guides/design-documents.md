@@ -12,7 +12,7 @@ type: reference
 
 A design document is a parametric CAD model kept as plain JSON: named parameters, an ordered list of features, and the parts they make. `bitbybit.occt.design.build` turns it into shapes with the Bitbybit OCCT Kernel, in the browser or in Node, and on CAD Cloud as one pipeline step that returns the parts as one STEP or glTF file, with the build's report. This page is written for agents as much as for people: the [Bitbybit CAD MCP](./mcp/bitbybit-mcp) returns its sections through `get_guide`, and the JSON Schema below lets an editor or an agent check a document before it is built.
 
-The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
+The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
 
 ## What a design document is
 
@@ -27,7 +27,7 @@ The format is experimental: each release publishes its own schema, for this one 
 
 1. **Write the document** against the schema. Name it in `$schema` so editors validate it as you type.
 2. **Validate it**: `await bitbybit.occt.design.validate({ document })` returns every problem with a JSON pointer to it, such as `/features/3/edges/count`. It builds nothing, so it is cheap. Fix every issue before building.
-3. **Build it**: `await bitbybit.occt.design.build({ document })` returns the `parts` with their shapes, a `report` with one entry per feature (`ok`, `failed` with messages, `skipped` because something it used failed, `suppressed`), and `issues` for parts, looks and connectors. The shapes are yours to delete when you are done with them; an identical build while they live returns the same shapes, so one delete frees both answers.
+3. **Build it**: `await bitbybit.occt.design.build({ document })` returns the `parts` with their shapes, a `report` with one entry per feature (`ok`, possibly with a note such as a cut whose tool removed nothing; `failed` with messages; `skipped` because something it used failed or was suppressed; `suppressed`, as is a sketch only suppressed features read), and `issues` for parts, looks and connectors. The shapes are yours to delete when you are done with them; an identical build while they live returns the same shapes, so one delete frees both answers.
 4. **Read the report.** A failed feature names why: a reference that found 3 faces where it expects 4, a fillet radius the faces cannot take, an expression that divides by 0. Change the document and build again; features that did not change are reused, so the next build is fast.
 5. **Draw the result**: `await bitbybit.draw.drawAnyAsync({ entity: result })` draws every part with its looks, each placement an instance.
 6. **Try other values** with `parameters` or a `configuration` on the same call, without editing the document: `build({ document, parameters: { width: 80 } })`.
@@ -40,7 +40,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 
 ```json title="bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "id": "3f1c2a7e-8b4d-4c1a-9e2f-5d6b7a8c9e01",
   "meta": { "name": "Bracket" },
@@ -100,7 +100,9 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 - `min`, `max` and `options` are enforced on every value a build uses. `label`, `description`, `group`, `step` and `unit` are for people and editors.
 - A parameter may be an expression over others: `"inner": "outer - 2 * wall"`.
 - `configurations` are named sets of values, such as the sizes of a product: `{ "id": "large", "values": { "width": 120 } }`, chosen with `build({ document, configuration: "large" })`.
-- Expressions have `+ - * / ^`, comparisons, `&& || !`, `if(test, then, otherwise)`, `min`, `max`, `abs`, `sqrt`, `floor`, `ceil`, `round`, and trigonometry in degrees (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`). `pi`, `tau`, `e`, `true` and `false` are constants. A step that gives infinity or not-a-number is an error.
+- Expressions have `+ - * / ^`, comparisons, `&& || !`, `if(test, then, otherwise)`, `min`, `max`, `abs`, `sqrt`, `floor`, `ceil`, `round`, `pow(x, y)`, `hypot(x, y, ...)`, `sign(x)`, `clamp(x, low, high)`, `mod(x, d)` (from 0 up to `d`, so `mod(-30, 360)` is 330; `d` above 0), and trigonometry in degrees (`sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`). `fraction(x, 64)` writes a number as inch text such as `1-1/4`. Text is quoted with single quotes: `finish == 'black'`. `pi`, `tau`, `e`, `true` and `false` are constants. A step that gives infinity or not-a-number is an error, and an expression is at most 8000 characters.
+- `lookup(x, [keys], [values])` reads a table. For a number it gives the value of the largest key at or below `x`, the keys written from the smallest up, and the values may be text: `lookup(thickness, [0.5, 1, 2], [0.8, 1.2, 2.5])`. For text it finds the key exactly: `lookup(material, ['steel', 'aluminium'], [7.85, 2.7])`. `lookup(x, keys, values, 'linear')` interpolates between neighbouring number keys and refuses an `x` outside the first and last. Only the value it gives is evaluated.
+- `functions` names formulas the document's expressions call: `"functions": { "reach": { "args": ["x", "y"], "expr": "hypot(x, y) / 2" } }`, called as `reach(width, depth)`. A function reads only its `args`, never a parameter, so pass it what it needs; functions may call one another but never themselves, and a function may not share a name with a parameter or a built-in function. Use them for a formula repeated across features or too long for one expression.
 - Where a number or a switch is expected, a string is an expression. Where text is expected (a colour, a material id, a choice), a string is the text itself, and `{ "expr": "..." }` computes it.
 - `suppressed` on a feature leaves it out when it is true or its expression is not 0: `"suppressed": "!withHoles"`.
 
@@ -128,7 +130,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 | `fillet` | rounds the `edges` a reference names | `round` |
 | `chamfer` | bevels them | `bevel` |
 | `shell` | hollows a body, leaving the `open` faces open, including bodies rounded all round when the open faces are flat | `rim`, `inner` |
-| `hole` | drills holes `at` positions on a face, `diameter` across or sized by a `fastener` such as `{ "size": "M6", "fit": "tapped" }` or, for an inch screw, `{ "standard": "ansi", "size": "1/4", "series": "UNC", "fit": "tapped" }` (`close`, `normal`, `loose` or `tapped`; `"head": "socket"` adds the counterbore for a socket head cap screw), in the document's unit whichever standard it is, with counterbores or countersinks | `wall` (per position id); a tapped hole's walls are also `thread`, and `design.clashes` leaves out a fastener's thread resting on them |
+| `hole` | drills holes `at` positions on a face, `diameter` across or sized by a `fastener` such as `{ "size": "M6", "fit": "tapped" }` or, for an inch screw, `{ "standard": "ansi", "size": "1/4", "series": "UNC", "fit": "tapped" }` (`close`, `normal`, `loose` or `tapped`; `"head": "socket"` adds the counterbore for a socket head cap screw, `"head": "flat"` the countersink a flat head screw sits flush in), in the document's unit whichever standard it is, with counterbores or countersinks | `wall` (per position id); a tapped hole's walls are also `thread`, and `design.clashes` leaves out a fastener's thread resting on them |
 | `boss` | raises a sketch on a face | `side`, `end` |
 | `pocket` | sinks a sketch into a face, a `distance`, `until` a face or `through` | `side`, `end` |
 | `keyway`, `flat`, `ringGroove`, `knurl`, `spline`, `thread` | machine the one cylindrical face `on` names, `at` a distance along its axis from its start (the end the nearest world axis points away from; `flip` starts from the other): a `keyway` in a shaft or through a hub's bore, a `flat` `depth` deep, the groove a retaining ring sits in, a `knurl` (`straight`, `left`, `right` or `diamond`), `spline` teeth in a bore, a `thread` outside a shaft of its size or inside a bore drilled for its tap (`size` such as `"M8"` or `"1/4"` is found from the diameter when left out). `standard` picks the tables: `din` (DIN 6885 keys, DIN 471 and 472 rings, DIN 82 knurls by `pitch`, DIN 5480 splines by `module`) or `ansi` (B17.1 keys, B18.27 rings, B94.6 knurls by `diametralPitch`, B92.1 splines by `pitch` such as `"16/32"` and `teeth`), and for a thread `iso` or `ansi` (Unified, with `series` `UNC` or `UNF`, or `threadsPerInch`); `angle` turns a keyway or flat about the axis from world X (world Y on an axis along X); all sized for the face's diameter | `keyway`, `flat`, `groove`, `knurl`, `spline`, `thread` |
@@ -151,7 +153,7 @@ A feature that acts on faces or edges stores a reference, never an index. Indexe
 - **A face reference** names the feature that made the faces and the role it made them in: `{ "of": "plate", "role": "side", "from": "base.east" }` is the side of `plate` swept from the sketch command `east` of the sketch `base`. `from` also takes a hole position's id (`{ "of": "holes", "role": "wall", "from": "left" }`) or an imported face's index as text.
 - **`count`** says how many faces the reference must find. A different number is an error, never a guess, so give it whenever you know it.
 - **`copy`** picks copies of a pattern or a mirror: `{ "of": "row", "index": 2 }`, or `"index": "all"` for every copy and the original.
-- **`filter`** narrows what the lineage found with a selector of `occt.select`: `{ "select": "facing", "direction": [0, 0, 1] }`, or `{ "select": "extreme", "direction": [1, 0, 0] }`. Prefer names over filters: a filter can move to a face that comes to win it after an edit.
+- **`filter`** narrows what the lineage found with a selector of `occt.select`: `{ "select": "facing", "direction": [0, 0, 1] }`, or `{ "select": "extreme", "direction": [1, 0, 0] }`. A filter's numbers and points may be expressions, like any other number in the document: `{ "select": "inBox", "corner": [0, "-length - 1", 0], "oppositeCorner": ["width", 1, "height"] }`. Prefer names over filters: a filter can move to a face that comes to win it after an edit.
 - **An edge reference** names the edges between two sets of faces, and always has a `count`: `{ "between": [{ "of": "plate", "role": "end" }, { "of": "plate", "role": "side" }], "count": 4 }`.
 
 **Hints.** `design.withHints({ document })` writes onto every face reference what its faces are like (surface type, area, position and normal relative to the body, and the names of their neighbours). Hints change nothing while names resolve. When an edit loses a reference's faces (a sketch redrawn without its ids, an operation that keeps no history), `build({ document, rebind: "report" })` takes the faces most like the hint, when they stand clear of every other face, and reports the feature `rebound`; the default, `rebind: "never"`, fails the feature and lists those faces as `repairs`. Write them when a document is saved; an agent writing a document by hand can leave them out.
@@ -170,7 +172,7 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 |---|---|---|
 | `sheetPlate` | `plate` | `walls` (per sketch command), `inside`, `outside` |
 | `sheetContour`, `sheetLoft`, `sheetSweep` | `contour`, `loft`, `sweep` | `start`, `end`, `sides`; `seam`, `reliefs` for a loft; `mitres` for a sweep |
-| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
+| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; with an `outline`, `rim` (per sketch command); for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
 | `sheetHem` | `hem`: `closed`, `open` with a `gap`, `teardrop`, `rolled`, `double` | as a flange's |
 | `sheetBend` | `bend`: a fold along a `line` of two points on the face's plane, at any angle to the outline; with an `offset`, a jog | `moved` |
 | `sheetLance` | `lance`: a tongue `depth` long cut free beside the hinge `line` and bent out | `walls` |
@@ -179,17 +181,17 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 | `sheetRip` | `rip` along a `line` across a region's inside `face`, or `ripEdge` along an `edge` where two regions meet | `walls` |
 | `sheetTab` | `tab`: the face a sketch draws on a region's plane, added to it | `walls` |
 | `sheetCut` | `cut`: every outline a sketch draws, through the sheet or a `depth` deep | `walls`, `floors` |
-| `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel` | `rounds` |
+| `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel`: every corner of a `kind`, or only the `corners` listed, each a point at it or the edge reference of its edge through the thickness | `rounds` |
 | `sheetForm` | `form`: dimples, louvers, bridges or extruded holes at `points`, embosses or beads along a sketch's outlines | `forms`, and each form's `<id>.1` and on |
 | `sheetGusset` | `gusset` across the one bend `across` names, at `positions` along it | `forms`, and each gusset's `<id>.1` and on |
 
-**Names a sheet adds.** Every region's sheet faces are `inside` and `outside`, every bend's faces `bend`, with `bend.inner`, `bend.outer` and `bend.ends`. `from` picks one region or bend by its name in the record: a feature's first region is named by its id, the next `<id>.2` and on, its bends `<id>.b1` and on. So `{ "of": "lip", "role": "inside" }` is the flange `lip`'s inside face, `{ "of": "lip", "role": "bend" }` its bend, and `{ "of": "channel", "role": "inside", "from": "channel.2" }` the second segment of a contour. A plate's `walls` carry the sketch command of their edge, so an edge of the plate is the one between its inside face and that wall: `{ "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }`. A flange's free edge lies between its `inside` and its `end`. The record keeps `inside` and `outside` on the faces each region holds, even where a fold moves part of a region away. A role a sheet feature never names is a problem `validate` reports.
+**Names a sheet adds.** Every region's sheet faces are `inside` and `outside`, every bend's faces `bend`, with `bend.inner`, `bend.outer` and `bend.ends`. `from` picks one region or bend by its name in the record: a feature's first region is named by its id, the next `<id>.2` and on, its bends `<id>.b1` and on. So `{ "of": "lip", "role": "inside" }` is the flange `lip`'s inside face, `{ "of": "lip", "role": "bend" }` its bend, and `{ "of": "channel", "role": "inside", "from": "channel.2" }` the second segment of a contour. A plate's `walls` carry the sketch command of their edge, so an edge of the plate is the one between its inside face and that wall: `{ "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }`. A flange's free edge lies between its `inside` and its `end`. A flange whose last run an `outline` sketch draws (in the plane z 0, x along the edge, y from the bend, its one straight bottom run on y 0) names the face along each of the outline's other edges `rim`, with the sketch command of its edge, as a plate's walls: `{ "of": "lip", "role": "rim", "from": "tab.top" }` stays on the top whatever corners are added before it, where `rim.1`, `rim.2` and on count the outline's edges in order and shift. The face along an edge no command with an id drew, such as a `filletCorner`'s arc, is only `rim`, and `validate` refuses a `rim` of a flange without an `outline`. The record keeps `inside` and `outside` on the faces each region holds, even where a fold moves part of a region away. A role a sheet feature never names is a problem `validate` reports.
 
 A shelf tray: a back wall with a closed hem along its top, a slanted front lip that stops short of the corners, with obround reliefs, and a gauge a choice parameter switches:
 
 ```json title="tray.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Shelf tray" },
   "parameters": {
@@ -239,7 +241,7 @@ An offset bracket: a foot flanged down at one end, and a fold across the strap a
 
 ```json title="offset-bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Offset bracket" },
   "parameters": {
@@ -281,7 +283,7 @@ A corner of two plates drawn where they lie, joined with one bend, with a slot c
 
 ```json title="joined-corner.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Joined corner" },
   "parameters": {
@@ -332,8 +334,106 @@ A corner of two plates drawn where they lie, joined with one bend, with a slot c
 ```
 
 - Each plate is a sheet body of its own until `sheetJoin` joins the wall to the floor with one bend of the floor's radius; the wall is used up, and the part is the floor's body.
-- The slot is drawn on the floor's plane, and `sheetCut` cuts every outline its sketch draws.
-- `sheetRoundCorners` rounds the floor's convex corners; the corners where a side runs into a bend are left as they are.
+- The slot is drawn on the floor's plane, and `sheetCut` cuts every outline its sketch draws. On a face off the main planes, put the sketch `on` the face itself, `"on": { "face": { "of": "floor", "role": "inside" } }`, so it lies exactly on it. A profile within a hundredth of the thickness of the face's plane, parallel to it or tilted a hair, is put onto it; one farther off is refused, saying how far it lies. On a flat face, a profile on its plane that overlaps none of the face (drawn where a flange used to be, say, or past the outline) is refused too, rather than reporting a cut that took nothing.
+- `sheetRoundCorners` rounds the floor's convex corners; the corners where a side runs into a bend are left as they are. To round only some, list them in `corners` in place of `kind`: `"corners": [{ "between": [{ "of": "floor", "role": "walls", "from": "floorOutline.front" }, { "of": "floor", "role": "walls", "from": "floorOutline.side" }], "count": 1 }]` names the corner where those two walls meet wherever the parameters put it, and a point names the corner nearest it, within a tenth of the thickness.
+
+A flange folded again across its run at a slant. A flange's `profile` adds bends parallel to its first; a second bend at any other angle is a `sheetBend` across the flange's inside face:
+
+```json title="skewed-flange.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Skewed flange" },
+  "parameters": {
+    "width": { "value": 80, "min": 40, "max": 100, "unit": "mm" },
+    "depth": { "value": 50, "min": 20, "unit": "mm" },
+    "height": { "value": 40, "min": 30, "unit": "mm" },
+    "thickness": { "value": 2, "min": 1, "max": 3, "unit": "mm" },
+    "skew": { "value": 10, "min": 0, "max": 10, "unit": "deg" }
+  },
+  "sheet": { "thickness": "thickness", "bendRadius": "thickness" },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XY" }, "start": [0, 0],
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "width" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-width" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "base", "type": "sheetPlate", "profile": "outline" },
+    {
+      "id": "lip", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height",
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }
+    },
+    {
+      "id": "tip", "type": "sheetBend", "body": "base", "face": { "of": "lip", "role": "inside" }, "angle": 45,
+      "line": [
+        [-10, "depth - thickness", "height * 0.6 + (width / 2 + 10) * tan(skew)"],
+        ["width + 10", "depth - thickness", "height * 0.6 - (width / 2 + 10) * tan(skew)"]
+      ]
+    }
+  ]
+}
+```
+
+- The lip rises from the back edge, so its inside face is the plane `y = depth - thickness`, and the fold's `line` lies in that plane, reaching past both ends of the lip.
+- The line falls `skew` degrees across the lip's run, so `tip`'s bend leans `skew` degrees off the lip's; at `skew` 0 the two bends are parallel, as a `profile` would make them.
+- The part of the lip the fold moves becomes a region named `tip`, as for any fold, and the part beside the lip's first bend keeps `lip`.
+
+A tray corner closed tight, with a port cut through a flange off the main planes:
+
+```json title="closed-corner.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Closed corner" },
+  "parameters": {
+    "width": { "value": 80, "min": 40, "unit": "mm" },
+    "depth": { "value": 50, "min": 30, "unit": "mm" },
+    "height": { "value": 25, "min": 20, "unit": "mm" },
+    "portRadius": { "value": 4, "min": 2, "max": 5, "unit": "mm" }
+  },
+  "sheet": { "thickness": 2, "bendRadius": 2 },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XY" }, "start": [0, 0],
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "width" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-width" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "base", "type": "sheetPlate", "profile": "outline" },
+    {
+      "id": "back", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height", "extentStart": 10,
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.back" }], "count": 1 }
+    },
+    {
+      "id": "side", "type": "sheetFlange", "body": "base", "angle": 90, "length": "height", "extentEnd": 10,
+      "edges": { "between": [{ "of": "base", "role": "inside" }, { "of": "base", "role": "walls", "from": "outline.right" }], "count": 1 }
+    },
+    {
+      "id": "corner", "type": "sheetCloseCorner", "body": "base", "gap": 0,
+      "ends": [
+        { "of": "back", "role": "legEnds", "filter": { "select": "extreme", "direction": [1, 0, 0] }, "count": 1 },
+        { "of": "side", "role": "legEnds", "filter": { "select": "extreme", "direction": [0, 1, 0] }, "count": 1 }
+      ]
+    },
+    {
+      "id": "portSketch", "type": "sketch", "on": { "face": { "of": "back", "role": "inside" }, "origin": ["width / 2", "depth", "height / 2"] },
+      "pen": [{ "type": "circle", "id": "hole", "centre": [0, 0], "radius": "portRadius" }]
+    },
+    { "id": "port", "type": "sheetCut", "body": "base", "face": { "of": "back", "role": "inside" }, "profile": "portSketch" }
+  ]
+}
+```
+
+- `extentStart` and `extentEnd` stop the two flanges 10 short of the corner they share, and `sheetCloseCorner` extends both legs' ends until they meet: each end is the flange's `legEnds` narrowed to the one furthest toward the other flange.
+- With `gap` 0 the legs meet tight, the one-piece corner a welded corner would give, made without a weld; a `gap` above 0 leaves a slot that wide, and `kind` (`overlap`, the default, `underlap`, or `butt`, which needs a `gap` above 0) says which leg covers the other's end.
+- The port's sketch lies `on` the back flange's inside face, its origin where `origin` meets that face square on, halfway up the flange, so the port stays on the flange's flat, clear of its bend and its top, through the ranges its parameters allow. A sketch on a main plane would have to be placed on the flange's plane by hand, and would leave it when `depth` changes.
 
 ## Script features
 
@@ -357,7 +457,7 @@ An assembly places parts of other documents. The documents are given to the buil
 
 ```json title="hinge.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "kind": "assembly",
   "meta": { "name": "Swivel pair" },
@@ -381,11 +481,12 @@ An assembly places parts of other documents. The documents are given to the buil
 - Build it with the documents it places: `build({ document: hinge, documents: [bracket] })`. The result has the parts, every placed occurrence with its matrix, the bill of materials, and the structure that `assembly.manager.buildAssemblyDocument` exports to STEP and glTF.
 - **Joints** put a component's connector against another's, faces meeting and facing each other: `fastened` moves nothing, `revolute` turns by `angle` about the shared axis, `slider` moves by `offset` along it, `cylindrical` does both. `flip` makes the faces face the same way, `limits` bound what may move, and joints form a tree.
 - **`replicate`** places a component on every member of a connector set, such as a bolt in every hole of a flange: `"replicate": { "connector": "seat", "to": { "component": "flange", "connector": "bolts" } }`.
-- **`pattern`** places copies of a component where it is placed, turned about an axis or stepped along a direction, such as the blades of a fan: `"pattern": { "polar": { "axis": { "origin": [0, 0, 0], "direction": [1, 0, 0] }, "count": "blades" } }`, or `{ "linear": { "direction": [1, 0, 0], "spacing": 25, "count": 4 } }`. A polar pattern spaces its copies as the `polarPattern` feature does: a whole turn shared out, a part of one (`angle`) with both ends included, the first turned by `start`. Each copy is an occurrence of its own, `blade.1`, `blade.2` and so on, counted in the bill of materials. A patterned component is not moved by a joint or joined to; to turn a row of blades, pattern them inside a sub-assembly and join that.
+- **`pattern`** places copies of a component where it is placed, turned about an axis or stepped along a direction, such as the blades of a fan: `"pattern": { "polar": { "axis": { "origin": [0, 0, 0], "direction": [1, 0, 0] }, "count": "blades" } }`, or `{ "linear": { "direction": [1, 0, 0], "spacing": 25, "count": 4 } }`. A polar pattern spaces its copies as the `polarPattern` feature does: a whole turn shared out, a part of one (`angle`) with both ends included, the first turned by `start`. A helical pattern turns each copy `angle` degrees about the axis and moves it `rise` along it from the one before, past a whole turn if `count` takes it there, as the treads of a spiral stair: `{ "helical": { "axis": { "origin": [0, 0, 0], "direction": [0, 0, 1] }, "count": 16, "angle": 22.5, "rise": 180 } }`. Each copy is an occurrence of its own, `blade.1`, `blade.2` and so on, counted in the bill of materials. A patterned component is not moved by a joint or joined to; to turn a row of blades, pattern them inside a sub-assembly and join that.
 - A component's `source.parameters` drive the placed document's values from the assembly's own, so one parameter can size several parts.
 - **A gear pair** is one gear part document placed twice: its `module`, `teeth`, `width`, `bore` and `backlash` parameters feed a `gear` loop and a `circle` bore, an extrude, and a connector `{ "id": "axis", "on": { "of": "gear", "role": "start" } }`. Each component sets its `teeth` in `source.parameters`, and a revolute joint per gear holds its `axis` against a frame or a plate, `module * (teeth + otherTeeth) / 2` apart. Drive both angles from one parameter: `"turn"` on the first, `"180 / 30 - turn * 20 / 30"` on a 30-tooth second for a 20-tooth first, so the teeth fall into each other's gaps; `design.clashes` at a few values of `turn` through one tooth of the first proves they mesh.
-- **A standard part document** is one `operation` feature of `occt.parts` sized by its parameters, such as `{ "id": "screw", "type": "operation", "operation": "occt.parts.mechanical.fasteners.iso.socketHeadCapScrew", "params": { "size": { "expr": "size" }, "length": { "expr": "length" } } }` with `size` a choice parameter of `"M3"`, `"M4"` and so on (`fasteners.ansi` takes `"#10"`, `"1/4"` and a `series`), built in the document's unit, and connectors on the roles it names: a screw's `{ "on": { "of": "screw", "role": "seat" }, "axis": { "of": "screw", "role": "thread" } }`, a nut's or a washer's `seat` and `top`, a bearing's `innerStart` or `outerStart` with the `bore` or `outside` axis, a spring's `bottom` and `top`. Each component sets its own size, so one document places every screw of an assembly, and `replicate` puts one in every hole of a set.
+- **A standard part document** is one `operation` feature of `occt.parts` sized by its parameters, such as `{ "id": "screw", "type": "operation", "operation": "occt.parts.mechanical.fasteners.iso.socketHeadCapScrew", "params": { "size": { "expr": "size" }, "length": { "expr": "length" } } }` with `size` a choice parameter of `"M3"`, `"M4"` and so on (`fasteners.ansi` takes `"#10"`, `"1/4"` and a `series`), built in the document's unit, and connectors on the roles it names: a screw's `{ "on": { "of": "screw", "role": "seat" }, "axis": { "of": "screw", "role": "thread" } }` (a `flatHeadScrew` seats on a cone, so its connector goes `on` its `top`, which a replicate or joint brings flush with `"flip": true`), a nut's or a washer's `seat` and `top`, a bearing's `innerStart` or `outerStart` with the `bore` or `outside` axis, a spring's `bottom` and `top`. Each component sets its own size, so one document places every screw of an assembly, and `replicate` puts one in every hole of a set.
 - An assembly may publish `connectors` of its components, so a larger assembly can join it as one unit.
+- **Check the fit:** `occt.design.clashes({ document, documents, clearance })` lists the placed parts that overlap, touch or come within `clearance`. Parts that only touch still cost a full measurement of their faces, which adds up in an assembly of sheet parts laid against each other: `minimumVolume` lists only overlaps of at least that volume and skips every pair whose boxes share less, and `allowed: [["bracket", "panel"]]` skips pairs that may meet, a name covering its pattern's copies and the components under it.
 - **From a STEP file:** `occt.design.fromStep({ step, name })` writes an assembly document per assembly and a part document per part, placed `at` the file's frames, with names and colours, every part importing one shapes file by `child`. The documents are in `unit`, millimetres unless you choose centimetres, metres or inches, the shapes and placements scaled from the file's own. Store `assets[0].data` at its `uri`, then build the `root` document with `documents` and `assets: { [assets[0].id]: assets[0].data }`; `report.notes` says what changed on the way, such as a mirrored placement built into a part of its own.
 - **Section a build:** `occt.design.section({ build, frame })` cuts what `build` returned with the plane of a frame, taking away what lies on the side its normal points to, and gives a cap for each part the plane passes through, the faces it cuts with their `area`. With `cut: true` the pieces behind the plane and the parts wholly behind it come too, each with its `volume`. The result is placed like the build's parts, so `draw.drawAnyAsync({ entity: section })` draws it, and the same frame given to `operations.hiddenLines` looks at the cut.
 

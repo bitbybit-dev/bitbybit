@@ -11,7 +11,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@bitbybit-dev/babylonjs": "1.8.1",
+    "@bitbybit-dev/babylonjs": "1.8.2",
     "nuxt": "4.6.4",
     "vue": "latest",
     "vue-router": "latest"
@@ -19,6 +19,9 @@
   "overrides": {
     "readdir-glob": {
       "minimatch": "^11.0.8"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.4"
     }
   }
 }

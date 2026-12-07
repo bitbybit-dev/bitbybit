@@ -1,14 +1,24 @@
 import type * as Models from "../../api/models";
 import { isRecord } from "@bitbybit-dev/base";
-import type { ExpressionNode, ExpressionValue } from "./expressions";
-import { ExpressionError, RESERVED_PARAMETER_NAMES, evaluateExpression, namesIn, parseExpression } from "./expressions";
+import type { DocumentFunction, DocumentFunctions, ExpressionNode, ExpressionValue } from "./expressions-types";
+import { BUILT_IN_FUNCTIONS, ExpressionError, RESERVED_PARAMETER_NAMES, callsIn, evaluateExpression, namesIn, nestingOf, parseExpression } from "./expressions";
 import { DesignProblem, pointer } from "./problems";
 import { checkKeys, checkLabel, checkText } from "./structure";
 import { DIMENSIONS } from "./constants";
+import type { ConfigurationValues, DesignValueMap, DesignValues, ParameterChoice, ParameterSpec, ParameterType, ParsedExpression, ReadMode, TemplatePiece, ValuedDocument } from "./values-types";
+
+export type { DesignValues, ParameterChoice, TemplatePiece } from "./values-types";
 
 const PARAMETER_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PARAMETER_KEYS = ["value", "type", "unit", "min", "max", "step", "options", "label", "description", "group"];
-const TYPES = ["number", "boolean", "choice", "text"] as const;
+const TYPES: readonly ParameterType[] = ["number", "boolean", "choice", "text"];
+
+const FUNCTION_KEYS = ["args", "expr", "description"];
+
+/** The most functions a document declares. */
+export const MAX_FUNCTIONS = 100;
+
+const MOST_FUNCTION_NESTING = 1000;
 
 export function hasOnlyKey(value: unknown, key: string): value is Record<string, unknown> {
     if (!isRecord(value)) {
@@ -16,26 +26,6 @@ export function hasOnlyKey(value: unknown, key: string): value is Record<string,
     }
     const keys = Object.keys(value);
     return keys.length === 1 && keys[0] === key;
-}
-
-/** The value of every parameter, and of `configuration`, as expressions read them. */
-export type DesignValues = ReadonlyMap<string, ExpressionValue>;
-
-type ParameterType = typeof TYPES[number];
-
-interface ParameterSpec {
-    type: ParameterType | undefined;
-    value: unknown;
-    path: string;
-    min?: number;
-    max?: number;
-    options?: string[];
-}
-
-/** Which configuration a build uses and the values that replace the parameters' own. */
-export interface ParameterChoice {
-    configuration?: string | undefined;
-    overrides?: Readonly<Record<string, unknown>> | undefined;
 }
 
 /** Parses an expression, turning a parse failure into a problem at `path`. */
@@ -52,7 +42,7 @@ export function parsed(text: string, path: string): ExpressionNode {
 
 function evaluated(tree: ExpressionNode, values: DesignValues, path: string): ExpressionValue {
     try {
-        return evaluateExpression(tree, values);
+        return evaluateExpression(tree, values, values.functions);
     } catch (error) {
         if (error instanceof ExpressionError) {
             throw new DesignProblem(path, error.message);
@@ -234,11 +224,6 @@ function checkedResult(spec: ParameterSpec, name: string, value: ExpressionValue
     }
 }
 
-interface ConfigurationValues {
-    values: Record<string, unknown>;
-    path: string;
-}
-
 function configurationValues(configurations: unknown, id: string): ConfigurationValues {
     const list: unknown[] = Array.isArray(configurations) ? configurations : [];
     const index = list.findIndex(configuration => isRecord(configuration) && configuration["id"] === id);
@@ -254,9 +239,118 @@ function configurationValues(configurations: unknown, id: string): Configuration
     return { values, path };
 }
 
-interface ParsedExpression {
-    tree: ExpressionNode;
-    path: string;
+function argumentsOf(value: unknown, path: string): string[] {
+    if (!Array.isArray(value)) {
+        throw new DesignProblem(path, "args is a list of argument names, such as [\"x\", \"y\"]");
+    }
+    return value.map((arg, index) => {
+        const argPath = pointer(path, index);
+        if (typeof arg !== "string" || !PARAMETER_NAME.test(arg)) {
+            throw new DesignProblem(argPath, `${JSON.stringify(arg)} is not an argument name: use letters, digits and _, not starting with a digit`);
+        }
+        if (RESERVED_PARAMETER_NAMES.includes(arg)) {
+            throw new DesignProblem(argPath, `"${arg}" is reserved: ${RESERVED_PARAMETER_NAMES.join(", ")} cannot name arguments`);
+        }
+        if (value.indexOf(arg) !== index) {
+            throw new DesignProblem(argPath, `"${arg}" is an argument twice`);
+        }
+        return arg;
+    });
+}
+
+function functionOf(name: string, declared: unknown, path: string): DocumentFunction {
+    if (!PARAMETER_NAME.test(name)) {
+        throw new DesignProblem(path, `"${name}" is not a function name: use letters, digits and _, not starting with a digit`);
+    }
+    if (RESERVED_PARAMETER_NAMES.includes(name) || BUILT_IN_FUNCTIONS.includes(name)) {
+        throw new DesignProblem(path, `"${name}" is reserved: ${[...RESERVED_PARAMETER_NAMES, ...BUILT_IN_FUNCTIONS].join(", ")} cannot name functions`);
+    }
+    if (!isRecord(declared)) {
+        throw new DesignProblem(path, "a function is { args, expr, description? }");
+    }
+    checkKeys(declared, FUNCTION_KEYS, path, true);
+    if (declared["description"] !== undefined) {
+        checkLabel(declared["description"], pointer(path, "description"));
+    }
+    const args = argumentsOf(declared["args"], pointer(path, "args"));
+    const exprPath = pointer(path, "expr");
+    if (typeof declared["expr"] !== "string") {
+        throw new DesignProblem(exprPath, "expr is the expression the function computes from its args");
+    }
+    const tree = parsed(declared["expr"], exprPath);
+    const outside = namesIn(tree).find(read => !args.includes(read));
+    if (outside !== undefined) {
+        throw new DesignProblem(exprPath, `"${outside}" is not an argument of "${name}": a function reads only its args, so pass what it needs`);
+    }
+    return { args, tree };
+}
+
+function checkCalls(functions: DocumentFunctions): void {
+    functions.forEach((own, name) => callsIn(own.tree).forEach(call => {
+        const callee = functions.get(call.name);
+        const path = pointer("/functions", name, "expr");
+        if (callee === undefined) {
+            throw new DesignProblem(path, `"${call.name}" is not a function expressions know`);
+        }
+        if (callee.args.length !== call.args.length) {
+            throw new DesignProblem(path, `"${call.name}" takes ${callee.args.length} value${callee.args.length === 1 ? "" : "s"}, not ${call.args.length}`);
+        }
+    }));
+    const done = new Set<string>();
+    const visit = (name: string, chain: readonly string[]): void => {
+        if (done.has(name)) {
+            return;
+        }
+        const start = chain.indexOf(name);
+        if (start !== -1) {
+            const through = chain.slice(start + 1);
+            throw new DesignProblem(pointer("/functions", name, "expr"), `"${name}" calls itself${through.length === 0 ? "" : ` through ${through.map(each => `"${each}"`).join(", ")}`}`);
+        }
+        callsIn(functions.get(name)!.tree).forEach(call => visit(call.name, [...chain, name]));
+        done.add(name);
+    };
+    functions.forEach((_, name) => visit(name, []));
+    checkNesting(functions);
+}
+
+function checkNesting(functions: DocumentFunctions): void {
+    const nesting = new Map<string, number>();
+    const nestOf = (name: string): number => {
+        const known = nesting.get(name);
+        if (known !== undefined) {
+            return known;
+        }
+        const tree = functions.get(name)!.tree;
+        const nest = nestingOf(tree) + Math.max(0, ...callsIn(tree).map(call => nestOf(call.name)));
+        nesting.set(name, nest);
+        return nest;
+    };
+    functions.forEach((_, name) => {
+        const nest = nestOf(name);
+        if (nest > MOST_FUNCTION_NESTING) {
+            throw new DesignProblem(pointer("/functions", name, "expr"), `"${name}" nests ${nest} deep with the functions it calls, more than ${MOST_FUNCTION_NESTING}: call fewer functions inside one another`);
+        }
+    });
+}
+
+/**
+ * A document's `functions`, each `{ args, expr }` read and checked: names that no parameter, constant
+ * or built-in function has, an expression over its args alone, calls of functions that exist with
+ * as many values as they take, and no function that calls itself, directly or through others.
+ */
+export function designFunctions(declared: unknown): DocumentFunctions {
+    if (declared === undefined) {
+        return new Map();
+    }
+    if (!isRecord(declared)) {
+        throw new DesignProblem("/functions", "functions is an object of named { args, expr }");
+    }
+    if (Object.keys(declared).length > MAX_FUNCTIONS) {
+        throw new DesignProblem("/functions", `a document declares at most ${MAX_FUNCTIONS} functions`);
+    }
+    const functions = new Map(Object.entries(declared).map(([name, entry]) => [name, functionOf(name, entry, pointer("/functions", name))]));
+    checkCalls(functions);
+    return functions;
 }
 
 /**
@@ -268,7 +362,9 @@ interface ParsedExpression {
  * parameters each expression-valued one reads; the others, a constant expression such as "2 * 100"
  * among them, are declared values.
  */
-export function parameterValues(parameters: unknown, configurations: unknown, choice: ParameterChoice, derived?: Map<string, readonly string[]>): Map<string, ExpressionValue> {
+export function parameterValues(document: ValuedDocument, choice: ParameterChoice, derived?: Map<string, readonly string[]>): DesignValueMap {
+    const { parameters, configurations } = document;
+    const functions = designFunctions(document.functions);
     if (parameters !== undefined && !isRecord(parameters)) {
         throw new DesignProblem("/parameters", "parameters is an object of named values");
     }
@@ -276,6 +372,10 @@ export function parameterValues(parameters: unknown, configurations: unknown, ch
         throw new DesignProblem("/parameters", `a document declares at most ${MAX_PARAMETERS} parameters`);
     }
     const specs = new Map(Object.entries(parameters ?? {}).map(([name, declared]) => [name, specOf(name, declared, pointer("/parameters", name))]));
+    const shared = [...functions.keys()].find(name => specs.has(name));
+    if (shared !== undefined) {
+        throw new DesignProblem(pointer("/functions", shared), `"${shared}" names a parameter too: a function and a parameter need names of their own`);
+    }
     const raws = new Map([...specs].map(([name, spec]) => [name, { raw: spec.value, path: spec.path }]));
     const replace = (values: Readonly<Record<string, unknown>>, pathOf: (name: string) => string): void => {
         for (const [name, raw] of Object.entries(values)) {
@@ -290,7 +390,7 @@ export function parameterValues(parameters: unknown, configurations: unknown, ch
         replace(chosen.values, name => pointer(chosen.path, name));
     }
     replace(choice.overrides ?? {}, name => pointer("/parameters", name));
-    const values = new Map<string, ExpressionValue>([["configuration", choice.configuration ?? ""]]);
+    const values: DesignValueMap = Object.assign(new Map<string, ExpressionValue>([["configuration", choice.configuration ?? ""]]), { functions });
     const trees = new Map<string, ParsedExpression>();
     raws.forEach(({ raw, path }, name) => {
         const value = interpreted(specs.get(name)!, raw, path);
@@ -318,7 +418,7 @@ export function parameterValues(parameters: unknown, configurations: unknown, ch
             throw new DesignProblem(pointer("/parameters", name), `"${name}" depends on itself`);
         }
         visiting.add(name);
-        const inputs = new Map<string, ExpressionValue>();
+        const inputs: DesignValueMap = Object.assign(new Map<string, ExpressionValue>(), { functions });
         for (const used of namesIn(entry.tree)) {
             inputs.set(used, resolve(used, entry.path));
         }
@@ -405,17 +505,6 @@ export function formatNumber(value: number): string {
     return String(Number(value.toPrecision(SHOWN_DIGITS)));
 }
 
-/** One piece of a property template: plain text, or the expression inside `{ }`. */
-export type TemplatePiece = TextPiece | ExpressionPiece;
-
-interface TextPiece {
-    text: string;
-}
-
-interface ExpressionPiece {
-    expression: string;
-}
-
 /** The pieces of a property template: plain text, and the expressions inside `{ }`; `{{` and `}}` write braces. */
 export function templatePieces(template: string, path: string): TemplatePiece[] {
     const pieces: TemplatePiece[] = [];
@@ -484,15 +573,14 @@ const TEXT_KEYS = new Set([
 
 const WORD_OR_VECTOR_KEYS = new Set(["direction"]);
 
-type ReadMode = "expression" | "template" | "literal";
-
 /**
  * The parameters an expression or a template anywhere in `value` reads, by where each string sits:
  * a string under a key that names something (`type`, ids, `of`, `role`, a material, a colour, a unit,
  * a sheet feature's words such as `side`) is a name, and so is a `direction` that is one string, such
  * as a flange's `up`, where a list under it is a vector of expressions; in `properties` a string is a
- * template; in an operation's `params` and a reference's `filter` a string is a literal and only
- * `{ "expr" }` computes; elsewhere a string is an expression. Only names `parameters` declares are
+ * template; in an operation's `params` a string is a literal and only `{ "expr" }` computes; elsewhere
+ * a string is an expression, a reference's `filter` included, where a text input's word reads as a
+ * name only if a parameter has it. Only names `parameters` declares are
  * returned; a set of names or a map of values both serve.
  */
 export function parametersIn(value: unknown, parameters: Pick<ReadonlySet<string>, "has">): Set<string> {
@@ -512,7 +600,7 @@ export function parametersIn(value: unknown, parameters: Pick<ReadonlySet<string
             inner.forEach(item => visit(item, mode, key, true));
         } else if (typeof inner === "object" && inner !== null) {
             for (const [innerKey, item] of Object.entries(inner)) {
-                const innerMode: ReadMode = innerKey === "properties" ? "template" : innerKey === "params" || innerKey === "filter" ? "literal" : mode;
+                const innerMode: ReadMode = innerKey === "properties" ? "template" : innerKey === "params" ? "literal" : mode;
                 visit(item, innerMode, innerKey);
             }
         }

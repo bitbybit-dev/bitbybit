@@ -1,5 +1,5 @@
 import { DesignProblem, pointer } from "./problems";
-import { namesIn } from "./expressions";
+import { callsIn, namesIn } from "./expressions";
 import { isRecord } from "@bitbybit-dev/base";
 import { parsed } from "./values";
 import type { Check, Known } from "./document-check-types";
@@ -15,6 +15,15 @@ export function checkNames(tree: ReturnType<typeof parsed>, path: string, known:
     for (const name of namesIn(tree)) {
         if (!known.parameters.has(name)) {
             throw new DesignProblem(path, `"${name}" is not a parameter of this document`);
+        }
+    }
+    for (const call of callsIn(tree)) {
+        if (!known.functions.has(call.name)) {
+            throw new DesignProblem(path, `"${call.name}" is not a function expressions know`);
+        }
+        const count = known.functions.get(call.name);
+        if (count !== undefined && count !== call.args.length) {
+            throw new DesignProblem(path, `"${call.name}" takes ${count} value${count === 1 ? "" : "s"}, not ${call.args.length}`);
         }
     }
 }

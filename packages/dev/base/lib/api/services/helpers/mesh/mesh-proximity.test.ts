@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { closestOnTriangle, pointInTree, pointOnTree, pointsOnTree, treeBox, treesNested, treesWithin, triangleTree } from "./mesh-proximity";
+import { closestOnTriangle, pointInTree, pointOnTree, pointsOnTree, sharedBoxVolume, treeBox, treesNested, treesWithin, triangleTree } from "./mesh-proximity";
+import type { TreeBox } from "../helper-types";
 
 const cube = (x: number, y: number, z: number, size: number): { positions: number[]; indices: number[] } => {
     const corners = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
@@ -86,6 +87,23 @@ describe("mesh proximity", () => {
         expect(treesWithin(empty, first, 100)).toBe(false);
         expect(pointInTree(empty, [0, 0, 0])).toBe(false);
         expect(treeBox(first)).toEqual({ min: [0, 0, 0], max: [1, 1, 1] });
+    });
+
+    it("should give the volume two boxes share, 0 for boxes that touch or stand apart", () => {
+        // Arrange
+        const box: TreeBox = { min: [0, 0, 0], max: [4, 3, 2] };
+
+        // Act
+        const crossing = sharedBoxVolume(box, { min: [3, 1, -1], max: [10, 10, 1] });
+        const inside = sharedBoxVolume(box, { min: [1, 1, 1], max: [2, 2, 2] });
+        const touching = sharedBoxVolume(box, { min: [4, 0, 0], max: [5, 3, 2] });
+        const apart = sharedBoxVolume(box, { min: [0, 0, 5], max: [4, 3, 6] });
+
+        // Assert
+        expect(crossing).toBe(1 * 2 * 1);
+        expect(inside).toBe(1);
+        expect(touching).toBe(0);
+        expect(apart).toBe(0);
     });
 
     it("should take points of a mesh's corners spread through its triangles, never more than it has", () => {

@@ -6453,7 +6453,8 @@ export namespace OCCT {
          */
         angle?: number | undefined = 360;
         /**
-         * The direction of the axis, which passes through the origin.
+         * The direction of the axis, which passes through the origin. An axis off a flat profile's
+         * plane by a ten-thousandth of its size or less is put into it.
          * @default [0, 1, 0]
          */
         direction?: Base.Vector3 | undefined = [0, 1, 0];
@@ -17491,18 +17492,20 @@ export namespace OCCT {
     }
 
     /**
-     * A design document with the configuration, parameter values, asset contents and the documents an
-     * assembly places, and the clearance to keep, for `design.clashes`, which finds the placed parts that
-     * overlap or come too close.
+     * A design document with its values, the documents it places, the clearance, the least volume and
+     * the pairs allowed to meet, for `design.clashes`, which finds the placed parts that overlap or come
+     * too close.
      */
     export class DesignClashesDto {
-        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number) {
+        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]) {
             if (document !== undefined) { this.document = document; }
             if (documents !== undefined) { this.documents = documents; }
             if (configuration !== undefined) { this.configuration = configuration; }
             if (parameters !== undefined) { this.parameters = parameters; }
             if (assets !== undefined) { this.assets = assets; }
             if (clearance !== undefined) { this.clearance = clearance; }
+            if (minimumVolume !== undefined) { this.minimumVolume = minimumVolume; }
+            if (allowed !== undefined) { this.allowed = allowed; }
         }
         /**
          * The document: an assembly document with its `components`, or a part document whose parts are
@@ -17546,6 +17549,22 @@ export namespace OCCT {
          * @step 0.1
          */
         clearance?: number | undefined = 0;
+        /**
+         * The least volume two parts must share to be listed; above 0, touches and near misses are left
+         * out, and pairs whose boxes share less go unmeasured.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        minimumVolume?: number | undefined = 0;
+        /**
+         * Pairs of components that may meet, such as `["bracket", "panel"]`, neither measured nor listed;
+         * a name covers its pattern's copies, such as `"rack.1"`, and the components under it.
+         * @default undefined
+         * @optional true
+         */
+        allowed?: [string, string][] | undefined;
     }
 
 
@@ -18610,7 +18629,7 @@ export namespace OCCT {
          */
         unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
         /**
-         * Where it sits: the origin where it bears, as under a head, the normal along its axis away from
+         * Where it sits: the origin at its seat or a flat head's top, the normal along its axis away from
          * the part. Left out, the ground, facing +Y.
          * @default undefined
          * @optional true
@@ -18654,6 +18673,37 @@ export namespace OCCT {
         }
     }
     /**
+     * An ISO 10642 countersunk head screw with a hexagon recess, M3 to M20, for
+     * `parts.mechanical.fasteners.iso.flatHeadScrew` and its twin with face roles: its size, its overall
+     * length, the unit and where its head lies flush.
+     */
+    export class IsoFlatHeadScrewDto extends IsoFastenerSharedDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            super();
+            if (size !== undefined) { this.size = size; }
+            if (length !== undefined) { this.length = length; }
+            if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * The length of the screw from the top of its head to its tip, in `unit`, as a countersunk screw
+         * is measured.
+         * @default 10
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 1
+         */
+        length?: number | undefined = 10;
+        /**
+         * When true the threaded length is modelled, as `parts.mechanical.machining.iso.thread` cuts it, its
+         * faces all named `thread`; when false the thread is a light cosmetic face.
+         * @default false
+         */
+        modelledThread?: boolean | undefined = false;
+    }
+    /**
      * An ISO hexagon head bolt for `parts.mechanical.fasteners.iso.hexBolt` and its twin with face roles:
      * threaded to the head after ISO 4017, or only part of its length after ISO 4014.
      */
@@ -18675,6 +18725,59 @@ export namespace OCCT {
         fullyThreaded?: boolean | undefined = true;
     }
     /**
+     * An ISO 4162 hexagon flange bolt for `parts.mechanical.fasteners.iso.flangeBolt` and its twin with face
+     * roles: threaded for the length the standard gives, or to the flange.
+     */
+    export class IsoFlangeBoltDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            if (size !== undefined) { this.size = size; }
+            if (length !== undefined) { this.length = length; }
+            if (fullyThreaded !== undefined) { this.fullyThreaded = fullyThreaded; }
+            if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * When true the bolt is threaded to its flange; when false only for the length ISO 4162 gives,
+         * leaving a plain shank a modelled thread shows.
+         * @default false
+         */
+        fullyThreaded?: boolean | undefined = false;
+        /**
+         * The length of the bolt from under its flange to its tip, in `unit`.
+         * @default 10
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 1
+         */
+        length?: number | undefined = 10;
+        /**
+         * When true the threaded length is modelled, as `parts.mechanical.machining.iso.thread` cuts it, its
+         * faces all named `thread`; when false the thread is a light cosmetic face.
+         * @default false
+         */
+        modelledThread?: boolean | undefined = false;
+        /**
+         * The thread size, from M5 to M16.
+         * @default m8
+         */
+        size?: Engineering.isoThreadSizeEnum | undefined = Engineering.isoThreadSizeEnum.m8;
+        /**
+         * The unit the bolt is made in and its lengths are read in; the size names a metric thread
+         * whatever it is.
+         * @default millimetre
+         */
+        unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+        /**
+         * Where it sits: the origin at its flange's face, the normal along its axis out of the part. Left
+         * out, the ground, facing +Y.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+    }
+    /**
      * An ISO 4032 hexagon nut for `parts.mechanical.fasteners.iso.hexNut` and its twin with face roles: its size,
      * the unit and where it bears.
      */
@@ -18685,6 +18788,34 @@ export namespace OCCT {
             if (unit !== undefined) { this.unit = unit; }
             if (frame !== undefined) { this.frame = frame; }
         }
+    }
+    /**
+     * An ISO 4161 hexagon nut with flange for `parts.mechanical.fasteners.iso.flangeNut` and its twin with
+     * face roles: its size, the unit and where it bears.
+     */
+    export class IsoFlangeNutDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            if (size !== undefined) { this.size = size; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * The thread size, from M5 to M20.
+         * @default m8
+         */
+        size?: Engineering.isoThreadSizeEnum | undefined = Engineering.isoThreadSizeEnum.m8;
+        /**
+         * The unit the nut is made in; the size names a metric thread whatever it is.
+         * @default millimetre
+         */
+        unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+        /**
+         * Where it sits: the origin at its flange's face, the normal along its axis out of the part. Left
+         * out, the ground, facing +Y.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
     }
     /**
      * An ISO plain washer for `parts.mechanical.fasteners.iso.washer` and its twin with face roles: its size,
@@ -18962,7 +19093,7 @@ export namespace OCCT {
          */
         unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.inch;
         /**
-         * Where it sits: the origin where it bears, as under a head, the normal along its axis away from
+         * Where it sits: the origin at its seat or a flat head's top, the normal along its axis away from
          * the part. Left out, the ground, facing +Y.
          * @default undefined
          * @optional true
@@ -18971,7 +19102,8 @@ export namespace OCCT {
     }
     /**
      * An ASME screw's thread size and series, its length under the head, the unit and where its head
-     * sits, for `parts.mechanical.fasteners.ansi.socketHeadCapScrew` and `parts.mechanical.fasteners.ansi.hexBolt`.
+     * sits, for `parts.mechanical.fasteners.ansi.socketHeadCapScrew`, `parts.mechanical.fasteners.ansi.hexBolt`
+     * and `parts.mechanical.fasteners.ansi.flangeBolt`.
      */
     export abstract class AnsiScrewSharedDto extends AnsiFastenerSharedDto {
         /**
@@ -19012,6 +19144,44 @@ export namespace OCCT {
         }
     }
     /**
+     * An ASME B18.3 flat countersunk head cap screw, #4 to 3/4 but #12 and 9/16, for
+     * `parts.mechanical.fasteners.ansi.flatHeadScrew` and its twin with face roles: its size and series,
+     * its overall length, the unit and where its head lies flush.
+     */
+    export class AnsiFlatHeadScrewDto extends AnsiFastenerSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            super();
+            if (size !== undefined) { this.size = size; }
+            if (series !== undefined) { this.series = series; }
+            if (length !== undefined) { this.length = length; }
+            if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * Whether the thread is coarse (UNC) or fine (UNF), setting a modelled thread's pitch and the
+         * tip's chamfer.
+         * @default unc
+         */
+        series?: Engineering.ansiThreadSeriesEnum | undefined = Engineering.ansiThreadSeriesEnum.unc;
+        /**
+         * The length of the screw from the top of its head to its tip, in `unit`, as a flat head screw
+         * is measured.
+         * @default 1
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.125
+         */
+        length?: number | undefined = 1;
+        /**
+         * When true the threaded length is modelled, as `parts.mechanical.machining.ansi.thread` cuts it, its
+         * faces all named `thread`; when false the thread is a light cosmetic face.
+         * @default false
+         */
+        modelledThread?: boolean | undefined = false;
+    }
+    /**
      * An ASME B18.2.1 hex cap screw for `parts.mechanical.fasteners.ansi.hexBolt` and its twin with face roles:
      * threaded to the head, or only for the length the standard gives.
      */
@@ -19034,10 +19204,44 @@ export namespace OCCT {
         fullyThreaded?: boolean | undefined = false;
     }
     /**
+     * An ASME B18.2.1 hex flange screw, 1/4 to 3/4, for `parts.mechanical.fasteners.ansi.flangeBolt` and
+     * its twin with face roles: threaded to the flange, or only for the length a hex cap screw is.
+     */
+    export class AnsiFlangeBoltDto extends AnsiScrewSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            super();
+            if (size !== undefined) { this.size = size; }
+            if (series !== undefined) { this.series = series; }
+            if (length !== undefined) { this.length = length; }
+            if (fullyThreaded !== undefined) { this.fullyThreaded = fullyThreaded; }
+            if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * When true the screw is threaded to its flange; when false only for the length ASME B18.2.1
+         * gives a hex cap screw, leaving a plain shank a modelled thread shows.
+         * @default false
+         */
+        fullyThreaded?: boolean | undefined = false;
+    }
+    /**
      * An ASME hex nut for `parts.mechanical.fasteners.ansi.hexNut` and its twin with face roles: a machine
      * screw nut to #12, a hex nut from 1/4, the unit and where it bears.
      */
     export class AnsiHexNutDto extends AnsiFastenerSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+            super();
+            if (size !== undefined) { this.size = size; }
+            if (unit !== undefined) { this.unit = unit; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+    }
+    /**
+     * An ASME B18.2.2 hex flange nut, #6 to 3/4, for `parts.mechanical.fasteners.ansi.flangeNut` and its
+     * twin with face roles: its size, the unit and where it bears.
+     */
+    export class AnsiFlangeNutDto extends AnsiFastenerSharedDto {
         constructor(size?: Engineering.ansiThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
             super();
             if (size !== undefined) { this.size = size; }
@@ -21356,7 +21560,8 @@ export namespace OCCT {
          */
         insideFace!: F;
         /**
-         * A flat face on the plane of `insideFace` that touches or overlaps it.
+         * A flat face on the plane of `insideFace` that touches or overlaps it. One within a hundredth of
+         * the thickness of that plane is put onto it; one farther, refused.
          * @default undefined
          */
         tab!: F;
@@ -21384,8 +21589,8 @@ export namespace OCCT {
          */
         face!: F;
         /**
-         * Closed wires on the face's plane; each is cut square through the sheet. A profile may run over
-         * the region's outline as a notch.
+         * Closed wires on the face's plane, each cut square through the sheet. One within a hundredth of
+         * the thickness of that plane is put onto it; one farther, refused.
          * @default undefined
          */
         profiles!: W[];
@@ -21409,15 +21614,16 @@ export namespace OCCT {
     }
     /**
      * A part, an inside face and the corners' finish for `fabrication.sheetMetal.roundCorners`, which rounds or
-     * bevels the blank corners of a region's outline.
+     * bevels the blank corners of a region's outline, those of a `kind` or those `at` names.
      */
     export class SheetMetalRoundCornersDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum) {
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]) {
             if (part !== undefined) { this.part = part; }
             if (insideFace !== undefined) { this.insideFace = insideFace; }
             if (size !== undefined) { this.size = size; }
             if (kind !== undefined) { this.kind = kind; }
             if (style !== undefined) { this.style = style; }
+            if (at !== undefined) { this.at = at; }
         }
         /**
          * The sheet metal part a previous operation returned.
@@ -21439,7 +21645,7 @@ export namespace OCCT {
          */
         size?: number | undefined = 2;
         /**
-         * Which corners are finished.
+         * Which corners are finished when `at` names none; with `at` given, it is not read.
          * @default all
          */
         kind?: sheetMetalCornerKindEnum | undefined = sheetMetalCornerKindEnum.all;
@@ -21448,6 +21654,13 @@ export namespace OCCT {
          * @default round
          */
         style?: sheetMetalCornerStyleEnum | undefined = sheetMetalCornerStyleEnum.round;
+        /**
+         * Points naming the corners to finish, each the corner nearest it within a tenth of the thickness;
+         * a point as near two is refused. Left out, `kind` chooses them.
+         * @default undefined
+         * @optional true
+         */
+        at?: Base.Point3[] | undefined;
     }
     /**
      * A part and a matrix that moves or mirrors it for `fabrication.sheetMetal.transform`, which carries the part's

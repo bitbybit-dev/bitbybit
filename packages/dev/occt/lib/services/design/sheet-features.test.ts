@@ -46,6 +46,7 @@ const SETBACK = 4;
 const PLATE_VOLUME = 100 * 60 * THICKNESS;
 const SHARE = 1e-7;
 const EAST = 50;
+const NARROW = 80;
 
 const flangeVolumeAlong = (width: number): number => width * (QUARTER_BEND_AREA + FLANGE_RUN * THICKNESS - SETBACK * THICKNESS);
 
@@ -108,6 +109,23 @@ describe("OCCT design: sheet metal features", () => {
             handlesIn(answer).forEach(handle => { handle.delete(); });
         }
     };
+    const rimHeights = (document: Document, feature: string): Map<string, number> => {
+        const answer = occt.design.build({ document });
+        try {
+            const part = answer.parts[0];
+            if (part === undefined) {
+                throw new Error(answer.report.flatMap(entry => entry.messages).join("; "));
+            }
+            return new Map(part.faceNames.flatMap((names, index) => {
+                const face = occt.shapes.face.getFace({ shape: part.shape, index });
+                const height = occt.shapes.face.getFaceCenterOfMass({ shape: face })[2];
+                face.delete();
+                return names.filter(name => name.startsWith(`${feature}:rim:`)).map(name => [name, height] as const);
+            }));
+        } finally {
+            handlesIn(answer).forEach(handle => { handle.delete(); });
+        }
+    };
     const okStatuses = (document: Document): [string, string][] => document.features.map(feature => [feature.id, "ok"]);
     const expectVolume = (actual: number, expected: number): void => {
         expect(Math.abs(actual - expected)).toBeLessThan(SHARE * expected);
@@ -155,6 +173,61 @@ describe("OCCT design: sheet metal features", () => {
             expect(result.statuses).toEqual(okStatuses(document));
             expect(result.record?.regions.map(region => region.id)).toEqual(["base", "tray", "tray.2", "tray.3", "tray.4"]);
             expect([facesNamed(result.names, "tray:2.end").length, facesNamed(result.names, "tray:corners").length > 0, result.isSheet]).toEqual([1, true, true]);
+        });
+
+        it("should name a flange outline's rims by the sketch commands that drew their edges, so a corner added earlier in the outline renumbers the rims and moves no name", () => {
+            // Arrange
+            const tab = (corner: boolean): Feature => ({
+                id: "tab", type: "sketch", on: { plane: "XY" }, start: [0, 0],
+                pen: [
+                    { type: "hLine", id: "foot", length: 60 },
+                    { type: "vLine", id: "right", length: 20 },
+                    ...(corner ? [{ type: "filletCorner" as const, radius: 5 }] : []),
+                    { type: "hLine", id: "top", length: -60 },
+                    { type: "close", id: "left" },
+                ],
+            });
+            const flanged = (corner: boolean): Document => plateDocument(tab(corner), { ...lip, outline: "tab" });
+
+            // Act
+            const square = built(flanged(false));
+            const rounded = built(flanged(true));
+
+            // Assert
+            expect([square.statuses, rounded.statuses]).toEqual([okStatuses(flanged(false)), okStatuses(flanged(true))]);
+            expect(facesNamed(square.names, "lip:rim:tab.top")).toEqual(facesNamed(square.names, "lip:rim.3"));
+            expect(facesNamed(rounded.names, "lip:rim:tab.top")).toEqual(facesNamed(rounded.names, "lip:rim.4"));
+            expect(facesNamed(rounded.names, "lip:rim:tab.left")).toEqual(facesNamed(rounded.names, "lip:rim.5"));
+            expect([facesNamed(square.names, "lip:rim:tab.top"), facesNamed(rounded.names, "lip:rim:tab.top")].map(faces => faces.length)).toEqual([1, 1]);
+            expect([facesNamed(square.names, "lip:rim").length, facesNamed(rounded.names, "lip:rim").length, facesNamed(rounded.names, "lip:rim:tab.foot").length]).toEqual([3, 4, 0]);
+        });
+
+        it("should hem the edge a flange outline's rim names by its sketch command", () => {
+            // Arrange
+            const tab: Feature = { id: "tab", type: "sketch", on: { plane: "XY" }, start: [0, 0], pen: [{ type: "hLine", id: "foot", length: 60 }, { type: "vLine", id: "right", length: 20 }, { type: "hLine", id: "top", length: -60 }, { type: "close", id: "left" }] };
+            const hem: Feature = { id: "hem", type: "sheetHem", body: "base", edge: { between: [inside("lip"), { of: "lip", role: "rim", from: "tab.top" }], count: 1 }, style: "open", gap: 1, length: 8 };
+            const document = plateDocument(tab, { ...lip, outline: "tab" }, hem);
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses).toEqual(okStatuses(document));
+            expect([result.record?.bends.map(bend => bend.id), result.isSheet]).toEqual([["lip.b1", "hem.b1"], true]);
+            expect(Math.abs(result.record!.bends[1]!.axis.direction[1])).toBeCloseTo(1, 6);
+        });
+
+        it("should name a clockwise outline's rims by the commands that drew their edges, the top command naming the highest rim", () => {
+            // Arrange
+            const tab: Feature = { id: "tab", type: "sketch", on: { plane: "XY" }, start: [0, 0], pen: [{ type: "vLine", id: "left", length: 20 }, { type: "hLine", id: "top", length: 60 }, { type: "vLine", id: "right", length: -20 }, { type: "close", id: "foot" }] };
+            const document = plateDocument(tab, { ...lip, outline: "tab" });
+
+            // Act
+            const heights = rimHeights(document, "lip");
+
+            // Assert
+            expect([...heights.keys()].sort()).toEqual(["lip:rim:tab.left", "lip:rim:tab.right", "lip:rim:tab.top"]);
+            expect(heights.get("lip:rim:tab.top")).toBeGreaterThan(Math.max(heights.get("lip:rim:tab.left")!, heights.get("lip:rim:tab.right")!));
         });
 
         it("should keep a region's inside name on the faces its record holds when a fold moves part of it away", () => {
@@ -297,6 +370,21 @@ describe("OCCT design: sheet metal features", () => {
             expect(["window:walls", "slit:walls", "tab:walls"].map(name => facesNamed(result.names, name).length > 0)).toEqual([true, true, true]);
         });
 
+        it("should fail a cut whose sketch lies on the face's plane past the plate's outline, rather than report a cut that took nothing", () => {
+            // Arrange
+            const document = plateDocument(
+                rectangle("port", ["width / 2 + 20", -5], 10, 10),
+                { id: "window", type: "sheetCut", body: "base", face: inside("base"), profile: "port" },
+            );
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses.at(-1)).toEqual(["window", "failed"]);
+            expect(result.messages.join("; ")).toContain("profile 1 lies on the face's plane but nowhere on the face, so it would cut nothing");
+        });
+
         it("should round the plate's corners, lance a tab, stamp a dimple and press gussets across a flange's bend", () => {
             // Arrange
             const document = plateDocument(
@@ -315,6 +403,36 @@ describe("OCCT design: sheet metal features", () => {
             expect(result.record?.forms.map(form => form.kind)).toEqual(["dimple", "gusset", "gusset"]);
             expect(result.record?.regions.map(region => region.id)).toEqual(["base", "lip", "tongue"]);
             expect([facesNamed(result.names, "rounds:rounds").length > 0, facesNamed(result.names, "tongue:walls").length > 0, result.isSheet]).toEqual([true, true, true]);
+        });
+
+        it("should round only the corners listed, one by a point at it and one by the edge between two walls, through a change of width", () => {
+            // Arrange
+            const radius = 5;
+            const southWest: Models.OCCT.DesignEdgeReference = { between: [{ of: "base", role: "walls", from: "outline.south" }, { of: "base", role: "walls", from: "outline.west" }], count: 1 };
+            const document = plateDocument({ id: "rounds", type: "sheetRoundCorners", body: "base", face: inside("base"), size: radius, corners: [["width / 2", "depth / 2", 0], southWest] });
+
+            // Act
+            const wide = built(document);
+            const narrow = built(document, { parameters: { width: NARROW } });
+
+            // Assert
+            const cut = (radius ** 2 - 0.25 * Math.PI * radius ** 2) * THICKNESS;
+            expect([wide.statuses, narrow.statuses]).toEqual([okStatuses(document), okStatuses(document)]);
+            expectVolume(wide.volume, PLATE_VOLUME - 2 * cut);
+            expectVolume(narrow.volume, NARROW * 60 * THICKNESS - 2 * cut);
+            expect([facesNamed(wide.names, "rounds:rounds").length, facesNamed(narrow.names, "rounds:rounds").length]).toEqual([2, 2]);
+        });
+
+        it("should fail a round of corners whose point lies near no corner, naming the point by its place among the corners", () => {
+            // Arrange
+            const document = plateDocument({ id: "rounds", type: "sheetRoundCorners", body: "base", face: inside("base"), size: 5, corners: [["width / 2", "depth / 2", 0], [0, 0, 0]] });
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses.at(-1)).toEqual(["rounds", "failed"]);
+            expect(result.messages.join("; ")).toContain("at[1] is not within a tenth of the thickness of a corner of the face");
         });
 
         it("should close the corner two flanges leave, welded, then rip it apart along the edge where the two flanges meet, the rip's seam in the weld's place", () => {
@@ -634,6 +752,27 @@ describe("OCCT design: sheet metal features", () => {
             expect(code).toContain("bendTable: [{ thickness: t, radius: 2, angle: 30, value: 0.4 }, { thickness: t, radius: 2, angle: 150, gives: Bit.Inputs.OCCT.sheetMetalBendTableValueEnum.kFactor, value: 0.5 }]");
             expect(code).toContain("let baseShape = base.shape;");
             expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
+        });
+
+        it("should write a point corner in its parameters and an edge corner as its edge's middle, so the program still rounds the same corners when its width changes", async () => {
+            // Arrange
+            const southEast: Models.OCCT.DesignEdgeReference = { between: [{ of: "base", role: "walls", from: "outline.south" }, { of: "base", role: "walls", from: "outline.east" }], count: 1 };
+            const document = plateDocument({ id: "rounds", type: "sheetRoundCorners", body: "base", face: inside("base"), size: 5, corners: [["-width / 2", "depth / 2", 0], southEast] });
+            const designed = occt.design.build({ document, parameters: { width: NARROW } });
+            const expected = { volume: occt.shapes.solid.getSolidVolume({ shape: designed.parts[0]!.shape }), centre: occt.shapes.solid.getSolidCenterOfMass({ shape: designed.parts[0]!.shape }) };
+            handlesIn(designed).forEach(handle => { handle.delete(); });
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+            const program = javascriptOf(code).replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "").replace("const width = 100;", `const width = ${NARROW};`);
+            const parts = await (runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit: { occt }, Bit: { Inputs } }) as Promise<{ shape: TopoDS_Shape }[]>);
+
+            // Assert
+            const centre = occt.shapes.solid.getSolidCenterOfMass({ shape: parts[0]!.shape });
+            expect(program).toContain(`const width = ${NARROW};`);
+            expect(code).toContain("at: [[-width / 2, depth / 2, 0], await occt.shapes.edge.pointOnEdgeAtParam({ shape: await occt.shapes.edge.getEdge({ shape: base.shape, index:");
+            expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
+            expect(base.point.distance({ startPoint: centre, endPoint: expected.centre })).toBeLessThan(SHARE);
         });
 
         it("should write a join of two sheet bodies, using the second up", async () => {

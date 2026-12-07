@@ -4,7 +4,7 @@ import createBitbybitOcct from "../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../api/inputs";
 import { OccHelper } from "../occ-helper";
 import { OCCTOperations } from "./operations";
-import { OCCTEdge, OCCTFace, OCCTShell, OCCTSolid, OCCTWire } from "./shapes";
+import { OCCTEdge, OCCTFace, OCCTShell, OCCTSolid, OCCTVertex, OCCTWire } from "./shapes";
 import { OCCTTransforms } from "./transforms";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../api/resolved-inputs";
@@ -1038,6 +1038,94 @@ describe("OCCT operations unit tests", () => {
         expect(operations.boundingBoxSizeOfShape({ shape: res })[1]).toBeCloseTo(2, 6);
         circleFace.delete();
         res.delete();
+    });
+
+    describe("an axis a hair off the profile's plane", () => {
+        const profileAt = (y: number): TopoDS_Face => {
+            const outline = wire.createPolygonWire({ points: [[0, y, 0], [2, y, 0], [2, y, 3], [0, y, 3]] });
+            try {
+                return face.createFaceFromWire({ shape: outline, planar: true });
+            } finally {
+                outline.delete();
+            }
+        };
+        const facesOf = (shape: TopoDS_Shape): number => {
+            const faces = face.getFaces({ shape });
+            faces.forEach(item => item.delete());
+            return faces.length;
+        };
+
+        it.each([1e-7, 1e-5])("should revolve an edge on an axis leaning %s out of the profile's plane as an edge on the axis", (lean) => {
+            // Arrange
+            const profile = profileAt(0);
+
+            // Act
+            const res = operations.revolve({ shape: profile, direction: [0, lean, 1], angle: 360, copy: true });
+
+            // Assert
+            expect(facesOf(res)).toBe(3);
+            expect(solid.getSolidVolume({ shape: res })).toBeCloseTo(12 * Math.PI, 10);
+            profile.delete();
+            res.delete();
+        });
+
+        it("should move the axis onto the profile's plane when it misses it by a hair, and leave the profile where it was drawn", () => {
+            // Arrange
+            const offset = 1e-5;
+            const profile = profileAt(offset);
+            const vertex = new OCCTVertex(occt, occHelper);
+
+            // Act
+            const whole = operations.revolve({ shape: profile, direction: [0, 0, 1], angle: 360, copy: true });
+            const quarter = operations.revolve({ shape: profile, direction: [0, 0, 1], angle: 90, copy: true });
+
+            // Assert
+            expect(facesOf(whole)).toBe(3);
+            const corners = vertex.getVerticesAsPoints({ shape: quarter }).filter(point => Math.abs(point[1]) < 1);
+            expect(corners.length).toBeGreaterThan(0);
+            corners.forEach(point => expect(point[1]).toBe(offset));
+            [profile, whole, quarter].forEach(item => item.delete());
+        });
+
+        it("should give a history on the revolved shape whose edge on the axis makes no face", () => {
+            // Arrange
+            const profile = profileAt(1e-5);
+
+            // Act
+            const { shape, history } = operations.revolveWithHistory({ shape: profile, direction: [0, 1e-7, 1], angle: 90, copy: false });
+
+            // Assert
+            expect(facesOf(shape)).toBe(5);
+            expect(history.facesFromEdges.filter(images => images.length === 0)).toHaveLength(1);
+            profile.delete();
+            shape.delete();
+        });
+
+        it("should revolve about the axis as given when it leans out of the profile's plane by more than a hair", () => {
+            // Arrange
+            const profile = profileAt(0);
+
+            // Act
+            const res = operations.revolve({ shape: profile, direction: [0, 0.01, 1], angle: 360, copy: true });
+
+            // Assert
+            expect(facesOf(res)).toBe(4);
+            profile.delete();
+            res.delete();
+        });
+
+        it("should leave an axis that leans a hair but passes far from the profile's plane where it was given", () => {
+            // Arrange
+            const profile = profileAt(5);
+
+            // Act
+            const res = operations.revolve({ shape: profile, direction: [0, 1e-5, 1], angle: 360, copy: true });
+
+            // Assert
+            expect(Math.abs(solid.getSolidCenterOfMass({ shape: res })[1])).toBeLessThan(1e-3);
+            profile.delete();
+            res.delete();
+        });
     });
 
     it("should create rotated extrusion", () => {

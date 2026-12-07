@@ -9,6 +9,10 @@ import type { Rebinding } from "./hints";
 import { candidatesOf, rebindOf, recordHint, referenceHintOf } from "./hints";
 import { DesignProblem, isKernelTrap, pointer } from "./problems";
 import { readKernelException } from "../../kernel-exception";
+import { occtDtoRegistry } from "../../api/dto-registry";
+import type { DesignValues } from "./values";
+import { hasOnlyKey, numberOf, valueOf } from "./values";
+import { FILTER_POINT_KINDS } from "./constants";
 
 /**
  * What a reference is resolved against: a body's shape and its face names, the package to filter
@@ -22,13 +26,37 @@ export interface ResolveContext {
     base: BaseBitByBit;
     suppressed: ReadonlySet<string>;
     rebinding?: Rebinding | undefined;
+    parameters?: DesignValues | undefined;
+}
+
+function filterValue(value: unknown, kind: string | undefined, parameters: DesignValues, path: string): unknown {
+    if (hasOnlyKey(value, "expr")) {
+        return valueOf(value["expr"], parameters, pointer(path, "expr"));
+    }
+    if (kind === "number" && typeof value === "string") {
+        return numberOf(value, parameters, path);
+    }
+    if (kind !== undefined && FILTER_POINT_KINDS.has(kind) && Array.isArray(value)) {
+        return value.map((item: unknown, index) => typeof item === "string" || hasOnlyKey(item, "expr") ? filterValue(item, "number", parameters, pointer(path, index)) : item);
+    }
+    return value;
+}
+
+function filterInputs(kind: "faces" | "edges", select: string, inputs: Record<string, unknown>, context: ResolveContext, path: string): Record<string, unknown> {
+    const parameters = context.parameters;
+    if (parameters === undefined) {
+        return inputs;
+    }
+    const constraints = occtDtoRegistry[`select.${kind}.${select}`]?.constraints ?? {};
+    return Object.fromEntries(Object.entries(inputs).map(([key, value]) => [key, filterValue(value, constraints[key]?.kind, parameters, pointer(path, "filter", key))]));
 }
 
 function filtered(kind: "faces" | "edges", found: number[], filter: Models.OCCT.DesignFilter | undefined, context: ResolveContext, path: string): number[] {
     if (filter === undefined || found.length === 0) {
         return found;
     }
-    const { select, ...inputs } = filter;
+    const { select, ...given } = filter;
+    const inputs = filterInputs(kind, select, given, context, path);
     try {
         return callByPath(context.occt, `select.${kind}.${select}`, { ...inputs, shape: context.shape, indexes: found }) as number[];
     } catch (error) {

@@ -43,7 +43,7 @@ function valuePropertyOf(path: string, overrides: Readonly<Record<string, unknow
  * @beta
  */
 export function designParameterValues(document: Models.OCCT.DesignDocument, configuration?: string, overrides?: Readonly<Record<string, number | string | boolean>>): Record<string, number | string> {
-    return asInputError(() => Object.fromEntries(parameterValues(document.parameters, document.configurations, { configuration, overrides })), path => valuePropertyOf(path, overrides));
+    return asInputError(() => Object.fromEntries(parameterValues(document, { configuration, overrides })), path => valuePropertyOf(path, overrides));
 }
 
 /**

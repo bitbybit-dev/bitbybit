@@ -331,6 +331,97 @@ describe("clashes in a design build", () => {
         expect(clashes.map(clash => [clash.components, clash.volume])).toEqual([[["plate", "sunk"], expect.closeTo(4 * 4 * 2.5, 6)]]);
     });
 
+    describe("a least volume and allowed pairs", () => {
+        const crowded = (): Models.OCCT.DesignAssemblyDocument => stand([
+            { id: "sunk", source: { document: POST_ID, part: "post" }, at: { origin: [5, 5, 7], normal: [0, 0, 1], direction: [1, 0, 0] } },
+            { id: "near", source: { document: POST_ID, part: "post" }, at: { origin: [43, 10, 0], normal: [0, 0, 1], direction: [1, 0, 0] } },
+            { id: "beside", source: { document: POST_ID, part: "post" }, at: { origin: [10, -2, 0], normal: [0, 0, 1], direction: [1, 0, 0] } },
+        ]);
+
+        it("should list only overlaps of at least the least volume, and measure no pair whose boxes share less", () => {
+            // Arrange
+            releaseDesignCaches(occt);
+            const measured = vi.spyOn(occt.analysis.clashes, "betweenShapes");
+
+            // Act
+            const every = occt.design.clashes({ document: crowded(), documents: [plate, post], clearance: 2 });
+            const callsForEvery = measured.mock.calls.length;
+            releaseDesignCaches(occt);
+            measured.mockClear();
+            const large = occt.design.clashes({ document: crowded(), documents: [plate, post], clearance: 2, minimumVolume: 47.9 });
+            const callsForLarge = measured.mock.calls.length;
+            const larger = occt.design.clashes({ document: crowded(), documents: [plate, post], clearance: 2, minimumVolume: 48.1 });
+            measured.mockRestore();
+
+            // Assert
+            expect(every.map(clash => clash.components)).toEqual([["plate", "sunk"], ["plate", "near"], ["plate", "beside"]]);
+            expect(every[2]?.volume).toBe(0);
+            expect(callsForEvery).toBe(4);
+            expect(large.map(clash => [clash.components, clash.volume])).toEqual([[["plate", "sunk"], expect.closeTo(48, 6)]]);
+            expect(callsForLarge).toBe(1);
+            expect(larger).toEqual([]);
+        });
+
+        it("should neither measure nor list a pair allowed to meet, a name covering the copies and the contents under it", () => {
+            // Arrange
+            releaseDesignCaches(occt);
+            const patterned = stand([{ id: "posts", source: { document: POST_ID, part: "post" }, at: { origin: [5, 5, 7], normal: [0, 0, 1], direction: [1, 0, 0] }, pattern: { linear: { direction: [1, 0, 0], spacing: 10, count: 2 } } }]);
+            const measured = vi.spyOn(occt.analysis.clashes, "betweenShapes");
+
+            // Act
+            const allowedSunk = occt.design.clashes({ document: crowded(), documents: [plate, post], clearance: 2, allowed: [["sunk", "plate"]] });
+            releaseDesignCaches(occt);
+            measured.mockClear();
+            const allowedCopies = occt.design.clashes({ document: patterned, documents: [plate, post], allowed: [["plate", "posts"]] });
+            const callsForCopies = measured.mock.calls.length;
+            releaseDesignCaches(occt);
+            measured.mockClear();
+            const every = occt.design.clashes({ document: patterned, documents: [plate, post] });
+            const callsForEvery = measured.mock.calls.length;
+            const notAPrefix = (): unknown => occt.design.clashes({ document: patterned, documents: [plate, post], allowed: [["plate", "post"]] });
+            measured.mockRestore();
+
+            // Assert
+            expect(allowedSunk.map(clash => clash.components)).toEqual([["plate", "near"], ["plate", "beside"]]);
+            expect(allowedCopies).toEqual([]);
+            expect(callsForCopies).toBe(callsForEvery - 2);
+            expect(every.map(clash => clash.components)).toEqual([["plate", "posts.1"], ["plate", "posts.2"]]);
+            expect(notAPrefix).toThrow("allowed names \"post\", which is no component of this build.");
+        });
+
+        it("should cover the components a sub-assembly places with its name, and refuse a name that is no component", () => {
+            // Arrange
+            const STAND_ID = "33333333-3333-4333-8333-333333333333";
+            const inner = { ...stand([{ id: "sunk", source: { document: POST_ID, part: "post" }, at: { origin: [5, 5, 7], normal: [0, 0, 1], direction: [1, 0, 0] } }]), id: STAND_ID };
+            const outer: Models.OCCT.DesignAssemblyDocument = { schemaVersion: 1, kind: "assembly", components: [{ id: "stand", source: { document: STAND_ID } }, { id: "pin", source: { document: POST_ID, part: "post" }, at: { origin: [30, 10, 7], normal: [0, 0, 1], direction: [1, 0, 0] } }] };
+            const check = (allowed: [string, string][]): Models.OCCT.DesignClash[] => occt.design.clashes({ document: outer, documents: [inner, plate, post], allowed });
+
+            // Act
+            const every = check([]);
+            const pinAllowed = check([["stand", "pin"]]);
+            const sunkAllowed = check([["stand/plate", "stand/sunk"]]);
+            const misspelled = (): unknown => check([["stand/plate", "stand/sunken"]]);
+
+            // Assert
+            expect(every.map(clash => clash.components)).toEqual([["stand/plate", "stand/sunk"], ["stand/plate", "pin"]]);
+            expect(pinAllowed.map(clash => clash.components)).toEqual([["stand/plate", "stand/sunk"]]);
+            expect(sunkAllowed.map(clash => clash.components)).toEqual([["stand/plate", "pin"]]);
+            expect(misspelled).toThrow("allowed names \"stand/sunken\", which is no component of this build.");
+        });
+
+        it("should refuse a least volume below 0 and allowed pairs that are not pairs of names", () => {
+            // Act
+            const negative = (): unknown => occt.design.clashes({ document: stand([]), documents: [plate, post], minimumVolume: -1 });
+            const single = (): unknown => occt.design.clashes({ document: stand([]), documents: [plate, post], allowed: JSON.parse("[[\"plate\"]]") as [string, string][] });
+            const numbered = (): unknown => occt.design.clashes({ document: stand([]), documents: [plate, post], allowed: JSON.parse("[[\"plate\", 2]]") as [string, string][] });
+
+            // Assert
+            expect(negative).toThrow("The minimum volume is a number from 0, not -1.");
+            expect(single).toThrow(InputError);
+            expect(numbered).toThrow("allowed is a list of pairs of component names, such as [[\"bracket\", \"panel\"]].");
+        });
+    });
+
     it("should refuse a clearance below 0", () => {
         // Act
         const negative = (): unknown => occt.design.clashes({ document: stand([]), documents: [plate, post], clearance: -1 });

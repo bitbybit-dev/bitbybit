@@ -306,6 +306,10 @@ export type PlateauFoamEscapeHole = components["schemas"]["PlateauFoamEscapeHole
 export type PlateauFoamGrading = components["schemas"]["PlateauFoamGrading"];
 /** Which mesh files the foam is written to. */
 export type PlateauFoamOutputOptions = components["schemas"]["PlateauFoamOutputOptions"];
+/** Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here. */
+export type PlateauFoamPreviewBody = components["schemas"]["PlateauFoamPreviewBody"];
+/** The preview of a Plateau foam: the part, every seed, the struts' radii, the struts as lines, their record and the timings. The foam grown from the same body is built round these struts. */
+export type PlateauFoamPreviewReport = components["schemas"]["PlateauFoamPreviewReport"];
 /** What the foam was built with and what it came to. */
 export type PlateauFoamRecord = components["schemas"]["PlateauFoamRecord"];
 /** What the foam was built with and what it came to. */
@@ -314,6 +318,14 @@ export type PlateauFoamRecordOutput = components["schemas"]["PlateauFoamRecordOu
 export type PlateauFoamReport = components["schemas"]["PlateauFoamReport"];
 /** The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made. */
 export type PlateauFoamSeeds = components["schemas"]["PlateauFoamSeeds"];
+/** The struts a foam would be built round, as lines: the relaxed nodes, each strut's ends and radius, which struts lie on the part's surface, and each strut's polyline. */
+export type PlateauFoamStrutLines = components["schemas"]["PlateauFoamStrutLines"];
+/** The struts a foam would be built round, as lines: the relaxed nodes, each strut's ends and radius, which struts lie on the part's surface, and each strut's polyline. */
+export type PlateauFoamStrutLinesOutput = components["schemas"]["PlateauFoamStrutLinesOutput"];
+/** What the struts were built with and what they came to: for the same body, the same counts, voxel, grid and surface struts as the foam's own record, and the volumes. */
+export type PlateauFoamStrutsRecord = components["schemas"]["PlateauFoamStrutsRecord"];
+/** What the struts were built with and what they came to: for the same body, the same counts, voxel, grid and surface struts as the foam's own record, and the volumes. */
+export type PlateauFoamStrutsRecordOutput = components["schemas"]["PlateauFoamStrutsRecordOutput"];
 /** 3D point as [x, y, z] tuple, each coordinate in [-1000, 1000] */
 export type Point3 = components["schemas"]["Point3"];
 /** Uniform scale factor. Range: [1e-6, 1000] */
@@ -356,6 +368,16 @@ export type TaskResultsDownload = components["schemas"]["TaskResultsDownload"];
 export type TaskResultsResponse = components["schemas"]["TaskResultsResponse"];
 /** Task lifecycle state: waiting (pending dependencies), queued (in queue), processing (actively computing), completed (result available), failed (error occurred), cancelled (user-cancelled), expired (result TTL exceeded) */
 export type TaskStatus = components["schemas"]["TaskStatus"];
+/** Fill a solid part with a triply periodic minimal surface (TPMS) lattice: a gyroid, Schwarz P, Schwarz D, Neovius or I-WP surface repeated at a cell size along each axis of a frame you place and turn, as a sheet of a given thickness or as a network, the solid on one side of the surface, optionally joined to a closed skin on the part's surface. The result is written as one closed triangle mesh, simplified unless asked not to. */
+export type TpmsBody = components["schemas"]["TpmsBody"];
+/** Which mesh files the lattice is written to. */
+export type TpmsOutputOptions = components["schemas"]["TpmsOutputOptions"];
+/** What the TPMS lattice was built with and what it came to. */
+export type TpmsRecord = components["schemas"]["TpmsRecord"];
+/** What the TPMS lattice was built with and what it came to. */
+export type TpmsRecordOutput = components["schemas"]["TpmsRecordOutput"];
+/** The report of a TPMS lattice: the part, the lattice's record, the simplification and the timings. */
+export type TpmsReport = components["schemas"]["TpmsReport"];
 /** Flatten every constant-thickness sheet-metal solid in an uploaded STEP file and nest the flat patterns on sheets in the same call: the per-solid unfold report, the nesting report and the nested sheets, without writing the flats to a file and reading them back. */
 export type UnfoldAndNestBody = components["schemas"]["UnfoldAndNestBody"];
 /** Which formats the nested sheets and the flat patterns are written in, their mesh quality, and the unit of the DXF and SVG cut files. */

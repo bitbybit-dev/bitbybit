@@ -16,6 +16,34 @@ const pathsOf = (...features: unknown[]): string[] => issuesOf(...features).map(
 const messageOf = (...features: unknown[]): string => issuesOf(...features)[0]?.message ?? "";
 
 describe("design document check", () => {
+    it("should check every call of a document's function in a feature, and refuse one the document lacks or with the wrong number of values", () => {
+        // Arrange
+        const document = (distance: string, functions?: unknown): unknown => ({ schemaVersion: 1, parameters: { size: 2 }, functions, features: [sketch, { ...block, distance }] });
+
+        // Act
+        const known = documentIssues(document("half(size) + lookup(size, [1, 2], [3, 4])", { half: { args: ["v"], expr: "v / 2" } }), OPERATIONS);
+        const unknown = documentIssues(document("half(size)"), OPERATIONS);
+        const arity = documentIssues(document("half(size, 2)", { half: { args: ["v"], expr: "v / 2" } }), OPERATIONS);
+        const broken = documentIssues(document("2", { half: { args: ["v"], expr: "v / width" } }), OPERATIONS);
+
+        // Assert
+        expect(known).toEqual([]);
+        expect(unknown).toEqual([{ path: "/features/1/distance", message: "\"half\" is not a function expressions know" }]);
+        expect(arity).toEqual([{ path: "/features/1/distance", message: "\"half\" takes 1 value, not 2" }]);
+        expect(broken.map(issue => issue.path)).toContain("/functions/half/expr");
+    });
+
+    it("should report a broken function once, and still know the valid functions beside it", () => {
+        // Arrange
+        const document = { schemaVersion: 1, parameters: { size: 2 }, configurations: [{ id: "a", values: { size: 3 } }, { id: "b", values: { size: 4 } }], functions: { half: { args: ["v"], expr: "v / 2" }, broken: { args: ["v"], expr: "v / width" } }, features: [sketch, { ...block, distance: "half(size)" }] };
+
+        // Act
+        const issues = documentIssues(document, OPERATIONS);
+
+        // Assert
+        expect(issues).toEqual([{ path: "/functions/broken/expr", message: "\"width\" is not an argument of \"broken\": a function reads only its args, so pass what it needs" }]);
+    });
+
     it("should accept a document whose every reference names something made before it", () => {
         // Act
         const issues = issuesOf(

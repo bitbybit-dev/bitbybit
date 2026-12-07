@@ -18,7 +18,7 @@ export abstract class AnsiFastenerSharedDto {
      */
     unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.inch;
     /**
-     * Where it sits: the origin where it bears, as under a head, the normal along its axis away from
+     * Where it sits: the origin at its seat or a flat head's top, the normal along its axis away from
      * the part. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
@@ -27,7 +27,8 @@ export abstract class AnsiFastenerSharedDto {
 }
 /**
  * An ASME screw's thread size and series, its length under the head, the unit and where its head
- * sits, for `parts.mechanical.fasteners.ansi.socketHeadCapScrew` and `parts.mechanical.fasteners.ansi.hexBolt`.
+ * sits, for `parts.mechanical.fasteners.ansi.socketHeadCapScrew`, `parts.mechanical.fasteners.ansi.hexBolt`
+ * and `parts.mechanical.fasteners.ansi.flangeBolt`.
  */
 export abstract class AnsiScrewSharedDto extends AnsiFastenerSharedDto {
     /**
@@ -68,6 +69,44 @@ export class AnsiSocketHeadCapScrewDto extends AnsiScrewSharedDto {
     }
 }
 /**
+ * An ASME B18.3 flat countersunk head cap screw, #4 to 3/4 but #12 and 9/16, for
+ * `parts.mechanical.fasteners.ansi.flatHeadScrew` and its twin with face roles: its size and series,
+ * its overall length, the unit and where its head lies flush.
+ */
+export class AnsiFlatHeadScrewDto extends AnsiFastenerSharedDto {
+    constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        super();
+        if (size !== undefined) { this.size = size; }
+        if (series !== undefined) { this.series = series; }
+        if (length !== undefined) { this.length = length; }
+        if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * Whether the thread is coarse (UNC) or fine (UNF), setting a modelled thread's pitch and the
+     * tip's chamfer.
+     * @default unc
+     */
+    series?: Engineering.ansiThreadSeriesEnum | undefined = Engineering.ansiThreadSeriesEnum.unc;
+    /**
+     * The length of the screw from the top of its head to its tip, in `unit`, as a flat head screw
+     * is measured.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.125
+     */
+    length?: number | undefined = 1;
+    /**
+     * When true the threaded length is modelled, as `parts.mechanical.machining.ansi.thread` cuts it, its
+     * faces all named `thread`; when false the thread is a light cosmetic face.
+     * @default false
+     */
+    modelledThread?: boolean | undefined = false;
+}
+/**
  * An ASME B18.2.1 hex cap screw for `parts.mechanical.fasteners.ansi.hexBolt` and its twin with face roles:
  * threaded to the head, or only for the length the standard gives.
  */
@@ -90,10 +129,44 @@ export class AnsiHexBoltDto extends AnsiScrewSharedDto {
     fullyThreaded?: boolean | undefined = false;
 }
 /**
+ * An ASME B18.2.1 hex flange screw, 1/4 to 3/4, for `parts.mechanical.fasteners.ansi.flangeBolt` and
+ * its twin with face roles: threaded to the flange, or only for the length a hex cap screw is.
+ */
+export class AnsiFlangeBoltDto extends AnsiScrewSharedDto {
+    constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        super();
+        if (size !== undefined) { this.size = size; }
+        if (series !== undefined) { this.series = series; }
+        if (length !== undefined) { this.length = length; }
+        if (fullyThreaded !== undefined) { this.fullyThreaded = fullyThreaded; }
+        if (modelledThread !== undefined) { this.modelledThread = modelledThread; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * When true the screw is threaded to its flange; when false only for the length ASME B18.2.1
+     * gives a hex cap screw, leaving a plain shank a modelled thread shows.
+     * @default false
+     */
+    fullyThreaded?: boolean | undefined = false;
+}
+/**
  * An ASME hex nut for `parts.mechanical.fasteners.ansi.hexNut` and its twin with face roles: a machine
  * screw nut to #12, a hex nut from 1/4, the unit and where it bears.
  */
 export class AnsiHexNutDto extends AnsiFastenerSharedDto {
+    constructor(size?: Engineering.ansiThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+        super();
+        if (size !== undefined) { this.size = size; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+}
+/**
+ * An ASME B18.2.2 hex flange nut, #6 to 3/4, for `parts.mechanical.fasteners.ansi.flangeNut` and its
+ * twin with face roles: its size, the unit and where it bears.
+ */
+export class AnsiFlangeNutDto extends AnsiFastenerSharedDto {
     constructor(size?: Engineering.ansiThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (size !== undefined) { this.size = size; }

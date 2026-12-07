@@ -43,3 +43,5 @@ export const MOST_TEETH = 1000;
 export const MOST_TWIST_SECTIONS = 100;
 export const MOST_THREAD_TURNS = 400;
 export const OVAL_POINT_SEGMENTS = 8;
+export const SHOWN_PLACES = 6;
+export const FLANGE_TOP_TAN = Math.tan(Math.PI / 9);

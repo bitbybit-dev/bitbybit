@@ -12,10 +12,11 @@ import { takesLengthUnit } from "./helpers";
 import type { Check, Known } from "./document-check-types";
 import { NAME_ID, checkNames, checkNumber, checkNumbersIn, inputsOf } from "./value-checks";
 import { checkLoops, checkPen, commandNames } from "./pen-check";
-import { isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
-import { DIMENSIONS } from "./constants";
+import { designFunctions, isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
+import { DIMENSIONS, FILTER_POINT_KINDS } from "./constants";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
-import { SHEET_FEATURE_KEYS, checkRecordFrom, checkSheetFeature, checkSheetSettings, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
+import { SHEET_FEATURE_KEYS, checkOutlineRim, checkRecordFrom, checkSheetFeature, checkSheetSettings, rememberOutline, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
+import { OUTLINE_RIM_ROLE } from "./sheet-names";
 import type { SheetCheckPrimitives } from "./sheet-check-types";
 import { SHEET_STARTS, isSheetType, maySheet } from "./sheet-kinds";
 import type { SheetFeatureType } from "./sheet-types";
@@ -41,7 +42,7 @@ const COPYING_FEATURES = ["linearPattern", "polarPattern", "mirror"];
 
 /** The properties of the document and of each kind of object in it, besides `extras` and `extensions`. */
 export const DOCUMENT_KEYS = {
-    document: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "apis", "parameters", "configurations", "sheet", "features", "parts", "materials", "assets"],
+    document: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "apis", "parameters", "configurations", "functions", "sheet", "features", "parts", "materials", "assets"],
     units: ["length", "angle"],
     meta: ["name", "description", "authors", "license", "generator", "revision"],
     configuration: ["id", "name", "values"],
@@ -56,11 +57,12 @@ export const DOCUMENT_KEYS = {
     frame: ["origin", "normal", "direction"],
     part: ["id", "name", "body", "material", "appearance", "properties", "connectors"],
     connector: ["id", "on", "origin", "axis", "centre", "direction"],
-    assembly: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "parameters", "configurations", "components", "joints", "connectors", "properties"],
+    assembly: ["$schema", "schemaVersion", "kind", "id", "units", "up", "meta", "requires", "parameters", "configurations", "functions", "components", "joints", "connectors", "properties"],
     assemblyConnector: ["id", "component", "connector"],
     component: ["id", "name", "source", "at", "replicate", "pattern", "suppressed", "properties"],
     replicate: ["connector", "to", "flip", "angle", "offset"],
     polarComponentPattern: ["axis", "count", "angle", "start"],
+    helicalComponentPattern: ["axis", "count", "angle", "rise", "start"],
     linearComponentPattern: ["direction", "spacing", "count"],
     source: ["document", "version", "part", "configuration", "parameters"],
     joint: ["id", "type", "component", "connector", "to", "flip", "angle", "offset", "limits"],
@@ -154,6 +156,18 @@ function checkFilter(value: unknown, path: string, kind: "faces" | "edges", know
     if (inputs !== undefined) {
         checkKeys(value, ["select", ...inputs.filter(input => input !== "shape" && input !== "indexes")], path, false);
     }
+    const constraints = known.registry[`select.${kind}.${value["select"]}`]?.constraints ?? {};
+    Object.entries(value).forEach(([key, input]) => checkFilterValue(input, constraints[key]?.kind, pointer(path, key), known));
+}
+
+function checkFilterValue(value: unknown, kind: string | undefined, path: string, known: Known): void {
+    if (isExpressionObject(value)) {
+        checkNumber(value.expr, pointer(path, "expr"), known);
+    } else if (kind === "number" && typeof value === "string") {
+        checkNumber(value, path, known);
+    } else if (kind !== undefined && FILTER_POINT_KINDS.has(kind) && Array.isArray(value)) {
+        value.forEach((item: unknown, index) => checkFilterValue(item, typeof item === "string" || isExpressionObject(item) ? "number" : undefined, pointer(path, index), known));
+    }
 }
 
 function checkCount(value: unknown, path: string, required: boolean): void {
@@ -245,6 +259,9 @@ function checkSheetReference(type: SheetFeatureType, of: string, role: string, f
     const problem = sheetRoleProblem(type, of, role);
     if (problem !== undefined) {
         throw new DesignProblem(pointer(path, "role"), problem);
+    }
+    if (type === "sheetFlange" && role === OUTLINE_RIM_ROLE) {
+        checkOutlineRim(of, from, path, known);
     }
     if (from === undefined) {
         return;
@@ -564,6 +581,7 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
     }
     if (isSheetType(type)) {
         checkSheetFeature(type, feature, path);
+        rememberOutline(feature, id, known);
     }
     madeBy(feature, id, type, known);
 }
@@ -676,6 +694,7 @@ function takeAsMade(feature: unknown, known: Known): void {
     } else if (type === "boolean" && Array.isArray(feature["tools"])) {
         feature["tools"].filter(tool => tool !== feature["body"]).forEach(tool => known.bodies.delete(String(tool)));
     }
+    rememberOutline(feature, id, known);
 }
 
 /** Checks what every document starts with: its version, its properties, its kind, id, units, up axis, meta, the extensions it requires and the kernel APIs its operations were written against. */
@@ -775,7 +794,13 @@ function checkParameterUnit(declared: unknown, path: string, lengthUnit: string)
 }
 
 export function checkParameters(document: Record<string, unknown>, known: Known, record: (run: () => void) => void): void {
-    record(() => parameterValues(document["parameters"], document["configurations"], {}).forEach((_, name) => known.parameters.add(name)));
+    const functions = document["functions"];
+    Object.entries(isRecord(functions) ? functions : {}).forEach(([name, declared]) => {
+        const args = isRecord(declared) ? declared["args"] : undefined;
+        known.functions.set(name, Array.isArray(args) ? args.length : undefined);
+    });
+    record(() => designFunctions(functions));
+    record(() => parameterValues(document, {}).forEach((_, name) => known.parameters.add(name)));
     Object.keys(isRecord(document["parameters"]) ? document["parameters"] : {}).forEach(name => known.parameters.add(name));
     Object.entries(isRecord(document["parameters"]) ? document["parameters"] : {}).forEach(([name, declared]) => record(() => checkParameterUnit(declared, pointer("/parameters", name, "unit"), lengthUnitOf(document))));
     known.parameters.add("configuration");
@@ -790,7 +815,7 @@ export function checkParameters(document: Record<string, unknown>, known: Known,
             if (configuration["name"] !== undefined) {
                 checkLabel(configuration["name"], pointer(path, "name"));
             }
-            parameterValues(document["parameters"], configurations, { configuration: String(configuration["id"]) });
+            parameterValues(document, { configuration: String(configuration["id"]) });
         });
     });
 }
@@ -978,7 +1003,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */
@@ -987,10 +1012,11 @@ export function recorderOf(issues: Models.OCCT.DesignIssue[]): (run: () => void)
         try {
             run();
         } catch (error) {
-            if (error instanceof DesignProblem) {
-                issues.push({ path: error.path, message: error.message });
-            } else {
+            if (!(error instanceof DesignProblem)) {
                 throw error;
+            }
+            if (!issues.some(issue => issue.path === error.path && issue.message === error.message)) {
+                issues.push({ path: error.path, message: error.message });
             }
         }
     };

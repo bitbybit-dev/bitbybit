@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://git-cdn.bitbybit.dev/v1.8.1/schemas/design-document/experimental.json",
+    "$id": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
     "title": "Design document (experimental: the format may change before its first stable version)",
     "$ref": "#/$defs/DesignDocument",
     "$defs": {
@@ -85,7 +85,7 @@
             "additionalProperties": false
         },
         "DesignAssemblyDocument": {
-            "description": "An assembly as data: named `parameters` and `configurations`, the `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint, and joints form no\nclosed loop.",
+            "description": "An assembly as data: named `parameters` and `configurations`, `functions` its expressions call,\nthe `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint, and joints form no\nclosed loop.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -143,6 +143,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/DesignConfiguration"
+                    }
+                },
+                "functions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/$defs/DesignFunction"
                     }
                 },
                 "components": {
@@ -492,8 +498,20 @@
             "additionalProperties": false
         },
         "DesignComponentPattern": {
-            "description": "How a component is placed several times: copies turned about an axis (`polar`) or moved along a\ndirection (`linear`), each counted in the bill of materials.",
+            "description": "How a component is placed several times: copies turned about an axis (`polar`), turned about an\naxis and moved along it (`helical`), or moved along a direction (`linear`), each counted in the\nbill of materials and named `<id>.<n>` from 1.",
             "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "helical": {
+                            "$ref": "#/$defs/DesignHelicalComponentPattern"
+                        }
+                    },
+                    "required": [
+                        "helical"
+                    ],
+                    "additionalProperties": false
+                },
                 {
                     "type": "object",
                     "properties": {
@@ -1114,7 +1132,7 @@
             "additionalProperties": false
         },
         "DesignFilter": {
-            "description": "A selector applied to the faces or edges a reference's lineage found: `select` names a\n`select.faces` or `select.edges` method (`facing`, `extreme`, `ofType`, `nearest`, `bySize` and\nthe others) and the other properties are its inputs, without `shape` and `indexes`.",
+            "description": "A selector applied to the faces or edges a reference's lineage found: `select` names a\n`select.faces` or `select.edges` method (`facing`, `extreme`, `ofType`, `nearest`, `bySize` and\nthe others) and the other properties are its inputs, without `shape` and `indexes`. Its numbers and\nthe coordinates of its points take expressions, like any other number in the document.",
             "type": "object",
             "properties": {
                 "select": {
@@ -1211,6 +1229,34 @@
             ],
             "additionalProperties": false
         },
+        "DesignFunction": {
+            "description": "A function the document's expressions call by its name, such as\n`{ \"args\": [\"x\", \"y\"], \"expr\": \"sqrt(x ^ 2 + y ^ 2) / 2\" }` called as `reach(width, depth)`.\n`expr` reads only `args`, the constants and the document's other functions, never a parameter, so\na call's value follows from the values it gives alone. Functions may call one another but never\nthemselves, directly or through others, and a call gives exactly as many values as `args` names.\nA function may not share its name with a parameter, a constant or a built-in function.",
+            "type": "object",
+            "properties": {
+                "args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "expr": {
+                    "type": "string"
+                },
+                "description": {
+                    "$ref": "#/$defs/DesignLabel"
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "args",
+                "expr"
+            ],
+            "additionalProperties": false
+        },
         "DesignGearCommand": {
             "description": "An involute spur gear's outline around `centre`, in the sketch's coordinates, as\n`parts.mechanical.gears.spurGearProfile` draws it: `module` and `teeth` size it, and the other numbers shape\nthe teeth as that method's inputs do, with the same defaults. With `internal` true it draws the\nteeth of a ring gear instead, pointing in toward `centre` as `parts.mechanical.gears.ringGearProfile` draws\nthem, for the edge of a hole in a larger loop; a ring takes no `profileShift`. It is a loop by\nitself, so it is the only command of its pen or loop. The faces made of it are named by its id and\ntheir part, such as `<sketch>.<id>.tip`, `<sketch>.<id>.flank` and `<sketch>.<id>.root`.",
             "type": "object",
@@ -1274,6 +1320,34 @@
             ],
             "additionalProperties": false
         },
+        "DesignHelicalComponentPattern": {
+            "description": "Copies of a component turned about `axis` and moved along it, as the treads of a spiral stair or\nthe flights of a screw conveyor: `count` occurrences, each turned `angle` degrees about the axis and\nmoved `rise` along its direction from the one before, the first turned `start` degrees (0 by\ndefault) from where the component is placed. A negative `rise` moves against the direction, and a\nnegative `angle` turns the other way; with more than one copy they are not both 0. The axis is in\nthe assembly's own coordinates.",
+            "type": "object",
+            "properties": {
+                "axis": {
+                    "$ref": "#/$defs/DesignAxis"
+                },
+                "count": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "rise": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "start": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "axis",
+                "count",
+                "angle",
+                "rise"
+            ],
+            "additionalProperties": false
+        },
         "DesignHintBox": {
             "description": "A body's bounding box when a hint was written, by its least and greatest corners.",
             "type": "object",
@@ -1318,7 +1392,7 @@
             "additionalProperties": false
         },
         "DesignHoleFastener": {
-            "description": "A hole sized by the screw it takes, by `standard`: `iso` (the default), whose `size` is a metric\nthread from `\"M1.6\"` to `\"M24\"`, or `ansi`, whose `size` is a Unified inch thread from `\"#0\"` to\n`\"1\"`, coarse or `series` `\"UNF\"` fine (text, or `{ \"expr\" }` so a parameter can choose it). `fit`\nis `close`, `normal` (the default) or `loose` for a clearance hole after ISO 273 or ASME B18.2.8,\nor `tapped` for a threaded hole at the thread's nominal diameter, whose walls are also named\n`thread`; and `head` `socket` for the counterbore a socket head cap screw takes: DIN 974-1's, its\nhead height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep. The\nhole is sized in the document's unit.",
+            "description": "A hole sized by the screw it takes, by `standard`: `iso` (the default), whose `size` is a metric\nthread from `\"M1.6\"` to `\"M24\"`, or `ansi`, whose `size` is a Unified inch thread from `\"#0\"` to\n`\"1\"`, coarse or `series` `\"UNF\"` fine (text, or `{ \"expr\" }` so a parameter can choose it). `fit`\nis `close`, `normal` (the default) or `loose` for a clearance hole after ISO 273 or ASME B18.2.8,\nor `tapped` for a threaded hole at the thread's nominal diameter, whose walls are also named\n`thread`; and `head` `socket` for the counterbore a socket head cap screw takes: DIN 974-1's, its\nhead height plus half a millimetre deep, or the inch one, its head height plus 0.02 inch deep; or\n`flat` for the countersink a flat head screw sits flush in, as wide as its head and at its angle: 90\ndegrees for ISO 10642, 82 for ASME B18.3. The hole is sized in the document's unit.",
             "type": "object",
             "properties": {
                 "standard": {
@@ -1348,7 +1422,11 @@
                     ]
                 },
                 "head": {
-                    "const": "socket"
+                    "type": "string",
+                    "enum": [
+                        "flat",
+                        "socket"
+                    ]
                 }
             },
             "required": [
@@ -2309,7 +2387,7 @@
             "additionalProperties": false
         },
         "DesignPartDocument": {
-            "description": "A parametric part model as data: named `parameters` and `configurations`, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the\ndefaults of every sheet body its features start.",
+            "description": "A parametric part model as data: named `parameters` and `configurations`, `functions` its\nexpressions call, an ordered list of\n`features` that build bodies, and the `parts` they are (every body that is not used up, when left\nout). `id` is a UUID that stays with the document for life; `units` default to millimetres and\n`up` to `y`; `apis` records the kernel API its operations were written against; `sheet` holds the\ndefaults of every sheet body its features start.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -2370,6 +2448,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/$defs/DesignConfiguration"
+                    }
+                },
+                "functions": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/$defs/DesignFunction"
                     }
                 },
                 "sheet": {
@@ -3812,7 +3896,7 @@
             "additionalProperties": false
         },
         "DesignSheetFlangeFeature": {
-            "description": "Bends a flange off each straight edge `edges` names on a region's inside face of the sheet body\n`body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`\nmeasures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,\nthe extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last\nrun (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,\n`kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and\nneighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are\nnamed as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one\nflange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.\nIts regions and bends are named as a start feature's.",
+            "description": "Bends a flange off each straight edge `edges` names on a region's inside face of the sheet body\n`body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`\nmeasures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,\nthe extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last\nrun (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,\n`kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and\nneighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are\nnamed as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one\nflange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.\nWith an `outline`, each face along one of its edges is also a `rim`, with the sketch command that\ndrew the edge as `from`, as a plate's `walls` are, so the name stays when corners are added before it.\nIts regions and bends are named as a start feature's.",
             "type": "object",
             "properties": {
                 "type": {
@@ -4732,7 +4816,7 @@
             "additionalProperties": false
         },
         "DesignSheetRoundCornersFeature": {
-            "description": "Rounds or bevels the blank corners of the region whose inside face `face` names, as\n`occt.fabrication.sheetMetal.roundCorners` does: those of `kind` (`all`, `convex` or `concave`),\n`size` across, in `style` `round` or `bevel`. The faces the corners became are named `rounds`.",
+            "description": "Rounds or bevels the blank corners of the region whose inside face `face` names, as\n`occt.fabrication.sheetMetal.roundCorners` does: every one of `kind` (`all`, `convex` or `concave`),\nor only the `corners` listed, `size` across, in `style` `round` or `bevel`. A corner is a point at it,\nor an edge reference of count 1 naming its edge through the thickness, such as the edge between two\nof a plate's `walls`, which follows the corner when parameters move it. The faces the corners became are\nnamed `rounds`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -4754,6 +4838,19 @@
                         "concave",
                         "convex"
                     ]
+                },
+                "corners": {
+                    "type": "array",
+                    "items": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/DesignEdgeReference"
+                            },
+                            {
+                                "$ref": "#/$defs/DesignPoint"
+                            }
+                        ]
+                    }
                 },
                 "style": {
                     "type": "string",

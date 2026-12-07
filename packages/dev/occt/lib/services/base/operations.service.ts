@@ -18,6 +18,8 @@ import { historiesFromKernel } from "./history";
 import { occtFailure } from "../../kernel-failures";
 import { kernelObjects, madeFromEach, released, releasedOnError } from "./release";
 import type { KernelObjects } from "./release-types";
+import type { RevolveAxis } from "./revolve-axis-types";
+import { flatProfileOf, profilePointsOf } from "./flat-profile";
 import { coordinatesOf, pointsFromCoordinates } from "./kernel-arrays";
 import { checkedDirection, checkedNumberList, checkedShape, checkedShapes, checkedWhole } from "./input-checks";
 import { withKernelErrorsRead, withKernelFailure } from "./kernel-refusals";
@@ -26,6 +28,7 @@ import { tubeArguments, tubeOf } from "./tubes";
 import { add3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 
 const MOST_SLICES = 100000;
+const AXIS_IN_PLANE = 1e-4;
 const LEAST_CORNERS = 3;
 const MOST_CORNERS = 1000;
 const MOST_LOFT_DEGREE = 25;
@@ -405,10 +408,13 @@ export class OperationsService {
         if (angle === 0) {
             throw new Error("The revolve angle must not be 0, or nothing is swept.");
         }
+        const direction = checkedDirection(inputs.direction, "direction");
         const { own, releaseAll } = kernelObjects();
         try {
-            const ax1 = own(this.entitiesService.gpAx1([0, 0, 0], checkedDirection(inputs.direction, "direction")));
-            const profile = own(withKernelFailure(this.occ, () => this.occ.BRepBuilderAPI_Copy_Shape(inputs.shape, false), () => occtFailure("occt.revolve.failed")));
+            const drawn = own(withKernelFailure(this.occ, () => this.occ.BRepBuilderAPI_Copy_Shape(inputs.shape, false), () => occtFailure("occt.revolve.failed")));
+            const axis = this.axisInProfilePlane(drawn, direction);
+            const profile = axis.shift === undefined ? drawn : own(this.transformsService.translate({ shape: drawn, translation: this.base.vector.neg({ vector: axis.shift }) as Base.Vector3 }));
+            const ax1 = own(this.entitiesService.gpAx1([0, 0, 0], axis.direction));
             const makeRevol = own(withKernelFailure(this.occ, () => Math.abs(angle) >= 360.0
                 ? new this.occ.BRepPrimAPI_MakeRevol(profile, ax1)
                 : new this.occ.BRepPrimAPI_MakeRevol(profile, ax1, this.base.math.degToRad({ number: angle }), inputs.copy), () => occtFailure("occt.revolve.failed")));
@@ -417,10 +423,30 @@ export class OperationsService {
                 throw occtFailure("occt.revolve.failed");
             }
             read?.(makeRevol, made, profile);
-            return this.converterService.getActualTypeOfShape(made);
+            const revolved = this.converterService.getActualTypeOfShape(made);
+            const shift = axis.shift;
+            return shift === undefined ? revolved : released([revolved], () => this.transformsService.translate({ shape: revolved, translation: shift }));
         } finally {
             releaseAll();
         }
+    }
+
+    private axisInProfilePlane(profile: TopoDS_Shape, direction: Base.Vector3): RevolveAxis {
+        const plane = flatProfileOf(profilePointsOf(profile, this.edgesService, this.shapeGettersService), this.base);
+        if (plane === undefined) {
+            return { direction };
+        }
+        const { vector } = this.base;
+        const unit = vector.normalized({ vector: direction }) as Base.Vector3;
+        const lean = vector.dot({ first: unit, second: plane.normal });
+        const off = vector.dot({ first: plane.origin, second: plane.normal });
+        const nearest = vector.dot({ first: plane.origin, second: unit });
+        const farthest = Math.max(Math.abs(lean * (nearest - plane.reach) - off), Math.abs(lean * (nearest + plane.reach) - off));
+        if (farthest === 0 || farthest > AXIS_IN_PLANE * Math.max(1, plane.reach)) {
+            return { direction };
+        }
+        const inPlane = lean === 0 ? direction : vector.normalized({ vector: vector.sub({ first: unit, second: vector.mul({ vector: plane.normal, scalar: lean }) }) }) as Base.Vector3;
+        return { direction: inPlane, shift: off === 0 ? undefined : vector.mul({ vector: plane.normal, scalar: off }) as Base.Vector3 };
     }
 
     rotatedExtrude(inputs: Resolved.OCCT.RotationExtrudeDto<TopoDS_Shape>, read?: (maker: BRepOffsetAPI_MakePipeShell, result: TopoDS_Shape) => void): TopoDS_Shape {

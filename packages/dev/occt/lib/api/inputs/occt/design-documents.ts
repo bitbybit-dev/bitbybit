@@ -224,18 +224,20 @@ export class DesignReferenceForDto {
 }
 
 /**
- * A design document with the configuration, parameter values, asset contents and the documents an
- * assembly places, and the clearance to keep, for `design.clashes`, which finds the placed parts that
- * overlap or come too close.
+ * A design document with its values, the documents it places, the clearance, the least volume and
+ * the pairs allowed to meet, for `design.clashes`, which finds the placed parts that overlap or come
+ * too close.
  */
 export class DesignClashesDto {
-    constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number) {
+    constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]) {
         if (document !== undefined) { this.document = document; }
         if (documents !== undefined) { this.documents = documents; }
         if (configuration !== undefined) { this.configuration = configuration; }
         if (parameters !== undefined) { this.parameters = parameters; }
         if (assets !== undefined) { this.assets = assets; }
         if (clearance !== undefined) { this.clearance = clearance; }
+        if (minimumVolume !== undefined) { this.minimumVolume = minimumVolume; }
+        if (allowed !== undefined) { this.allowed = allowed; }
     }
     /**
      * The document: an assembly document with its `components`, or a part document whose parts are
@@ -279,6 +281,22 @@ export class DesignClashesDto {
      * @step 0.1
      */
     clearance?: number | undefined = 0;
+    /**
+     * The least volume two parts must share to be listed; above 0, touches and near misses are left
+     * out, and pairs whose boxes share less go unmeasured.
+     * @default 0
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    minimumVolume?: number | undefined = 0;
+    /**
+     * Pairs of components that may meet, such as `["bracket", "panel"]`, neither measured nor listed;
+     * a name covers its pattern's copies, such as `"rack.1"`, and the components under it.
+     * @default undefined
+     * @optional true
+     */
+    allowed?: [string, string][] | undefined;
 }
 
 

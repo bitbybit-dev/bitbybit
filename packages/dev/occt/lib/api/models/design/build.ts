@@ -12,13 +12,16 @@ export interface DesignIssue {
 }
 
 /**
- * What became of one feature in a build: `ok`, `failed` with why, `suppressed`, `skipped` because a
- * body, profile or face it uses failed or was suppressed first, `rebound` when a reference lost its
+ * What became of one feature in a build: `ok`, `failed` with why, `suppressed` by its own condition
+ * or, for a sketch, because only suppressed features read it, `skipped` because a body, profile or
+ * face it uses failed or was suppressed first, `rebound` when a reference lost its
  * faces and, in a build with `rebind: "report"`, took the faces most like its hint, or `pending` when
  * its outcome must come from the caller, as a script's does (see `pending` on the result); an
  * assembly reports a component whose part waits for a script `pending` the same way, and a
  * sub-assembly joined by a connector it publishes from such a part. `ms` is the time it took and
- * `cached` says it was reused from an earlier build of the same inputs. A failed feature whose lost
+ * `cached` says it was reused from an earlier build of the same inputs. `messages` says why a feature
+ * failed or was skipped, and on an `ok` one notes what may be wrong, such as a cut that removed
+ * nothing. A failed feature whose lost
  * references have hints lists, in `repairs`, the faces most like each; a rebound one lists the faces
  * each took.
  */

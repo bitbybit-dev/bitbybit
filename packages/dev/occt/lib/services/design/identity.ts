@@ -7,6 +7,7 @@ const EDITOR_TEXT = {
     option: ["label"],
     configuration: ["name"],
     feature: ["name"],
+    function: ["description"],
 };
 
 const NOT_STRUCTURE = new Set(["params", "properties", "parameters", "values", "extras", "extensions"]);
@@ -80,6 +81,10 @@ export function versionProjection(document: Readonly<Record<string, unknown>>): 
             }
             return [name, kept];
         }));
+    }
+    const functions = projected["functions"];
+    if (isRecord(functions)) {
+        projected["functions"] = Object.fromEntries(Object.entries(functions).map(([name, declared]) => [name, bare(declared, required, EDITOR_TEXT.function)]));
     }
     projected["configurations"] = each(projected["configurations"], configuration => bare(configuration, required, EDITOR_TEXT.configuration));
     projected["features"] = each(projected["features"], feature => withoutHints(bare(feature, required, EDITOR_TEXT.feature)));

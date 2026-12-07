@@ -5,7 +5,7 @@ import { checkedIsoSize, isoThread } from "../threads/iso-threads";
 import { COARSE_THREADS } from "../threads/iso-threads.constants";
 import type { IsoThreadSize } from "../threads/thread-types";
 import { checkedFit } from "./fasteners";
-import type { ChamferedWasherSizes, ClearanceFit, HexBoltSizes, HexNutSizes, IsoSetScrewPoint, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fastener-types";
+import type { ChamferedWasherSizes, ClearanceFit, FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, IsoSetScrewPoint, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "./fastener-types";
 import {
     BOLT_LENGTH_MEDIUM,
     BOLT_LENGTH_SHORT,
@@ -17,6 +17,10 @@ import {
     CONE_SHORT_ANGLE,
     COUNTERBORE_SINK,
     CUP_ANGLE,
+    FLANGE_BOLTS,
+    FLANGE_NUTS,
+    FLAT_HEAD_ANGLE,
+    FLAT_HEAD_SCREWS,
     HEX_BOLT_HEADS,
     HEX_NUTS,
     PLAIN_WASHERS,
@@ -41,18 +45,46 @@ export function isoSocketHeadCapScrewSizes(size: IsoThreadSize): SocketHeadCapSc
     return { ...row, threadLength: Math.round(2 * COARSE_THREADS[size].diameter + SCREW_THREAD_EXTRA), counterboreDepth: roundedToMillionths(row.headHeight + COUNTERBORE_SINK) };
 }
 
-export function isoHexBoltSizes(size: IsoThreadSize, length: number): HexBoltSizes {
-    const row = HEX_BOLT_HEADS[checkedIsoSize(size)];
+export function isoFlatHeadScrewSizes(size: IsoThreadSize): FlatHeadScrewSizes {
+    const row = FLAT_HEAD_SCREWS[checkedIsoSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and countersunk head screws here run from M3 to M20.`, "size");
+    }
+    return { ...row, headAngle: FLAT_HEAD_ANGLE, countersinkDiameter: row.headDiameter, countersinkAngle: FLAT_HEAD_ANGLE };
+}
+
+function boltThreadLength(size: IsoThreadSize, length: number): number {
     if (!(length > 0)) {
         throw new InputError("`length` is not more than 0.", "length");
     }
     const extra = length <= BOLT_LENGTH_SHORT ? BOLT_THREAD_EXTRA_SHORT : length <= BOLT_LENGTH_MEDIUM ? BOLT_THREAD_EXTRA_MEDIUM : BOLT_THREAD_EXTRA_LONG;
-    return { acrossFlats: row.acrossFlats, headHeight: row.height, threadLength: 2 * COARSE_THREADS[size].diameter + extra };
+    return 2 * COARSE_THREADS[size].diameter + extra;
+}
+
+export function isoHexBoltSizes(size: IsoThreadSize, length: number): HexBoltSizes {
+    const row = HEX_BOLT_HEADS[checkedIsoSize(size)];
+    return { acrossFlats: row.acrossFlats, headHeight: row.height, threadLength: boltThreadLength(size, length) };
+}
+
+export function isoFlangeBoltSizes(size: IsoThreadSize, length: number): FlangeBoltSizes {
+    const row = FLANGE_BOLTS[checkedIsoSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and hexagon flange bolts here run from M5 to M16.`, "size");
+    }
+    return { acrossFlats: row.acrossFlats, flangeDiameter: row.flangeDiameter, flangeThickness: row.flangeThickness, headHeight: row.height, threadLength: boltThreadLength(size, length) };
 }
 
 export function isoHexNutSizes(size: IsoThreadSize): HexNutSizes {
     const row = HEX_NUTS[checkedIsoSize(size)];
     return { acrossFlats: row.acrossFlats, height: row.height };
+}
+
+export function isoFlangeNutSizes(size: IsoThreadSize): FlangeNutSizes {
+    const row = FLANGE_NUTS[checkedIsoSize(size)];
+    if (row === undefined) {
+        throw new InputError(`\`size\` is ${size}, and hexagon nuts with flange here run from M5 to M20.`, "size");
+    }
+    return { ...row };
 }
 
 export function isoWasherSizes(size: IsoThreadSize): WasherSizes {

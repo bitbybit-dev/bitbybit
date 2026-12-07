@@ -61,22 +61,22 @@ importers:
         specifier: 9.35.0
         version: 9.35.0(@babylonjs/core@9.35.0)(babylonjs-gltf2interface@9.25.0)
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/core':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../core
       '@bitbybit-dev/ifc-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc-worker
       '@bitbybit-dev/jscad-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad-worker
       '@bitbybit-dev/manifold-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold-worker
       '@bitbybit-dev/occt-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt-worker
       earcut:
         specifier: 3.0.2
@@ -156,31 +156,31 @@ importers:
   packages/dev/core:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/ifc':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc
       '@bitbybit-dev/ifc-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc-worker
       '@bitbybit-dev/jscad':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad
       '@bitbybit-dev/jscad-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad-worker
       '@bitbybit-dev/manifold':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold
       '@bitbybit-dev/manifold-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold-worker
       '@bitbybit-dev/occt':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt
       '@bitbybit-dev/occt-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt-worker
       jsonpath-plus:
         specifier: 10.4.0
@@ -260,7 +260,7 @@ importers:
   packages/dev/ifc:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
     devDependencies:
       '@microsoft/api-extractor':
@@ -285,10 +285,10 @@ importers:
   packages/dev/ifc-worker:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/ifc':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc
       rxjs:
         specifier: 7.8.2
@@ -313,7 +313,7 @@ importers:
   packages/dev/jscad:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@jscad/dxf-serializer':
         specifier: 2.1.23
@@ -350,10 +350,10 @@ importers:
   packages/dev/jscad-worker:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/jscad':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad
       rxjs:
         specifier: 7.8.2
@@ -378,7 +378,7 @@ importers:
   packages/dev/manifold:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       manifold-3d:
         specifier: 3.5.4
@@ -403,10 +403,10 @@ importers:
   packages/dev/manifold-worker:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/manifold':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold
       rxjs:
         specifier: 7.8.2
@@ -459,7 +459,7 @@ importers:
   packages/dev/occt:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
     devDependencies:
       '@microsoft/api-extractor':
@@ -484,10 +484,10 @@ importers:
   packages/dev/occt-worker:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/occt':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt
       rxjs:
         specifier: 7.8.2
@@ -512,22 +512,22 @@ importers:
   packages/dev/playcanvas:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/core':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../core
       '@bitbybit-dev/ifc-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc-worker
       '@bitbybit-dev/jscad-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad-worker
       '@bitbybit-dev/manifold-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold-worker
       '@bitbybit-dev/occt-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt-worker
       jsonpath-plus:
         specifier: 10.4.0
@@ -564,22 +564,22 @@ importers:
   packages/dev/threejs:
     dependencies:
       '@bitbybit-dev/base':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../base
       '@bitbybit-dev/core':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../core
       '@bitbybit-dev/ifc-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../ifc-worker
       '@bitbybit-dev/jscad-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../jscad-worker
       '@bitbybit-dev/manifold-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../manifold-worker
       '@bitbybit-dev/occt-worker':
-        specifier: 1.8.1
+        specifier: 1.8.2
         version: link:../occt-worker
       jsonpath-plus:
         specifier: 10.4.0
@@ -1202,8 +1202,8 @@ packages:
     resolution: {integrity: sha512-e59MfWuSssj6DoQ96JCTqdW1AXT5/XtnTl0WWd6MU1Ka434fFUGGosCLJbGNySDhHGvxQWoRWK137FXYFkYNWw==}
     engines: {node: '>=20'}
 
-  '@nodable/entities@3.0.0':
-    resolution: {integrity: sha512-8L9xFeTYKhm49xfIypoe2W5wV1m/3Z58kT+7kR9A8OyFxcPduI4VmxaUMQyKYrRjUoLLSXv6EKKID5Tvj9cUVw==}
+  '@nodable/entities@3.1.0':
+    resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -1764,12 +1764,12 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  cross-spawn@6.0.6:
-    resolution: {integrity: sha512-VqCUuhcd1iB+dsv8gxPttb5iZh/D0iubSP21g36KXdEuf6I5JiioesUVjpCdHV9MZRUfVFlvwtIUyPfxo5trtw==}
+  cross-spawn@6.0.10:
+    resolution: {integrity: sha512-mnRI2snHxN8nPvnqtsrVOngbIkcUnyary9aVcA7+tlvMDPRMo0Uo5zqrQl6AvuIdzlbiXGyOTvQ+meGTYaTi4A==}
     engines: {node: '>=4.8'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   css-tree@3.2.1:
@@ -1934,11 +1934,11 @@ packages:
   fast-wrap-ansi@0.2.2:
     resolution: {integrity: sha512-7F2Fl+TjRSenLqlU3UjSH0iyqopqoZIu7eZVpEirP2g1GtWa2G/ecEmBdgz31+Mxr+ELclgg6sokpSFIQiZ02Q==}
 
-  fast-xml-builder@1.3.1:
-    resolution: {integrity: sha512-pIM/1n3ntFXKYrUZwW7QCK0gAW7XY+wzj1YMIV3tLDvPj/V+zTGJK5e3/4WJfwj0qWw2ElNXiTixda/R+3YSug==}
+  fast-xml-builder@1.3.2:
+    resolution: {integrity: sha512-OX91VSlShLPDgRZV7tk/YQ4l8tT75QziF5Ixg8g4PFbCVPjuTWwN+yQfAxLJ0dufJpprdOd6HlM74Jhd39TcBQ==}
 
-  fast-xml-parser@5.11.1:
-    resolution: {integrity: sha512-TBw6K/fxoQGGjCmZDw9w/ZwP3uDcnTM4YH/g+PFRWr8sbe5idXtxNN6vITh4+1ruCZaho6uBFurElsA7F0zzgw==}
+  fast-xml-parser@5.12.1:
+    resolution: {integrity: sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==}
     hasBin: true
 
   fastq@1.20.3:
@@ -2140,8 +2140,8 @@ packages:
     resolution: {integrity: sha512-mE00Gnza5EEB3Ds0HfMyllZzbBrmLOX3vfWoj9A9PEnTfratQ/BcaJOuMhnkhjXvb2+FkY3VuHqtAGpTPmglFQ==}
     engines: {node: '>=18'}
 
-  is-unsafe@2.0.2:
-    resolution: {integrity: sha512-HgbIHPBH0KHHCcjLfGsCvhtPTVxjaAZlXjwdz7/GQC40SjSe4sfQsar8J5VFo8JOSbarkpV0OLG95bbaNd9aAQ==}
+  is-unsafe@2.0.3:
+    resolution: {integrity: sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ==}
 
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
@@ -2705,8 +2705,8 @@ packages:
     resolution: {integrity: sha512-4gB8na07fecVVkOI6Rs4e7T6NOTki5EmL7TUduTs6bu3EdnSycntVJ4re8kgZA+wx9IueI2Y11bfbgwtzuE0KQ==}
     engines: {node: '>=0.10.0'}
 
-  strnum@2.4.2:
-    resolution: {integrity: sha512-rDG3Ah4TV0k1hWvLSzkZtMmLN9+eS+h3knq4MP6A42Y3Yh5qGNnOUs1jJkoSr8FG5dsL28c7KgkIBzSEykqtuw==}
+  strnum@2.5.1:
+    resolution: {integrity: sha512-UM4nTLWzQiDBseVxUGxN0wJzIk0UU89Qi7pKXz9qISo+lhviJikTuikBsK/oFRlpvYHvSdz0TVoLyQ+sEpYwxA==}
 
   supports-color@10.2.2:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
@@ -3501,7 +3501,7 @@ snapshots:
   '@modelcontextprotocol/client@2.3.1':
     dependencies:
       '@modelcontextprotocol/core': 2.3.1
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
       jose: 6.2.12
@@ -3517,7 +3517,7 @@ snapshots:
       '@modelcontextprotocol/core': 2.3.1
       zod: 4.6.7
 
-  '@nodable/entities@3.0.0': {}
+  '@nodable/entities@3.1.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -4060,7 +4060,7 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  cross-spawn@6.0.6:
+  cross-spawn@6.0.10:
     dependencies:
       nice-try: 1.0.5
       path-key: 2.0.1
@@ -4068,7 +4068,7 @@ snapshots:
       shebang-command: 1.2.0
       which: 1.3.1
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -4152,7 +4152,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.9
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@10.2.2)
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -4204,7 +4204,7 @@ snapshots:
 
   execa@1.0.0:
     dependencies:
-      cross-spawn: 6.0.6
+      cross-spawn: 6.0.10
       get-stream: 4.1.0
       is-stream: 1.1.0
       npm-run-path: 2.0.2
@@ -4247,18 +4247,18 @@ snapshots:
     dependencies:
       fast-string-width: 3.0.2
 
-  fast-xml-builder@1.3.1:
+  fast-xml-builder@1.3.2:
     dependencies:
       path-expression-matcher: 1.6.2
       xml-naming: 0.3.0
 
-  fast-xml-parser@5.11.1:
+  fast-xml-parser@5.12.1:
     dependencies:
-      '@nodable/entities': 3.0.0
-      fast-xml-builder: 1.3.1
-      is-unsafe: 2.0.2
+      '@nodable/entities': 3.1.0
+      fast-xml-builder: 1.3.2
+      is-unsafe: 2.0.3
       path-expression-matcher: 1.6.2
-      strnum: 2.4.2
+      strnum: 2.5.1
       xml-naming: 0.3.0
 
   fastq@1.20.3:
@@ -4433,7 +4433,7 @@ snapshots:
 
   is-unicode-supported@2.1.0: {}
 
-  is-unsafe@2.0.2: {}
+  is-unsafe@2.0.3: {}
 
   isexe@2.0.0: {}
 
@@ -4608,7 +4608,7 @@ snapshots:
       commander: 13.1.0
       convert-source-map: 2.0.0
       esbuild-wasm: 0.27.7
-      fast-xml-parser: 5.11.1
+      fast-xml-parser: 5.12.1
       fflate: 0.8.3
       magic-string: 0.30.21
 
@@ -5020,7 +5020,7 @@ snapshots:
   strip-json-comments@2.0.1:
     optional: true
 
-  strnum@2.4.2:
+  strnum@2.5.1:
     dependencies:
       anynum: 1.0.1
 

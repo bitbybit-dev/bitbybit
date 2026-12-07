@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Bitbybit CAD Cloud API",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "description": "High-performance parametric CAD model generation API. Supports multi-format output (STEP, GLTF, decomposed mesh), pipeline execution, file-based conversion, and async job processing.",
     "contact": {
       "name": "Bitbybit",
@@ -1492,6 +1492,128 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PlateauFoamBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Task accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAcceptedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cad/pro/lattices/plateau-foam-preview": {
+      "post": {
+        "tags": [
+          "Lattices"
+        ],
+        "summary": "Lattices - preview a Plateau foam's struts",
+        "description": "Takes the same body as a Plateau foam and builds the foam's cells and its relaxed, bowed struts, then stops before meshing: the struts come back as lines, the same struts the foam grown from that body is built round, so the seeds, the cells and the radii can be tuned before the foam is grown. The report gives every seed, each strut's ends, radius and polyline, the counts the foam's record would give, the part's volume and the struts' volume as an estimate of how much of the part they fill. 'voxel' still matters, since it also sets how finely the part itself is read; the settings that only shape the mesh are checked and otherwise unused. Requires the 'cad' API key scope. Returns 202 with a task ID; the PlateauFoamPreviewReport is delivered as the metadata result. A body the foam would refuse is refused here with the same message.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlateauFoamPreviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Task accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAcceptedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cad/pro/lattices/tpms": {
+      "post": {
+        "tags": [
+          "Lattices"
+        ],
+        "summary": "Lattices - fill a part with a TPMS lattice",
+        "description": "Proprietary triply periodic minimal surface (TPMS) lattice inside a solid part of an uploaded STEP file: a gyroid, Schwarz P, Schwarz D (diamond), Neovius or I-WP surface, repeated at a cell size along each axis of a frame you place and turn, as a sheet (a wall of a given thickness centred on the surface) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the TpmsReport (the part, the lattice's record with its volume fraction, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels along a side of the part, whose lattice needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TpmsBody"
               }
             }
           }
@@ -5322,7 +5444,7 @@
             "$ref": "#/components/schemas/PlateauFoamGrading"
           },
           "voxel": {
-            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 5000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits.",
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -5418,7 +5540,7 @@
             ]
           },
           "simplifyTolerance": {
-            "description": "How far, in millimetres, the written mesh may stray from the foam as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, a skinned foam's outer surface stays the part's own, and the sharp lines stay sharp. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified, with many more triangles. A foam that meshes to more than 6000000 triangles is refused: take a larger voxel. One whose mesh, simplified or not, comes to more than 1500000 triangles is refused too: give a larger simplifyTolerance, or take a larger voxel.",
+            "description": "How far, in millimetres, the written mesh may stray from the foam as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, a skinned foam's outer surface stays the part's own, and the sharp lines stay sharp. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified, with many more triangles. A foam that meshes to more than 13000000 triangles is refused: take a larger voxel. One whose mesh, simplified or not, comes to more than 1500000 triangles is refused too: give a larger simplifyTolerance, or take a larger voxel.",
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
@@ -5604,6 +5726,394 @@
         ],
         "additionalProperties": false,
         "description": "Which mesh files the foam is written to."
+      },
+      "PlateauFoamPreviewBody": {
+        "type": "object",
+        "properties": {
+          "stepFileId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names."
+          },
+          "fileUnit": {
+            "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
+            "$ref": "#/components/schemas/LengthUnit"
+          },
+          "solid": {
+            "description": "Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "seeds": {
+            "description": "Seeds grown inside the part by the server. Give 'seeds' or 'points', not both.",
+            "$ref": "#/components/schemas/PlateauFoamSeeds"
+          },
+          "points": {
+            "description": "Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both.",
+            "minItems": 1,
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                },
+                {
+                  "type": "number",
+                  "minimum": -1000000000,
+                  "maximum": 1000000000
+                }
+              ]
+            }
+          },
+          "weights": {
+            "description": "With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours.",
+            "minItems": 1,
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "sizes": {
+            "description": "With 'points': one strut radius for each point, in millimetres, for callers who grade the foam themselves. A strut takes the mean of the values of the cells that meet at it. Leave 'radius' and 'grading' out with it.",
+            "minItems": 1,
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 1e-7,
+              "maximum": 1000000000
+            }
+          },
+          "radius": {
+            "description": "The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "grading": {
+            "$ref": "#/components/schemas/PlateauFoamGrading"
+          },
+          "voxel": {
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "blend": {
+            "description": "How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "skin": {
+            "description": "The thickness of a closed skin on the part's surface, in millimetres, blended into the struts. Defaults to 0, no skin: the struts then end where the cells' edges meet the part's surface, or in a net of struts on it with 'surfaceStruts'.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "bow": {
+            "description": "How far each inner strut bows away from a straight line, as a share of its length from 0 to 0.25. Defaults to 0, straight struts.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.25
+          },
+          "relaxRounds": {
+            "description": "Rounds of relaxation, which move the nodes inside the part, the points where struts meet, so the struts meet at more even angles, as in a real foam. Nodes on the part's surface stay where they are. 0 leaves the struts along the cells' edges. Defaults to 20, at most 1000.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "relaxStrength": {
+            "description": "How much of the way from the cells' own struts to the relaxed ones to go, from 0 to 1. Defaults to 1.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "relaxDamping": {
+            "description": "The share of each relaxation step taken, from 0.001 to 1. Defaults to 0.5.",
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 1
+          },
+          "surfaceStruts": {
+            "description": "Struts on the part's surface, for a foam without a skin: 'none' (the default) ends every strut where a cell's edge meets the surface; 'cellEdges' adds a strut along each line where a cell's face meets the surface; 'cellAndPartEdges' adds the part's own sharp edges as well. A seam, a pole and an edge where two faces meet smoothly never get a strut. With struts on the surface the edges are rounded unless 'edges' says otherwise. With a skin it changes nothing: the skin covers the surface.",
+            "type": "string",
+            "enum": [
+              "none",
+              "cellEdges",
+              "cellAndPartEdges"
+            ]
+          },
+          "edges": {
+            "description": "How a strut ends where the part's surface cuts it: 'sharp' leaves a clean sharp rim and keeps the part's outer surface exact; 'rounded' rounds the rim into a fillet of 'edgeRadius', its middle a quarter of that radius inside where the sharp line was, and keeps the part's outer extent wherever a strut's radius there is larger than 'edgeRadius'. Defaults to 'rounded' when 'surfaceStruts' puts struts on the surface of a foam without a skin, and to 'sharp' otherwise; a named value always wins. The part's own sharp edges stay sharp either way, and a skin at least 'edgeRadius' thick covers every rim, so under it both give the same outer surface.",
+            "type": "string",
+            "enum": [
+              "sharp",
+              "rounded"
+            ]
+          },
+          "edgeRadius": {
+            "description": "With rounded edges, asked for or the default with struts on the surface: the radius of the rounded rims, in millimetres. Defaults to 0.5 of the least strut radius. Give it only when the edges are rounded.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "smoothRounds": {
+            "description": "Rounds of smoothing, which make the foam's mesh follow the foam more closely, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20; the default about doubles the time the foam takes to build.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "escapeHoles": {
+            "description": "Openings through the skin, so the resin or powder left inside a skinned foam after printing can drain out: a closed skin otherwise traps it in the foam. At most 64, and only with a 'skin'.",
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlateauFoamEscapeHole"
+            }
+          },
+          "outsideSeeds": {
+            "description": "What happens to a point outside the part: 'refuse' (the default) refuses the request, 'drop' leaves the point out.",
+            "type": "string",
+            "enum": [
+              "refuse",
+              "drop"
+            ]
+          },
+          "coincidentSeeds": {
+            "description": "What happens to points too close to each other: 'refuse' (the default) refuses the request, 'merge' makes them one cell.",
+            "type": "string",
+            "enum": [
+              "refuse",
+              "merge"
+            ]
+          },
+          "simplifyTolerance": {
+            "description": "How far, in millimetres, the written mesh may stray from the foam as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, a skinned foam's outer surface stays the part's own, and the sharp lines stay sharp. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified, with many more triangles. A foam that meshes to more than 13000000 triangles is refused: take a larger voxel. One whose mesh, simplified or not, comes to more than 1500000 triangles is refused too: give a larger simplifyTolerance, or take a larger voxel.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/PlateauFoamOutputOptions"
+          }
+        },
+        "required": [
+          "stepFileId"
+        ],
+        "additionalProperties": false,
+        "description": "Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here."
+      },
+      "TpmsBody": {
+        "type": "object",
+        "properties": {
+          "stepFileId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names."
+          },
+          "fileUnit": {
+            "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
+            "$ref": "#/components/schemas/LengthUnit"
+          },
+          "solid": {
+            "description": "Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "kind": {
+            "description": "The surface: 'gyroid' (the default), 'schwarzP' (Schwarz P, the primitive surface), 'diamond' (Schwarz D), 'neovius' or 'iwp' (Schoen's I-WP).",
+            "type": "string",
+            "enum": [
+              "gyroid",
+              "schwarzP",
+              "diamond",
+              "neovius",
+              "iwp"
+            ]
+          },
+          "form": {
+            "description": "'sheet' (the default): a wall of 'thickness' centred on the surface, with open channels on both sides of it. 'network': the solid on one side of the surface, a lattice of joined rods, grown or shrunk by 'offset'.",
+            "type": "string",
+            "enum": [
+              "sheet",
+              "network"
+            ]
+          },
+          "cellSize": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 1e-7,
+                "maximum": 1000000000
+              },
+              {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 1e-7,
+                    "maximum": 1000000000
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 1e-7,
+                    "maximum": 1000000000
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 1e-7,
+                    "maximum": 1000000000
+                  }
+                ]
+              }
+            ],
+            "description": "How far the surface repeats along each axis of the lattice's frame, in millimetres: one length for all three axes, or three, [x, y, z], each from 1e-7 to 1000000000."
+          },
+          "thickness": {
+            "description": "A sheet's wall thickness, in millimetres, at most half the smallest cell size. Needed for a sheet; a network takes 'offset' instead.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "offset": {
+            "description": "How far a network's solid grows past the surface, in millimetres, or shrinks with a negative offset, at most half the smallest cell size either way. Defaults to 0, where the solid fills one side of the surface, about half the part. A sheet takes 'thickness' instead.",
+            "type": "number",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "origin": {
+            "description": "Where the lattice's frame starts, [x, y, z] in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The surface passes through this point as it passes through the origin of its formula, so moving it shifts the lattice inside the part. Defaults to [0, 0, 0].",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              },
+              {
+                "type": "number",
+                "minimum": -1000000000,
+                "maximum": 1000000000
+              }
+            ]
+          },
+          "rotation": {
+            "description": "The lattice's frame turned about the working space's X axis, then Y, then Z, in degrees by the right-hand rule, each at most 360 either way: [0, 0, 90] lays the frame's x along the working space's y. Defaults to [0, 0, 0].",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              },
+              {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              },
+              {
+                "type": "number",
+                "minimum": -360,
+                "maximum": 360
+              }
+            ]
+          },
+          "voxel": {
+            "description": "How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused before the lattice is built, naming the least voxel that fits. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "skin": {
+            "description": "The thickness of a closed skin on the part's surface, in millimetres, blended into the lattice. Defaults to 0, no skin: the lattice then ends where the part's surface cuts it, as 'edges' says.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "blend": {
+            "description": "With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "edges": {
+            "description": "How the lattice ends where the part's surface cuts it, without a skin: 'sharp' (the default) trims it exactly to the part, so the cut faces lie on the part's surface, and a wall the surface meets at a shallow angle ends in a knife edge, as the solid itself would; 'rounded' rounds every rim into a fillet of 'edgeRadius' instead, for printing or simulation without knife edges, and leaves a slight lip where the rounding meets the part's surface. With a skin the lattice meets the skin, not the part, joined to it by 'blend'.",
+            "type": "string",
+            "enum": [
+              "sharp",
+              "rounded"
+            ]
+          },
+          "edgeRadius": {
+            "description": "With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. Give it only with 'rounded' edges.",
+            "type": "number",
+            "minimum": 1e-7,
+            "maximum": 1000000000
+          },
+          "smoothRounds": {
+            "description": "Rounds of smoothing, which bring the mesh closer to the surface, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "simplifyTolerance": {
+            "description": "How far, in millimetres, the lattice's surface may stray from the lattice as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, and the faces where the part cuts the lattice stay on the part's surface. With sharp edges and no skin, where the lattice meets the part's surface at a shallow angle, the outline of a cut face can lie further than the tolerance along that surface from where it would lie unsimplified. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified, with many more triangles. A lattice that meshes to more than 10000000 triangles is refused: take a larger voxel. One whose mesh, simplified or not, comes to more than 2000000 triangles is refused too: give a larger simplifyTolerance, or take a larger voxel.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/TpmsOutputOptions"
+          }
+        },
+        "required": [
+          "stepFileId",
+          "cellSize"
+        ],
+        "additionalProperties": false,
+        "description": "Fill a solid part with a triply periodic minimal surface (TPMS) lattice: a gyroid, Schwarz P, Schwarz D, Neovius or I-WP surface repeated at a cell size along each axis of a frame you place and turn, as a sheet of a given thickness or as a network, the solid on one side of the surface, optionally joined to a closed skin on the part's surface. The result is written as one closed triangle mesh, simplified unless asked not to."
+      },
+      "TpmsOutputOptions": {
+        "type": "object",
+        "properties": {
+          "formats": {
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "stl",
+                "3mf"
+              ]
+            },
+            "description": "The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'."
+          }
+        },
+        "required": [
+          "formats"
+        ],
+        "additionalProperties": false,
+        "description": "Which mesh files the lattice is written to."
       },
       "FileUploadBody": {
         "type": "object",
@@ -8234,7 +8744,7 @@
                 "properties": {
                   "meanBefore": {
                     "type": "number",
-                    "description": "The mean distance of the vertices from the foam's surface before smoothing, in millimetres."
+                    "description": "The mean distance of the vertices from the surface meshed, before smoothing, in millimetres."
                   },
                   "mostBefore": {
                     "type": "number",
@@ -8242,7 +8752,7 @@
                   },
                   "meanAfter": {
                     "type": "number",
-                    "description": "The mean distance of the vertices from the foam's surface after smoothing, in millimetres."
+                    "description": "The mean distance of the vertices from the surface meshed, after smoothing, in millimetres."
                   },
                   "mostAfter": {
                     "type": "number",
@@ -8255,7 +8765,7 @@
                   "meanAfter",
                   "mostAfter"
                 ],
-                "description": "How far the vertices lie from the foam's surface before and after smoothing."
+                "description": "How far the vertices lie from the surface meshed, before and after smoothing."
               }
             },
             "required": [
@@ -8579,6 +9089,809 @@
         ],
         "description": "What the foam was built with and what it came to."
       },
+      "PlateauFoamStrutLines": {
+        "type": "object",
+        "properties": {
+          "rounding": {
+            "type": "number",
+            "description": "The step every coordinate here was rounded to, in millimetres: the largest power of ten no more than a hundredth of the voxel."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "The points where struts meet, after relaxation: x, y and z of each one after another, in millimetres in the Y-up working space the request's points use."
+          },
+          "ends": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Each strut's two nodes, two numbers a strut, each the index of a node in 'nodes' counted in points."
+          },
+          "radii": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Each strut's radius, in millimetres."
+          },
+          "cellEdges": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The struts along the lines where the cells meet the part's surface, as indices of struts: empty unless 'surfaceStruts' adds them."
+          },
+          "partEdges": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The struts along the part's own sharp edges, as indices of struts: empty unless 'surfaceStruts' is 'cellAndPartEdges'."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Each strut, in order, as the polyline the foam's surface is built round: x, y and z of each point one after another. A straight strut is its two nodes; a bowed one, or one along the part's surface, has points between them."
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Where each strut's polyline starts in 'points', counted in points, and last the number of points: strut i runs from starts[i] to starts[i + 1] - 1."
+          }
+        },
+        "required": [
+          "rounding",
+          "nodes",
+          "ends",
+          "radii",
+          "cellEdges",
+          "partEdges",
+          "points",
+          "starts"
+        ],
+        "description": "The struts a foam would be built round, as lines: the relaxed nodes, each strut's ends and radius, which struts lie on the part's surface, and each strut's polyline."
+      },
+      "PlateauFoamStrutsRecord": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "object",
+            "properties": {
+              "seeds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The seeds the cells were built from."
+              },
+              "built": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells built."
+              },
+              "inside": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells wholly inside the part."
+              },
+              "crossing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells the part's surface cuts."
+              }
+            },
+            "required": [
+              "seeds",
+              "built",
+              "inside",
+              "crossing"
+            ]
+          },
+          "struts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The struts, one along each edge the cells share inside the part."
+          },
+          "boundaryStruts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The struts lying on the part's surface, which only a foam without a skin and with 'surfaceStruts' has."
+          },
+          "nodes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The points where struts meet."
+          },
+          "fixedNodes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The nodes on the part's surface, which relaxation does not move."
+          },
+          "relaxation": {
+            "type": "object",
+            "properties": {
+              "rounds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "strength": {
+                "type": "number"
+              },
+              "damping": {
+                "type": "number"
+              },
+              "relaxed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The node steps taken."
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The node steps held back near the part's surface."
+              },
+              "residual": {
+                "type": "number",
+                "description": "How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down."
+              },
+              "meanResidual": {
+                "type": "number",
+                "description": "The same measure, averaged over the nodes."
+              }
+            },
+            "required": [
+              "rounds",
+              "strength",
+              "damping",
+              "relaxed",
+              "held",
+              "residual",
+              "meanResidual"
+            ]
+          },
+          "voxel": {
+            "type": "number",
+            "description": "The voxel used, in millimetres."
+          },
+          "blend": {
+            "type": "number",
+            "description": "The blend used, in millimetres."
+          },
+          "skin": {
+            "type": "number",
+            "description": "The skin's thickness used, in millimetres."
+          },
+          "bow": {
+            "type": "number",
+            "description": "The bow used, as a share of a strut's length."
+          },
+          "grid": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Voxels along x, y and z."
+          },
+          "partTriangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The triangles of the part's own triangulation."
+          },
+          "partRefinements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+          },
+          "surfaceStruts": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "cellEdges",
+                  "cellAndPartEdges"
+                ],
+                "description": "The struts on the part's surface the foam was built with: 'none' whenever it has a skin."
+              },
+              "cellEdges": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The struts added along the lines where the cells meet the part's surface."
+              },
+              "partEdges": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The struts added along the part's own sharp edges."
+              }
+            },
+            "required": [
+              "mode",
+              "cellEdges",
+              "partEdges"
+            ],
+            "description": "The struts on the part's surface."
+          },
+          "partVolume": {
+            "type": "number",
+            "description": "The volume of the part's triangulation, in cubic millimetres."
+          },
+          "strutVolume": {
+            "type": "number",
+            "description": "Each strut's length along its polyline times pi times its radius squared, summed, in cubic millimetres. An estimate of the struts' share of the part: it counts the struts' overlaps at the nodes more than once, and leaves out the blends and the skin."
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The points of the struts' polylines."
+          },
+          "escapeHoles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "point": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
+                },
+                "axis": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "description": "The hole's axis, a unit vector into the part."
+                },
+                "radius": {
+                  "type": "number",
+                  "description": "The hole's radius, in millimetres."
+                }
+              },
+              "required": [
+                "point",
+                "axis",
+                "radius"
+              ]
+            },
+            "description": "Where the escape holes go, in the order asked, empty without any. How deep each reaches is found only when the foam is meshed."
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cells": {
+                "type": "number",
+                "minimum": 0
+              },
+              "relax": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part",
+              "cells",
+              "relax",
+              "total"
+            ],
+            "description": "Milliseconds spent triangulating the part ('part'), building the cells and their struts ('cells'), relaxing and bowing the struts ('relax'), and in all ('total')."
+          }
+        },
+        "required": [
+          "cells",
+          "struts",
+          "boundaryStruts",
+          "nodes",
+          "fixedNodes",
+          "relaxation",
+          "voxel",
+          "blend",
+          "skin",
+          "bow",
+          "grid",
+          "partTriangles",
+          "partRefinements",
+          "surfaceStruts",
+          "partVolume",
+          "strutVolume",
+          "points",
+          "escapeHoles",
+          "timings"
+        ],
+        "description": "What the struts were built with and what they came to: for the same body, the same counts, voxel, grid and surface struts as the foam's own record, and the volumes."
+      },
+      "TpmsRecord": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gyroid",
+              "schwarzP",
+              "diamond",
+              "neovius",
+              "iwp"
+            ],
+            "description": "The surface used."
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "sheet",
+              "network"
+            ],
+            "description": "'sheet' or 'network'."
+          },
+          "cellSize": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The cell size along the frame's x, y and z, in millimetres."
+          },
+          "thickness": {
+            "description": "A sheet's wall thickness, in millimetres.",
+            "type": "number"
+          },
+          "offset": {
+            "description": "A network's offset, in millimetres.",
+            "type": "number"
+          },
+          "origin": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The frame's origin, in millimetres in the Y-up working space."
+          },
+          "rotation": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The frame's turns about X, Y and Z, in degrees."
+          },
+          "voxel": {
+            "type": "number",
+            "description": "The voxel used, in millimetres."
+          },
+          "blend": {
+            "type": "number",
+            "description": "The blend into the skin used, in millimetres."
+          },
+          "skin": {
+            "type": "number",
+            "description": "The skin's thickness used, in millimetres."
+          },
+          "grid": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Voxels along x, y and z."
+          },
+          "voxels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The voxels the server looked at to build the lattice, a measure of the work it took."
+          },
+          "activeVoxels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel."
+          },
+          "partTriangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The triangles of the part's own triangulation."
+          },
+          "partRefinements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+          },
+          "partVolume": {
+            "type": "number",
+            "description": "The volume of the part's triangulation, in cubic millimetres."
+          },
+          "vertices": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Vertices of the lattice's mesh as returned, simplified or not."
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Triangles of the lattice's mesh as returned, simplified or not."
+          },
+          "volume": {
+            "type": "number",
+            "description": "The volume of the lattice's mesh as returned, simplified or not, in cubic millimetres."
+          },
+          "volumeFraction": {
+            "type": "number",
+            "description": "The lattice's volume over the part's: the share of the part the lattice fills, from 0 to 1."
+          },
+          "smoothing": {
+            "type": "object",
+            "properties": {
+              "rounds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The smoothing rounds done."
+              },
+              "refused": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The smoothing steps left out because they would have spoiled a triangle."
+              },
+              "restored": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The vertices left unsmoothed so that no two triangles cross."
+              },
+              "folds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+              },
+              "deviation": {
+                "type": "object",
+                "properties": {
+                  "meanBefore": {
+                    "type": "number",
+                    "description": "The mean distance of the vertices from the surface meshed, before smoothing, in millimetres."
+                  },
+                  "mostBefore": {
+                    "type": "number",
+                    "description": "The largest such distance before smoothing, in millimetres."
+                  },
+                  "meanAfter": {
+                    "type": "number",
+                    "description": "The mean distance of the vertices from the surface meshed, after smoothing, in millimetres."
+                  },
+                  "mostAfter": {
+                    "type": "number",
+                    "description": "The largest such distance after smoothing, in millimetres."
+                  }
+                },
+                "required": [
+                  "meanBefore",
+                  "mostBefore",
+                  "meanAfter",
+                  "mostAfter"
+                ],
+                "description": "How far the vertices lie from the surface meshed, before and after smoothing."
+              }
+            },
+            "required": [
+              "rounds",
+              "refused",
+              "restored",
+              "folds",
+              "deviation"
+            ],
+            "description": "The smoothing: the rounds done, the steps left out and how near the vertices came to the lattice's surface."
+          },
+          "edges": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "sharp",
+                  "rounded"
+                ],
+                "description": "How the lattice ends where the part cuts it: 'sharp' or 'rounded'."
+              },
+              "radius": {
+                "description": "The rounded rims' radius, in millimetres, with 'rounded'.",
+                "type": "number"
+              },
+              "cut": {
+                "description": "The exact trim to the part, made with sharp edges and no skin.",
+                "type": "object",
+                "properties": {
+                  "triangles": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The cut faces: the triangles that lie on the part's surface."
+                  }
+                },
+                "required": [
+                  "triangles"
+                ]
+              },
+              "creaseVertices": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The vertices on the lattice's sharp lines."
+              },
+              "mostCreaseDistance": {
+                "type": "number",
+                "description": "The largest distance of those vertices from either surface meeting at their line, in millimetres."
+              }
+            },
+            "required": [
+              "mode",
+              "creaseVertices",
+              "mostCreaseDistance"
+            ],
+            "description": "Where the part's surface cuts the lattice, and how closely the mesh follows the sharp lines."
+          },
+          "outerSurface": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "part",
+                  "field"
+                ],
+                "description": "Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice."
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "noSkin",
+                      "thinSkin",
+                      "crossing",
+                      "open"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "null when the outer surface is the part's triangulation; otherwise why it was meshed: 'noSkin' for a lattice without a skin, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used. Either way the lattice is closed."
+              },
+              "triangles": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed."
+              },
+              "deflection": {
+                "type": "number",
+                "description": "The largest deflection of the part's triangulation, in millimetres."
+              }
+            },
+            "required": [
+              "source",
+              "reason",
+              "triangles",
+              "deflection"
+            ],
+            "description": "Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest."
+          },
+          "simplification": {
+            "type": "object",
+            "properties": {
+              "tolerance": {
+                "type": "number",
+                "description": "The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed."
+              },
+              "trianglesBefore": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
+              },
+              "trianglesAfter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles as returned, after simplifying and any trim to the part."
+              },
+              "volumeBefore": {
+                "type": "number",
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
+              }
+            },
+            "required": [
+              "tolerance",
+              "trianglesBefore",
+              "trianglesAfter",
+              "volumeBefore"
+            ],
+            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before."
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "number",
+                "minimum": 0
+              },
+              "mesh": {
+                "type": "number",
+                "minimum": 0
+              },
+              "smooth": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cut": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outer": {
+                "type": "number",
+                "minimum": 0
+              },
+              "simplify": {
+                "type": "number",
+                "minimum": 0
+              },
+              "check": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part",
+              "mesh",
+              "smooth",
+              "cut",
+              "outer",
+              "simplify",
+              "check",
+              "total"
+            ],
+            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges."
+          }
+        },
+        "required": [
+          "kind",
+          "form",
+          "cellSize",
+          "origin",
+          "rotation",
+          "voxel",
+          "blend",
+          "skin",
+          "grid",
+          "voxels",
+          "activeVoxels",
+          "partTriangles",
+          "partRefinements",
+          "partVolume",
+          "vertices",
+          "triangles",
+          "volume",
+          "volumeFraction",
+          "smoothing",
+          "edges",
+          "outerSurface",
+          "simplification",
+          "timings"
+        ],
+        "description": "What the TPMS lattice was built with and what it came to."
+      },
       "HealthResponse": {
         "type": "object",
         "properties": {
@@ -8792,7 +10105,7 @@
                 "type": "null"
               }
             ],
-            "description": "Completion percentage (0–100) or null if not yet started"
+            "description": "Completion percentage (0 to 100) or null if not yet started"
           },
           "computeMs": {
             "anyOf": [
@@ -9407,7 +10720,7 @@
                 "type": "null"
               }
             ],
-            "description": "Completion percentage (0–100) or null if progress is not tracked for this task kind"
+            "description": "Completion percentage (0 to 100) or null if progress is not tracked for this task kind"
           },
           "error": {
             "anyOf": [
@@ -11104,7 +12417,7 @@
                 "properties": {
                   "meanBefore": {
                     "type": "number",
-                    "description": "The mean distance of the vertices from the foam's surface before smoothing, in millimetres."
+                    "description": "The mean distance of the vertices from the surface meshed, before smoothing, in millimetres."
                   },
                   "mostBefore": {
                     "type": "number",
@@ -11112,7 +12425,7 @@
                   },
                   "meanAfter": {
                     "type": "number",
-                    "description": "The mean distance of the vertices from the foam's surface after smoothing, in millimetres."
+                    "description": "The mean distance of the vertices from the surface meshed, after smoothing, in millimetres."
                   },
                   "mostAfter": {
                     "type": "number",
@@ -11126,7 +12439,7 @@
                   "mostAfter"
                 ],
                 "additionalProperties": false,
-                "description": "How far the vertices lie from the foam's surface before and after smoothing."
+                "description": "How far the vertices lie from the surface meshed, before and after smoothing."
               }
             },
             "required": [
@@ -11457,6 +12770,824 @@
         ],
         "additionalProperties": false,
         "description": "What the foam was built with and what it came to."
+      },
+      "PlateauFoamStrutLinesOutput": {
+        "type": "object",
+        "properties": {
+          "rounding": {
+            "type": "number",
+            "description": "The step every coordinate here was rounded to, in millimetres: the largest power of ten no more than a hundredth of the voxel."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "The points where struts meet, after relaxation: x, y and z of each one after another, in millimetres in the Y-up working space the request's points use."
+          },
+          "ends": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Each strut's two nodes, two numbers a strut, each the index of a node in 'nodes' counted in points."
+          },
+          "radii": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Each strut's radius, in millimetres."
+          },
+          "cellEdges": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The struts along the lines where the cells meet the part's surface, as indices of struts: empty unless 'surfaceStruts' adds them."
+          },
+          "partEdges": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "The struts along the part's own sharp edges, as indices of struts: empty unless 'surfaceStruts' is 'cellAndPartEdges'."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Each strut, in order, as the polyline the foam's surface is built round: x, y and z of each point one after another. A straight strut is its two nodes; a bowed one, or one along the part's surface, has points between them."
+          },
+          "starts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Where each strut's polyline starts in 'points', counted in points, and last the number of points: strut i runs from starts[i] to starts[i + 1] - 1."
+          }
+        },
+        "required": [
+          "rounding",
+          "nodes",
+          "ends",
+          "radii",
+          "cellEdges",
+          "partEdges",
+          "points",
+          "starts"
+        ],
+        "additionalProperties": false,
+        "description": "The struts a foam would be built round, as lines: the relaxed nodes, each strut's ends and radius, which struts lie on the part's surface, and each strut's polyline."
+      },
+      "PlateauFoamStrutsRecordOutput": {
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "object",
+            "properties": {
+              "seeds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The seeds the cells were built from."
+              },
+              "built": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells built."
+              },
+              "inside": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells wholly inside the part."
+              },
+              "crossing": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The cells the part's surface cuts."
+              }
+            },
+            "required": [
+              "seeds",
+              "built",
+              "inside",
+              "crossing"
+            ],
+            "additionalProperties": false
+          },
+          "struts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The struts, one along each edge the cells share inside the part."
+          },
+          "boundaryStruts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The struts lying on the part's surface, which only a foam without a skin and with 'surfaceStruts' has."
+          },
+          "nodes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The points where struts meet."
+          },
+          "fixedNodes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The nodes on the part's surface, which relaxation does not move."
+          },
+          "relaxation": {
+            "type": "object",
+            "properties": {
+              "rounds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "strength": {
+                "type": "number"
+              },
+              "damping": {
+                "type": "number"
+              },
+              "relaxed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The node steps taken."
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The node steps held back near the part's surface."
+              },
+              "residual": {
+                "type": "number",
+                "description": "How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down."
+              },
+              "meanResidual": {
+                "type": "number",
+                "description": "The same measure, averaged over the nodes."
+              }
+            },
+            "required": [
+              "rounds",
+              "strength",
+              "damping",
+              "relaxed",
+              "held",
+              "residual",
+              "meanResidual"
+            ],
+            "additionalProperties": false
+          },
+          "voxel": {
+            "type": "number",
+            "description": "The voxel used, in millimetres."
+          },
+          "blend": {
+            "type": "number",
+            "description": "The blend used, in millimetres."
+          },
+          "skin": {
+            "type": "number",
+            "description": "The skin's thickness used, in millimetres."
+          },
+          "bow": {
+            "type": "number",
+            "description": "The bow used, as a share of a strut's length."
+          },
+          "grid": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Voxels along x, y and z."
+          },
+          "partTriangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The triangles of the part's own triangulation."
+          },
+          "partRefinements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+          },
+          "surfaceStruts": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "cellEdges",
+                  "cellAndPartEdges"
+                ],
+                "description": "The struts on the part's surface the foam was built with: 'none' whenever it has a skin."
+              },
+              "cellEdges": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The struts added along the lines where the cells meet the part's surface."
+              },
+              "partEdges": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The struts added along the part's own sharp edges."
+              }
+            },
+            "required": [
+              "mode",
+              "cellEdges",
+              "partEdges"
+            ],
+            "additionalProperties": false,
+            "description": "The struts on the part's surface."
+          },
+          "partVolume": {
+            "type": "number",
+            "description": "The volume of the part's triangulation, in cubic millimetres."
+          },
+          "strutVolume": {
+            "type": "number",
+            "description": "Each strut's length along its polyline times pi times its radius squared, summed, in cubic millimetres. An estimate of the struts' share of the part: it counts the struts' overlaps at the nodes more than once, and leaves out the blends and the skin."
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The points of the struts' polylines."
+          },
+          "escapeHoles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "point": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
+                },
+                "axis": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "description": "The hole's axis, a unit vector into the part."
+                },
+                "radius": {
+                  "type": "number",
+                  "description": "The hole's radius, in millimetres."
+                }
+              },
+              "required": [
+                "point",
+                "axis",
+                "radius"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Where the escape holes go, in the order asked, empty without any. How deep each reaches is found only when the foam is meshed."
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cells": {
+                "type": "number",
+                "minimum": 0
+              },
+              "relax": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part",
+              "cells",
+              "relax",
+              "total"
+            ],
+            "additionalProperties": false,
+            "description": "Milliseconds spent triangulating the part ('part'), building the cells and their struts ('cells'), relaxing and bowing the struts ('relax'), and in all ('total')."
+          }
+        },
+        "required": [
+          "cells",
+          "struts",
+          "boundaryStruts",
+          "nodes",
+          "fixedNodes",
+          "relaxation",
+          "voxel",
+          "blend",
+          "skin",
+          "bow",
+          "grid",
+          "partTriangles",
+          "partRefinements",
+          "surfaceStruts",
+          "partVolume",
+          "strutVolume",
+          "points",
+          "escapeHoles",
+          "timings"
+        ],
+        "additionalProperties": false,
+        "description": "What the struts were built with and what they came to: for the same body, the same counts, voxel, grid and surface struts as the foam's own record, and the volumes."
+      },
+      "TpmsRecordOutput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gyroid",
+              "schwarzP",
+              "diamond",
+              "neovius",
+              "iwp"
+            ],
+            "description": "The surface used."
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "sheet",
+              "network"
+            ],
+            "description": "'sheet' or 'network'."
+          },
+          "cellSize": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The cell size along the frame's x, y and z, in millimetres."
+          },
+          "thickness": {
+            "description": "A sheet's wall thickness, in millimetres.",
+            "type": "number"
+          },
+          "offset": {
+            "description": "A network's offset, in millimetres.",
+            "type": "number"
+          },
+          "origin": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The frame's origin, in millimetres in the Y-up working space."
+          },
+          "rotation": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "description": "The frame's turns about X, Y and Z, in degrees."
+          },
+          "voxel": {
+            "type": "number",
+            "description": "The voxel used, in millimetres."
+          },
+          "blend": {
+            "type": "number",
+            "description": "The blend into the skin used, in millimetres."
+          },
+          "skin": {
+            "type": "number",
+            "description": "The skin's thickness used, in millimetres."
+          },
+          "grid": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            ],
+            "description": "Voxels along x, y and z."
+          },
+          "voxels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The voxels the server looked at to build the lattice, a measure of the work it took."
+          },
+          "activeVoxels": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel."
+          },
+          "partTriangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The triangles of the part's own triangulation."
+          },
+          "partRefinements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+          },
+          "partVolume": {
+            "type": "number",
+            "description": "The volume of the part's triangulation, in cubic millimetres."
+          },
+          "vertices": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Vertices of the lattice's mesh as returned, simplified or not."
+          },
+          "triangles": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Triangles of the lattice's mesh as returned, simplified or not."
+          },
+          "volume": {
+            "type": "number",
+            "description": "The volume of the lattice's mesh as returned, simplified or not, in cubic millimetres."
+          },
+          "volumeFraction": {
+            "type": "number",
+            "description": "The lattice's volume over the part's: the share of the part the lattice fills, from 0 to 1."
+          },
+          "smoothing": {
+            "type": "object",
+            "properties": {
+              "rounds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The smoothing rounds done."
+              },
+              "refused": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The smoothing steps left out because they would have spoiled a triangle."
+              },
+              "restored": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The vertices left unsmoothed so that no two triangles cross."
+              },
+              "folds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+              },
+              "deviation": {
+                "type": "object",
+                "properties": {
+                  "meanBefore": {
+                    "type": "number",
+                    "description": "The mean distance of the vertices from the surface meshed, before smoothing, in millimetres."
+                  },
+                  "mostBefore": {
+                    "type": "number",
+                    "description": "The largest such distance before smoothing, in millimetres."
+                  },
+                  "meanAfter": {
+                    "type": "number",
+                    "description": "The mean distance of the vertices from the surface meshed, after smoothing, in millimetres."
+                  },
+                  "mostAfter": {
+                    "type": "number",
+                    "description": "The largest such distance after smoothing, in millimetres."
+                  }
+                },
+                "required": [
+                  "meanBefore",
+                  "mostBefore",
+                  "meanAfter",
+                  "mostAfter"
+                ],
+                "additionalProperties": false,
+                "description": "How far the vertices lie from the surface meshed, before and after smoothing."
+              }
+            },
+            "required": [
+              "rounds",
+              "refused",
+              "restored",
+              "folds",
+              "deviation"
+            ],
+            "additionalProperties": false,
+            "description": "The smoothing: the rounds done, the steps left out and how near the vertices came to the lattice's surface."
+          },
+          "edges": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "sharp",
+                  "rounded"
+                ],
+                "description": "How the lattice ends where the part cuts it: 'sharp' or 'rounded'."
+              },
+              "radius": {
+                "description": "The rounded rims' radius, in millimetres, with 'rounded'.",
+                "type": "number"
+              },
+              "cut": {
+                "description": "The exact trim to the part, made with sharp edges and no skin.",
+                "type": "object",
+                "properties": {
+                  "triangles": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The cut faces: the triangles that lie on the part's surface."
+                  }
+                },
+                "required": [
+                  "triangles"
+                ],
+                "additionalProperties": false
+              },
+              "creaseVertices": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The vertices on the lattice's sharp lines."
+              },
+              "mostCreaseDistance": {
+                "type": "number",
+                "description": "The largest distance of those vertices from either surface meeting at their line, in millimetres."
+              }
+            },
+            "required": [
+              "mode",
+              "creaseVertices",
+              "mostCreaseDistance"
+            ],
+            "additionalProperties": false,
+            "description": "Where the part's surface cuts the lattice, and how closely the mesh follows the sharp lines."
+          },
+          "outerSurface": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "part",
+                  "field"
+                ],
+                "description": "Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice."
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "noSkin",
+                      "thinSkin",
+                      "crossing",
+                      "open"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "null when the outer surface is the part's triangulation; otherwise why it was meshed: 'noSkin' for a lattice without a skin, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used. Either way the lattice is closed."
+              },
+              "triangles": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed."
+              },
+              "deflection": {
+                "type": "number",
+                "description": "The largest deflection of the part's triangulation, in millimetres."
+              }
+            },
+            "required": [
+              "source",
+              "reason",
+              "triangles",
+              "deflection"
+            ],
+            "additionalProperties": false,
+            "description": "Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest."
+          },
+          "simplification": {
+            "type": "object",
+            "properties": {
+              "tolerance": {
+                "type": "number",
+                "description": "The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed."
+              },
+              "trianglesBefore": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
+              },
+              "trianglesAfter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles as returned, after simplifying and any trim to the part."
+              },
+              "volumeBefore": {
+                "type": "number",
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
+              }
+            },
+            "required": [
+              "tolerance",
+              "trianglesBefore",
+              "trianglesAfter",
+              "volumeBefore"
+            ],
+            "additionalProperties": false,
+            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before."
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "number",
+                "minimum": 0
+              },
+              "mesh": {
+                "type": "number",
+                "minimum": 0
+              },
+              "smooth": {
+                "type": "number",
+                "minimum": 0
+              },
+              "cut": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outer": {
+                "type": "number",
+                "minimum": 0
+              },
+              "simplify": {
+                "type": "number",
+                "minimum": 0
+              },
+              "check": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part",
+              "mesh",
+              "smooth",
+              "cut",
+              "outer",
+              "simplify",
+              "check",
+              "total"
+            ],
+            "additionalProperties": false,
+            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges."
+          }
+        },
+        "required": [
+          "kind",
+          "form",
+          "cellSize",
+          "origin",
+          "rotation",
+          "voxel",
+          "blend",
+          "skin",
+          "grid",
+          "voxels",
+          "activeVoxels",
+          "partTriangles",
+          "partRefinements",
+          "partVolume",
+          "vertices",
+          "triangles",
+          "volume",
+          "volumeFraction",
+          "smoothing",
+          "edges",
+          "outerSurface",
+          "simplification",
+          "timings"
+        ],
+        "additionalProperties": false,
+        "description": "What the TPMS lattice was built with and what it came to."
       },
       "UnfoldFaceReport": {
         "anyOf": [
@@ -12245,6 +14376,310 @@
         ],
         "additionalProperties": false,
         "description": "The report of a Plateau foam: the part, the seeds, the struts' radii, the foam's record, the simplification and the timings."
+      },
+      "PlateauFoamPreviewReport": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "object",
+            "properties": {
+              "solid": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The solid filled, counting from 0."
+              },
+              "solids": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The solids the file holds."
+              },
+              "size": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "description": "The size of the solid's box, in millimetres, in the Y-up working space."
+              }
+            },
+            "required": [
+              "solid",
+              "solids",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          "seeds": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "generated",
+                  "given"
+                ],
+                "description": "'generated' for seeds grown by the server, 'given' for the request's points."
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "settings": {
+                "description": "The settings the seeds were grown with, so the same seeds can be grown again.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "Every seed, [x, y, z] in millimetres in the Y-up working space the request's 'points' use."
+              }
+            },
+            "required": [
+              "source",
+              "count",
+              "points"
+            ],
+            "additionalProperties": false
+          },
+          "struts": {
+            "type": "object",
+            "properties": {
+              "radius": {
+                "description": "The request's radius: everywhere, or in the core with grading.",
+                "type": "number"
+              },
+              "skinRadius": {
+                "description": "The radius at the part's surface, with grading.",
+                "type": "number"
+              },
+              "depth": {
+                "description": "The grading's depth.",
+                "type": "number"
+              },
+              "least": {
+                "type": "number",
+                "description": "The least radius any cell took."
+              },
+              "most": {
+                "type": "number",
+                "description": "The largest radius any cell took."
+              }
+            },
+            "required": [
+              "least",
+              "most"
+            ],
+            "additionalProperties": false
+          },
+          "lines": {
+            "$ref": "#/components/schemas/PlateauFoamStrutLinesOutput"
+          },
+          "record": {
+            "$ref": "#/components/schemas/PlateauFoamStrutsRecordOutput"
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "number",
+                "minimum": 0
+              },
+              "seeds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "sizes": {
+                "type": "number",
+                "minimum": 0
+              },
+              "struts": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "read",
+              "seeds",
+              "sizes",
+              "struts",
+              "total"
+            ],
+            "additionalProperties": false,
+            "description": "Milliseconds spent reading the part ('read'), placing the seeds ('seeds'), grading the radii ('sizes'), building the struts ('struts'), and in all ('total')."
+          }
+        },
+        "required": [
+          "part",
+          "seeds",
+          "struts",
+          "lines",
+          "record",
+          "timings"
+        ],
+        "additionalProperties": false,
+        "description": "The preview of a Plateau foam: the part, every seed, the struts' radii, the struts as lines, their record and the timings. The foam grown from the same body is built round these struts."
+      },
+      "TpmsReport": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "object",
+            "properties": {
+              "solid": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The solid filled, counting from 0."
+              },
+              "solids": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The solids the file holds."
+              },
+              "size": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "description": "The size of the solid's box, in millimetres, in the Y-up working space."
+              }
+            },
+            "required": [
+              "solid",
+              "solids",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          "lattice": {
+            "$ref": "#/components/schemas/TpmsRecordOutput"
+          },
+          "simplification": {
+            "type": "object",
+            "properties": {
+              "tolerance": {
+                "type": "number",
+                "description": "How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed."
+              },
+              "trianglesBefore": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
+              },
+              "trianglesAfter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "The triangles written."
+              },
+              "volumeBefore": {
+                "type": "number",
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
+              },
+              "volumeAfter": {
+                "type": "number",
+                "description": "The volume of the mesh written, in cubic millimetres."
+              }
+            },
+            "required": [
+              "tolerance",
+              "trianglesBefore",
+              "trianglesAfter",
+              "volumeBefore",
+              "volumeAfter"
+            ],
+            "additionalProperties": false,
+            "description": "The lattice's mesh as meshed and as written; the record's 'simplification' gives more. Every mesh is checked closed and free of crossing triangles before it is written."
+          },
+          "timings": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "number",
+                "minimum": 0
+              },
+              "lattice": {
+                "type": "number",
+                "minimum": 0
+              },
+              "simplify": {
+                "type": "number",
+                "minimum": 0
+              },
+              "check": {
+                "type": "number",
+                "minimum": 0
+              },
+              "write": {
+                "type": "number",
+                "minimum": 0
+              },
+              "total": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "read",
+              "lattice",
+              "simplify",
+              "check",
+              "write",
+              "total"
+            ],
+            "additionalProperties": false,
+            "description": "Milliseconds spent reading the part ('read'), building the lattice ('lattice'), simplifying its mesh ('simplify'), checking the meshes ('check'), writing the files ('write'), and in all ('total')."
+          }
+        },
+        "required": [
+          "part",
+          "lattice",
+          "simplification",
+          "timings"
+        ],
+        "additionalProperties": false,
+        "description": "The report of a TPMS lattice: the part, the lattice's record, the simplification and the timings."
       }
     },
     "securitySchemes": {

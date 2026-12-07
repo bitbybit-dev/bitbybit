@@ -1433,7 +1433,8 @@ export class SheetMetalTabDto<T, F> {
      */
     insideFace!: F;
     /**
-     * A flat face on the plane of `insideFace` that touches or overlaps it.
+     * A flat face on the plane of `insideFace` that touches or overlaps it. One within a hundredth of
+     * the thickness of that plane is put onto it; one farther, refused.
      * @default undefined
      */
     tab!: F;
@@ -1461,8 +1462,8 @@ export class SheetMetalCutDto<T, F, W> {
      */
     face!: F;
     /**
-     * Closed wires on the face's plane; each is cut square through the sheet. A profile may run over
-     * the region's outline as a notch.
+     * Closed wires on the face's plane, each cut square through the sheet. One within a hundredth of
+     * the thickness of that plane is put onto it; one farther, refused.
      * @default undefined
      */
     profiles!: W[];
@@ -1486,15 +1487,16 @@ export class SheetMetalCutDto<T, F, W> {
 }
 /**
  * A part, an inside face and the corners' finish for `fabrication.sheetMetal.roundCorners`, which rounds or
- * bevels the blank corners of a region's outline.
+ * bevels the blank corners of a region's outline, those of a `kind` or those `at` names.
  */
 export class SheetMetalRoundCornersDto<T, F> {
-    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum) {
+    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]) {
         if (part !== undefined) { this.part = part; }
         if (insideFace !== undefined) { this.insideFace = insideFace; }
         if (size !== undefined) { this.size = size; }
         if (kind !== undefined) { this.kind = kind; }
         if (style !== undefined) { this.style = style; }
+        if (at !== undefined) { this.at = at; }
     }
     /**
      * The sheet metal part a previous operation returned.
@@ -1516,7 +1518,7 @@ export class SheetMetalRoundCornersDto<T, F> {
      */
     size?: number | undefined = 2;
     /**
-     * Which corners are finished.
+     * Which corners are finished when `at` names none; with `at` given, it is not read.
      * @default all
      */
     kind?: sheetMetalCornerKindEnum | undefined = sheetMetalCornerKindEnum.all;
@@ -1525,6 +1527,13 @@ export class SheetMetalRoundCornersDto<T, F> {
      * @default round
      */
     style?: sheetMetalCornerStyleEnum | undefined = sheetMetalCornerStyleEnum.round;
+    /**
+     * Points naming the corners to finish, each the corner nearest it within a tenth of the thickness;
+     * a point as near two is refused. Left out, `kind` chooses them.
+     * @default undefined
+     * @optional true
+     */
+    at?: Base.Point3[] | undefined;
 }
 /**
  * A part and a matrix that moves or mirrors it for `fabrication.sheetMetal.transform`, which carries the part's

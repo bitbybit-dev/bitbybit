@@ -42,8 +42,9 @@ export interface SheetSource {
 
 /**
  * A sheet feature's call before it runs: the API method and its inputs, the faces and edges it took by
- * index, the bodies whose names carry through it, and for a plate the sketch whose commands name its
- * walls.
+ * index, the bodies whose names carry through it, for a plate the sketch whose commands name its
+ * walls, and for a flange drawn by an outline the command of each of the outline's edges in the
+ * order its rims are numbered.
  */
 export interface Prepared {
     readonly method: string;
@@ -52,7 +53,20 @@ export interface Prepared {
     readonly edges: Record<string, number | number[]>;
     readonly sources: readonly SheetSource[];
     readonly walls?: SketchState;
+    readonly rims?: readonly (string | undefined)[];
     readonly gauge?: number;
+}
+
+/** A round-corners feature's corners as the API takes them, points in their order, and the edge each edge reference took, in its order. */
+export interface ChosenCorners {
+    readonly points: readonly [number, number, number][];
+    readonly edges: readonly number[];
+}
+
+/** A flange's outline as the API takes it, with the sketch command of each of its edges along the wire. */
+export interface DrawnOutline {
+    readonly wire: TopoDS_Shape;
+    readonly commands: readonly (string | undefined)[];
 }
 
 /** What writing a sheet feature as TypeScript needs of the exporter that writes the rest. */

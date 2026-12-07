@@ -1,15 +1,15 @@
 import * as Inputs from "../../../inputs";
 import type * as Resolved from "../../../resolved-inputs";
 import { resolveDto } from "../../../kernel-calls";
-import { isoChamferedWasherSizes, isoClearanceHoleDiameter, isoHexBoltSizes, isoHexNutSizes, isoSetScrewSizes, isoSocketHeadCapScrewSizes, isoWasherSizes } from "../../../fasteners/iso-fasteners";
+import { isoChamferedWasherSizes, isoClearanceHoleDiameter, isoFlangeBoltSizes, isoFlangeNutSizes, isoFlatHeadScrewSizes, isoHexBoltSizes, isoHexNutSizes, isoSetScrewSizes, isoSocketHeadCapScrewSizes, isoWasherSizes } from "../../../fasteners/iso-fasteners";
 import { CHAMFERED_WASHER_LENGTHS } from "../../../fasteners/iso-fasteners.constants";
-import type { ChamferedWasherSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "../../../fasteners/fastener-types";
+import type { ChamferedWasherSizes, FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, WasherSizes } from "../../../fasteners/fastener-types";
 import { checkedUnitOfLength, lengthsConverted, snappedLength, tableLength } from "../../helpers/geometry/lengths";
-import { HEX_BOLT_LENGTHS, HEX_NUT_LENGTHS, SCREW_HEAD_LENGTHS, SET_SCREW_LENGTHS, WASHER_LENGTHS } from "../../../fasteners/fasteners.constants";
+import { FLANGE_BOLT_LENGTHS, FLANGE_NUT_LENGTHS, FLAT_HEAD_LENGTHS, HEX_BOLT_LENGTHS, HEX_NUT_LENGTHS, SCREW_HEAD_LENGTHS, SET_SCREW_LENGTHS, WASHER_LENGTHS } from "../../../fasteners/fasteners.constants";
 
 /**
  * The sizes of ISO metric fasteners from M1.6 to M24, with no CAD kernel needed: clearance holes,
- * cap screws, hexagon bolts and nuts, plain washers and set screws, in the unit asked for; their
+ * cap screws, countersunk head screws, hexagon bolts and nuts, flange bolts and nuts, plain washers and set screws, in the unit asked for; their
  * threads are in `threads.iso`. `occt.parts.mechanical.fasteners.iso` builds them as solids.
  * @beta
  */
@@ -56,6 +56,27 @@ export class EngineeringFastenersIso {
     }
 
     /**
+     * Gives the head of an ISO 10642 countersunk head screw, M3 to M20: its 90 degree head, its
+     * hexagon recess, the threaded length and the countersink that takes it flush.
+     *
+     * The head's diameter is its theoretical sharp one, as wide as the countersink. Example: M6 ->
+     * head 13.44 across and 3.72 deep, a 4 mm recess
+     * @param inputs - The size and the unit
+     * @returns The head's sizes in `unit`
+     * @group screws
+     * @shortname iso flat head screw sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const head = bitbybit.engineering.mechanical.fasteners.iso.flatHeadScrewSizes({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m6 });
+     * ```
+     */
+    flatHeadScrewSizes(inputs: Inputs.Engineering.IsoSizeDto): FlatHeadScrewSizes {
+        const resolved = resolveDto(Inputs.Engineering.IsoSizeDto, inputs) as Resolved.Engineering.IsoSizeDto;
+        return lengthsConverted(isoFlatHeadScrewSizes(resolved.size), FLAT_HEAD_LENGTHS, "mm", checkedUnitOfLength(resolved.unit, "unit"));
+    }
+
+    /**
      * Gives the head of an ISO 4014 or 4017 hexagon bolt and how much of its length ISO 4014
      * threads: the width across flats, the head's height and the threaded length.
      *
@@ -78,6 +99,29 @@ export class EngineeringFastenersIso {
     }
 
     /**
+     * Gives an ISO 4162 hexagon flange bolt's head, M5 to M16, and its threaded length as for ISO
+     * 4014: across flats, the flange's diameter and edge thickness, the head's height and the threaded
+     * length.
+     *
+     * `length` is in `unit`. Example: M8, 40 millimetres long -> 10 across flats, a 17 flange, 8.5
+     * high, 22 threaded
+     * @param inputs - The size, the length and the unit
+     * @returns The bolt's sizes in `unit`
+     * @group screws
+     * @shortname iso flange bolt sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const bolt = bitbybit.engineering.mechanical.fasteners.iso.flangeBoltSizes({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8, length: 40 });
+     * ```
+     */
+    flangeBoltSizes(inputs: Inputs.Engineering.IsoFlangeBoltSizesDto): FlangeBoltSizes {
+        const resolved = resolveDto(Inputs.Engineering.IsoFlangeBoltSizesDto, inputs) as Resolved.Engineering.IsoFlangeBoltSizesDto;
+        const unit = checkedUnitOfLength(resolved.unit, "unit");
+        return lengthsConverted(isoFlangeBoltSizes(resolved.size, tableLength(resolved.length, unit, "mm")), FLANGE_BOLT_LENGTHS, "mm", unit);
+    }
+
+    /**
      * Gives an ISO 4032 hexagon nut: its width across flats and its height.
      *
      * Example: M8 -> 13 across flats, 6.8 high, in millimetres
@@ -94,6 +138,26 @@ export class EngineeringFastenersIso {
     hexNutSizes(inputs: Inputs.Engineering.IsoSizeDto): HexNutSizes {
         const resolved = resolveDto(Inputs.Engineering.IsoSizeDto, inputs) as Resolved.Engineering.IsoSizeDto;
         return lengthsConverted(isoHexNutSizes(resolved.size), HEX_NUT_LENGTHS, "mm", checkedUnitOfLength(resolved.unit, "unit"));
+    }
+
+    /**
+     * Gives an ISO 4161 hexagon nut with flange, M5 to M20: its width across flats, the flange's
+     * diameter and edge thickness, and its height.
+     *
+     * Example: M8 -> 13 across flats, a 17.9 flange, 8 high, in millimetres
+     * @param inputs - The size and the unit
+     * @returns The nut's sizes in `unit`
+     * @group nuts and washers
+     * @shortname iso flange nut sizes
+     * @drawable false
+     * @example
+     * ```typescript
+     * const nut = bitbybit.engineering.mechanical.fasteners.iso.flangeNutSizes({ size: Bit.Inputs.Engineering.isoThreadSizeEnum.m8 });
+     * ```
+     */
+    flangeNutSizes(inputs: Inputs.Engineering.IsoFlangeNutSizesDto): FlangeNutSizes {
+        const resolved = resolveDto(Inputs.Engineering.IsoFlangeNutSizesDto, inputs) as Resolved.Engineering.IsoFlangeNutSizesDto;
+        return lengthsConverted(isoFlangeNutSizes(resolved.size), FLANGE_NUT_LENGTHS, "mm", checkedUnitOfLength(resolved.unit, "unit"));
     }
 
     /**

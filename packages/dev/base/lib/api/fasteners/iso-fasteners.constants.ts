@@ -1,5 +1,5 @@
 import type { IsoThreadSize } from "../threads/thread-types";
-import type { ClearanceRow, HexRow, IsoSetScrewRow, ScrewHeadRow, WasherSizes } from "./fastener-types";
+import type { ClearanceRow, FlangeRow, FlatHeadRow, HexRow, IsoSetScrewRow, ScrewHeadRow, WasherSizes } from "./fastener-types";
 
 export const CLEARANCE_HOLES: Readonly<Record<IsoThreadSize, ClearanceRow>> = {
     "M1.6": { close: 1.7, normal: 1.8, loose: 2 },
@@ -35,6 +35,19 @@ export const SOCKET_HEAD_CAP_SCREWS: Readonly<Record<IsoThreadSize, ScrewHeadRow
     "M24": { headDiameter: 36, headHeight: 24, socketSize: 19, socketDepth: 12, counterboreDiameter: 40 },
 };
 
+export const FLAT_HEAD_SCREWS: Readonly<Partial<Record<IsoThreadSize, FlatHeadRow>>> = {
+    "M3": { headDiameter: 6.72, headHeight: 1.86, socketSize: 2, socketDepth: 1.1, threadLength: 18 },
+    "M4": { headDiameter: 8.96, headHeight: 2.48, socketSize: 2.5, socketDepth: 1.5, threadLength: 20 },
+    "M5": { headDiameter: 11.2, headHeight: 3.1, socketSize: 3, socketDepth: 1.9, threadLength: 22 },
+    "M6": { headDiameter: 13.44, headHeight: 3.72, socketSize: 4, socketDepth: 2.2, threadLength: 24 },
+    "M8": { headDiameter: 17.92, headHeight: 4.96, socketSize: 5, socketDepth: 3, threadLength: 28 },
+    "M10": { headDiameter: 22.4, headHeight: 6.2, socketSize: 6, socketDepth: 3.6, threadLength: 32 },
+    "M12": { headDiameter: 26.88, headHeight: 7.44, socketSize: 8, socketDepth: 4.3, threadLength: 36 },
+    "M14": { headDiameter: 30.8, headHeight: 8.4, socketSize: 10, socketDepth: 4.5, threadLength: 40 },
+    "M16": { headDiameter: 33.6, headHeight: 8.8, socketSize: 10, socketDepth: 4.8, threadLength: 44 },
+    "M20": { headDiameter: 40.32, headHeight: 10.16, socketSize: 12, socketDepth: 5.6, threadLength: 52 },
+};
+
 export const HEX_BOLT_HEADS: Readonly<Record<IsoThreadSize, HexRow>> = {
     "M1.6": { acrossFlats: 3.2, height: 1.1 },
     "M2": { acrossFlats: 4, height: 1.4 },
@@ -50,6 +63,27 @@ export const HEX_BOLT_HEADS: Readonly<Record<IsoThreadSize, HexRow>> = {
     "M16": { acrossFlats: 24, height: 10 },
     "M20": { acrossFlats: 30, height: 12.5 },
     "M24": { acrossFlats: 36, height: 15 },
+};
+
+export const FLANGE_BOLTS: Readonly<Partial<Record<IsoThreadSize, FlangeRow>>> = {
+    "M5": { acrossFlats: 7, flangeDiameter: 11.4, flangeThickness: 1, height: 5.6 },
+    "M6": { acrossFlats: 8, flangeDiameter: 13.6, flangeThickness: 1.1, height: 6.8 },
+    "M8": { acrossFlats: 10, flangeDiameter: 17, flangeThickness: 1.2, height: 8.5 },
+    "M10": { acrossFlats: 13, flangeDiameter: 20.8, flangeThickness: 1.5, height: 9.7 },
+    "M12": { acrossFlats: 15, flangeDiameter: 24.7, flangeThickness: 1.8, height: 11.9 },
+    "M14": { acrossFlats: 18, flangeDiameter: 28.6, flangeThickness: 2.1, height: 12.9 },
+    "M16": { acrossFlats: 21, flangeDiameter: 32.8, flangeThickness: 2.4, height: 15.1 },
+};
+
+export const FLANGE_NUTS: Readonly<Partial<Record<IsoThreadSize, FlangeRow>>> = {
+    "M5": { acrossFlats: 8, flangeDiameter: 11.8, flangeThickness: 1, height: 5 },
+    "M6": { acrossFlats: 10, flangeDiameter: 14.2, flangeThickness: 1.1, height: 6 },
+    "M8": { acrossFlats: 13, flangeDiameter: 17.9, flangeThickness: 1.2, height: 8 },
+    "M10": { acrossFlats: 15, flangeDiameter: 21.8, flangeThickness: 1.5, height: 10 },
+    "M12": { acrossFlats: 18, flangeDiameter: 26, flangeThickness: 1.8, height: 12 },
+    "M14": { acrossFlats: 21, flangeDiameter: 29.9, flangeThickness: 2.1, height: 14 },
+    "M16": { acrossFlats: 24, flangeDiameter: 34.5, flangeThickness: 2.4, height: 16 },
+    "M20": { acrossFlats: 30, flangeDiameter: 42.8, flangeThickness: 3, height: 20 },
 };
 
 export const HEX_NUTS: Readonly<Record<IsoThreadSize, HexRow>> = {
@@ -117,3 +151,4 @@ export const WASHER_CHAMFER_SHARE = 0.25;
 export const WASHER_CHAMFER_ANGLE = 30;
 export const SMALLEST_CHAMFERED_WASHER = 5;
 export const CHAMFERED_WASHER_LENGTHS = ["innerDiameter", "outerDiameter", "thickness", "chamferHeight", "chamferWidth"] as const;
+export const FLAT_HEAD_ANGLE = 90;

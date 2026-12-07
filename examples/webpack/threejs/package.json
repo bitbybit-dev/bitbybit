@@ -1,6 +1,6 @@
 {
     "name": "threejs",
-    "version": "1.8.1",
+    "version": "1.8.2",
     "description": "",
     "private": true,
     "scripts": {
@@ -12,7 +12,7 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "@bitbybit-dev/threejs": "1.8.1",
+        "@bitbybit-dev/threejs": "1.8.2",
         "lil-gui": "0.20.0"
     },
     "devDependencies": {
@@ -28,6 +28,7 @@
     },
     "overrides": {
         "qs": "^6.16.0",
-        "uuid": "^11.1.1"
+        "uuid": "^11.1.1",
+        "websocket-driver": "^0.8.3"
     }
 }

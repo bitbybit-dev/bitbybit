@@ -53,6 +53,7 @@ export namespace Dates {
 export namespace Engineering {
     export type AnsiBallBearingSizesDto = WithDefaults<Inputs.Engineering.AnsiBallBearingSizesDto, "designation" | "shields" | "unit">;
     export type AnsiClearanceHoleDto = WithDefaults<Inputs.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
+    export type AnsiFlangeBoltSizesDto = WithDefaults<Inputs.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
     export type AnsiHexBoltSizesDto = WithDefaults<Inputs.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
     export type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
     export type AnsiKnurlSizesDto = WithDefaults<Inputs.Engineering.AnsiKnurlSizesDto, "diameter" | "diametralPitch" | "pattern" | "unit">;
@@ -80,6 +81,8 @@ export namespace Engineering {
     export type InternalGearPairDto = WithDefaults<Inputs.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
     export type IsoBallBearingSizesDto = WithDefaults<Inputs.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     export type IsoClearanceHoleDto = WithDefaults<Inputs.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
+    export type IsoFlangeBoltSizesDto = WithDefaults<Inputs.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
+    export type IsoFlangeNutSizesDto = WithDefaults<Inputs.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
     export type IsoHexBoltSizesDto = WithDefaults<Inputs.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
     export type IsoSetScrewSizesDto = WithDefaults<Inputs.Engineering.IsoSetScrewSizesDto, "point" | "size" | "unit">;
     export type IsoSizeDto = WithDefaults<Inputs.Engineering.IsoSizeDto, "size" | "unit">;

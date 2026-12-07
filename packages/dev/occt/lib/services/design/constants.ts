@@ -35,3 +35,4 @@ export const DESIGN_SKETCH_PLANES = {
     YZ: { normal: [1, 0, 0], direction: [0, 1, 0] },
 } as const;
 
+export const FILTER_POINT_KINDS: ReadonlySet<string> = new Set(["point", "point2", "point3", "vector2", "vector3"]);

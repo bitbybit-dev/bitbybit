@@ -2,7 +2,7 @@ import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt"
 import type { DtoRegistry } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { give, nameOf } from "./names";
+import { give, giveByCommand, nameOf } from "./names";
 import { DesignProblem, pointer } from "./problems";
 import { release } from "../base/release";
 import { isKeptNotValid } from "../base/booleans.service";
@@ -30,6 +30,20 @@ export function faceCount(shape: TopoDS_Shape, run: DesignRun): number {
 
 export const KEPT_NOT_VALID_NOTE = "its boolean came back not valid, and no rebuild of it was; the body is kept as it came, and a feature built on it may fail";
 
+export const UNREAD_SKETCH_NOTE = "only suppressed features read it, so it was not drawn";
+
+export const IDLE_CUT_NOTE = "its tool removed nothing from the body: the tool does not reach it, or lies wholly in a hole";
+export const IDLE_ADD_NOTE = "its tool added nothing to the body: the tool lies wholly inside it";
+
+export function idleToolNote(join: Models.OCCT.DesignJoin, tool: string | undefined): string {
+    const note = join === "cut" ? IDLE_CUT_NOTE : IDLE_ADD_NOTE;
+    return tool === undefined ? note : note.replace("its tool", `the tool "${tool}"`);
+}
+
+export function leftNoFace(history: Models.OCCT.ShapeHistory): boolean {
+    return history.faces.every(images => images.length === 0);
+}
+
 export function notedBoolean<T extends Models.OCCT.ShapeWithHistories<TopoDS_Shape> | Models.OCCT.ShapeWithHistory<TopoDS_Shape>>(made: T, run: DesignRun): T {
     if (isKeptNotValid(made.shape)) {
         run.notes.push(KEPT_NOT_VALID_NOTE);
@@ -38,7 +52,7 @@ export function notedBoolean<T extends Models.OCCT.ShapeWithHistories<TopoDS_Sha
 }
 
 export function contextOf(body: BodyState, run: DesignRun): ResolveContext {
-    return { shape: body.shape, names: body.names, occt: run.occt, occ: run.occ, base: run.base, suppressed: run.suppressed, rebinding: run.rebinding };
+    return { shape: body.shape, names: body.names, occt: run.occt, occ: run.occ, base: run.base, suppressed: run.suppressed, rebinding: run.rebinding, parameters: run.parameters };
 }
 
 export function bodyOf(name: string, run: DesignRun): BodyState {
@@ -250,8 +264,7 @@ export function profileNames(feature: string, profiles: readonly ProfileHistory[
     give(given, profiles[profiles.length - 1]!.history.lastFaces, nameOf(feature, "end"));
     for (const { history, commands } of profiles) {
         history.facesFromEdges.forEach((faces, edge) => {
-            const command = commands[edge];
-            give(given, faces, nameOf(feature, "side"), ...(command === undefined ? [] : [nameOf(feature, "side", command)]));
+            giveByCommand(given, faces, feature, "side", commands[edge]);
         });
     }
     return given;

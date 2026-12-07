@@ -15,7 +15,7 @@ const problemOf = (run: () => unknown): { path: string; message: string } => {
 };
 
 const valuesOf = (parameters: unknown, configurations?: unknown, configuration?: string, overrides?: Record<string, unknown>): Record<string, unknown> =>
-    Object.fromEntries(parameterValues(parameters, configurations, { configuration, overrides }));
+    Object.fromEntries(parameterValues({ parameters, configurations }, { configuration, overrides }));
 
 describe("design values", () => {
     describe("pointer", () => {
@@ -183,6 +183,122 @@ describe("design values", () => {
         });
     });
 
+    describe("functions", () => {
+        const withFunctions = (functions: unknown, parameters: unknown = {}): Record<string, unknown> => Object.fromEntries(parameterValues({ parameters, functions }, {}));
+
+        it("should refuse a value whose functions call one another past the budget of calls, before it runs for minutes", () => {
+            // Arrange
+            const doubling = Object.fromEntries(Array.from({ length: 21 }, (_, index) => [`f${index}`, { args: ["x"], expr: index === 0 ? "x + 1" : `f${index - 1}(x) + f${index - 1}(x)` }]));
+
+            // Act
+            const small = withFunctions(doubling, { p: "f10(1)" });
+            const doubled = problemOf(() => withFunctions(doubling, { p: "f20(1)" }));
+
+            // Assert
+            expect(small["p"]).toBe(2048);
+            expect(doubled).toEqual({ path: "/parameters/p", message: "a value calls functions at most 10000 times" });
+        });
+
+        it("should refuse functions that nest deeper than the evaluator can follow, at the function, before anything calls them", () => {
+            // Arrange
+            const nested = (inner: string): string => `${"1 + (".repeat(60)}${inner}${")".repeat(60)}`;
+            const chain = Object.fromEntries(Array.from({ length: 64 }, (_, index) => [`f${index}`, { args: ["x"], expr: index === 63 ? "x" : nested(`f${index + 1}(x)`) }]));
+            const short = Object.fromEntries(Array.from({ length: 8 }, (_, index) => [`f${index}`, { args: ["x"], expr: index === 7 ? "x" : nested(`f${index + 1}(x)`) }]));
+
+            // Act
+            const deep = problemOf(() => withFunctions(chain));
+            const fine = withFunctions(short, { p: "f0(0)" });
+
+            // Assert
+            expect(deep?.path).toBe("/functions/f0/expr");
+            expect(deep?.message).toMatch(/^"f0" nests \d+ deep with the functions it calls, more than 1000: /);
+            expect(fine["p"]).toBe(420);
+        });
+
+        it("should let parameters and later expressions call the document's functions", () => {
+            // Arrange
+            const functions = { reach: { args: ["x", "y"], expr: "hypot(x, y)" }, half: { args: ["v"], expr: "v / 2", description: "Half of v" } };
+
+            // Act
+            const values = parameterValues({ parameters: { width: 6, depth: 8, diagonal: "half(reach(width, depth))" }, functions }, {});
+            const later = numberOf("reach(3, 4) + diagonal", values, "/features/0/length");
+
+            // Assert
+            expect(values.get("diagonal")).toBe(5);
+            expect(later).toBe(10);
+        });
+
+        it("should refuse a function that reads a name other than its arguments, at its expression", () => {
+            // Act
+            const parameter = problemOf(() => withFunctions({ grown: { args: ["x"], expr: "x + width" } }, { width: 5 }));
+            const configuration = problemOf(() => withFunctions({ chosen: { args: [], expr: "configuration" } }));
+
+            // Assert
+            expect(parameter).toEqual({ path: "/functions/grown/expr", message: "\"width\" is not an argument of \"grown\": a function reads only its args, so pass what it needs" });
+            expect(configuration).toEqual({ path: "/functions/chosen/expr", message: "\"configuration\" is not an argument of \"chosen\": a function reads only its args, so pass what it needs" });
+        });
+
+        it("should refuse a function that calls itself, directly or through others", () => {
+            // Act
+            const direct = problemOf(() => withFunctions({ f: { args: ["x"], expr: "f(x - 1)" } }));
+            const through = problemOf(() => withFunctions({ f: { args: ["x"], expr: "g(x)" }, g: { args: ["x"], expr: "h(x)" }, h: { args: ["x"], expr: "f(x) + 1" } }));
+
+            // Assert
+            expect(direct).toEqual({ path: "/functions/f/expr", message: "\"f\" calls itself" });
+            expect(through).toEqual({ path: "/functions/f/expr", message: "\"f\" calls itself through \"g\", \"h\"" });
+        });
+
+        it("should refuse a call of a function the document lacks and a call with the wrong number of values", () => {
+            // Act
+            const unknown = problemOf(() => withFunctions({ f: { args: ["x"], expr: "g(x)" } }));
+            const arity = problemOf(() => withFunctions({ f: { args: ["x"], expr: "g(x, 1)" }, g: { args: ["x"], expr: "x" } }));
+            const fromParameter = problemOf(() => withFunctions({ g: { args: ["x"], expr: "x" } }, { size: "g(1, 2)" }));
+
+            // Assert
+            expect(unknown).toEqual({ path: "/functions/f/expr", message: "\"g\" is not a function expressions know" });
+            expect(arity).toEqual({ path: "/functions/f/expr", message: "\"g\" takes 1 value, not 2" });
+            expect(fromParameter).toEqual({ path: "/parameters/size", message: "\"g\" takes 1 value, not 2" });
+        });
+
+        it("should refuse names a constant, a built-in function, a parameter or another argument already has", () => {
+            // Act
+            const problems = [
+                problemOf(() => withFunctions({ sin: { args: ["x"], expr: "x" } })),
+                problemOf(() => withFunctions({ lookup: { args: ["x"], expr: "x" } })),
+                problemOf(() => withFunctions({ pi: { args: [], expr: "3" } })),
+                problemOf(() => withFunctions({ size: { args: [], expr: "3" } }, { size: 2 })),
+                problemOf(() => withFunctions({ f: { args: ["x", "x"], expr: "x" } })),
+                problemOf(() => withFunctions({ f: { args: ["e"], expr: "e" } })),
+                problemOf(() => withFunctions({ "2f": { args: [], expr: "1" } })),
+            ];
+
+            // Assert
+            expect(problems.map(problem => problem.path)).toEqual(["/functions/sin", "/functions/lookup", "/functions/pi", "/functions/size", "/functions/f/args/1", "/functions/f/args/0", "/functions/2f"]);
+            expect(problems[0]!.message).toMatch(/^"sin" is reserved: .*sin.*cannot name functions$/);
+            expect(problems[3]!.message).toBe("\"size\" names a parameter too: a function and a parameter need names of their own");
+            expect(problems[4]!.message).toBe("\"x\" is an argument twice");
+        });
+
+        it("should refuse functions of the wrong shape and more functions than the limit", () => {
+            // Arrange
+            const many = Object.fromEntries(Array.from({ length: 101 }, (_, index) => [`f${index}`, { args: [], expr: "1" }]));
+
+            // Act
+            const problems = [
+                problemOf(() => withFunctions([])),
+                problemOf(() => withFunctions({ f: "x * 2" })),
+                problemOf(() => withFunctions({ f: { args: "x", expr: "x" } })),
+                problemOf(() => withFunctions({ f: { args: ["x"], expr: 2 } })),
+                problemOf(() => withFunctions({ f: { args: ["x"], expr: "x", body: "x" } })),
+                problemOf(() => withFunctions(many)),
+            ];
+
+            // Assert
+            expect(problems.map(problem => problem.path)).toEqual(["/functions", "/functions/f", "/functions/f/args", "/functions/f/expr", "/functions/f/body", "/functions"]);
+            expect(problems[5]!.message).toBe("a document declares at most 100 functions");
+        });
+    });
+
     describe("numbers, points, switches and counts", () => {
         const parameters = new Map<string, number | string>([["size", 4], ["finish", "raw"]]);
 
@@ -193,7 +309,7 @@ describe("design values", () => {
             // Act
             const tooMany = problemOf(() => countOf("10^9", parameters, "/features/2/count", 2, 1000));
             const atMost = countOf(1000, parameters, "/features/2/count", 2, 1000);
-            const parametersProblem = problemOf(() => parameterValues(many, undefined, {}));
+            const parametersProblem = problemOf(() => parameterValues({ parameters: many }, {}));
 
             // Assert
             expect(tooMany).toEqual({ path: "/features/2/count", message: "a count of at most 1000 is expected, not 1000000000" });

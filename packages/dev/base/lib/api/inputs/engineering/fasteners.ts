@@ -97,6 +97,61 @@ export class IsoHexBoltSizesDto extends IsoSizeSharedDto {
 }
 
 /**
+ * An ISO 4162 hexagon flange bolt's thread size and length and a unit, for
+ * `engineering.mechanical.fasteners.iso.flangeBoltSizes`.
+ */
+export class IsoFlangeBoltSizesDto {
+    constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum) {
+        if (size !== undefined) { this.size = size; }
+        if (length !== undefined) { this.length = length; }
+        if (unit !== undefined) { this.unit = unit; }
+    }
+    /**
+     * The length of the bolt from under its flange to its tip, in `unit`, which sets how much of it
+     * ISO 4162 threads.
+     * @default 10
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    length?: number | undefined = 10;
+    /**
+     * The thread size, from M5 to M16.
+     * @default m8
+     */
+    size?: isoThreadSizeEnum | undefined = isoThreadSizeEnum.m8;
+    /**
+     * The unit every length the method takes or gives is in; the size names a metric thread
+     * whatever it is.
+     * @default millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+}
+
+/**
+ * An ISO 4161 hexagon nut with flange's thread size and a unit, for
+ * `engineering.mechanical.fasteners.iso.flangeNutSizes`.
+ */
+export class IsoFlangeNutSizesDto {
+    constructor(size?: isoThreadSizeEnum, unit?: Base.unitOfLengthEnum) {
+        if (size !== undefined) { this.size = size; }
+        if (unit !== undefined) { this.unit = unit; }
+    }
+    /**
+     * The thread size, from M5 to M20.
+     * @default m8
+     */
+    size?: isoThreadSizeEnum | undefined = isoThreadSizeEnum.m8;
+    /**
+     * The unit every length the method takes or gives is in; the size names a metric thread
+     * whatever it is.
+     * @default millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+}
+
+/**
  * An ISO set screw's thread size, point and length and a unit, for
  * `engineering.mechanical.fasteners.iso.setScrewSizes`.
  */
@@ -218,6 +273,29 @@ export class AnsiHexBoltSizesDto extends AnsiSizeSharedDto {
     /**
      * The length of the screw from under its head to its tip, in `unit`, which sets how much of
      * it ASME B18.2.1 threads.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.125
+     */
+    length?: number | undefined = 1;
+}
+
+/**
+ * An ASME B18.2.1 hex flange screw's thread size and length and a unit, for
+ * `engineering.mechanical.fasteners.ansi.flangeBoltSizes`.
+ */
+export class AnsiFlangeBoltSizesDto extends AnsiSizeSharedDto {
+    constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum) {
+        super();
+        if (size !== undefined) { this.size = size; }
+        if (length !== undefined) { this.length = length; }
+        if (unit !== undefined) { this.unit = unit; }
+    }
+    /**
+     * The length of the screw from under its flange to its tip, in `unit`, which sets how much of it
+     * is threaded.
      * @default 1
      * @minimum 0
      * @exclusiveMinimum true

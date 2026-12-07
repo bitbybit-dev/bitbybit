@@ -3,9 +3,9 @@ export const IN_RADIANS = " * Math.PI / 180";
 export const IN_DEGREES = " * 180 / Math.PI";
 
 /** A function a document's expressions compute differently from JavaScript's `Math`. */
-export type MathHelper = "sin" | "cos" | "tan" | "asin" | "acos" | "round";
+export type MathHelper = "sin" | "cos" | "tan" | "asin" | "acos" | "round" | "lookup";
 
-const MATH_ORDER: readonly MathHelper[] = ["sin", "cos", "tan", "asin", "acos", "round"];
+const MATH_ORDER: readonly MathHelper[] = ["sin", "cos", "tan", "asin", "acos", "round", "lookup"];
 
 const EXACT_TABLE = "[[0, 0], [30, 0.5], [45, Math.SQRT1_2], [60, Math.sqrt(3) / 2], [90, 1]]";
 
@@ -50,7 +50,37 @@ export const MATH_HELPERS: Record<MathHelper, MathHelperCode> = {
         ].join("\n"),
     },
     round: { name: "roundHalfAway", code: () => "(value: number): number => Math.sign(value) * Math.round(Math.abs(value)) + 0" },
+    lookup: {
+        name: "lookupIn",
+        code: () => [
+            "<T extends number | string>(key: number | string, keys: readonly (number | string)[], values: readonly (T | (() => T))[], mode = \"step\"): T => {",
+            "    const valueAt = (index: number): T => {",
+            "        const value = values[index]!;",
+            "        return typeof value === \"function\" ? value() : value;",
+            "    };",
+            "    if (typeof key === \"string\") {",
+            "        const index = keys.indexOf(key);",
+            "        if (index === -1) {",
+            "            throw new Error(`lookup() has no key '${key}'`);",
+            "        }",
+            "        return valueAt(index);",
+            "    }",
+            "    const below = keys.reduce<number>((found, each, index) => (each as number) <= key ? index : found, -1);",
+            "    if (below === -1 || (mode === \"linear\" && key > (keys[keys.length - 1] as number))) {",
+            "        throw new Error(`lookup() has no key around ${key}`);",
+            "    }",
+            "    if (mode !== \"linear\" || key === keys[below]) {",
+            "        return valueAt(below);",
+            "    }",
+            "    const t = bitbybit.math.inverseLerp({ start: keys[below] as number, end: keys[below + 1] as number, value: key });",
+            "    return bitbybit.math.lerp({ start: valueAt(below) as number, end: valueAt(below + 1) as number, t }) as T;",
+            "}",
+        ].join("\n"),
+    },
 };
+
+/** The names the maths helpers are written under when nothing else holds them. */
+export const MATH_HELPER_NAMES: ReadonlySet<string> = new Set(Object.values(MATH_HELPERS).map(helper => helper.name));
 
 /** The declarations of the maths helpers `names` gives names, in an order where each follows those it calls. */
 export function mathHelperDeclarations(names: ReadonlyMap<MathHelper, string>): string[] {

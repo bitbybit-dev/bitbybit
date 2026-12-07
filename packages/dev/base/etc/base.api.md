@@ -1022,6 +1022,10 @@ namespace Engineering_2 {
         constructor(size?: ansiThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    class AnsiFlangeBoltSizesDto extends AnsiSizeSharedDto {
+        constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+    }
     class AnsiHexBoltSizesDto extends AnsiSizeSharedDto {
         constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1337,6 +1341,17 @@ namespace Engineering_2 {
         constructor(size?: isoThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    class IsoFlangeBoltSizesDto {
+        constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class IsoFlangeNutSizesDto {
+        constructor(size?: isoThreadSizeEnum, unit?: Base.unitOfLengthEnum);
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
     class IsoHexBoltSizesDto extends IsoSizeSharedDto {
         constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1494,6 +1509,8 @@ namespace Engineering_3 {
     // (undocumented)
     type AnsiClearanceHoleDto = WithDefaults<Inputs_2.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
     // (undocumented)
+    type AnsiFlangeBoltSizesDto = WithDefaults<Inputs_2.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
     type AnsiHexBoltSizesDto = WithDefaults<Inputs_2.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
     type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs_2.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
@@ -1547,6 +1564,10 @@ namespace Engineering_3 {
     type IsoBallBearingSizesDto = WithDefaults<Inputs_2.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     // (undocumented)
     type IsoClearanceHoleDto = WithDefaults<Inputs_2.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeBoltSizesDto = WithDefaults<Inputs_2.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeNutSizesDto = WithDefaults<Inputs_2.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
     // (undocumented)
     type IsoHexBoltSizesDto = WithDefaults<Inputs_2.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
@@ -1614,6 +1635,9 @@ export class EngineeringFasteners {
 // @beta
 export class EngineeringFastenersAnsi {
     clearanceHole(inputs: Inputs_2.Engineering.AnsiClearanceHoleDto): number;
+    flangeBoltSizes(inputs: Inputs_2.Engineering.AnsiFlangeBoltSizesDto): FlangeBoltSizes;
+    flangeNutSizes(inputs: Inputs_2.Engineering.AnsiSizeDto): FlangeNutSizes;
+    flatHeadScrewSizes(inputs: Inputs_2.Engineering.AnsiSizeDto): FlatHeadScrewSizes;
     hexBoltSizes(inputs: Inputs_2.Engineering.AnsiHexBoltSizesDto): HexBoltSizes;
     hexNutSizes(inputs: Inputs_2.Engineering.AnsiSizeDto): HexNutSizes;
     setScrewSizes(inputs: Inputs_2.Engineering.AnsiSetScrewSizesDto): SetScrewSizes;
@@ -1625,6 +1649,9 @@ export class EngineeringFastenersAnsi {
 export class EngineeringFastenersIso {
     chamferedWasherSizes(inputs: Inputs_2.Engineering.IsoSizeDto): ChamferedWasherSizes;
     clearanceHole(inputs: Inputs_2.Engineering.IsoClearanceHoleDto): number;
+    flangeBoltSizes(inputs: Inputs_2.Engineering.IsoFlangeBoltSizesDto): FlangeBoltSizes;
+    flangeNutSizes(inputs: Inputs_2.Engineering.IsoFlangeNutSizesDto): FlangeNutSizes;
+    flatHeadScrewSizes(inputs: Inputs_2.Engineering.IsoSizeDto): FlatHeadScrewSizes;
     hexBoltSizes(inputs: Inputs_2.Engineering.IsoHexBoltSizesDto): HexBoltSizes;
     hexNutSizes(inputs: Inputs_2.Engineering.IsoSizeDto): HexNutSizes;
     setScrewSizes(inputs: Inputs_2.Engineering.IsoSetScrewSizesDto): SetScrewSizes;
@@ -1782,6 +1809,35 @@ export function englishList(items: readonly string[]): string;
 
 // @public
 export function fillFailureMessage(template: string, details: KernelFailureDetails | undefined, formatList?: (items: readonly string[]) => string): string;
+
+// @public
+export interface FlangeBoltSizes {
+    readonly acrossFlats: number;
+    readonly flangeDiameter: number;
+    readonly flangeThickness: number;
+    readonly headHeight: number;
+    readonly threadLength: number;
+}
+
+// @public
+export interface FlangeNutSizes {
+    readonly acrossFlats: number;
+    readonly flangeDiameter: number;
+    readonly flangeThickness: number;
+    readonly height: number;
+}
+
+// @public
+export interface FlatHeadScrewSizes {
+    readonly countersinkAngle: number;
+    readonly countersinkDiameter: number;
+    readonly headAngle: number;
+    readonly headDiameter: number;
+    readonly headHeight: number;
+    readonly socketDepth: number;
+    readonly socketSize: number;
+    readonly threadLength: number;
+}
 
 // @public
 export class Frame {
