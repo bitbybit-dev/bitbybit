@@ -1282,6 +1282,10 @@ namespace Engineering {
         constructor(size?: ansiThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    class AnsiFlangeBoltSizesDto extends AnsiSizeSharedDto {
+        constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+    }
     class AnsiHexBoltSizesDto extends AnsiSizeSharedDto {
         constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1597,6 +1601,17 @@ namespace Engineering {
         constructor(size?: isoThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    class IsoFlangeBoltSizesDto {
+        constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class IsoFlangeNutSizesDto {
+        constructor(size?: isoThreadSizeEnum, unit?: Base.unitOfLengthEnum);
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
     class IsoHexBoltSizesDto extends IsoSizeSharedDto {
         constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1754,6 +1769,8 @@ namespace Engineering_2 {
     // (undocumented)
     type AnsiClearanceHoleDto = WithDefaults<Inputs_8.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
     // (undocumented)
+    type AnsiFlangeBoltSizesDto = WithDefaults<Inputs_8.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
     type AnsiHexBoltSizesDto = WithDefaults<Inputs_8.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
     type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs_8.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
@@ -1807,6 +1824,10 @@ namespace Engineering_2 {
     type IsoBallBearingSizesDto = WithDefaults<Inputs_8.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     // (undocumented)
     type IsoClearanceHoleDto = WithDefaults<Inputs_8.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeBoltSizesDto = WithDefaults<Inputs_8.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeNutSizesDto = WithDefaults<Inputs_8.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
     // (undocumented)
     type IsoHexBoltSizesDto = WithDefaults<Inputs_8.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
@@ -5514,6 +5535,19 @@ namespace OCCT {
         size?: Engineering.ansiThreadSizeEnum | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
     }
+    class AnsiFlangeBoltDto extends AnsiScrewSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        fullyThreaded?: boolean | undefined;
+    }
+    class AnsiFlangeNutDto extends AnsiFastenerSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+    }
+    class AnsiFlatHeadScrewDto extends AnsiFastenerSharedDto {
+        constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        length?: number | undefined;
+        modelledThread?: boolean | undefined;
+        series?: Engineering.ansiThreadSeriesEnum | undefined;
+    }
     class AnsiHexBoltDto extends AnsiScrewSharedDto {
         constructor(size?: Engineering.ansiThreadSizeEnum, series?: Engineering.ansiThreadSeriesEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         fullyThreaded?: boolean | undefined;
@@ -6414,12 +6448,14 @@ namespace OCCT {
         sketches?: boolean | undefined;
     }
     class DesignClashesDto {
-        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number);
+        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]);
+        allowed?: [string, string][] | undefined;
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         clearance?: number | undefined;
         configuration?: string | undefined;
         document: Models.OCCT.DesignDocument;
         documents?: Models.OCCT.DesignDocument[] | undefined;
+        minimumVolume?: number | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
     }
     class DesignDocumentDto {
@@ -7518,6 +7554,26 @@ namespace OCCT {
         frame?: Base.Frame | undefined;
         size?: Engineering.isoThreadSizeEnum | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class IsoFlangeBoltDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        frame?: Base.Frame | undefined;
+        fullyThreaded?: boolean | undefined;
+        length?: number | undefined;
+        modelledThread?: boolean | undefined;
+        size?: Engineering.isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class IsoFlangeNutDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        frame?: Base.Frame | undefined;
+        size?: Engineering.isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class IsoFlatHeadScrewDto extends IsoFastenerSharedDto {
+        constructor(size?: Engineering.isoThreadSizeEnum, length?: number, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        length?: number | undefined;
+        modelledThread?: boolean | undefined;
     }
     class IsoHexBoltDto extends IsoScrewSharedDto {
         constructor(size?: Engineering.isoThreadSizeEnum, length?: number, fullyThreaded?: boolean, modelledThread?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
@@ -9193,7 +9249,8 @@ namespace OCCT {
         role: string;
     }
     class SheetMetalRoundCornersDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum);
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]);
+        at?: Base.Point3[] | undefined;
         insideFace: F;
         kind?: sheetMetalCornerKindEnum | undefined;
         part: Models.OCCT.SheetPart<T>;
@@ -10192,6 +10249,12 @@ namespace OCCT_3 {
     // (undocumented)
     type AnsiFastenerSharedDto = WithDefaults<Inputs_2.OCCT.AnsiFastenerSharedDto, "size" | "unit">;
     // (undocumented)
+    type AnsiFlangeBoltDto = WithDefaults<Inputs_2.OCCT.AnsiFlangeBoltDto, "fullyThreaded" | "series" | "length" | "modelledThread" | "size" | "unit">;
+    // (undocumented)
+    type AnsiFlangeNutDto = WithDefaults<Inputs_2.OCCT.AnsiFlangeNutDto, "size" | "unit">;
+    // (undocumented)
+    type AnsiFlatHeadScrewDto = WithDefaults<Inputs_2.OCCT.AnsiFlatHeadScrewDto, "series" | "length" | "modelledThread" | "size" | "unit">;
+    // (undocumented)
     type AnsiHexBoltDto = WithDefaults<Inputs_2.OCCT.AnsiHexBoltDto, "fullyThreaded" | "series" | "length" | "modelledThread" | "size" | "unit">;
     // (undocumented)
     type AnsiHexNutDto = WithDefaults<Inputs_2.OCCT.AnsiHexNutDto, "size" | "unit">;
@@ -10418,7 +10481,7 @@ namespace OCCT_3 {
     // (undocumented)
     type DesignBuildDto<T> = Inputs_2.OCCT.DesignBuildDto<T>;
     // (undocumented)
-    type DesignClashesDto = WithDefaults<Inputs_2.OCCT.DesignClashesDto, "clearance">;
+    type DesignClashesDto = WithDefaults<Inputs_2.OCCT.DesignClashesDto, "clearance" | "minimumVolume">;
     // (undocumented)
     type DesignDocumentDto = Inputs_2.OCCT.DesignDocumentDto;
     // (undocumented)
@@ -10671,6 +10734,12 @@ namespace OCCT_3 {
     type IsoBallBearingDto = WithDefaults<Inputs_2.OCCT.IsoBallBearingDto, "designation" | "shields" | "unit">;
     // (undocumented)
     type IsoFastenerSharedDto = WithDefaults<Inputs_2.OCCT.IsoFastenerSharedDto, "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeBoltDto = WithDefaults<Inputs_2.OCCT.IsoFlangeBoltDto, "fullyThreaded" | "length" | "modelledThread" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeNutDto = WithDefaults<Inputs_2.OCCT.IsoFlangeNutDto, "size" | "unit">;
+    // (undocumented)
+    type IsoFlatHeadScrewDto = WithDefaults<Inputs_2.OCCT.IsoFlatHeadScrewDto, "length" | "modelledThread" | "size" | "unit">;
     // (undocumented)
     type IsoHexBoltDto = WithDefaults<Inputs_2.OCCT.IsoHexBoltDto, "fullyThreaded" | "length" | "modelledThread" | "size" | "unit">;
     // (undocumented)

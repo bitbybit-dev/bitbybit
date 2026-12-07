@@ -695,6 +695,10 @@ export namespace Engineering {
         constructor(size?: ansiThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    export class AnsiFlangeBoltSizesDto extends AnsiSizeSharedDto {
+        constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+    }
     export class AnsiHexBoltSizesDto extends AnsiSizeSharedDto {
         constructor(size?: ansiThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1010,6 +1014,17 @@ export namespace Engineering {
         constructor(size?: isoThreadSizeEnum, fit?: clearanceFitEnum, unit?: Base.unitOfLengthEnum);
         fit?: clearanceFitEnum | undefined;
     }
+    export class IsoFlangeBoltSizesDto {
+        constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
+        length?: number | undefined;
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    export class IsoFlangeNutSizesDto {
+        constructor(size?: isoThreadSizeEnum, unit?: Base.unitOfLengthEnum);
+        size?: isoThreadSizeEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
     export class IsoHexBoltSizesDto extends IsoSizeSharedDto {
         constructor(size?: isoThreadSizeEnum, length?: number, unit?: Base.unitOfLengthEnum);
         length?: number | undefined;
@@ -1167,6 +1182,8 @@ namespace Engineering_2 {
     // (undocumented)
     type AnsiClearanceHoleDto = WithDefaults<Inputs_2.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
     // (undocumented)
+    type AnsiFlangeBoltSizesDto = WithDefaults<Inputs_2.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
     type AnsiHexBoltSizesDto = WithDefaults<Inputs_2.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
     type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs_2.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
@@ -1220,6 +1237,10 @@ namespace Engineering_2 {
     type IsoBallBearingSizesDto = WithDefaults<Inputs_2.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     // (undocumented)
     type IsoClearanceHoleDto = WithDefaults<Inputs_2.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeBoltSizesDto = WithDefaults<Inputs_2.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
+    // (undocumented)
+    type IsoFlangeNutSizesDto = WithDefaults<Inputs_2.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
     // (undocumented)
     type IsoHexBoltSizesDto = WithDefaults<Inputs_2.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
