@@ -10149,7 +10149,7 @@
                 "type": "null"
               }
             ],
-            "description": "Completion percentage (0–100) or null if not yet started"
+            "description": "Completion percentage (0 to 100) or null if not yet started"
           },
           "computeMs": {
             "anyOf": [
@@ -10764,7 +10764,7 @@
                 "type": "null"
               }
             ],
-            "description": "Completion percentage (0–100) or null if progress is not tracked for this task kind"
+            "description": "Completion percentage (0 to 100) or null if progress is not tracked for this task kind"
           },
           "error": {
             "anyOf": [

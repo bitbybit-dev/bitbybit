@@ -5100,7 +5100,7 @@ export interface components {
             /** @description Zero-based position of this sub-task within the compound */
             index: number;
             status: components["schemas"]["TaskStatus"];
-            /** @description Completion percentage (0–100) or null if not yet started */
+            /** @description Completion percentage (0 to 100) or null if not yet started */
             progress: number | null;
             /** @description Actual compute time in milliseconds (null until completed) */
             computeMs: number | null;
@@ -5309,7 +5309,7 @@ export interface components {
              */
             label: string;
             status: components["schemas"]["TaskStatus"];
-            /** @description Completion percentage (0–100) or null if progress is not tracked for this task kind */
+            /** @description Completion percentage (0 to 100) or null if progress is not tracked for this task kind */
             progress: number | null;
             /** @description Error message when status is 'failed'. Null for all other statuses. */
             error: string | null;
