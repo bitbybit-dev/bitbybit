@@ -19,6 +19,9 @@
   "overrides": {
     "readdir-glob": {
       "minimatch": "^11.0.8"
+    },
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.4"
     }
   }
 }
