@@ -3580,7 +3580,7 @@ export interface components {
             /** @description The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own. */
             radius?: number;
             grading?: components["schemas"]["PlateauFoamGrading"];
-            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits. */
+            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits. */
             voxel?: number;
             /** @description How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius. */
             blend?: number;
@@ -3680,7 +3680,7 @@ export interface components {
             /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
         };
-        /** @description Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam refuses is refused here with the same message. */
+        /** @description Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here. */
         PlateauFoamPreviewBody: {
             /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
             stepFileId: string;
@@ -3703,7 +3703,7 @@ export interface components {
             /** @description The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own. */
             radius?: number;
             grading?: components["schemas"]["PlateauFoamGrading"];
-            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits. */
+            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits. */
             voxel?: number;
             /** @description How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius. */
             blend?: number;
@@ -3787,18 +3787,18 @@ export interface components {
                 number,
                 number
             ];
-            /** @description How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part is refused before the lattice is built. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel. */
+            /** @description How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused before the lattice is built, naming the least voxel that fits. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel. */
             voxel?: number;
             /** @description The thickness of a closed skin on the part's surface, in millimetres, blended into the lattice. Defaults to 0, no skin: the lattice then ends where the part's surface cuts it, as 'edges' says. */
             skin?: number;
-            /** @description With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature. */
+            /** @description With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. */
             blend?: number;
             /**
              * @description How the lattice ends where the part's surface cuts it, without a skin: 'sharp' (the default) trims it exactly to the part, so the cut faces lie on the part's surface, and a wall the surface meets at a shallow angle ends in a knife edge, as the solid itself would; 'rounded' rounds every rim into a fillet of 'edgeRadius' instead, for printing or simulation without knife edges, and leaves a slight lip where the rounding meets the part's surface. With a skin the lattice meets the skin, not the part, joined to it by 'blend'.
              * @enum {string}
              */
             edges?: "sharp" | "rounded";
-            /** @description With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature. Give it only with 'rounded' edges. */
+            /** @description With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. Give it only with 'rounded' edges. */
             edgeRadius?: number;
             /** @description Rounds of smoothing, which bring the mesh closer to the surface, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20. */
             smoothRounds?: number;
@@ -4718,15 +4718,15 @@ export interface components {
             simplification: {
                 /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles of the foam as meshed, before simplifying. */
                 trianglesBefore: number;
-                /** @description The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut. */
+                /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
                 trianglesAfter: number;
                 /** @description The vertices simplifying took out. */
                 collapses: number;
                 /** @description The simplifying steps left out because two triangles would have crossed. */
                 refusedCrossing: number;
-                /** @description The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
                 volumeBefore: number;
             };
             /** @description Milliseconds spent on the stages of building the foam, each named by its key, and in all ('total'). 'relax', 'smooth' and 'simplify' follow 'relaxRounds', 'smoothRounds' and 'simplifyTolerance'; 'mesh' grows as the voxel gets smaller. */
@@ -4903,10 +4903,6 @@ export interface components {
             ];
             /** @description The voxels the server looked at to build the lattice, a measure of the work it took. */
             voxels: number;
-            /** @description The same work, counted in blocks of voxels. */
-            visitedBlocks: number;
-            /** @description The blocks of voxels near the lattice's surface. */
-            activeBlocks: number;
             /** @description The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel. */
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
@@ -4958,8 +4954,6 @@ export interface components {
                 cut?: {
                     /** @description The cut faces: the triangles that lie on the part's surface. */
                     triangles: number;
-                    /** @description The short edges removed after the trim, so that the mesh as written stays free of crossing triangles. */
-                    collapsed: number;
                 };
                 /** @description The vertices on the lattice's sharp lines. */
                 creaseVertices: number;
@@ -4968,11 +4962,6 @@ export interface components {
             };
             /** @description Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest. */
             outerSurface: {
-                /**
-                 * @description The outer surface asked for: 'part', the part's own triangulation whenever the lattice can take it.
-                 * @enum {string}
-                 */
-                mode: "part" | "field";
                 /**
                  * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice.
                  * @enum {string}
@@ -4985,19 +4974,15 @@ export interface components {
                 /** @description The largest deflection of the part's triangulation, in millimetres. */
                 deflection: number;
             };
-            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles before and after, and the volume before. */
+            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
             simplification: {
                 /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
                 trianglesBefore: number;
-                /** @description The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut. */
+                /** @description The triangles as returned, after simplifying and any trim to the part. */
                 trianglesAfter: number;
-                /** @description The vertices simplifying took out. */
-                collapses: number;
-                /** @description The simplifying steps left out because two triangles would have crossed. */
-                refusedCrossing: number;
-                /** @description The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
                 volumeBefore: number;
             };
             /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges. */
@@ -5895,15 +5880,15 @@ export interface components {
             simplification: {
                 /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles of the foam as meshed, before simplifying. */
                 trianglesBefore: number;
-                /** @description The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut. */
+                /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
                 trianglesAfter: number;
                 /** @description The vertices simplifying took out. */
                 collapses: number;
                 /** @description The simplifying steps left out because two triangles would have crossed. */
                 refusedCrossing: number;
-                /** @description The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
                 volumeBefore: number;
             };
             /** @description Milliseconds spent on the stages of building the foam, each named by its key, and in all ('total'). 'relax', 'smooth' and 'simplify' follow 'relaxRounds', 'smoothRounds' and 'simplifyTolerance'; 'mesh' grows as the voxel gets smaller. */
@@ -6080,10 +6065,6 @@ export interface components {
             ];
             /** @description The voxels the server looked at to build the lattice, a measure of the work it took. */
             voxels: number;
-            /** @description The same work, counted in blocks of voxels. */
-            visitedBlocks: number;
-            /** @description The blocks of voxels near the lattice's surface. */
-            activeBlocks: number;
             /** @description The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel. */
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
@@ -6135,8 +6116,6 @@ export interface components {
                 cut?: {
                     /** @description The cut faces: the triangles that lie on the part's surface. */
                     triangles: number;
-                    /** @description The short edges removed after the trim, so that the mesh as written stays free of crossing triangles. */
-                    collapsed: number;
                 };
                 /** @description The vertices on the lattice's sharp lines. */
                 creaseVertices: number;
@@ -6145,11 +6124,6 @@ export interface components {
             };
             /** @description Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest. */
             outerSurface: {
-                /**
-                 * @description The outer surface asked for: 'part', the part's own triangulation whenever the lattice can take it.
-                 * @enum {string}
-                 */
-                mode: "part" | "field";
                 /**
                  * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice.
                  * @enum {string}
@@ -6162,19 +6136,15 @@ export interface components {
                 /** @description The largest deflection of the part's triangulation, in millimetres. */
                 deflection: number;
             };
-            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles before and after, and the volume before. */
+            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
             simplification: {
                 /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
                 trianglesBefore: number;
-                /** @description The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut. */
+                /** @description The triangles as returned, after simplifying and any trim to the part. */
                 trianglesAfter: number;
-                /** @description The vertices simplifying took out. */
-                collapses: number;
-                /** @description The simplifying steps left out because two triangles would have crossed. */
-                refusedCrossing: number;
-                /** @description The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
                 volumeBefore: number;
             };
             /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges. */
@@ -6382,11 +6352,11 @@ export interface components {
             simplification: {
                 /** @description How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles of the foam as meshed. */
                 trianglesBefore: number;
                 /** @description The triangles written. */
                 trianglesAfter: number;
-                /** @description The volume before simplifying, in cubic millimetres; for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The volume of the foam as meshed, in cubic millimetres. */
                 volumeBefore: number;
                 /** @description The volume of the mesh written, in cubic millimetres. */
                 volumeAfter: number;
@@ -6477,11 +6447,11 @@ export interface components {
             simplification: {
                 /** @description How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed. */
                 tolerance: number;
-                /** @description The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part. */
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
                 trianglesBefore: number;
                 /** @description The triangles written. */
                 trianglesAfter: number;
-                /** @description The volume before simplifying, in cubic millimetres; for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified. */
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
                 volumeBefore: number;
                 /** @description The volume of the mesh written, in cubic millimetres. */
                 volumeAfter: number;

@@ -5444,7 +5444,7 @@
             "$ref": "#/components/schemas/PlateauFoamGrading"
           },
           "voxel": {
-            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits.",
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -5805,7 +5805,7 @@
             "$ref": "#/components/schemas/PlateauFoamGrading"
           },
           "voxel": {
-            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, is refused before the foam is built, naming the least voxel that fits.",
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -5914,7 +5914,7 @@
           "stepFileId"
         ],
         "additionalProperties": false,
-        "description": "Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam refuses is refused here with the same message."
+        "description": "Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here."
       },
       "TpmsBody": {
         "type": "object",
@@ -6038,7 +6038,7 @@
             ]
           },
           "voxel": {
-            "description": "How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part is refused before the lattice is built. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel.",
+            "description": "How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused before the lattice is built, naming the least voxel that fits. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -6050,7 +6050,7 @@
             "maximum": 1000000000
           },
           "blend": {
-            "description": "With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature.",
+            "description": "With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network.",
             "type": "number",
             "minimum": 0,
             "maximum": 1000000000
@@ -6064,7 +6064,7 @@
             ]
           },
           "edgeRadius": {
-            "description": "With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature. Give it only with 'rounded' edges.",
+            "description": "With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. Give it only with 'rounded' edges.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -8969,13 +8969,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles of the foam as meshed, before simplifying."
               },
               "trianglesAfter": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut."
+                "description": "The triangles after simplifying; as many as before with a tolerance of 0."
               },
               "collapses": {
                 "type": "integer",
@@ -8991,7 +8991,7 @@
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The volume of the foam as meshed, before simplifying, in cubic millimetres."
               }
             },
             "required": [
@@ -9582,18 +9582,6 @@
             "maximum": 9007199254740991,
             "description": "The voxels the server looked at to build the lattice, a measure of the work it took."
           },
-          "visitedBlocks": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The same work, counted in blocks of voxels."
-          },
-          "activeBlocks": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The blocks of voxels near the lattice's surface."
-          },
           "activeVoxels": {
             "type": "integer",
             "minimum": 0,
@@ -9725,17 +9713,10 @@
                     "minimum": 0,
                     "maximum": 9007199254740991,
                     "description": "The cut faces: the triangles that lie on the part's surface."
-                  },
-                  "collapsed": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The short edges removed after the trim, so that the mesh as written stays free of crossing triangles."
                   }
                 },
                 "required": [
-                  "triangles",
-                  "collapsed"
+                  "triangles"
                 ]
               },
               "creaseVertices": {
@@ -9759,14 +9740,6 @@
           "outerSurface": {
             "type": "object",
             "properties": {
-              "mode": {
-                "type": "string",
-                "enum": [
-                  "part",
-                  "field"
-                ],
-                "description": "The outer surface asked for: 'part', the part's own triangulation whenever the lattice can take it."
-              },
               "source": {
                 "type": "string",
                 "enum": [
@@ -9804,7 +9777,6 @@
               }
             },
             "required": [
-              "mode",
               "source",
               "reason",
               "triangles",
@@ -9823,40 +9795,26 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
               },
               "trianglesAfter": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut."
-              },
-              "collapses": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The vertices simplifying took out."
-              },
-              "refusedCrossing": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The simplifying steps left out because two triangles would have crossed."
+                "description": "The triangles as returned, after simplifying and any trim to the part."
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
               }
             },
             "required": [
               "tolerance",
               "trianglesBefore",
               "trianglesAfter",
-              "collapses",
-              "refusedCrossing",
               "volumeBefore"
             ],
-            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles before and after, and the volume before."
+            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before."
           },
           "timings": {
             "type": "object",
@@ -9918,8 +9876,6 @@
           "skin",
           "grid",
           "voxels",
-          "visitedBlocks",
-          "activeBlocks",
           "activeVoxels",
           "partTriangles",
           "partRefinements",
@@ -12692,13 +12648,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles of the foam as meshed, before simplifying."
               },
               "trianglesAfter": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut."
+                "description": "The triangles after simplifying; as many as before with a tolerance of 0."
               },
               "collapses": {
                 "type": "integer",
@@ -12714,7 +12670,7 @@
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The volume of the foam as meshed, before simplifying, in cubic millimetres."
               }
             },
             "required": [
@@ -13315,18 +13271,6 @@
             "maximum": 9007199254740991,
             "description": "The voxels the server looked at to build the lattice, a measure of the work it took."
           },
-          "visitedBlocks": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The same work, counted in blocks of voxels."
-          },
-          "activeBlocks": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "description": "The blocks of voxels near the lattice's surface."
-          },
           "activeVoxels": {
             "type": "integer",
             "minimum": 0,
@@ -13460,17 +13404,10 @@
                     "minimum": 0,
                     "maximum": 9007199254740991,
                     "description": "The cut faces: the triangles that lie on the part's surface."
-                  },
-                  "collapsed": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "maximum": 9007199254740991,
-                    "description": "The short edges removed after the trim, so that the mesh as written stays free of crossing triangles."
                   }
                 },
                 "required": [
-                  "triangles",
-                  "collapsed"
+                  "triangles"
                 ],
                 "additionalProperties": false
               },
@@ -13496,14 +13433,6 @@
           "outerSurface": {
             "type": "object",
             "properties": {
-              "mode": {
-                "type": "string",
-                "enum": [
-                  "part",
-                  "field"
-                ],
-                "description": "The outer surface asked for: 'part', the part's own triangulation whenever the lattice can take it."
-              },
               "source": {
                 "type": "string",
                 "enum": [
@@ -13541,7 +13470,6 @@
               }
             },
             "required": [
-              "mode",
               "source",
               "reason",
               "triangles",
@@ -13561,41 +13489,27 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
               },
               "trianglesAfter": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles after simplifying and any cut; as many as before with a tolerance of 0 and no cut."
-              },
-              "collapses": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The vertices simplifying took out."
-              },
-              "refusedCrossing": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "The simplifying steps left out because two triangles would have crossed."
+                "description": "The triangles as returned, after simplifying and any trim to the part."
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres: as meshed, or for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
               }
             },
             "required": [
               "tolerance",
               "trianglesBefore",
               "trianglesAfter",
-              "collapses",
-              "refusedCrossing",
               "volumeBefore"
             ],
             "additionalProperties": false,
-            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles before and after, and the volume before."
+            "description": "How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before."
           },
           "timings": {
             "type": "object",
@@ -13658,8 +13572,6 @@
           "skin",
           "grid",
           "voxels",
-          "visitedBlocks",
-          "activeBlocks",
           "activeVoxels",
           "partTriangles",
           "partRefinements",
@@ -14377,7 +14289,7 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles of the foam as meshed."
               },
               "trianglesAfter": {
                 "type": "integer",
@@ -14387,7 +14299,7 @@
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres; for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The volume of the foam as meshed, in cubic millimetres."
               },
               "volumeAfter": {
                 "type": "number",
@@ -14693,7 +14605,7 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The triangles as meshed, before simplifying; a sharp TPMS lattice counts them before it is trimmed to the part."
+                "description": "The triangles meshed, before simplifying and before any trim to the part."
               },
               "trianglesAfter": {
                 "type": "integer",
@@ -14703,7 +14615,7 @@
               },
               "volumeBefore": {
                 "type": "number",
-                "description": "The volume before simplifying, in cubic millimetres; for a sharp TPMS lattice, an estimate of the trimmed lattice's volume unsimplified."
+                "description": "The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated."
               },
               "volumeAfter": {
                 "type": "number",
