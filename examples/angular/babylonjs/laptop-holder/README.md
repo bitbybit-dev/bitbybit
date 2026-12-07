@@ -1,10 +1,10 @@
 # Laptop Holder Configurator - Angular + BabylonJS + Vite
 
-This is a modern Angular 20+ project using the new Vite-based build system with BabylonJS and BitByBit.
+This is a modern Angular 22 project using the new Vite-based build system with BabylonJS and BitByBit.
 
 ## Features
 
-- **Angular 20+** with standalone components
+- **Angular 22** with standalone components
 - **Vite-based build** (via @angular/build)
 - **BabylonJS** for 3D rendering
 - **BitByBit OCCT** for CAD geometry (loaded from CDN - no worker files needed!)
