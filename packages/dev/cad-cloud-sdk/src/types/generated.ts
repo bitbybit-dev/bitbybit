@@ -1915,7 +1915,7 @@ export interface paths {
         put?: never;
         /**
          * Files - request an upload URL
-         * @description Returns a pre-signed URL for uploading a file via PUT.
+         * @description Returns a pre-signed URL for uploading a file via PUT. Send the file's bytes as they are, without a Content-Encoding.
          */
         post: {
             parameters: {
@@ -2117,7 +2117,7 @@ export interface paths {
         put?: never;
         /**
          * Files - confirm upload
-         * @description Confirms that the file was successfully uploaded to the pre-signed URL.
+         * @description Confirms that the file was successfully uploaded to the pre-signed URL. An upload whose size differs from the declared bytes, or that is stored with a Content-Encoding, is refused and removed; the file stays pending, so the same bytes PUT again to the URL while it is valid can be confirmed.
          */
         post: {
             parameters: {
@@ -2539,7 +2539,7 @@ export interface components {
     schemas: {
         /** @description Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. */
         ExecuteBody: {
-            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.primitives.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations. */
+            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.primitives.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
             operation: string;
             /** @description Operation-specific parameters - varies by operation. See model definitions for available parameters. */
             params?: unknown;
@@ -2548,14 +2548,14 @@ export interface components {
         PipelineBody: {
             /** @description Ordered list of CAD operations executed sequentially. Later steps can reference earlier results using '$ref:N' syntax. Supports map and choice control-flow steps. */
             steps: components["schemas"]["PipelineAnyStep"][];
-            /** @description References to previously uploaded files. Use '$file:N' in step params to inject file contents (optionally '$file:N:<format>:<codec>' to pick a read format and/or decompress - see PipelineStep.params). */
+            /** @description References to previously uploaded files, each under its own role. Use '$file:N' in step params to inject file contents (optionally '$file:N:<format>:<codec>' to pick a read format and/or decompress - see PipelineStep.params). */
             inputFiles?: components["schemas"]["InputFileItem"][];
             /** @description Output format options applied to the final pipeline result. Supports json, csv, stl, 3mf in addition to standard formats. If omitted, raw result data is stored. */
             outputs?: components["schemas"]["PipelineOutputOptions"];
         };
         /** @description A pipeline step - either a plain operation, a map (iteration), or a choice (conditional). */
         PipelineAnyStep: components["schemas"]["MapStep"] | components["schemas"]["ChoiceStep"] | components["schemas"]["PipelineStep"];
-        /** @description Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). */
+        /** @description Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
         MapStep: {
             /**
              * @description Declares this step as a map (iteration) step
@@ -2565,20 +2565,58 @@ export interface components {
             /** @description Source array to iterate over. Typically a '$ref:N' reference to a previous step that produced an array. */
             items: unknown;
             /** @description Sub-steps to execute for each item. Use '$item' for the current element, '$index' for the iteration number. */
-            steps: components["schemas"]["PipelineStep"][];
+            steps: components["schemas"]["NestedStep"][];
             /** @description Optional sub-steps to combine map results. Use '$mapResult' to reference the collected array of iteration outputs. */
-            reduce?: components["schemas"]["PipelineStep"][];
-        };
-        /** @description A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file. */
-        PipelineStep: {
-            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createSphere'). Supports OCCT, Manifold, JSCAD, and vector/math operations. */
-            operation: string;
-            /** @description Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz). */
-            params: unknown;
+            reduce?: components["schemas"]["NestedStep"][];
             /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
             output?: boolean;
         };
-        /** @description Conditional execution - evaluate a condition and run the matching branch. */
+        NestedStep: components["schemas"]["NestedMapStep"] | components["schemas"]["NestedChoiceStep"] | components["schemas"]["InnerPipelineStep"];
+        NestedMapStep: {
+            /** @constant */
+            type: "map";
+            items: unknown;
+            steps: components["schemas"]["InnermostStep"][];
+            reduce?: components["schemas"]["InnermostStep"][];
+            output?: boolean;
+        };
+        InnermostStep: components["schemas"]["InnermostMapStep"] | components["schemas"]["InnermostChoiceStep"] | components["schemas"]["InnerPipelineStep"];
+        InnermostMapStep: {
+            /** @constant */
+            type: "map";
+            items: unknown;
+            steps: components["schemas"]["InnerPipelineStep"][];
+            reduce?: components["schemas"]["InnerPipelineStep"][];
+            output?: boolean;
+        };
+        InnerPipelineStep: {
+            operation: string;
+            params: unknown;
+            output?: boolean;
+        };
+        InnermostChoiceStep: {
+            /** @constant */
+            type: "choice";
+            value: unknown;
+            /** @enum {string} */
+            operator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
+            compareTo?: unknown;
+            then: components["schemas"]["InnerPipelineStep"][];
+            else?: components["schemas"]["InnerPipelineStep"][];
+            output?: boolean;
+        };
+        NestedChoiceStep: {
+            /** @constant */
+            type: "choice";
+            value: unknown;
+            /** @enum {string} */
+            operator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
+            compareTo?: unknown;
+            then: components["schemas"]["InnermostStep"][];
+            else?: components["schemas"]["InnermostStep"][];
+            output?: boolean;
+        };
+        /** @description Conditional execution - evaluate a condition and run the matching branch. Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
         ChoiceStep: {
             /**
              * @description Declares this step as a choice (conditional) step
@@ -2592,15 +2630,26 @@ export interface components {
             /** @description Value to compare against. Not required for 'exists' operator. */
             compareTo?: unknown;
             /** @description Sub-steps to execute when condition is true */
-            then: components["schemas"]["PipelineStep"][];
+            then: components["schemas"]["NestedStep"][];
             /** @description Sub-steps to execute when condition is false. If omitted, produces null. */
-            else?: components["schemas"]["PipelineStep"][];
+            else?: components["schemas"]["NestedStep"][];
+            /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
+            output?: boolean;
         };
         /**
          * @description Comparison operator: 'eq' (equal), 'neq' (not equal), 'gt' (greater than), 'gte' (greater or equal), 'lt' (less than), 'lte' (less or equal), 'exists' (value is not null/undefined).
          * @enum {string}
          */
         ComparisonOperator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
+        /** @description A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file. */
+        PipelineStep: {
+            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createSphere'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
+            operation: string;
+            /** @description Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz). */
+            params: unknown;
+            /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
+            output?: boolean;
+        };
         /** @description Reference to an uploaded file to be used as input */
         InputFileItem: {
             /** @description ID of a previously uploaded file (from POST /files/upload) */
@@ -2650,14 +2699,14 @@ export interface components {
         };
         /** @description A single operation within a compound (parallel) task. Each item runs independently. */
         CompoundItem: {
-            /** @description Fully-qualified CAD operation identifier. Supports OCCT, Manifold, JSCAD, and vector/math operations. */
+            /** @description Fully-qualified CAD operation identifier. Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
             operation: string;
             /** @description Operation-specific parameters for this sub-task */
             params?: unknown;
-            /** @description References to previously uploaded files to be used as inputs for this operation */
+            /** @description References to previously uploaded files to be used as inputs for this operation, each under its own role; '$file:N' in params reads the N-th. An item that reads files names its outputFormats. */
             inputFiles?: components["schemas"]["InputFileItem"][];
-            /** @description Per-item output format overrides. If omitted, the task produces raw result data. */
-            outputFormats?: string[];
+            /** @description Per-item output formats, any a pipeline writes. Required when the item reads input files; otherwise, if omitted, the task produces raw result data. */
+            outputFormats?: components["schemas"]["PipelineOutputFormat"][];
         };
         /** @description Fetch parameter definitions for one or more parametric models. Returns available parameters, types, defaults, and constraints. */
         DefinitionsBody: {
@@ -2747,7 +2796,7 @@ export interface components {
             /** @description [x, y, z] placement origin */
             origin?: components["schemas"]["Point3"];
             /** @description [x, y, z] up direction */
-            direction?: components["schemas"]["Point3"];
+            direction?: components["schemas"]["Direction3"];
         };
         /** @description Uniform scale factor. Range: [1e-6, 1000] */
         PositiveScale: number;
@@ -2757,6 +2806,8 @@ export interface components {
             number,
             number
         ];
+        /** @description 3D direction as [x, y, z] tuple, each coordinate in [-1000, 1000] and not all of them zero */
+        Direction3: components["schemas"]["Point3"];
         /** @description Request body for the Phone Nest model */
         PhoneNestBody: {
             params?: components["schemas"]["PhoneNestParams"];
@@ -2797,11 +2848,11 @@ export interface components {
             /** @description [x, y, z] placement origin */
             origin?: components["schemas"]["Point3"];
             /** @description [x, y, z] up direction */
-            direction?: components["schemas"]["Point3"];
+            direction?: components["schemas"]["Direction3"];
         };
         /** @description Convert a STEP file to glTF format with default settings. Upload the STEP file first, then pass its ID here. */
         StepToGltfBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint) */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated */
             stepFileId: string;
             /** @description Mesh linear deflection. When meshRelative is true (default), this is a fraction of each edge's length (e.g. 0.005 = 0.5%). When false, it is an absolute value in model units (mm for STEP). */
             meshPrecision?: components["schemas"]["MeshPrecision"];
@@ -2818,7 +2869,7 @@ export interface components {
         MeshAngle: number;
         /** @description Convert a STEP file to glTF with full control over tessellation, naming, coordinate systems, and output format. */
         StepToGltfAdvancedBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint) */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated */
             stepFileId: string;
             /** @description Advanced conversion settings. If omitted, sensible defaults are used. */
             options?: components["schemas"]["ConvertAdvancedOptions"];
@@ -2882,7 +2933,7 @@ export interface components {
         GltfTransformFormat: "compact" | "mat4" | "trs";
         /** @description Convert a STEP file to Draco-compressed glTF with default settings. Upload the STEP file first, then pass its ID here. */
         StepToGltfWithDracoBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint) */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated */
             stepFileId: string;
             /** @description Mesh linear deflection. When meshRelative is true (default), this is a fraction of each edge's length (e.g. 0.005 = 0.5%). When false, it is an absolute value in model units (mm for STEP). */
             meshPrecision?: components["schemas"]["MeshPrecision"];
@@ -2918,7 +2969,7 @@ export interface components {
         };
         /** @description Convert a STEP file to Draco-compressed glTF with full control over tessellation, naming, coordinate systems, output format, and Draco quantization. */
         StepToGltfAdvancedWithDracoBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint) */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated */
             stepFileId: string;
             /** @description Advanced conversion settings. If omitted, sensible defaults are used. */
             options?: components["schemas"]["ConvertAdvancedOptions"];
@@ -2927,7 +2978,7 @@ export interface components {
         };
         /** @description Unfold a single developable face of an uploaded STEP shape to a flat face. */
         UnfoldFaceToFlatBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -2941,7 +2992,7 @@ export interface components {
         };
         /** @description Compute the sheet-metal unfold metrics report for a single face of an uploaded STEP shape. */
         UnfoldFaceReportBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -2953,7 +3004,7 @@ export interface components {
         };
         /** @description Flatten every constant-thickness sheet-metal solid in an uploaded STEP file to flat patterns. */
         UnfoldSolidToFlatBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -2972,7 +3023,7 @@ export interface components {
         };
         /** @description Compute per-solid sheet-metal unfold metrics for every solid in an uploaded STEP file. */
         UnfoldSolidReportBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -2989,7 +3040,7 @@ export interface components {
         };
         /** @description Flatten every constant-thickness sheet-metal solid in an uploaded STEP file AND return the per-solid metrics report - both in one call. */
         UnfoldSolidBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -3008,7 +3059,7 @@ export interface components {
         };
         /** @description Flatten every constant-thickness sheet-metal solid in an uploaded STEP file and nest the flat patterns on sheets in the same call: the per-solid unfold report, the nesting report and the nested sheets, without writing the flats to a file and reading them back. */
         UnfoldAndNestBody: {
-            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically. */
+            /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated. */
             stepFileId: string;
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
@@ -3162,7 +3213,7 @@ export interface components {
             unit?: components["schemas"]["LengthUnit"];
         };
         /**
-         * @description The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf' or 'svg' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note).
+         * @description The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf', 'svg' or 'outlines' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note).
          * @enum {string}
          */
         NestingOutputFormat: "step" | "stpz" | "decomposed-mesh" | "gltf" | "dxf" | "svg" | "outlines";
@@ -5199,7 +5250,7 @@ export interface components {
             fileId: string;
             /**
              * Format: uri
-             * @description Pre-signed URL to PUT the raw file bytes to. Send the file content with Content-Type and Content-Length headers matching the request.
+             * @description Pre-signed URL to PUT the raw file bytes to. Send the file content as it is, with Content-Type and Content-Length headers matching the request and no Content-Encoding.
              */
             uploadUrl: string;
             /** @description Seconds until the upload URL expires. You must complete the PUT within this window. */

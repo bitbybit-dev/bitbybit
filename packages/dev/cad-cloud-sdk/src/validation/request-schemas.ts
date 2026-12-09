@@ -48,14 +48,17 @@ export const schemaBundle = {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PipelineStep"
+            "$ref": "#/$defs/NestedStep"
           }
         },
         "else": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PipelineStep"
+            "$ref": "#/$defs/NestedStep"
           }
+        },
+        "output": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -63,7 +66,8 @@ export const schemaBundle = {
         "value",
         "operator",
         "then"
-      ]
+      ],
+      "additionalProperties": false
     },
     "ComparisonOperator": {
       "type": "string",
@@ -104,10 +108,12 @@ export const schemaBundle = {
       "properties": {
         "operation": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200
         },
         "params": {},
         "inputFiles": {
+          "maxItems": 5,
           "type": "array",
           "items": {
             "$ref": "#/$defs/InputFileItem"
@@ -117,8 +123,7 @@ export const schemaBundle = {
           "maxItems": 10,
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/$defs/PipelineOutputFormat"
           }
         }
       },
@@ -217,6 +222,27 @@ export const schemaBundle = {
         "names"
       ],
       "additionalProperties": false
+    },
+    "Direction3": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        }
+      ],
+      "$ref": "#/$defs/Point3"
     },
     "DracoCompressionOptions": {
       "type": "object",
@@ -373,7 +399,7 @@ export const schemaBundle = {
           "$ref": "#/$defs/Point3"
         },
         "direction": {
-          "$ref": "#/$defs/Point3"
+          "$ref": "#/$defs/Direction3"
         }
       },
       "additionalProperties": false
@@ -1556,7 +1582,8 @@ export const schemaBundle = {
       "properties": {
         "operation": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200
         },
         "params": {}
       },
@@ -1616,6 +1643,116 @@ export const schemaBundle = {
         "trs"
       ]
     },
+    "InnerPipelineStep": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "params": {},
+        "output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "InnermostChoiceStep": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "choice"
+        },
+        "value": {},
+        "operator": {
+          "type": "string",
+          "enum": [
+            "eq",
+            "neq",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "exists"
+          ]
+        },
+        "compareTo": {},
+        "then": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnerPipelineStep"
+          }
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnerPipelineStep"
+          }
+        },
+        "output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "value",
+        "operator",
+        "then"
+      ],
+      "additionalProperties": false
+    },
+    "InnermostMapStep": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "map"
+        },
+        "items": {},
+        "steps": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnerPipelineStep"
+          }
+        },
+        "reduce": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnerPipelineStep"
+          }
+        },
+        "output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "items",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "InnermostStep": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InnermostMapStep"
+        },
+        {
+          "$ref": "#/$defs/InnermostChoiceStep"
+        },
+        {
+          "$ref": "#/$defs/InnerPipelineStep"
+        }
+      ]
+    },
     "InputFileItem": {
       "type": "object",
       "properties": {
@@ -1625,7 +1762,8 @@ export const schemaBundle = {
         },
         "role": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 255
         }
       },
       "required": [
@@ -1655,21 +1793,25 @@ export const schemaBundle = {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PipelineStep"
+            "$ref": "#/$defs/NestedStep"
           }
         },
         "reduce": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/PipelineStep"
+            "$ref": "#/$defs/NestedStep"
           }
+        },
+        "output": {
+          "type": "boolean"
         }
       },
       "required": [
         "type",
         "items",
         "steps"
-      ]
+      ],
+      "additionalProperties": false
     },
     "MeshAngle": {
       "type": "number",
@@ -1700,6 +1842,97 @@ export const schemaBundle = {
         "outputs"
       ],
       "additionalProperties": false
+    },
+    "NestedChoiceStep": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "choice"
+        },
+        "value": {},
+        "operator": {
+          "type": "string",
+          "enum": [
+            "eq",
+            "neq",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "exists"
+          ]
+        },
+        "compareTo": {},
+        "then": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnermostStep"
+          }
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnermostStep"
+          }
+        },
+        "output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "value",
+        "operator",
+        "then"
+      ],
+      "additionalProperties": false
+    },
+    "NestedMapStep": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "map"
+        },
+        "items": {},
+        "steps": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnermostStep"
+          }
+        },
+        "reduce": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InnermostStep"
+          }
+        },
+        "output": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "items",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "NestedStep": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NestedMapStep"
+        },
+        {
+          "$ref": "#/$defs/NestedChoiceStep"
+        },
+        {
+          "$ref": "#/$defs/InnerPipelineStep"
+        }
+      ]
     },
     "NestingInspectBody": {
       "type": "object",
@@ -2182,7 +2415,7 @@ export const schemaBundle = {
         },
         "filletRadius": {
           "type": "number",
-          "minimum": 0,
+          "exclusiveMinimum": 0,
           "maximum": 15
         },
         "phoneHeight": {
@@ -2215,7 +2448,7 @@ export const schemaBundle = {
           "$ref": "#/$defs/Point3"
         },
         "direction": {
-          "$ref": "#/$defs/Point3"
+          "$ref": "#/$defs/Direction3"
         }
       },
       "additionalProperties": false
@@ -2311,7 +2544,8 @@ export const schemaBundle = {
       "properties": {
         "operation": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "maxLength": 200
         },
         "params": {},
         "output": {
@@ -2321,7 +2555,8 @@ export const schemaBundle = {
       "required": [
         "operation",
         "params"
-      ]
+      ],
+      "additionalProperties": false
     },
     "PlateauFoamBody": {
       "type": "object",

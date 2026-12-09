@@ -14,7 +14,7 @@ export type BatchModelSubmissionBody = components["schemas"]["BatchModelSubmissi
 export type CancelResult = components["schemas"]["CancelResult"];
 /** Success response for task cancellation */
 export type CancelTaskResponse = components["schemas"]["CancelTaskResponse"];
-/** Conditional execution - evaluate a condition and run the matching branch. */
+/** Conditional execution - evaluate a condition and run the matching branch. Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
 export type ChoiceStep = components["schemas"]["ChoiceStep"];
 /** Comparison operator: 'eq' (equal), 'neq' (not equal), 'gt' (greater than), 'gte' (greater or equal), 'lt' (less than), 'lte' (less or equal), 'exists' (value is not null/undefined). */
 export type ComparisonOperator = components["schemas"]["ComparisonOperator"];
@@ -44,6 +44,8 @@ export type DefinitionsBody = components["schemas"]["DefinitionsBody"];
 export type DeleteFileResponse = components["schemas"]["DeleteFileResponse"];
 /** Confirmation that a resource was successfully deleted */
 export type DeleteResult = components["schemas"]["DeleteResult"];
+/** 3D direction as [x, y, z] tuple, each coordinate in [-1000, 1000] and not all of them zero */
+export type Direction3 = components["schemas"]["Direction3"];
 /** Draco geometry compression options applied during glTF export. */
 export type DracoCompressionOptions = components["schemas"]["DracoCompressionOptions"];
 /** Request body for the Dragon Cup model */
@@ -182,11 +184,15 @@ export type GltfTransformFormat = components["schemas"]["GltfTransformFormat"];
 export type HealthResponse = components["schemas"]["HealthResponse"];
 /** API health check result indicating overall system status */
 export type HealthStatus = components["schemas"]["HealthStatus"];
+export type InnerPipelineStep = components["schemas"]["InnerPipelineStep"];
+export type InnermostChoiceStep = components["schemas"]["InnermostChoiceStep"];
+export type InnermostMapStep = components["schemas"]["InnermostMapStep"];
+export type InnermostStep = components["schemas"]["InnermostStep"];
 /** Reference to an uploaded file to be used as input */
 export type InputFileItem = components["schemas"]["InputFileItem"];
 /** A unit of length: 'mm' (millimetres), 'cm' (centimetres), 'm' (metres) or 'in' (inches). */
 export type LengthUnit = components["schemas"]["LengthUnit"];
-/** Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). */
+/** Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
 export type MapStep = components["schemas"]["MapStep"];
 /** Mesh angular deflection in radians. Range: [0.01, π] */
 export type MeshAngle = components["schemas"]["MeshAngle"];
@@ -210,6 +216,9 @@ export type ModelParamApiType = components["schemas"]["ModelParamApiType"];
 export type ModelParamDefinition = components["schemas"]["ModelParamDefinition"];
 /** Submit a parametric model for generation with specified parameters and output formats */
 export type ModelSubmissionBody = components["schemas"]["ModelSubmissionBody"];
+export type NestedChoiceStep = components["schemas"]["NestedChoiceStep"];
+export type NestedMapStep = components["schemas"]["NestedMapStep"];
+export type NestedStep = components["schemas"]["NestedStep"];
 /** Read the parts of uploaded STEP files as nesting would, without nesting them: each part's file, kind, outline size, area and cut length, or why it cannot be nested. */
 export type NestingInspectBody = components["schemas"]["NestingInspectBody"];
 /** The settings that change how parts are read (tolerance, xDirection); no stock is needed. Every length is in the parts' units: millimetres on the nesting routes, which read their STEP files in millimetres, and the unit a pipeline models its shapes in for an occtPro.nesting step. */
@@ -242,7 +251,7 @@ export type NestingOutlineSpline = components["schemas"]["NestingOutlineSpline"]
 export type NestingOutlineSplineOutput = components["schemas"]["NestingOutlineSplineOutput"];
 /** The cut paths of every placed copy in the frame of its sheet: x along the sheet's width and y along its height from the corner, as the report's placement boxes are; the 'outlines' result of a nest. */
 export type NestingOutlines = components["schemas"]["NestingOutlines"];
-/** The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf' or 'svg' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note). */
+/** The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf', 'svg' or 'outlines' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note). */
 export type NestingOutputFormat = components["schemas"]["NestingOutputFormat"];
 /** Which formats the nested sheets are written in, their mesh quality, and the unit of the DXF and SVG cut files. */
 export type NestingOutputOptions = components["schemas"]["NestingOutputOptions"];

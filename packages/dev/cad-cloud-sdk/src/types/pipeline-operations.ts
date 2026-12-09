@@ -82,10 +82,6 @@ export type OperationPath =
     | "jscad.booleans.union"
     | "jscad.booleans.unionTwo"
     | "jscad.colors.colorize"
-    | "jscad.downloadGeometry3MF"
-    | "jscad.downloadGeometryDxf"
-    | "jscad.downloadSolidsSTL"
-    | "jscad.downloadSolidSTL"
     | "jscad.expansions.expand"
     | "jscad.expansions.offset"
     | "jscad.extrusions.extrudeLinear"
@@ -144,8 +140,6 @@ export type OperationPath =
     | "json.getValueOnProp"
     | "json.parse"
     | "json.paths"
-    | "json.previewAndSaveJson"
-    | "json.previewJson"
     | "json.query"
     | "json.setValue"
     | "json.setValueOnProp"
@@ -262,8 +256,6 @@ export type OperationPath =
     | "manifold.crossSection.transforms.translateXY"
     | "manifold.decomposeManifoldOrCrossSection"
     | "manifold.decomposeManifoldsOrCrossSections"
-    | "manifold.deleteManifoldOrCrossSection"
-    | "manifold.deleteManifoldsOrCrossSections"
     | "manifold.manifold.booleans.add"
     | "manifold.manifold.booleans.difference"
     | "manifold.manifold.booleans.differenceTwo"
@@ -329,7 +321,6 @@ export type OperationPath =
     | "manifold.manifold.transforms.translate"
     | "manifold.manifold.transforms.translateByVectors"
     | "manifold.manifold.transforms.translateXYZ"
-    | "manifold.manifoldToMeshPointer"
     | "manifold.mesh.evaluate.backside"
     | "manifold.mesh.evaluate.extras"
     | "manifold.mesh.evaluate.hasNormals"
@@ -433,7 +424,6 @@ export type OperationPath =
     | "occt.assembly.manager.createPmiDimension"
     | "occt.assembly.manager.createPmiShape"
     | "occt.assembly.manager.createPmiTolerance"
-    | "occt.assembly.manager.deleteDocument"
     | "occt.assembly.manager.exportDocumentToGltf"
     | "occt.assembly.manager.exportDocumentToGltfWithDraco"
     | "occt.assembly.manager.exportDocumentToObj"
@@ -478,13 +468,10 @@ export type OperationPath =
     | "occt.brepGraph.validate"
     | "occt.brepGraph.vertexEdgeMap"
     | "occt.brepGraph.wireInfo"
-    | "occt.cleanAllCache"
     | "occt.corners.chamferCornerByPoint"
     | "occt.corners.classifyCornerByPoint"
     | "occt.corners.cornerByPointReport"
     | "occt.corners.filletCornerByPoint"
-    | "occt.deleteShape"
-    | "occt.deleteShapes"
     | "occt.design.build"
     | "occt.design.clashes"
     | "occt.design.validate"
@@ -583,21 +570,13 @@ export type OperationPath =
     | "occt.io.loadStl"
     | "occt.io.parseStepToJson"
     | "occt.io.saveShapeBrep"
-    | "occt.io.saveShapeBrepAndReturn"
     | "occt.io.saveShapeBrepBinary"
-    | "occt.io.saveShapeBrepBinaryAndReturn"
     | "occt.io.saveShapeDxf"
-    | "occt.io.saveShapeDxfAndReturn"
     | "occt.io.saveShapeObj"
-    | "occt.io.saveShapeObjAndReturn"
     | "occt.io.saveShapePly"
-    | "occt.io.saveShapePlyAndReturn"
     | "occt.io.saveShapeSTEP"
-    | "occt.io.saveShapeSTEPAndReturn"
     | "occt.io.saveShapeStl"
-    | "occt.io.saveShapeStlAndReturn"
     | "occt.io.saveShapeSvg"
-    | "occt.io.saveShapeSvgAndReturn"
     | "occt.io.shapeToDxfPaths"
     | "occt.io.svgCreate"
     | "occt.io.svgLayer"
@@ -1199,6 +1178,7 @@ export type OperationPath =
     | "point.translatePointsWithVectors"
     | "point.translateXYZPoints"
     | "point.twoPointsAlmostEqual"
+    | "polyline.clipByLine2d"
     | "polyline.countPoints"
     | "polyline.create"
     | "polyline.getPoints"
@@ -2796,61 +2776,6 @@ export interface OperationParams {
         color?: string | PipelineRef;
     };
     /**
-     * Writes a solid, a 2D shape, a path or a list of them as a 3MF file, a modern 3D printing
-     * format, and downloads it in the browser as `fileName` plus `.3mf`.
-     *
-     * Each solid becomes an object of its own, with its name and color; 2D shapes and paths are
-     * left out.
-     */
-    "jscad.downloadGeometry3MF": {
-        /** A solid, a 2D shape, a path, or a list of them, all written into one file */
-        geometry: unknown[] | PipelineRef;
-        /** Name of the downloaded file without the extension, which is added */
-        fileName?: string | PipelineRef;
-        /**
-         * Options for the file writer, left out for the defaults; 3MF takes `unit` (`millimeter` unless
-         * given), `defaultcolor`, `metadata` and `compress`
-         */
-        options?: unknown | PipelineRef;
-    };
-    /**
-     * Writes a solid, a 2D shape, a path or a list of them as a DXF drawing file and downloads it
-     * in the browser as `fileName` plus `.dxf`.
-     *
-     * `options` is passed to the DXF writer as it is and can stay out.
-     */
-    "jscad.downloadGeometryDxf": {
-        /** A solid, a 2D shape, a path, or a list of them, all written into one file */
-        geometry: unknown[] | PipelineRef;
-        /** Name of the downloaded file without the extension, which is added */
-        fileName?: string | PipelineRef;
-        /**
-         * Options for the file writer, left out for the defaults; 3MF takes `unit` (`millimeter` unless
-         * given), `defaultcolor`, `metadata` and `compress`
-         */
-        options?: unknown | PipelineRef;
-    };
-    /**
-     * Writes several solids into one binary STL file and downloads it in the browser as `fileName`
-     * plus `.stl`.
-     */
-    "jscad.downloadSolidsSTL": {
-        /** The solids to write, all into the same file */
-        meshes: unknown[] | PipelineRef;
-        /** Name of the downloaded file without the extension, which is added */
-        fileName: string | PipelineRef;
-    };
-    /**
-     * Writes a solid as a binary STL file, the common format for 3D printing, and downloads it in
-     * the browser as `fileName` plus `.stl`.
-     */
-    "jscad.downloadSolidSTL": {
-        /** The solid to write to the file */
-        mesh: unknown | PipelineRef;
-        /** Name of the downloaded file without the extension, which is added */
-        fileName: string | PipelineRef;
-    };
-    /**
      * Grows geometry by moving its whole boundary outward by `delta`, or shrinks it when `delta` is
      * negative.
      *
@@ -3845,22 +3770,6 @@ export interface OperationParams {
          * not their values
          */
         query: string | PipelineRef;
-    };
-    /**
-     * Hands the JSON to the running application to show it and offer to save it as a file; the
-     * application decides how the preview looks, and nothing happens when the value is empty.
-     */
-    "json.previewAndSaveJson": {
-        /** The value to show, normally an object or a list; nothing happens when it is empty */
-        json: unknown | PipelineRef;
-    };
-    /**
-     * Hands the JSON to the running application to show it; the application decides how the preview
-     * looks, and nothing happens when the value is empty.
-     */
-    "json.previewJson": {
-        /** The value to show, normally an object or a list; nothing happens when it is empty */
-        json: unknown | PipelineRef;
     };
     /**
      * Finds every value in the JSON that a JSONPath expression matches and gives them as a list,
@@ -5373,24 +5282,6 @@ export interface OperationParams {
          */
         minSharpAngle?: number | PipelineRef;
     };
-    /**
-     * Frees the memory a solid or a cross-section holds inside the kernel; the object cannot be
-     * used afterwards. Call it for results a script no longer needs, so long sessions do not run
-     * out of memory.
-     */
-    "manifold.deleteManifoldOrCrossSection": {
-        /** The solid or cross-section to work on. */
-        manifoldOrCrossSection: unknown | PipelineRef;
-    };
-    /**
-     * Frees the memory several solids or cross-sections hold inside the kernel; they cannot be used
-     * afterwards. Call it for results a script no longer needs, so long sessions do not run out of
-     * memory.
-     */
-    "manifold.deleteManifoldsOrCrossSections": {
-        /** The solids or cross-sections, in the order the method uses them. */
-        manifoldsOrCrossSections: unknown[] | PipelineRef;
-    };
     /** Fuses two solids into one closed, watertight solid. */
     "manifold.manifold.booleans.add": {
         /** The first solid; for a subtraction, the one cut from. */
@@ -6088,13 +5979,6 @@ export interface OperationParams {
         y?: number | PipelineRef;
         /** How far to move along Z, in model units. */
         z?: number | PipelineRef;
-    };
-    /** Turns manifold shape into a mesh pointer that lives in worker's memory. This pointer can be used with bitbybit.manifold.mesh functions */
-    "manifold.manifoldToMeshPointer": {
-        /** The solid to turn into mesh data. */
-        manifold: unknown | PipelineRef;
-        /** The property channel holding the normals, when the solid carries them. */
-        normalIdx?: number | PipelineRef;
     };
     /**
      * Tells whether one run of triangles faces the other way than the original mesh it came from,
@@ -7602,17 +7486,6 @@ export interface OperationParams {
         presentation?: unknown | PipelineRef;
     };
     /**
-     * Deletes an assembly document and frees the memory it holds.
-     *
-     * A document built with `buildAssemblyDocument` or loaded with `loadStepToDoc` stays in memory
-     * until deleted; deleting it deletes the documents its changes made too, and deleting one of
-     * those, such as `setDocLabelColor` answers, frees that one alone, which is made again when read.
-     */
-    "occt.assembly.manager.deleteDocument": {
-        /** The document from `buildAssemblyDocument` or `loadStepToDoc`. */
-        document: unknown | PipelineRef;
-    };
-    /**
      * Triangulates an assembly document and writes it as a binary glTF (GLB) with the hierarchy,
      * names and colors kept as glTF nodes and materials.
      *
@@ -8395,13 +8268,6 @@ export interface OperationParams {
         shape: unknown | PipelineRef;
     };
     /**
-     * Frees every shape the kernel holds at once, including the ones your variables still point to,
-     * so nothing created before can be used afterwards. Call it when starting over rather than
-     * between steps.
-     */
-    "occt.cleanAllCache": {
-    };
-    /**
      * Bevels the corner nearest each given point on a shell or solid, touching only that corner.
      *
      * `distance` is how far the bevel reaches from the corner and `angle` its slope in degrees.
@@ -8507,24 +8373,6 @@ export interface OperationParams {
          * corners.
          */
         mode?: "auto" | "planarOnly" | PipelineRef;
-    };
-    /**
-     * Frees the memory a shape holds inside the kernel; the shape cannot be used afterwards. Call
-     * it for intermediate results a script no longer needs, so long sessions do not run out of
-     * memory.
-     */
-    "occt.deleteShape": {
-        /** The shape to work on; it is not changed. */
-        shape: unknown | PipelineRef;
-    };
-    /**
-     * Frees the memory several shapes hold inside the kernel; they cannot be used afterwards. Call
-     * it for intermediate results a script no longer needs, so long sessions do not run out of
-     * memory.
-     */
-    "occt.deleteShapes": {
-        /** The shapes to work on, in the order the results should come back. */
-        shapes: unknown[] | PipelineRef;
     };
     /**
      * Builds the parts of a design document, with a configuration's values and then `parameters`
@@ -10929,10 +10777,7 @@ export interface OperationParams {
      * the `unit` it is asked for.
      */
     "occt.io.fileLengthUnit": {
-        /**
-         * The file's text, or an ArrayBuffer of its bytes, the compressed `.stpz` and `.igz` forms
-         * included.
-         */
+        /** The file's text: in a pipeline, `$file:N`, or `$file:N:text:auto` for the compressed `.stpz` and `.igz` forms. */
         filetext: string | PipelineRef;
         /** The file name; its extension decides whether it is read as STEP or IGES. */
         fileName?: string | PipelineRef;
@@ -11101,29 +10946,6 @@ export interface OperationParams {
         withTriangulation?: boolean | PipelineRef;
     };
     /**
-     * Writes a shape as BREP, the text format that keeps its exact geometry and topology, and
-     * returns the file's text.
-     *
-     * `io.loadBrep` reads the text back into the same shape, placement and orientation included.
-     * `fileName` and `tryDownload` only matter where a download can start.
-     */
-    "occt.io.saveShapeBrepAndReturn": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text.
-         */
-        tryDownload?: boolean | PipelineRef;
-        /**
-         * When true, the mesh a shape carries is written with it, so a shape read back draws without
-         * meshing again; false writes only the exact geometry.
-         */
-        withTriangulation?: boolean | PipelineRef;
-    };
-    /**
      * Writes a shape as binary BREP, the exact geometry and topology `saveShapeBrep` writes as text,
      * in bytes, and starts a browser download of the file.
      *
@@ -11147,29 +10969,6 @@ export interface OperationParams {
         withTriangulation?: boolean | PipelineRef;
     };
     /**
-     * Writes a shape as binary BREP, the exact geometry and topology `saveShapeBrep` writes as text,
-     * in bytes, and returns them.
-     *
-     * `io.loadBrepBinary` reads them back with every face and edge at the same index.
-     * `withTriangulation` false leaves out the mesh.
-     */
-    "occt.io.saveShapeBrepBinaryAndReturn": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the bytes.
-         */
-        tryDownload?: boolean | PipelineRef;
-        /**
-         * When true, the mesh a shape carries is written with it, so a shape read back draws without
-         * meshing again; false writes only the exact geometry.
-         */
-        withTriangulation?: boolean | PipelineRef;
-    };
-    /**
      * Draws the edges a view of a shape sees as a DXF drawing, hidden ones on their own layer when
      * asked, and starts a browser download of the file.
      *
@@ -11177,49 +10976,6 @@ export interface OperationParams {
      * curve exact. `saveShapeDxfAndReturn` gives the text instead.
      */
     "occt.io.saveShapeDxf": {
-        /** The shape to draw. */
-        shape: unknown | PipelineRef;
-        /**
-         * The view, as in `operations.hiddenLines`: the eye sits on the side the normal points to and
-         * looks back along it, and the drawing's x runs along the direction.
-         */
-        frame: unknown | PipelineRef;
-        /**
-         * When true, the edges other faces cover are drawn too, on the layer `hidden` with the
-         * `HIDDEN` line type.
-         */
-        drawHidden?: boolean | PipelineRef;
-        /**
-         * How far the view may stray from the shape, in model units: the tolerance of the hidden-line
-         * removal, and of the polylines that stand in for curves in `AC1009`.
-         */
-        precision?: number | PipelineRef;
-        /**
-         * The unit the shape is modelled in, written into the file so CAD programs open it at true
-         * size; `AC1015` only.
-         */
-        unit?: "mm" | "cm" | "m" | "in" | PipelineRef;
-        /**
-         * The DXF version: `AC1015` (AutoCAD 2000) keeps every curve exact; `AC1009` (R12) writes
-         * splines and ellipses as polylines.
-         */
-        acadVersion?: "AC1009" | "AC1015" | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text.
-         */
-        tryDownload?: boolean | PipelineRef;
-    };
-    /**
-     * Draws the edges a view of a shape sees as DXF, hidden ones on their own layer when asked, and
-     * returns the file's text.
-     *
-     * The view looks from the frame's normal side, x along the frame's direction. Curves stay exact;
-     * hidden edges go on the layer `hidden` with the `HIDDEN` line type.
-     */
-    "occt.io.saveShapeDxfAndReturn": {
         /** The shape to draw. */
         shape: unknown | PipelineRef;
         /**
@@ -11293,44 +11049,6 @@ export interface OperationParams {
         tryDownload?: boolean | PipelineRef;
     };
     /**
-     * Triangulates a shape and writes it as OBJ, the mesh format most 3D programs read, returning
-     * the file's text.
-     *
-     * `precision` is the meshing tolerance in model units and coordinates keep six decimals. With
-     * the conventions set the file shows what the screen shows, Z-up under `yUpToZUp`. `mtl` stays
-     * empty, since a shape carries no colors; `assembly.manager.exportDocumentToObj` writes colored
-     * parts.
-     */
-    "occt.io.saveShapeObjAndReturn": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /**
-         * The name the downloaded file gets. Without its extension it also names the shape and the
-         * material library, so it may hold no spaces or slashes.
-         */
-        fileName?: string | PipelineRef;
-        /**
-         * The meshing tolerance in model units; a smaller value follows curved surfaces more closely
-         * and makes a bigger file.
-         */
-        precision?: number | PipelineRef;
-        /**
-         * `yUpToZUp` writes the file Z-up for CAD programs, Y and Z swapped when no conventions are set;
-         * `keep` writes the model's axes. `zUpToYUp` is refused.
-         */
-        upAxis?: "keep" | "zUpToYUp" | "yUpToZUp" | PipelineRef;
-        /**
-         * When true, the file is turned as `upAxis` `yUpToZUp` does; false, its old default, decides
-         * nothing. True wins over `upAxis` at its default; beside another chosen turn it is refused.
-         */
-        adjustYtoZ?: boolean | PipelineRef;
-        /**
-         * When true, a browser download of the OBJ file and of any material library is started where
-         * that is possible; the kernel itself only returns the texts.
-         */
-        tryDownload?: boolean | PipelineRef;
-    };
-    /**
      * Triangulates a shape, writes it as ASCII PLY with a normal per vertex, and starts a browser
      * download of the file.
      *
@@ -11365,40 +11083,6 @@ export interface OperationParams {
         tryDownload?: boolean | PipelineRef;
     };
     /**
-     * Triangulates a shape and writes it as ASCII PLY with a normal per vertex, a mesh format
-     * scanning tools read, returning the file's text.
-     *
-     * Coordinates keep six significant digits, so past 1000 units they keep two decimals.
-     * `precision` is the meshing tolerance in model units. With the conventions set the file shows
-     * what the screen shows, Z-up under `yUpToZUp`.
-     */
-    "occt.io.saveShapePlyAndReturn": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * The meshing tolerance in model units; a smaller value follows curved surfaces more closely
-         * and makes a bigger file.
-         */
-        precision?: number | PipelineRef;
-        /**
-         * `yUpToZUp` writes the file Z-up for CAD programs, Y and Z swapped when no conventions are set;
-         * `keep` writes the model's axes. `zUpToYUp` is refused.
-         */
-        upAxis?: "keep" | "zUpToYUp" | "yUpToZUp" | PipelineRef;
-        /**
-         * When true, the file is turned as `upAxis` `yUpToZUp` does; false, its old default, decides
-         * nothing. True wins over `upAxis` at its default; beside another chosen turn it is refused.
-         */
-        adjustYtoZ?: boolean | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text.
-         */
-        tryDownload?: boolean | PipelineRef;
-    };
-    /**
      * Writes a shape as STEP, the exchange format for exact CAD geometry, and starts a browser
      * download of the file.
      *
@@ -11407,44 +11091,6 @@ export interface OperationParams {
      * `saveShapeSTEPAndReturn` returns the text.
      */
     "occt.io.saveShapeSTEP": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /** The name the downloaded file gets; `.step` is appended when missing. */
-        fileName?: string | PipelineRef;
-        /**
-         * `yUpToZUp` writes the file Z-up for CAD programs, Y and Z swapped when no conventions are set;
-         * `keep` writes the model's axes. `zUpToYUp` is refused.
-         */
-        upAxis?: "keep" | "zUpToYUp" | "yUpToZUp" | PipelineRef;
-        /**
-         * When true, the file is turned as `upAxis` `yUpToZUp` does; false, its old default, decides
-         * nothing. True wins over `upAxis` at its default; beside another chosen turn it is refused.
-         */
-        adjustYtoZ?: boolean | PipelineRef;
-        /**
-         * When true, `upAxis` `yUpToZUp` turns the shape 90 degrees about X instead of swapping, for a
-         * right-handed scene.
-         */
-        fromRightHanded?: boolean | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text.
-         */
-        tryDownload?: boolean | PipelineRef;
-        /**
-         * The unit the shape's numbers are in. The file is written in millimetres, the shape scaled
-         * from this unit, so any CAD tool opens it at its true size.
-         */
-        unit?: "mm" | "cm" | "m" | "in" | PipelineRef;
-    };
-    /**
-     * Writes a shape as STEP, the exchange format for exact CAD geometry, and returns its text.
-     *
-     * With `upAxis` `yUpToZUp` the file is Z-up, as CAD programs expect: with the conventions set it
-     * shows what the screen shows, and without them Y and Z are swapped. The file is in
-     * millimetres, a shape in another `unit` scaled to them.
-     */
-    "occt.io.saveShapeSTEPAndReturn": {
         /** The shape written to the file. */
         shape: unknown | PipelineRef;
         /** The name the downloaded file gets; `.step` is appended when missing. */
@@ -11515,45 +11161,6 @@ export interface OperationParams {
         binary?: boolean | PipelineRef;
     };
     /**
-     * Triangulates a shape and writes it as STL, the mesh format 3D printers read, returning its
-     * text, or its bytes when `binary` is true.
-     *
-     * `precision` is the meshing tolerance in model units, smaller following curves more closely.
-     * With the conventions set the file shows what the screen shows, Z-up under `yUpToZUp`.
-     * `fileName` and `tryDownload` matter only for a download.
-     */
-    "occt.io.saveShapeStlAndReturn": {
-        /** The shape written to the file. */
-        shape: unknown | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * The meshing tolerance in model units; a smaller value follows curved surfaces more closely
-         * and makes a bigger file.
-         */
-        precision?: number | PipelineRef;
-        /**
-         * `yUpToZUp` writes the file Z-up for CAD programs, Y and Z swapped when no conventions are set;
-         * `keep` writes the model's axes. `zUpToYUp` is refused.
-         */
-        upAxis?: "keep" | "zUpToYUp" | "yUpToZUp" | PipelineRef;
-        /**
-         * When true, the file is turned as `upAxis` `yUpToZUp` does; false, its old default, decides
-         * nothing. True wins over `upAxis` at its default; beside another chosen turn it is refused.
-         */
-        adjustYtoZ?: boolean | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text or the bytes.
-         */
-        tryDownload?: boolean | PipelineRef;
-        /**
-         * When true, the STL is written in its binary form, which is much smaller than the text form, and
-         * comes back as bytes; when false, as ASCII text.
-         */
-        binary?: boolean | PipelineRef;
-    };
-    /**
      * Draws the edges a view of a shape sees as an SVG drawing, with the hidden edges dashed when
      * asked, and starts a browser download of the file.
      *
@@ -11561,42 +11168,6 @@ export interface OperationParams {
      * exact where SVG can draw them. `saveShapeSvgAndReturn` gives the text instead.
      */
     "occt.io.saveShapeSvg": {
-        /** The shape to draw. */
-        shape: unknown | PipelineRef;
-        /**
-         * The view, as in `operations.hiddenLines`: the eye sits on the side the normal points to and
-         * looks back along it, and the drawing's x runs along the direction.
-         */
-        frame: unknown | PipelineRef;
-        /** When true, the edges other faces cover are drawn too, dashed. */
-        drawHidden?: boolean | PipelineRef;
-        /**
-         * How far the view may stray from the shape, in model units: the tolerance of hidden-line
-         * removal and of the cubics that stand in for curves SVG cannot draw.
-         */
-        precision?: number | PipelineRef;
-        /**
-         * The unit the shape is modelled in. Given, the drawing states its true width and height; left
-         * out, it has only a view box.
-         */
-        unit?: "mm" | "cm" | "m" | "in" | PipelineRef;
-        /** The name the downloaded file gets. */
-        fileName?: string | PipelineRef;
-        /**
-         * When true, a browser download of the file is started where that is possible; the kernel
-         * itself only returns the text.
-         */
-        tryDownload?: boolean | PipelineRef;
-    };
-    /**
-     * Draws the edges a view of a shape sees as SVG, hidden ones dashed when asked, and returns the
-     * file's text.
-     *
-     * The view looks from the frame's normal side, x along the frame's direction. Curves stay exact
-     * where SVG can draw them, others become cubics within `precision`; with the shape's `unit`, the
-     * file states its true size.
-     */
-    "occt.io.saveShapeSvgAndReturn": {
         /** The shape to draw. */
         shape: unknown | PipelineRef;
         /**
@@ -23026,6 +22597,26 @@ export interface OperationParams {
         point2: [number, number, number] | PipelineRef;
         /** The points count as equal when the distance between them is below this. */
         tolerance?: number | PipelineRef;
+    };
+    /**
+     * Cuts a flat outline by a line and keeps the part on one side of it.
+     *
+     * The left side, looking along `direction`, is kept, or the right when `keepLeft` is false. An
+     * outline crossing the line more than twice comes back joined along it.
+     * Example: [[0,0], [4,0], [4,4], [0,4]], line [2,0] along [0,1] -> [[0,0], [2,0], [2,4], [0,4]]
+     */
+    "polyline.clipByLine2d": {
+        /** The outline's corners in order; the last joins back to the first. */
+        points: [number, number][] | PipelineRef;
+        /** A point the line passes through. */
+        point: [number, number] | PipelineRef;
+        /** The direction the line runs in; its length does not matter, but it cannot be 0. */
+        direction: [number, number] | PipelineRef;
+        /**
+         * When true the part on the left of the line, looking along `direction`, is kept; when false
+         * the part on its right.
+         */
+        keepLeft?: boolean | PipelineRef;
     };
     /**
      * Counts the points of the polyline.
