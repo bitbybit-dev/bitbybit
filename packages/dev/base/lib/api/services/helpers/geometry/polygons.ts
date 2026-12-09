@@ -35,6 +35,26 @@ export const isInsidePolygon2 = (point: Point2, outline: readonly Point2[]): boo
     return inside;
 };
 
+export const clippedByLine2 = (points: readonly Point2[], point: Point2, direction: Inputs.Base.Vector2, keepLeft: boolean): Point2[] => {
+    const sideOf = (corner: Point2): number => (keepLeft ? 1 : -1) * cross2(direction, subtract2(corner, point));
+    if (!points.some((corner) => sideOf(corner) > 0)) {
+        return [];
+    }
+    const kept: Point2[] = [];
+    points.forEach((corner, at) => {
+        const next = points[(at + 1) % points.length]!;
+        const here = sideOf(corner);
+        const there = sideOf(next);
+        if (here >= 0) {
+            kept.push([corner[0], corner[1]]);
+        }
+        if ((here > 0 && there < 0) || (here < 0 && there > 0)) {
+            kept.push(add2(corner, scale2(subtract2(next, corner), here / (here - there))));
+        }
+    });
+    return kept;
+};
+
 export const perimeter2 = (points: readonly Point2[]): number =>
     points.reduce((sum, point, at) => sum + length2(subtract2(points[(at + 1) % points.length]!, point)), 0);
 

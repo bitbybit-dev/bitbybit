@@ -65,6 +65,7 @@ export namespace Engineering {
     export type AnsiSizeSharedDto = WithDefaults<Inputs.Engineering.AnsiSizeSharedDto, "size" | "unit">;
     export type AnsiThreadDto = WithDefaults<Inputs.Engineering.AnsiThreadDto, "series" | "size" | "unit">;
     export type AnsiWasherSizesDto = WithDefaults<Inputs.Engineering.AnsiWasherSizesDto, "series" | "size" | "unit">;
+    export type BendSizesDto = WithDefaults<Inputs.Engineering.BendSizesDto, "thickness" | "innerRadius" | "angle" | "kFactor">;
     export type BevelGearOutlineDto = WithDefaults<Inputs.Engineering.BevelGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type BevelGearSharedDto = WithDefaults<Inputs.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type BevelGearSizesDto = WithDefaults<Inputs.Engineering.BevelGearSizesDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
@@ -74,10 +75,14 @@ export namespace Engineering {
     export type DinParallelKeySizesDto = WithDefaults<Inputs.Engineering.DinParallelKeySizesDto, "shaftDiameter" | "unit">;
     export type DinRetainingRingDiametersDto = WithDefaults<Inputs.Engineering.DinRetainingRingDiametersDto, "kind" | "unit">;
     export type DinRetainingRingSizesDto = WithDefaults<Inputs.Engineering.DinRetainingRingSizesDto, "kind" | "diameter" | "unit">;
+    export type FlangeSectionDto = WithDefaults<Inputs.Engineering.FlangeSectionDto, "thickness" | "innerRadius" | "angle" | "direction" | "length" | "lengthReference" | "position" | "bendSegments">;
+    export type FlangeSectionSegmentDto = WithDefaults<Inputs.Engineering.FlangeSectionSegmentDto, "angle" | "length">;
+    export type FoldSectionDto = WithDefaults<Inputs.Engineering.FoldSectionDto, "thickness" | "innerRadius" | "angle" | "kFactor" | "direction" | "position" | "offset" | "bendSegments">;
     export type GearPairDto = WithDefaults<Inputs.Engineering.GearPairDto, "module" | "teethA" | "teethB" | "pressureAngle" | "profileShiftA" | "profileShiftB" | "addendum" | "dedendum">;
     export type HelicalGearOutlineDto = WithDefaults<Inputs.Engineering.HelicalGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type HelicalGearSharedDto = WithDefaults<Inputs.Engineering.HelicalGearSharedDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type HelicalGearSizesDto = WithDefaults<Inputs.Engineering.HelicalGearSizesDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    export type HemSectionDto = WithDefaults<Inputs.Engineering.HemSectionDto, "thickness" | "style" | "direction" | "position" | "gap" | "radius" | "angle" | "bendSegments">;
     export type InternalGearPairDto = WithDefaults<Inputs.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
     export type IsoBallBearingSizesDto = WithDefaults<Inputs.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     export type IsoClearanceHoleDto = WithDefaults<Inputs.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
@@ -88,6 +93,9 @@ export namespace Engineering {
     export type IsoSizeDto = WithDefaults<Inputs.Engineering.IsoSizeDto, "size" | "unit">;
     export type IsoSizeSharedDto = WithDefaults<Inputs.Engineering.IsoSizeSharedDto, "size" | "unit">;
     export type IsoThreadDto = WithDefaults<Inputs.Engineering.IsoThreadDto, "size" | "unit">;
+    export type JogRiseDto = WithDefaults<Inputs.Engineering.JogRiseDto, "thickness" | "innerRadius" | "angle">;
+    export type KFactorOfAllowanceDto = WithDefaults<Inputs.Engineering.KFactorOfAllowanceDto, "thickness" | "innerRadius" | "angle" | "allowance">;
+    export type KFactorOfDeductionDto = WithDefaults<Inputs.Engineering.KFactorOfDeductionDto, "thickness" | "innerRadius" | "angle" | "deduction">;
     export type ModuleFromDiametralPitchDto = WithDefaults<Inputs.Engineering.ModuleFromDiametralPitchDto, "diametralPitch" | "unit">;
     export type PlanetarySetDto = WithDefaults<Inputs.Engineering.PlanetarySetDto, "module" | "sunTeeth" | "planetTeeth" | "planets" | "pressureAngle" | "addendum">;
     export type RackOutlineDto = WithDefaults<Inputs.Engineering.RackOutlineDto, "segments" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
@@ -343,6 +351,7 @@ export namespace Point {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Polyline {
+    export type ClipPolygonByLine2Dto = WithDefaults<Inputs.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     export type DrawPolylineDto<T> = WithDefaults<Inputs.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     export type DrawPolylinesDto<T> = WithDefaults<Inputs.Polyline.DrawPolylinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
     export type OrientPolygon2Dto = WithDefaults<Inputs.Polyline.OrientPolygon2Dto, "counterClockwise">;

@@ -1,6 +1,6 @@
 import type * as Models from "../../api/models";
 import { parsedRecord } from "../fabrication/sheet-metal/sheet-records";
-import type { SheetRecordData } from "../fabrication/sheet-metal/sheet-record-types";
+import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import type { FaceNames, NamedSource } from "./names";
 import { carryNames, give, giveByCommand, nameOf, nameParts } from "./names";
 
@@ -34,7 +34,7 @@ function isRecordName(name: string): boolean {
     return RECORD_ROLES.includes(roleOf(name) ?? "");
 }
 
-function recordFaces(record: SheetRecordData): RecordFace[] {
+function recordFaces(record: SheetRecord): RecordFace[] {
     const faces: RecordFace[] = [];
     const add = (indexes: readonly number[], feature: string, item: string, role: string): void => {
         indexes.forEach(face => faces.push({ face, feature, item, role }));

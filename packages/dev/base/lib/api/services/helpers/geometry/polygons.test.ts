@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
-import { isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./polygons";
+import { clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./polygons";
 
 const SQUARE: Inputs.Base.Point2[] = [[0, 0], [4, 0], [4, 3], [0, 3]];
 
@@ -59,6 +59,60 @@ describe("polygons", () => {
         // Assert
         expect(results).toEqual([true, false, true, false, false]);
         expect(reversed).toBe(true);
+    });
+
+    it("should keep the part of an outline left of a line, with the corners where its sides cross the line", () => {
+        // Act
+        const left = clippedByLine2(SQUARE, [1, 0], [0, 1], true);
+
+        // Assert
+        expect(left).toEqual([[0, 0], [1, 0], [1, 3], [0, 3]]);
+    });
+
+    it("should keep the part right of the line when asked", () => {
+        // Act
+        const right = clippedByLine2(SQUARE, [1, 0], [0, 1], false);
+
+        // Assert
+        expect(right).toEqual([[1, 0], [4, 0], [4, 3], [1, 3]]);
+    });
+
+    it("should give nothing back for an outline wholly on the other side", () => {
+        // Act
+        const kept = clippedByLine2(SQUARE, [10, 0], [0, -1], true);
+
+        // Assert
+        expect(kept).toEqual([]);
+    });
+
+    it("should give nothing back for an outline that only touches the line from the other side", () => {
+        // Act
+        const alongASide = clippedByLine2(SQUARE, [4, 0], [0, 1], false);
+        const atACorner = clippedByLine2(SQUARE, [4, 3], [1, -1], true);
+
+        // Assert
+        expect(alongASide).toEqual([]);
+        expect(atACorner).toEqual([]);
+    });
+
+    it("should keep corners lying on the line once, adding no crossing beside them", () => {
+        // Act
+        const above = clippedByLine2(SQUARE, [0, 0], [4, 3], true);
+
+        // Assert
+        expect(above).toEqual([[0, 0], [4, 3], [0, 3]]);
+    });
+
+    it("should leave the outline it was given untouched and hand back corners of its own", () => {
+        // Arrange
+        const outline: Inputs.Base.Point2[] = [[0, 0], [4, 0], [4, 3], [0, 3]];
+
+        // Act
+        const kept = clippedByLine2(outline, [10, 0], [0, 1], true);
+        kept[0]![0] = 99;
+
+        // Assert
+        expect(outline).toEqual(SQUARE);
     });
 
     it("should measure the perimeter around the whole outline, its closing side included", () => {

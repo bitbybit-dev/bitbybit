@@ -848,6 +848,19 @@ export namespace Engineering {
         constructor(size?: ansiThreadSizeEnum, series?: ansiWasherSeriesEnum, unit?: Base.unitOfLengthEnum);
         series?: ansiWasherSeriesEnum | undefined;
     }
+    export enum bendDirectionEnum {
+        // (undocumented)
+        down = "down",
+        // (undocumented)
+        up = "up"
+    }
+    export class BendSizesDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, kFactor?: number);
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        kFactor?: number | undefined;
+        thickness?: number | undefined;
+    }
     export class BevelGearOutlineDto extends BevelGearSharedDto {
         constructor(rotation?: number, segments?: number, module?: number, teeth?: number, mateTeeth?: number, shaftAngle?: number, pressureAngle?: number, backlash?: number, addendum?: number, dedendum?: number, rootFillet?: number);
         rotation?: number | undefined;
@@ -911,6 +924,57 @@ export namespace Engineering {
         kind?: retainingRingKindEnum | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
     }
+    export enum flangeLengthReferenceEnum {
+        // (undocumented)
+        innerSharp = "innerSharp",
+        // (undocumented)
+        outerSharp = "outerSharp",
+        // (undocumented)
+        tangent = "tangent"
+    }
+    export enum flangePositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        materialInside = "materialInside",
+        // (undocumented)
+        materialOutside = "materialOutside"
+    }
+    export class FlangeSectionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, direction?: bendDirectionEnum, length?: number, lengthReference?: flangeLengthReferenceEnum, position?: flangePositionEnum, profile?: FlangeSectionSegmentDto[], bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        position?: flangePositionEnum | undefined;
+        profile?: FlangeSectionSegmentDto[] | undefined;
+        thickness?: number | undefined;
+    }
+    export class FlangeSectionSegmentDto {
+        constructor(angle?: number, length?: number, bendRadius?: number);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        length?: number | undefined;
+    }
+    export enum foldPositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        centerline = "centerline"
+    }
+    export class FoldSectionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, kFactor?: number, direction?: bendDirectionEnum, position?: foldPositionEnum, offset?: number, bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        innerRadius?: number | undefined;
+        kFactor?: number | undefined;
+        offset?: number | undefined;
+        position?: foldPositionEnum | undefined;
+        thickness?: number | undefined;
+    }
     export class GearPairDto {
         constructor(module?: number, teethA?: number, teethB?: number, pressureAngle?: number, profileShiftA?: number, profileShiftB?: number, addendum?: number, dedendum?: number);
         addendum?: number | undefined;
@@ -940,6 +1004,36 @@ export namespace Engineering {
     }
     export class HelicalGearSizesDto extends HelicalGearSharedDto {
         constructor(module?: number, teeth?: number, helixAngle?: number, pressureAngle?: number, profileShift?: number, backlash?: number, addendum?: number, dedendum?: number, rootFillet?: number);
+    }
+    export enum hemPositionEnum {
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
+    export class HemSectionDto {
+        constructor(thickness?: number, style?: hemStyleEnum, direction?: bendDirectionEnum, position?: hemPositionEnum, length?: number, gap?: number, radius?: number, angle?: number, bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        gap?: number | undefined;
+        length?: number | undefined;
+        position?: hemPositionEnum | undefined;
+        radius?: number | undefined;
+        style?: hemStyleEnum | undefined;
+        thickness?: number | undefined;
+    }
+    export enum hemStyleEnum {
+        // (undocumented)
+        closed = "closed",
+        // (undocumented)
+        double = "double",
+        // (undocumented)
+        open = "open",
+        // (undocumented)
+        rolled = "rolled",
+        // (undocumented)
+        teardrop = "teardrop"
     }
     export class InternalGearPairDto {
         constructor(module?: number, pinionTeeth?: number, ringTeeth?: number, pressureAngle?: number, addendum?: number);
@@ -1087,11 +1181,31 @@ export namespace Engineering {
         // (undocumented)
         m8 = "M8"
     }
+    export class JogRiseDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number);
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
     export enum keyStandardEnum {
         // (undocumented)
         ansi = "ansi",
         // (undocumented)
         din = "din"
+    }
+    export class KFactorOfAllowanceDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, allowance?: number);
+        allowance?: number | undefined;
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    export class KFactorOfDeductionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, deduction?: number);
+        angle?: number | undefined;
+        deduction?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
     }
     export enum knurlPatternEnum {
         // (undocumented)
@@ -1208,6 +1322,8 @@ namespace Engineering_2 {
     // (undocumented)
     type AnsiWasherSizesDto = WithDefaults<Inputs_2.Engineering.AnsiWasherSizesDto, "series" | "size" | "unit">;
     // (undocumented)
+    type BendSizesDto = WithDefaults<Inputs_2.Engineering.BendSizesDto, "thickness" | "innerRadius" | "angle" | "kFactor">;
+    // (undocumented)
     type BevelGearOutlineDto = WithDefaults<Inputs_2.Engineering.BevelGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
     type BevelGearSharedDto = WithDefaults<Inputs_2.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
@@ -1226,6 +1342,12 @@ namespace Engineering_2 {
     // (undocumented)
     type DinRetainingRingSizesDto = WithDefaults<Inputs_2.Engineering.DinRetainingRingSizesDto, "kind" | "diameter" | "unit">;
     // (undocumented)
+    type FlangeSectionDto = WithDefaults<Inputs_2.Engineering.FlangeSectionDto, "thickness" | "innerRadius" | "angle" | "direction" | "length" | "lengthReference" | "position" | "bendSegments">;
+    // (undocumented)
+    type FlangeSectionSegmentDto = WithDefaults<Inputs_2.Engineering.FlangeSectionSegmentDto, "angle" | "length">;
+    // (undocumented)
+    type FoldSectionDto = WithDefaults<Inputs_2.Engineering.FoldSectionDto, "thickness" | "innerRadius" | "angle" | "kFactor" | "direction" | "position" | "offset" | "bendSegments">;
+    // (undocumented)
     type GearPairDto = WithDefaults<Inputs_2.Engineering.GearPairDto, "module" | "teethA" | "teethB" | "pressureAngle" | "profileShiftA" | "profileShiftB" | "addendum" | "dedendum">;
     // (undocumented)
     type HelicalGearOutlineDto = WithDefaults<Inputs_2.Engineering.HelicalGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
@@ -1233,6 +1355,8 @@ namespace Engineering_2 {
     type HelicalGearSharedDto = WithDefaults<Inputs_2.Engineering.HelicalGearSharedDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
     type HelicalGearSizesDto = WithDefaults<Inputs_2.Engineering.HelicalGearSizesDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    // (undocumented)
+    type HemSectionDto = WithDefaults<Inputs_2.Engineering.HemSectionDto, "thickness" | "style" | "direction" | "position" | "gap" | "radius" | "angle" | "bendSegments">;
     // (undocumented)
     type InternalGearPairDto = WithDefaults<Inputs_2.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
     // (undocumented)
@@ -1253,6 +1377,12 @@ namespace Engineering_2 {
     type IsoSizeSharedDto = WithDefaults<Inputs_2.Engineering.IsoSizeSharedDto, "size" | "unit">;
     // (undocumented)
     type IsoThreadDto = WithDefaults<Inputs_2.Engineering.IsoThreadDto, "size" | "unit">;
+    // (undocumented)
+    type JogRiseDto = WithDefaults<Inputs_2.Engineering.JogRiseDto, "thickness" | "innerRadius" | "angle">;
+    // (undocumented)
+    type KFactorOfAllowanceDto = WithDefaults<Inputs_2.Engineering.KFactorOfAllowanceDto, "thickness" | "innerRadius" | "angle" | "allowance">;
+    // (undocumented)
+    type KFactorOfDeductionDto = WithDefaults<Inputs_2.Engineering.KFactorOfDeductionDto, "thickness" | "innerRadius" | "angle" | "deduction">;
     // (undocumented)
     type ModuleFromDiametralPitchDto = WithDefaults<Inputs_2.Engineering.ModuleFromDiametralPitchDto, "diametralPitch" | "unit">;
     // (undocumented)
@@ -3621,6 +3751,13 @@ namespace Point_2 {
 
 // @public
 export namespace Polyline {
+    export class ClipPolygonByLine2Dto {
+        constructor(points?: Base.Point2[], point?: Base.Point2, direction?: Base.Vector2, keepLeft?: boolean);
+        direction: Base.Vector2;
+        keepLeft?: boolean | undefined;
+        point: Base.Point2;
+        points: Base.Point2[];
+    }
     export class DrawPolylineDto<T> {
         constructor(polyline?: PolylinePropertiesDto, opacity?: number, colours?: string | string[], size?: number, updatable?: boolean, polylineMesh?: T);
         colours?: string | string[] | undefined;
@@ -3721,6 +3858,8 @@ export namespace Polyline {
 
 // @public
 namespace Polyline_2 {
+    // (undocumented)
+    type ClipPolygonByLine2Dto = WithDefaults<Inputs_2.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     // (undocumented)
     type DrawPolylineDto<T> = WithDefaults<Inputs_2.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)

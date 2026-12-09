@@ -24,9 +24,8 @@ export interface SheetPart<T> extends ShapeWithRoles<T> {
      */
     frames: Record<string, Base.Frame>;
     /**
-     * The sheet's record as JSON text: its thickness, its settings, and its regions, bends, seams and
-     * forms by name, each with its faces as `shapes.face.getFaces` numbers them. The next operation
-     * reads it; parse it to look inside.
+     * The sheet's record as JSON text, which the next operation reads. Parse it as a `SheetRecord` to
+     * read its thickness, settings, regions, bends, seams and forms.
      */
     record: string;
     /**

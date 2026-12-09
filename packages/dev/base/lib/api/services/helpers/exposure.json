@@ -852,6 +852,9 @@
         }
     },
     "geometry/polygons.ts": {
+        "clippedByLine2": {
+            "exposedAs": "polyline.clipByLine2d"
+        },
         "isInsidePolygon2": {
             "exposedAs": "polyline.isPointInside2d"
         },

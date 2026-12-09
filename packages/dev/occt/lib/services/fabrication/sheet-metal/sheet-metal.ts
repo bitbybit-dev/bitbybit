@@ -14,7 +14,8 @@ import { massesAndCentres } from "../../base/kernel-arrays";
 import { handedPart, handedShape, handedShapes } from "./sheet-inputs";
 import type { FacePlane, HandedPart, LineEnds, PlacedOnPlane, SheetFaceSide, SheetMade } from "./sheet-inputs-types";
 import { featureName, framesOf, parsedRecord, recordApartFrom } from "./sheet-records";
-import type { RecordAxis, RecordBend, RecordRegion, SheetFaceKinds, SheetRecordData } from "./sheet-record-types";
+import type { SheetFaceKinds } from "./sheet-record-types";
+import type { SheetRecord, SheetRecordAxis, SheetRecordBend, SheetRecordRegion } from "../../../api/models/sheet-metal/sheet-record";
 import { axisDirectionOf, axisOriginOf, BEND_LAYER_KEYS, bendFacesOf, faceBeyond, faceKindsOf, faceSidesOf, insideLayerOf, outsideLayerOf, regionFacesOf, regionPlaneOf, sheetLookOf } from "./sheet-looks";
 import { OCCTSheetMetalCreate } from "./create";
 import { keepSheetHistories } from "./sheet-histories";
@@ -793,7 +794,7 @@ export class OCCTSheetMetal {
      */
     edgeBetween(inputs: Inputs.OCCT.SheetMetalEdgeBetweenDto<TopoDS_Shape>): TopoDS_Edge {
         const part = handedPart(inputs.part, "part");
-        const facesOf = (region: RecordRegion, property: string): TopoDS_Face[] => this.facesAt(part.shape, [...region.faces.inside, ...region.faces.outside], property);
+        const facesOf = (region: SheetRecordRegion, property: string): TopoDS_Face[] => this.facesAt(part.shape, [...region.faces.inside, ...region.faces.outside], property);
         const firstRegion = this.regionOf(part, inputs.first, "first");
         const secondRegion = this.regionOf(part, inputs.second, "second");
         const firstFaces = facesOf(firstRegion, "first");
@@ -924,7 +925,7 @@ export class OCCTSheetMetal {
         }
     }
 
-    private recordOf(part: HandedPart): SheetRecordData {
+    private recordOf(part: HandedPart): SheetRecord {
         const record = parsedRecord(part.record);
         if (record === undefined) {
             throw new InputError("`part` holds a record that is not a sheet metal record: pass the part a sheet metal operation returned.", "part");
@@ -932,7 +933,7 @@ export class OCCTSheetMetal {
         return record;
     }
 
-    private faceKindsChecked(part: HandedPart, record: SheetRecordData): SheetFaceKinds {
+    private faceKindsChecked(part: HandedPart, record: SheetRecord): SheetFaceKinds {
         const count = this.occ.CountSubShapes(part.shape, this.occ.TopAbs_ShapeEnum.FACE, false);
         const kinds = faceKindsOf(record, count);
         if (faceBeyond(kinds, count) !== undefined) {
@@ -941,7 +942,7 @@ export class OCCTSheetMetal {
         return kinds;
     }
 
-    private freshFaceKinds(part: HandedPart, record: SheetRecordData): SheetFaceKinds {
+    private freshFaceKinds(part: HandedPart, record: SheetRecord): SheetFaceKinds {
         const kinds = this.faceKindsChecked(part, record);
         if (!this.regionsOnTheirPlanes(part.shape, record) || !this.bendsRound(part.shape, record)) {
             throw new InputError(STALE_RECORD, "part");
@@ -1034,7 +1035,7 @@ export class OCCTSheetMetal {
         return this.och.transformsService.rotateAroundCenter({ shape, angle, center: own.origin, axis }) as T;
     }
 
-    private regionsOnTheirPlanes(shape: TopoDS_Shape, record: SheetRecordData): boolean {
+    private regionsOnTheirPlanes(shape: TopoDS_Shape, record: SheetRecord): boolean {
         const thickness = record.thickness;
         if (typeof thickness !== "number" || !(thickness > 0)) {
             return false;
@@ -1057,7 +1058,7 @@ export class OCCTSheetMetal {
         return faces.length === 0 || this.select.faces.onPlane({ shape, origin: origin as Inputs.Base.Point3, normal: normal as Inputs.Base.Vector3, tolerance, indexes: faces }).length === faces.length;
     }
 
-    private bendsRound(shape: TopoDS_Shape, record: SheetRecordData): boolean {
+    private bendsRound(shape: TopoDS_Shape, record: SheetRecord): boolean {
         const layers = [...new Set(record.bends.flatMap(bend => bendFacesOf(bend, BEND_LAYER_KEYS)))];
         if (layers.length === 0) {
             return true;
@@ -1066,7 +1067,7 @@ export class OCCTSheetMetal {
         return round.size === layers.length;
     }
 
-    private bendsNamed(record: SheetRecordData, name: string | undefined): RecordBend[] {
+    private bendsNamed(record: SheetRecord, name: string | undefined): SheetRecordBend[] {
         if (name === undefined || name === "") {
             return record.bends;
         }
@@ -1077,7 +1078,7 @@ export class OCCTSheetMetal {
         return [bend];
     }
 
-    private lineEndsOf(shape: TopoDS_Shape, record: SheetRecordData, bend: RecordBend, kind: Inputs.OCCT.sheetMetalBendLineEnum, lift: number): [Inputs.Base.Point3, Inputs.Base.Point3][] {
+    private lineEndsOf(shape: TopoDS_Shape, record: SheetRecord, bend: SheetRecordBend, kind: Inputs.OCCT.sheetMetalBendLineEnum, lift: number): [Inputs.Base.Point3, Inputs.Base.Point3][] {
         const stated = axisDirectionOf(bend);
         const direction = stated === undefined ? undefined : this.och.base.vector.normalized({ vector: stated }) as Inputs.Base.Vector3 | undefined;
         const origin = axisOriginOf(bend);
@@ -1097,7 +1098,7 @@ export class OCCTSheetMetal {
         });
     }
 
-    private liftedOffLayer(point: Inputs.Base.Point3, axis: RecordAxis, towardAxis: boolean, lift: number): Inputs.Base.Point3 {
+    private liftedOffLayer(point: Inputs.Base.Point3, axis: SheetRecordAxis, towardAxis: boolean, lift: number): Inputs.Base.Point3 {
         const { vector } = this.och.base;
         const offset = vector.sub({ first: point, second: axis.origin });
         const radial = vector.sub({ first: offset, second: vector.mul({ vector: axis.direction, scalar: vector.dot({ first: offset, second: axis.direction }) }) });
@@ -1109,7 +1110,7 @@ export class OCCTSheetMetal {
         return vector.add({ first: point, second: vector.mul({ vector: radial, scalar: away / radius }) }) as Inputs.Base.Point3;
     }
 
-    private tangentPoints(shape: TopoDS_Shape, bend: RecordBend, regionFaces: readonly number[]): Inputs.Base.Point3[] {
+    private tangentPoints(shape: TopoDS_Shape, bend: SheetRecordBend, regionFaces: readonly number[]): Inputs.Base.Point3[] {
         const bendFaces = bendFacesOf(bend, BEND_LAYER_KEYS);
         const indexes = bendFaces.length === 0 || regionFaces.length === 0 ? [] : this.select.edges.between({ shape, indexes: bendFaces, otherIndexes: [...regionFaces] });
         const edges = madeFromEach(indexes, index => this.occ.EdgeAt(shape, true, index));
@@ -1131,7 +1132,7 @@ export class OCCTSheetMetal {
         return edges.flatMap(edge => [this.och.edgesService.startPointOnEdge({ shape: edge }), this.och.edgesService.endPointOnEdge({ shape: edge })]);
     }
 
-    private regionOf(part: HandedPart, name: string, property = "region"): RecordRegion {
+    private regionOf(part: HandedPart, name: string, property = "region"): SheetRecordRegion {
         const regions = this.recordOf(part).regions;
         const region = regions.find(candidate => candidate.id === name);
         if (region === undefined) {

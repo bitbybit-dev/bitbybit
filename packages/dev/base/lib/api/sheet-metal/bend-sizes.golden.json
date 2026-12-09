@@ -1,0 +1,86 @@
+[
+    {
+        "thickness": 1.0,
+        "innerRadius": 1.0,
+        "angle": 90.0,
+        "kFactor": 0.5,
+        "neutralRadius": 1.5,
+        "allowance": 2.356194490192,
+        "outsideSetback": 2.0,
+        "insideSetback": 1.0,
+        "deduction": 1.643805509808,
+        "jogRise": 3.0
+    },
+    {
+        "thickness": 1.5,
+        "innerRadius": 1.5,
+        "angle": 90.0,
+        "kFactor": 0.44,
+        "neutralRadius": 2.16,
+        "allowance": 3.392920065877,
+        "outsideSetback": 3.0,
+        "insideSetback": 1.5,
+        "deduction": 2.607079934123,
+        "jogRise": 4.5
+    },
+    {
+        "thickness": 2.0,
+        "innerRadius": 3.0,
+        "angle": 45.0,
+        "kFactor": 0.33,
+        "neutralRadius": 3.66,
+        "allowance": 2.874557278035,
+        "outsideSetback": 2.071067811865,
+        "insideSetback": 1.242640687119,
+        "deduction": 1.267578345696,
+        "jogRise": 2.343145750508
+    },
+    {
+        "thickness": 0.8,
+        "innerRadius": 0.5,
+        "angle": 135.0,
+        "kFactor": 0.4,
+        "neutralRadius": 0.82,
+        "allowance": 1.932079481958,
+        "outsideSetback": 3.138477631085,
+        "insideSetback": 1.207106781187,
+        "deduction": 4.344875780212,
+        "jogRise": 3.072792206136
+    },
+    {
+        "thickness": 3.0,
+        "innerRadius": 6.0,
+        "angle": 30.0,
+        "kFactor": 0.5,
+        "neutralRadius": 7.5,
+        "allowance": 3.926990816987,
+        "outsideSetback": 2.41154273188,
+        "insideSetback": 1.607695154587,
+        "deduction": 0.896094646773,
+        "jogRise": 2.009618943233
+    },
+    {
+        "thickness": 1.0,
+        "innerRadius": 2.0,
+        "angle": 120.0,
+        "kFactor": 0.0,
+        "neutralRadius": 2.0,
+        "allowance": 4.188790204786,
+        "outsideSetback": 5.196152422707,
+        "insideSetback": 3.464101615138,
+        "deduction": 6.203514640627,
+        "jogRise": 7.5
+    },
+    {
+        "thickness": 1.2,
+        "innerRadius": 0.1,
+        "angle": 10.0,
+        "kFactor": 0.25,
+        "neutralRadius": 0.4,
+        "allowance": 0.06981317008,
+        "outsideSetback": 0.113735262584,
+        "insideSetback": 0.008748866353,
+        "deduction": 0.157657355088,
+        "jogRise": 0.021269145783
+    }
+]

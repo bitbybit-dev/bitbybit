@@ -1,6 +1,6 @@
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type * as Models from "../../api/models";
-import type { SheetRecordData } from "../fabrication/sheet-metal/sheet-record-types";
+import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import type { FaceNames } from "./names";
 import type { BodyState, SketchState } from "./state";
 
@@ -30,7 +30,7 @@ export type Values = Record<string, unknown>;
 /** A sheet body as a sheet feature reads it: as the build holds it, its record read, and as the API takes it. */
 export interface SheetBody {
     readonly body: BodyState;
-    readonly record: SheetRecordData;
+    readonly record: SheetRecord;
     readonly part: SheetPart;
 }
 

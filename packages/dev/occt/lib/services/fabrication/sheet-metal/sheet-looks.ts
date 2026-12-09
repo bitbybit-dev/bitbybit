@@ -1,6 +1,7 @@
 import type * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
-import type { RecordBend, RecordPlane, RecordRegion, SheetFaceKinds, SheetFaceSides, SheetLookColors, SheetRecordData } from "./sheet-record-types";
+import type { RecordPlane, SheetFaceKinds, SheetFaceSides, SheetLookColors } from "./sheet-record-types";
+import type { SheetRecord, SheetRecordBend, SheetRecordRegion } from "../../../api/models/sheet-metal/sheet-record";
 
 const VECTOR_LENGTH = 3;
 
@@ -12,19 +13,19 @@ export const BEND_FACE_KEYS = ["inner", "outer", "ends"] as const;
 export const BEND_LAYER_KEYS = ["inner", "outer"] as const;
 export const LAYER_FACE_KEYS = ["inside", "outside"] as const;
 
-export function bendFacesOf(bend: RecordBend, keys: readonly string[] = BEND_FACE_KEYS): number[] {
+export function bendFacesOf(bend: SheetRecordBend, keys: readonly string[] = BEND_FACE_KEYS): number[] {
     return facesOf(bend.faces, keys);
 }
 
-export function regionFacesOf(record: SheetRecordData, ids?: readonly string[], keys: readonly string[] = LAYER_FACE_KEYS): number[] {
+export function regionFacesOf(record: SheetRecord, ids?: readonly string[], keys: readonly string[] = LAYER_FACE_KEYS): number[] {
     return [...record.regions, ...(record.formed ?? [])].filter(region => ids === undefined || ids.includes(region.id)).flatMap(region => facesOf(region.faces, keys));
 }
 
-export function insideLayerOf(bend: RecordBend): string {
+export function insideLayerOf(bend: SheetRecordBend): string {
     return bend.direction === "down" ? "outer" : "inner";
 }
 
-export function outsideLayerOf(bend: RecordBend): string {
+export function outsideLayerOf(bend: SheetRecordBend): string {
     return bend.direction === "down" ? "inner" : "outer";
 }
 
@@ -33,21 +34,21 @@ const tripleIn = (value: unknown, key: string): Inputs.Base.Vector3 | undefined 
     return components.length === VECTOR_LENGTH ? [components[0]!, components[1]!, components[2]!] : undefined;
 };
 
-export function axisDirectionOf(bend: RecordBend): Inputs.Base.Vector3 | undefined {
+export function axisDirectionOf(bend: SheetRecordBend): Inputs.Base.Vector3 | undefined {
     return tripleIn(bend.axis, "direction");
 }
 
-export function axisOriginOf(bend: RecordBend): Inputs.Base.Point3 | undefined {
+export function axisOriginOf(bend: SheetRecordBend): Inputs.Base.Point3 | undefined {
     return tripleIn(bend.axis, "origin");
 }
 
-export function regionPlaneOf(region: RecordRegion): RecordPlane | undefined {
+export function regionPlaneOf(region: SheetRecordRegion): RecordPlane | undefined {
     const origin = tripleIn(region.frame, "origin");
     const normal = tripleIn(region.frame, "normal");
     return origin === undefined || normal === undefined ? undefined : { origin, normal };
 }
 
-export function faceKindsOf(record: SheetRecordData, faceCount: number): SheetFaceKinds {
+export function faceKindsOf(record: SheetRecord, faceCount: number): SheetFaceKinds {
     const forms = [...new Set(record.forms.flatMap(form => numbersIn(form.faces)))];
     const taken = new Set(forms);
     const unless = (indexes: number[]): number[] => {
@@ -62,10 +63,10 @@ export function faceKindsOf(record: SheetRecordData, faceCount: number): SheetFa
     return { regions: regions.sort((a, b) => a - b), bends: bends.sort((a, b) => a - b), formed: formed.sort((a, b) => a - b), forms: forms.sort((a, b) => a - b), walls };
 }
 
-export function faceSidesOf(record: SheetRecordData): SheetFaceSides {
+export function faceSidesOf(record: SheetRecord): SheetFaceSides {
     const forms = new Set(record.forms.flatMap(form => numbersIn(form.faces)));
     const layered = [...record.regions, ...(record.formed ?? [])];
-    const onSide = (regionKey: string, layerOf: (bend: RecordBend) => string): number[] => [
+    const onSide = (regionKey: string, layerOf: (bend: SheetRecordBend) => string): number[] => [
         ...layered.flatMap(region => facesOf(region.faces, [regionKey])),
         ...record.bends.flatMap(bend => bendFacesOf(bend, [layerOf(bend)])),
     ];

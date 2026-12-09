@@ -128,6 +128,11 @@
             "types": "./dist/lib/api/services/engineering/mechanical/index.d.ts",
             "default": "./dist/lib/api/services/engineering/mechanical/index.js"
         },
+        "./lib/api/services/engineering/sheet-metal": {
+            "@bitbybit-dev/source": "./lib/api/services/engineering/sheet-metal/index.ts",
+            "types": "./dist/lib/api/services/engineering/sheet-metal/index.d.ts",
+            "default": "./dist/lib/api/services/engineering/sheet-metal/index.js"
+        },
         "./lib/api/services/io": {
             "@bitbybit-dev/source": "./lib/api/services/io/index.ts",
             "types": "./dist/lib/api/services/io/index.d.ts",

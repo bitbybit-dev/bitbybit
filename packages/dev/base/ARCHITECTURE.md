@@ -132,7 +132,7 @@ package that needs it on a hot path, in one folder per domain:
 
 | Folder | What it holds |
 |---|---|
-| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its centre, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, rounded corners), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths), `triangulation` and `vector-grid` (duplicates under a tolerance) |
+| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its centre, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, a polygon cut by a line, rounded corners), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths), `triangulation` and `vector-grid` (duplicates under a tolerance) |
 | `mesh/` | measures (signed volume), normals (smooth and creased), orientation and winding repair, primitives (icosphere, frustum) and proximity trees; the normals and the winding work on indexed meshes, `Base.IndexedMesh` in public |
 | `curves/` | `nurbs` (B-spline curve and surface evaluation), `nurbs-forms` (knot insertion, clamping, Bezier pieces), `bezier-pieces` (rational Bezier evaluation, cubic fitting and sampling within a tolerance), `conic-arcs` (circle and ellipse arcs: points, exact bounds, sampling, rational quadratic form, bulges) and `surface-triangulation` (adaptive meshing of a curved face) |
 | `color/` | the sRGB conversions |
@@ -257,11 +257,12 @@ is a new dependency for those few packages and a re-export, never a change to wh
   and the deprecated verb API shows what a half-kept one costs. When that API is wanted, or a second
   package needs the code, it becomes `@bitbybit-dev/curves` on base, and `ifc` depends on it.
 - **The engineering tables** (`threads/`, `fasteners/`, `bearings/`, `keys/`, `retaining-rings/`,
-  `splines/`, `knurls/`, `gears/`, `springs/` and `services/engineering/`): sizes from standards,
-  public as `bitbybit.engineering`, which the OCCT
-  parts build from. They grow by family and by discipline ("How engineering grows"), and once a
-  second discipline arrives they are a package of their own, `@bitbybit-dev/engineering`, with the
-  same dotted paths.
+  `splines/`, `knurls/`, `gears/`, `springs/`, `sheet-metal/` and `services/engineering/`): sizes
+  from standards and the arithmetic of formed sheet, public as `bitbybit.engineering`, which the
+  OCCT parts and sheet metal build from. They grow by family and by discipline ("How engineering
+  grows"). `sheetMetal` is the second discipline beside `mechanical`, so they are ready to become a
+  package of their own, `@bitbybit-dev/engineering`, with the same dotted paths; the move waits for
+  a release that can carry a new package.
 - **Recipes** (`lib/api/recipes/`, `lib/api/services/recipes.ts`): the format and its checker, shared by every kernel
   and `ifc`. It is `@beta`; once declared stable it could move with its checker into
   `@bitbybit-dev/recipes`, which every kernel would depend on as they depend on base now.
@@ -273,7 +274,11 @@ and the `ifc` reader both open archives through it.
 
 `bitbybit.engineering` is grouped by discipline, and each discipline by the families of parts its
 standards size: `engineering.mechanical` holds `threads`, `fasteners`, `gears`, `bearings`, `keys`,
-`retainingRings`, `splines`, `knurls` and `springs`. A new family of the same discipline is one more
+`retainingRings`, `splines`, `knurls` and `springs`, and `engineering.sheetMetal` holds `bends`, the
+textbook arithmetic of a bend in formed sheet (allowance, setbacks, deduction, the K-factor a shop's
+table implies, a jog's rise, and the sections of a flange, a hem and a fold, which walk one chain of
+bends), which `occt.fabrication.sheetMetal` builds with the same conventions. A new family of the
+same discipline is one more
 member there (seals or O-rings, pulleys and belts, chains and sprockets); a new discipline is one more
 member beside `mechanical` (fluid fittings and pipes, sheet stock, structural sections). Everything
 under `engineering` is numbers from standards and needs no CAD kernel; its solids live under

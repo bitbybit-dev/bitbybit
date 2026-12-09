@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { featureName, framesOf, freeName, namesIn, parsedRecord, recordApartFrom } from "./sheet-records";
-import type { SheetRecordData } from "./sheet-record-types";
+import type { SheetRecord } from "../../../api/models/sheet-metal/sheet-record";
 
 const frame = { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] };
 const faces = { inside: [0], outside: [1] };
@@ -15,7 +15,7 @@ const recordOf = (regions: string[], bends: [string, string, string][] = [], sea
     forms: forms.map(id => ({ id, feature: id.split(".")[0] })),
 });
 
-const read = (text: string): SheetRecordData => parsedRecord(text)!;
+const read = (text: string): SheetRecord => parsedRecord(text)!;
 
 describe("sheet metal records", () => {
 

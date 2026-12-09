@@ -4,7 +4,7 @@ import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { sheetHistoriesOf } from "../fabrication/sheet-metal/sheet-histories";
 import { framesOf, parsedRecord } from "../fabrication/sheet-metal/sheet-records";
-import type { SheetRecordData } from "../fabrication/sheet-metal/sheet-record-types";
+import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import { release } from "../base/release";
 import type { DesignOutcome } from "./cache";
 import { bodyOf, contextOf, faceCount } from "./helpers";
@@ -114,7 +114,7 @@ function startSettings(feature: SheetStartFeature, gauge: Gauge | undefined, pat
     return settings;
 }
 
-function partOf(body: BodyState, record: SheetRecordData): SheetPart {
+function partOf(body: BodyState, record: SheetRecord): SheetPart {
     return { shape: body.shape, record: body.sheet!.record, roles: {}, frames: framesOf(record) };
 }
 
@@ -127,7 +127,7 @@ function sheetBody(name: string, path: string, run: DesignRun): SheetBody {
     return { body, record, part: partOf(body, record) };
 }
 
-function insideFaces(record: SheetRecordData): Set<number> {
+function insideFaces(record: SheetRecord): Set<number> {
     return new Set(record.regions.flatMap(region => region.faces.inside));
 }
 
@@ -139,7 +139,7 @@ function oneFace(reference: Models.OCCT.DesignFaceReference, body: BodyState, pa
     return found[0]!;
 }
 
-function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyState, record: SheetRecordData, path: string, run: DesignRun): number {
+function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyState, record: SheetRecord, path: string, run: DesignRun): number {
     const face = oneFace(reference, body, path, run);
     if (!insideFaces(record).has(face)) {
         throw new DesignProblem(path, "the face is not a region's inside face: name one by its role inside, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }");
@@ -147,7 +147,7 @@ function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyS
     return face;
 }
 
-function insideFaceOf(faces: readonly number[][], record: SheetRecordData, path: string, what: string): number {
+function insideFaceOf(faces: readonly number[][], record: SheetRecord, path: string, what: string): number {
     const inside = insideFaces(record);
     const shared = [...inside].filter(face => faces.every(beside => beside.includes(face)));
     if (shared.length !== 1) {
@@ -156,12 +156,12 @@ function insideFaceOf(faces: readonly number[][], record: SheetRecordData, path:
     return shared[0]!;
 }
 
-function insideFaceOfEdges(edges: readonly number[], body: BodyState, record: SheetRecordData, path: string, run: DesignRun): number {
+function insideFaceOfEdges(edges: readonly number[], body: BodyState, record: SheetRecord, path: string, run: DesignRun): number {
     const beside = edges.map(edge => run.occt.select.faces.ofEdges({ shape: body.shape, indexes: [edge] }));
     return insideFaceOf(beside, record, path, edges.length === 1 ? "the edge lies on" : "the edges lie on");
 }
 
-function insideFaceBeside(face: number, body: BodyState, record: SheetRecordData, path: string, run: DesignRun): number {
+function insideFaceBeside(face: number, body: BodyState, record: SheetRecord, path: string, run: DesignRun): number {
     return insideFaceOf([run.occt.select.faces.adjacentTo({ shape: body.shape, indexes: [face] })], record, path, "the end face lies beside");
 }
 
@@ -177,7 +177,7 @@ function oneEdge(reference: Models.OCCT.DesignEdgeReference, body: BodyState, pa
     return edges[0]!;
 }
 
-function bendAcross(reference: Models.OCCT.DesignFaceReference, body: BodyState, record: SheetRecordData, path: string, run: DesignRun): string {
+function bendAcross(reference: Models.OCCT.DesignFaceReference, body: BodyState, record: SheetRecord, path: string, run: DesignRun): string {
     const faces = resolveFaces(reference, contextOf(body, run), path);
     const bends = record.bends.filter(bend => faces.some(face => [...bend.faces.inner, ...bend.faces.outer, ...bend.faces.ends].includes(face)));
     if (bends.length !== 1) {

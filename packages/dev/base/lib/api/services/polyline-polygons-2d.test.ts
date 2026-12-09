@@ -110,6 +110,25 @@ describe("polyline on flat outlines", () => {
         expect(repeated).toThrow("`points` holds the same point at positions 1 and 2, so the corner between them has no sides: remove one of them.");
     });
 
+    it("should keep the half of a square left of a line up its middle, and the right half when asked", () => {
+        // Act
+        const left = base.polyline.clipByLine2d({ points: SQUARE, point: [2, 0], direction: [0, 1] });
+        const right = base.polyline.clipByLine2d({ points: SQUARE, point: [2, 0], direction: [0, 1], keepLeft: false });
+
+        // Assert
+        expect(left).toEqual([[0, 0], [2, 0], [2, 4], [0, 4]]);
+        expect(right).toEqual([[2, 0], [4, 0], [4, 4], [2, 4]]);
+    });
+
+    it("should refuse a line with no direction", () => {
+        // Act
+        const still = (): unknown => base.polyline.clipByLine2d({ points: SQUARE, point: [2, 0], direction: [0, 0] });
+
+        // Assert
+        expect(still).toThrow(InputError);
+        expect(still).toThrow("`direction` is not a vector of two finite numbers with a length.");
+    });
+
     it("should refuse an outline of fewer than three points", () => {
         // Act
         const refused = (): unknown => base.polyline.signedArea2d({ points: [[0, 0], [1, 1]] });
