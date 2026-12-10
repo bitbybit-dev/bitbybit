@@ -130,7 +130,7 @@ describe("BitbybitClient", () => {
     describe("health", () => {
         it("fetches from /health endpoint", async () => {
             // Arrange
-            const healthData = { ok: true, instance: "worker-1", timestamp: "2024-01-01T00:00:00Z" };
+            const healthData = { ok: true, version: "1.0.0", timestamp: "2024-01-01T00:00:00Z" };
             const client = new BitbybitClient({ apiKey: "bbk_test" });
             fetchMock.mockResolvedValueOnce(
                 new Response(JSON.stringify(healthData), { status: 200 }),

@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Health - status check
-         * @description Returns the operational status of the Bitbybit CAD Cloud API, including service health and readiness. Requires no authentication, so it is suitable for uptime monitoring, load balancer probes and deployment smoke tests.
+         * @description Says the Bitbybit CAD Cloud API is up, and the release it runs. Requires no authentication, so it is suitable for uptime monitoring, load balancer probes and deployment smoke tests.
          */
         get: {
             parameters: {
@@ -54,7 +54,7 @@ export interface paths {
         put?: never;
         /**
          * CAD - execute a single operation
-         * @description Runs a single CAD operation by its fully-qualified identifier.
+         * @description Runs a single CAD operation by its fully-qualified identifier and returns what it answers as JSON. To get a shape as a file, use the chained pipeline endpoint with one step and the output formats you want.
          */
         post: {
             parameters: {
@@ -725,7 +725,7 @@ export interface paths {
         put?: never;
         /**
          * Convert - STEP to glTF (.glb)
-         * @description Simple STEP → glTF conversion using a previously uploaded file. Requires the 'convert' API key scope. Returns 202 with a task ID.
+         * @description Simple STEP → glTF conversion using a previously uploaded file. The glTF is not compressed, so any viewer opens it; for a smaller file, use the endpoint with Draco compression. Requires the 'convert' API key scope. Returns 202 with a task ID.
          */
         post: {
             parameters: {
@@ -795,7 +795,7 @@ export interface paths {
         put?: never;
         /**
          * Convert - STEP to glTF (.glb), advanced options
-         * @description Full-control STEP → glTF conversion with fine-grained mesh, export, and coordinate options. Requires the 'convert' API key scope. Returns 202 with a task ID.
+         * @description Full-control STEP → glTF conversion with fine-grained mesh, export, and coordinate options. The glTF is not compressed, so any viewer opens it; for a smaller file, use the endpoint with Draco compression. Requires the 'convert' API key scope. Returns 202 with a task ID.
          */
         post: {
             parameters: {
@@ -2537,9 +2537,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. */
+        /** @description Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. What it returns comes back as JSON in 'result.json', which suits an operation that answers a value; to get a shape as a file, send the operation as a one-step pipeline with the output formats you want. */
         ExecuteBody: {
-            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.primitives.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
+            /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.manifold.shapes.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
             operation: string;
             /** @description Operation-specific parameters - varies by operation. See model definitions for available parameters. */
             params?: unknown;
@@ -2550,7 +2550,7 @@ export interface components {
             steps: components["schemas"]["PipelineAnyStep"][];
             /** @description References to previously uploaded files, each under its own role. Use '$file:N' in step params to inject file contents (optionally '$file:N:<format>:<codec>' to pick a read format and/or decompress - see PipelineStep.params). */
             inputFiles?: components["schemas"]["InputFileItem"][];
-            /** @description Output format options applied to the final pipeline result. Supports json, csv, stl, 3mf in addition to standard formats. If omitted, raw result data is stored. */
+            /** @description Output format options applied to the final pipeline result. Supports json, csv, stl, 3mf, brep and brep-binary in addition to standard formats. If omitted, a shape is written as stpz and gltf. A final value that is not a shape comes back as JSON in 'result.json' whatever the formats. */
             outputs?: components["schemas"]["PipelineOutputOptions"];
         };
         /** @description A pipeline step - either a plain operation, a map (iteration), or a choice (conditional). */
@@ -2562,13 +2562,13 @@ export interface components {
              * @constant
              */
             type: "map";
-            /** @description Source array to iterate over. Typically a '$ref:N' reference to a previous step that produced an array. */
+            /** @description Source array to iterate over. Typically a reference to an earlier result that is an array: '$ref:N' for any step of the pipeline. '$local:N' and '$prev' read the steps before this one in the list it stands in, and inside a map '$item' and '$index' read the iteration. */
             items: unknown;
-            /** @description Sub-steps to execute for each item. Use '$item' for the current element, '$index' for the iteration number. */
+            /** @description Sub-steps to execute for each item. Use '$item' for the current element, '$index' for the iteration number, and '$local:N' or '$prev' for the results of this iteration's own steps. */
             steps: components["schemas"]["NestedStep"][];
             /** @description Optional sub-steps to combine map results. Use '$mapResult' to reference the collected array of iteration outputs. */
             reduce?: components["schemas"]["NestedStep"][];
-            /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
+            /** @description When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only. */
             output?: boolean;
         };
         NestedStep: components["schemas"]["NestedMapStep"] | components["schemas"]["NestedChoiceStep"] | components["schemas"]["InnerPipelineStep"];
@@ -2623,17 +2623,17 @@ export interface components {
              * @constant
              */
             type: "choice";
-            /** @description Value to compare. Typically a '$ref:N' reference to a previous step result. */
+            /** @description Value to compare. Typically a '$ref:N' reference to a previous step result. '$local:N' and '$prev' read the steps before this one in the list it stands in, and inside a map '$item' and '$index' read the iteration. */
             value: unknown;
             /** @description Comparison operator to apply between value and compareTo */
             operator: components["schemas"]["ComparisonOperator"];
-            /** @description Value to compare against. Not required for 'exists' operator. */
+            /** @description Value to compare against: a plain value, or a reference as in 'value'. Not required for 'exists' operator. */
             compareTo?: unknown;
             /** @description Sub-steps to execute when condition is true */
             then: components["schemas"]["NestedStep"][];
             /** @description Sub-steps to execute when condition is false. If omitted, produces null. */
             else?: components["schemas"]["NestedStep"][];
-            /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
+            /** @description When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only. */
             output?: boolean;
         };
         /**
@@ -2641,13 +2641,13 @@ export interface components {
          * @enum {string}
          */
         ComparisonOperator: "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "exists";
-        /** @description A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file. */
+        /** @description A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref, $local and $prev, or input files via $file. */
         PipelineStep: {
             /** @description Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createSphere'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused. */
             operation: string;
-            /** @description Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz). */
+            /** @description Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index, '$prev' for the step just before this one and '$local:N' for step N, both within the list of steps this step stands in. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz). */
             params: unknown;
-            /** @description When true, this step's result is included in a separate result.json output alongside any shape files. */
+            /** @description When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only. */
             output?: boolean;
         };
         /** @description Reference to an uploaded file to be used as input */
@@ -2665,6 +2665,8 @@ export interface components {
             meshPrecision?: components["schemas"]["MeshPrecision"];
             /** @description Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only. */
             gltfMeshPrecision?: components["schemas"]["MeshPrecision"];
+            /** @description Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default. */
+            draco?: components["schemas"]["DracoCompressionOptions"];
             /** @description Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, a glTF output is always Y-up, as glTF asks, and a BREP output keeps the frame the shapes were modelled in, as occt.io.loadBrep reads it back. */
             adjustYtoZ?: boolean;
             /** @description Include the full pipeline definition in metadata.json. Defaults to true. Set to false to exclude it for smaller metadata. */
@@ -2682,6 +2684,25 @@ export interface components {
          * @example 0.1
          */
         MeshPrecision: number;
+        /** @description Draco geometry compression options applied during glTF export. */
+        DracoCompressionOptions: {
+            /** @description Compress the glTF with Draco (default true). With false, the glTF is larger and opens without a Draco decoder. */
+            useDraco?: boolean;
+            /** @description Draco compression level (0 = fastest/largest, 10 = slowest/smallest). Typical good default is 7. */
+            dracoCompressionLevel?: number;
+            /** @description Quantization bits for vertex positions (higher = more precise, larger file). Typical: 14. */
+            dracoQuantizePositionBits?: number;
+            /** @description Quantization bits for normal vectors. Typical: 10. */
+            dracoQuantizeNormalBits?: number;
+            /** @description Quantization bits for texture coordinates. Typical: 12. */
+            dracoQuantizeTexcoordBits?: number;
+            /** @description Quantization bits for vertex colors. Typical: 8. */
+            dracoQuantizeColorBits?: number;
+            /** @description Quantization bits for generic vertex attributes. Typical: 12. */
+            dracoQuantizeGenericBits?: number;
+            /** @description Use unified quantization across all meshes (better when meshes share a coordinate frame). */
+            dracoUnifiedQuantization?: boolean;
+        };
         /**
          * @description A unit of length: 'mm' (millimetres), 'cm' (centimetres), 'm' (metres) or 'in' (inches).
          * @enum {string}
@@ -2705,7 +2726,7 @@ export interface components {
             params?: unknown;
             /** @description References to previously uploaded files to be used as inputs for this operation, each under its own role; '$file:N' in params reads the N-th. An item that reads files names its outputFormats. */
             inputFiles?: components["schemas"]["InputFileItem"][];
-            /** @description Per-item output formats, any a pipeline writes. Required when the item reads input files; otherwise, if omitted, the task produces raw result data. */
+            /** @description Per-item output formats, any a pipeline writes. Required when the item reads input files; otherwise, if omitted, the task produces raw result data. A gltf is written uncompressed; a pipeline's outputs.draco writes a compressed one. */
             outputFormats?: components["schemas"]["PipelineOutputFormat"][];
         };
         /** @description Fetch parameter definitions for one or more parametric models. Returns available parameters, types, defaults, and constraints. */
@@ -2729,6 +2750,8 @@ export interface components {
             meshPrecision?: components["schemas"]["MeshPrecision"];
             /** @description Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only. */
             gltfMeshPrecision?: components["schemas"]["MeshPrecision"];
+            /** @description Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default. */
+            draco?: components["schemas"]["DracoCompressionOptions"];
             /** @description Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, and a glTF output is always Y-up, as glTF asks. */
             adjustYtoZ?: boolean;
         };
@@ -2948,25 +2971,6 @@ export interface components {
             /** @description Draco compression options. If omitted, sensible defaults are used (level 7, 14/10/12/8/12 bits). */
             draco?: components["schemas"]["DracoCompressionOptions"];
         };
-        /** @description Draco geometry compression options applied during glTF export. */
-        DracoCompressionOptions: {
-            /** @description Apply Draco geometry compression to the glTF output. Defaults to true for the *-with-draco endpoints. */
-            useDraco?: boolean;
-            /** @description Draco compression level (0 = fastest/largest, 10 = slowest/smallest). Typical good default is 7. */
-            dracoCompressionLevel?: number;
-            /** @description Quantization bits for vertex positions (higher = more precise, larger file). Typical: 14. */
-            dracoQuantizePositionBits?: number;
-            /** @description Quantization bits for normal vectors. Typical: 10. */
-            dracoQuantizeNormalBits?: number;
-            /** @description Quantization bits for texture coordinates. Typical: 12. */
-            dracoQuantizeTexcoordBits?: number;
-            /** @description Quantization bits for vertex colors. Typical: 8. */
-            dracoQuantizeColorBits?: number;
-            /** @description Quantization bits for generic vertex attributes. Typical: 12. */
-            dracoQuantizeGenericBits?: number;
-            /** @description Use unified quantization across all meshes (better when meshes share a coordinate frame). */
-            dracoUnifiedQuantization?: boolean;
-        };
         /** @description Convert a STEP file to Draco-compressed glTF with full control over tessellation, naming, coordinate systems, output format, and Draco quantization. */
         StepToGltfAdvancedWithDracoBody: {
             /** @description ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated */
@@ -2983,7 +2987,7 @@ export interface components {
             /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
             fileUnit?: components["schemas"]["LengthUnit"];
             /**
-             * @description 0-based index of the developable face (in the shape's BRepGraph face array) to unfold.
+             * @description 0-based index of the developable face to unfold, as the solid report numbers the faces.
              * @default 0
              */
             faceIndex: number;
@@ -3014,7 +3018,7 @@ export interface components {
              */
             kFactor: number;
             /**
-             * @description Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.
+             * @description Sheet thickness override in millimetres; 0 finds the thickness from the part.
              * @default 0
              */
             thicknessOverride: number;
@@ -3033,7 +3037,7 @@ export interface components {
              */
             kFactor: number;
             /**
-             * @description Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.
+             * @description Sheet thickness override in millimetres; 0 finds the thickness from the part.
              * @default 0
              */
             thicknessOverride: number;
@@ -3050,7 +3054,7 @@ export interface components {
              */
             kFactor: number;
             /**
-             * @description Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.
+             * @description Sheet thickness override in millimetres; 0 finds the thickness from the part.
              * @default 0
              */
             thicknessOverride: number;
@@ -3069,7 +3073,7 @@ export interface components {
              */
             kFactor: number;
             /**
-             * @description Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.
+             * @description Sheet thickness override in millimetres; 0 finds the thickness from the part.
              * @default 0
              */
             thicknessOverride: number;
@@ -3147,6 +3151,8 @@ export interface components {
             meshPrecision?: components["schemas"]["MeshPrecision"];
             /** @description Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only. */
             gltfMeshPrecision?: components["schemas"]["MeshPrecision"];
+            /** @description Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default. */
+            draco?: components["schemas"]["DracoCompressionOptions"];
             /** @description Turns the decomposed-mesh and flat-meshes outputs from Y-up, as the server models, to Z-up. It applies to those two only: a STEP output is always written Z-up, and a glTF output is always Y-up, as glTF asks. */
             adjustYtoZ?: boolean;
             /** @description The unit the 'dxf' and 'svg' cut files are written in: 'mm' (millimetres, the default), 'cm' (centimetres), 'm' (metres) or 'in' (inches). The drawing is scaled into it and each file states it, a DXF in its header ($INSUNITS) and an SVG in its width and height, so CAD and cutting software open it at its true size. It changes those two files only. A 'step' or 'stpz' file stays in millimetres, because a STEP file states its unit in its header and CAD programs convert it on import. 'gltf', 'decomposed-mesh' and 'flat-meshes' are written as they would be without it, holding the millimetre numbers unscaled. The 'outlines' JSON, the nesting report, the unfold report and every length of the request stay in millimetres. */
@@ -3166,7 +3172,7 @@ export interface components {
         NestingOptions: {
             /** @description The stock to nest onto: kinds of rectangular sheets, or one strip. */
             sheets: (components["schemas"]["NestingStrip"] | components["schemas"]["NestingSheet"])[];
-            /** @description The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none: the entries given are checked when the request arrives, and the total over every part once the parts are read. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction. */
+            /** @description The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction. */
             parts?: (components["schemas"]["NestingPartOptions"] | null)[];
             /** @description The least distance kept between any two parts, in the parts' units (millimetres for parts read from STEP files), measured on their true shapes. Defaults to 0, where parts that tile exactly may touch. */
             spacing?: number;
@@ -3207,6 +3213,8 @@ export interface components {
             meshPrecision?: components["schemas"]["MeshPrecision"];
             /** @description Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only. */
             gltfMeshPrecision?: components["schemas"]["MeshPrecision"];
+            /** @description Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default. */
+            draco?: components["schemas"]["DracoCompressionOptions"];
             /** @description Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, and a glTF output is always Y-up, as glTF asks. */
             adjustYtoZ?: boolean;
             /** @description The unit the 'dxf' and 'svg' cut files are written in: 'mm' (millimetres, the default), 'cm' (centimetres), 'm' (metres) or 'in' (inches). The drawing is scaled into it and each file states it, a DXF in its header ($INSUNITS) and an SVG in its width and height, so CAD and cutting software open it at its true size. It changes those two files only. A 'step' or 'stpz' file stays in millimetres, because a STEP file states its unit in its header and CAD programs convert it on import. 'gltf' and 'decomposed-mesh' are written as they would be without it, holding the millimetre numbers unscaled. The 'outlines' JSON, the nesting report and every length of the request stay in millimetres. */
@@ -3228,7 +3236,7 @@ export interface components {
         /** @description The settings that change how parts are read (tolerance, xDirection); no stock is needed. Every length is in the parts' units: millimetres on the nesting routes, which read their STEP files in millimetres, and the unit a pipeline models its shapes in for an occtPro.nesting step. */
         NestingInspectOptions: {
             sheets?: (components["schemas"]["NestingStrip"] | components["schemas"]["NestingSheet"])[];
-            /** @description The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none: the entries given are checked when the request arrives, and the total over every part once the parts are read. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction. */
+            /** @description The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction. */
             parts?: (components["schemas"]["NestingPartOptions"] | null)[];
             /** @description The least distance kept between any two parts, in the parts' units (millimetres for parts read from STEP files), measured on their true shapes. Defaults to 0, where parts that tile exactly may touch. */
             spacing?: number;
@@ -3278,7 +3286,7 @@ export interface components {
             /** @description The views, the first being the base the others line up with; views a plan states are kept as stated. Left out, a sheet the plan or a rule makes gets the views that describe its part: a plate its front and one edge view, a turned part its side and its end, any other part front, top and right, each with the isometric, which may take a smaller scale of its own. A view that does not fit beside them at their scale goes to a continuation sheet, and when the principal views' annotation letters would be under 2.5 mm together, each principal view whose letters would read on a sheet of its own gets one (the front stays); each continuation sheet says why in its pagination. A sheet of a list that states no views gets front, top, right and isometric. Empty only beside a flat pattern, for a sheet of the flat pattern alone, or beside shared notes, for a sheet of the general notes alone. */
             views?: components["schemas"]["DrawingView"][];
             sections?: components["schemas"]["DrawingSection"][];
-            /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take 10 s or less for all its views together on a native build of the kernel (about 12 s on CAD Cloud, whose kernel takes 1.2 times as long), and by sight otherwise. The prediction weighs the faces by what they cost the exact method: a freeform face (a B-spline or Bezier surface, an offset of one, or a surface turned from a B-spline or Bezier curve) weighs as 160 plain faces, more when its normals turn round more than once, as on a coil spring, and a torus up to as much as a freeform face. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and decides what is hidden from a picture of its mesh, seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
+            /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
             lines?: {
                 /** @enum {string} */
                 method?: "auto" | "exact" | "sight" | "mesh";
@@ -3539,7 +3547,7 @@ export interface components {
             /** @description The views, the first being the base the others line up with; views a plan states are kept as stated. Left out, a sheet the plan or a rule makes gets the views that describe its part: a plate its front and one edge view, a turned part its side and its end, any other part front, top and right, each with the isometric, which may take a smaller scale of its own. A view that does not fit beside them at their scale goes to a continuation sheet, and when the principal views' annotation letters would be under 2.5 mm together, each principal view whose letters would read on a sheet of its own gets one (the front stays); each continuation sheet says why in its pagination. A sheet of a list that states no views gets front, top, right and isometric. Empty only beside a flat pattern, for a sheet of the flat pattern alone, or beside shared notes, for a sheet of the general notes alone. */
             views?: components["schemas"]["DrawingView"][];
             sections?: components["schemas"]["DrawingSection"][];
-            /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take 10 s or less for all its views together on a native build of the kernel (about 12 s on CAD Cloud, whose kernel takes 1.2 times as long), and by sight otherwise. The prediction weighs the faces by what they cost the exact method: a freeform face (a B-spline or Bezier surface, an offset of one, or a surface turned from a B-spline or Bezier curve) weighs as 160 plain faces, more when its normals turn round more than once, as on a coil spring, and a torus up to as much as a freeform face. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and decides what is hidden from a picture of its mesh, seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
+            /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
             lines?: {
                 /** @enum {string} */
                 method?: "auto" | "exact" | "sight" | "mesh";
@@ -3624,14 +3632,14 @@ export interface components {
                 number,
                 number
             ][];
-            /** @description With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours. */
+            /** @description With 'points': one weight for each point: a cell with a larger weight grows into its neighbours. */
             weights?: number[];
             /** @description With 'points': one strut radius for each point, in millimetres, for callers who grade the foam themselves. A strut takes the mean of the values of the cells that meet at it. Leave 'radius' and 'grading' out with it. */
             sizes?: number[];
             /** @description The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own. */
             radius?: number;
             grading?: components["schemas"]["PlateauFoamGrading"];
-            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits. */
+            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused, naming the least voxel that fits. */
             voxel?: number;
             /** @description How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius. */
             blend?: number;
@@ -3675,7 +3683,7 @@ export interface components {
             simplifyTolerance?: number;
             outputs?: components["schemas"]["PlateauFoamOutputOptions"];
         };
-        /** @description The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made. */
+        /** @description The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused. */
         PlateauFoamSeeds: {
             /**
              * @description How the seeds are placed inside the part: 'poisson' (the default) keeps every two seeds at least a spacing apart, for even cells; 'random' places a count of seeds anywhere; 'grid' places them on a regular grid, optionally jittered.
@@ -3694,7 +3702,7 @@ export interface components {
             jitter?: number;
             /** @description The seed of the random choices: the same seed gives the same seeds. Defaults to 0. */
             seed?: number;
-            /** @description Rounds of Lloyd relaxation, each moving every seed to the middle of its cell, which makes the cells more even. Defaults to 0, at most 100. */
+            /** @description Rounds of relaxation, each making the cells more even. Defaults to 0, at most 100. */
             relax?: number;
         };
         /** @description A change of the struts' radius, and of the seeds' spacing, from the part's surface to its core. */
@@ -3731,7 +3739,7 @@ export interface components {
             /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
         };
-        /** @description Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here. */
+        /** @description Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam would refuse is refused here with the same message, but a preview that succeeds does not promise the foam will: the foam's mesh has limits of its own, on the voxels near its surface and on its triangles. */
         PlateauFoamPreviewBody: {
             /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
             stepFileId: string;
@@ -3747,14 +3755,14 @@ export interface components {
                 number,
                 number
             ][];
-            /** @description With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours. */
+            /** @description With 'points': one weight for each point: a cell with a larger weight grows into its neighbours. */
             weights?: number[];
             /** @description With 'points': one strut radius for each point, in millimetres, for callers who grade the foam themselves. A strut takes the mean of the values of the cells that meet at it. Leave 'radius' and 'grading' out with it. */
             sizes?: number[];
             /** @description The struts' radius in millimetres; with 'grading', the radius in the part's core. Needed unless 'sizes' gives each cell its own. */
             radius?: number;
             grading?: components["schemas"]["PlateauFoamGrading"];
-            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits. */
+            /** @description How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused, naming the least voxel that fits. */
             voxel?: number;
             /** @description How far the struts blend into each other where they meet, in millimetres; 0 joins them without rounding. Defaults to half the least strut radius. */
             blend?: number;
@@ -3838,7 +3846,7 @@ export interface components {
                 number,
                 number
             ];
-            /** @description How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused before the lattice is built, naming the least voxel that fits. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel. */
+            /** @description How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused, naming the least voxel that fits. A lattice that would mesh to more than 10000000 triangles is refused, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused: take a larger voxel. */
             voxel?: number;
             /** @description The thickness of a closed skin on the part's surface, in millimetres, blended into the lattice. Defaults to 0, no skin: the lattice then ends where the part's surface cuts it, as 'edges' says. */
             skin?: number;
@@ -3967,7 +3975,7 @@ export interface components {
             kind: "cyl" | "cone" | "sharp";
             layoutApprox: boolean;
         };
-        /** @description A classified source face: stable key (index + BRepGraph uid), role, and label anchors. */
+        /** @description A classified source face: its index and uid, its role, and label anchors. */
         UnfoldFaceEntry: {
             index: number;
             uid: number;
@@ -3988,10 +3996,8 @@ export interface components {
                 number,
                 number
             ];
-            /** @description Bend candidates (cylinder/cone) only: best |flange normal · cylinder radial| over the flanges. ~1 = tangent fold, ~0 = cutout/hole wall. */
-            tangentDot?: number;
             /**
-             * @description How the fold filter classified a bend candidate: 'fold' (kept), 'cutout' (rejected - not tangent / <2 flanges), 'duplicate' (dropped - one fold per flat pair), or '' (a bend face not on the reference side, never evaluated by the filter).
+             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
              * @enum {string}
              */
             bendOutcome?: "fold" | "cutout" | "duplicate" | "";
@@ -4482,7 +4488,7 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** @description What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight: the drawing kernel predicts the seconds a native build takes, and CAD Cloud's kernel was measured to take 1.2 times as long, so the prediction is given times 1.2. An order of magnitude, not a promise: a single model may take from a tenth to several times it. */
+        /** @description What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight. An order of magnitude, not a promise: a single model may take from a tenth to several times it. */
         DrawingExactEstimate: {
             /** @description For each view, the seconds the exact method was predicted to take on CAD Cloud. */
             views: number[];
@@ -4491,7 +4497,7 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** @description The sheet's fingerprint, 64 hexadecimal digits: a SHA-256 over all a sheet is drawn from - the checksum of the STEP file and the unit it is read in, how its parts are read, the sheet's plan as the drawing kernel takes it, the file's annotations it is drawn with, the build of the drawing kernel and the build of the CAD Cloud server that reads the file and writes the sheet's files. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. A deploy of the server gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale. */
+        /** @description The sheet's fingerprint, 64 hexadecimal digits, over all a sheet is drawn from: the STEP file and the unit it is read in, how its parts were read (from the file, or from the model a task keeps), the sheet's plan, the file's annotations it is drawn with and the CAD Cloud release that draws it. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. Each CAD Cloud release, a fix included, gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale. */
         DrawingSheetFingerprint: string;
         /** @description Where the model the sheets were drawn from came from, and whether this task kept it. */
         DrawingModelRun: {
@@ -4630,15 +4636,15 @@ export interface components {
             boundaryStruts: number;
             /** @description The points where struts meet. */
             nodes: number;
-            /** @description The nodes on the part's surface, which relaxation does not move. */
+            /** @description The nodes on the part's surface, which stay in place. */
             fixedNodes: number;
             relaxation: {
                 rounds: number;
                 strength: number;
                 damping: number;
-                /** @description The node steps taken. */
+                /** @description The moves of nodes relaxation made. */
                 relaxed: number;
-                /** @description The node steps held back near the part's surface. */
+                /** @description The moves held back near the part's surface. */
                 held: number;
                 /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
                 residual: number;
@@ -4661,15 +4667,15 @@ export interface components {
             ];
             /** @description The voxels the server looked at to build the foam, a measure of the work it took. */
             voxels: number;
-            /** @description The same work, counted in blocks of voxels. */
+            /** @description The same work, counted in larger blocks. */
             visitedBlocks: number;
-            /** @description The blocks of voxels near the foam's surface. */
+            /** @description The larger blocks near the foam's surface. */
             activeBlocks: number;
             /** @description The voxels near the foam's surface, which the server's limit of voxels near the surface counts: a foam near that limit takes a larger voxel. */
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description Vertices of the foam's mesh as returned, simplified or not. */
             vertices: number;
@@ -4681,11 +4687,11 @@ export interface components {
             smoothing: {
                 /** @description The smoothing rounds done. */
                 rounds: number;
-                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                /** @description The smoothing steps left out to keep the mesh sound. */
                 refused: number;
-                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
                 restored: number;
-                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                /** @description The faults in the mesh corrected before it was returned. */
                 folds: number;
                 /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
                 deviation: {
@@ -4773,9 +4779,9 @@ export interface components {
                 trianglesBefore: number;
                 /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
                 trianglesAfter: number;
-                /** @description The vertices simplifying took out. */
+                /** @description The vertices simplifying removed. */
                 collapses: number;
-                /** @description The simplifying steps left out because two triangles would have crossed. */
+                /** @description The simplifying steps left out to keep the mesh sound. */
                 refusedCrossing: number;
                 /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
                 volumeBefore: number;
@@ -4830,15 +4836,15 @@ export interface components {
             boundaryStruts: number;
             /** @description The points where struts meet. */
             nodes: number;
-            /** @description The nodes on the part's surface, which relaxation does not move. */
+            /** @description The nodes on the part's surface, which stay in place. */
             fixedNodes: number;
             relaxation: {
                 rounds: number;
                 strength: number;
                 damping: number;
-                /** @description The node steps taken. */
+                /** @description The moves of nodes relaxation made. */
                 relaxed: number;
-                /** @description The node steps held back near the part's surface. */
+                /** @description The moves held back near the part's surface. */
                 held: number;
                 /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
                 residual: number;
@@ -4861,7 +4867,7 @@ export interface components {
             ];
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description The struts on the part's surface. */
             surfaceStruts: {
@@ -4958,7 +4964,7 @@ export interface components {
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description The volume of the part's triangulation, in cubic millimetres. */
             partVolume: number;
@@ -4974,11 +4980,11 @@ export interface components {
             smoothing: {
                 /** @description The smoothing rounds done. */
                 rounds: number;
-                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                /** @description The smoothing steps left out to keep the mesh sound. */
                 refused: number;
-                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
                 restored: number;
-                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                /** @description The faults in the mesh corrected before it was returned. */
                 folds: number;
                 /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
                 deviation: {
@@ -5036,7 +5042,7 @@ export interface components {
                 /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
                 volumeBefore: number;
             };
-            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges. */
+            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact trim to the part that sharp edges take. */
             timings: {
                 part: number;
                 mesh: number;
@@ -5048,19 +5054,15 @@ export interface components {
                 total: number;
             };
         };
-        /** @description Success envelope for health check */
+        /** @description The API is up, and the release it runs */
         HealthResponse: {
-            /** @constant */
-            ok: true;
-            data: components["schemas"]["HealthStatus"];
-        };
-        /** @description API health check result indicating overall system status */
-        HealthStatus: {
             /**
-             * @description Overall health status
-             * @enum {string}
+             * @description Always true: the API is up
+             * @constant
              */
-            status: "ok" | "degraded";
+            ok: true;
+            /** @description The CAD Cloud release the API runs */
+            version: string;
             /** @description ISO 8601 timestamp */
             timestamp: string;
         };
@@ -5136,7 +5138,7 @@ export interface components {
             /** @description Zero-based position of this sub-task within the compound */
             index: number;
             status: components["schemas"]["TaskStatus"];
-            /** @description Completion percentage (0 to 100) or null if not yet started */
+            /** @description Always null: only a compound task reports progress */
             progress: number | null;
             /** @description Actual compute time in milliseconds (null until completed) */
             computeMs: number | null;
@@ -5345,7 +5347,7 @@ export interface components {
              */
             label: string;
             status: components["schemas"]["TaskStatus"];
-            /** @description Completion percentage (0 to 100) or null if progress is not tracked for this task kind */
+            /** @description For a compound task, the share of its sub-tasks that have completed, from 0 to 1, and 1 once they have all ended. Null for any other task. */
             progress: number | null;
             /** @description Error message when status is 'failed'. Null for all other statuses. */
             error: string | null;
@@ -5559,7 +5561,7 @@ export interface components {
             kind: "cyl" | "cone" | "sharp";
             layoutApprox: boolean;
         };
-        /** @description A classified source face: stable key (index + BRepGraph uid), role, and label anchors. */
+        /** @description A classified source face: its index and uid, its role, and label anchors. */
         UnfoldFaceEntryOutput: {
             index: number;
             uid: number;
@@ -5580,10 +5582,8 @@ export interface components {
                 number,
                 number
             ];
-            /** @description Bend candidates (cylinder/cone) only: best |flange normal · cylinder radial| over the flanges. ~1 = tangent fold, ~0 = cutout/hole wall. */
-            tangentDot?: number;
             /**
-             * @description How the fold filter classified a bend candidate: 'fold' (kept), 'cutout' (rejected - not tangent / <2 flanges), 'duplicate' (dropped - one fold per flat pair), or '' (a bend face not on the reference side, never evaluated by the filter).
+             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
              * @enum {string}
              */
             bendOutcome?: "fold" | "cutout" | "duplicate" | "";
@@ -5792,15 +5792,15 @@ export interface components {
             boundaryStruts: number;
             /** @description The points where struts meet. */
             nodes: number;
-            /** @description The nodes on the part's surface, which relaxation does not move. */
+            /** @description The nodes on the part's surface, which stay in place. */
             fixedNodes: number;
             relaxation: {
                 rounds: number;
                 strength: number;
                 damping: number;
-                /** @description The node steps taken. */
+                /** @description The moves of nodes relaxation made. */
                 relaxed: number;
-                /** @description The node steps held back near the part's surface. */
+                /** @description The moves held back near the part's surface. */
                 held: number;
                 /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
                 residual: number;
@@ -5823,15 +5823,15 @@ export interface components {
             ];
             /** @description The voxels the server looked at to build the foam, a measure of the work it took. */
             voxels: number;
-            /** @description The same work, counted in blocks of voxels. */
+            /** @description The same work, counted in larger blocks. */
             visitedBlocks: number;
-            /** @description The blocks of voxels near the foam's surface. */
+            /** @description The larger blocks near the foam's surface. */
             activeBlocks: number;
             /** @description The voxels near the foam's surface, which the server's limit of voxels near the surface counts: a foam near that limit takes a larger voxel. */
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description Vertices of the foam's mesh as returned, simplified or not. */
             vertices: number;
@@ -5843,11 +5843,11 @@ export interface components {
             smoothing: {
                 /** @description The smoothing rounds done. */
                 rounds: number;
-                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                /** @description The smoothing steps left out to keep the mesh sound. */
                 refused: number;
-                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
                 restored: number;
-                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                /** @description The faults in the mesh corrected before it was returned. */
                 folds: number;
                 /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
                 deviation: {
@@ -5935,9 +5935,9 @@ export interface components {
                 trianglesBefore: number;
                 /** @description The triangles after simplifying; as many as before with a tolerance of 0. */
                 trianglesAfter: number;
-                /** @description The vertices simplifying took out. */
+                /** @description The vertices simplifying removed. */
                 collapses: number;
-                /** @description The simplifying steps left out because two triangles would have crossed. */
+                /** @description The simplifying steps left out to keep the mesh sound. */
                 refusedCrossing: number;
                 /** @description The volume of the foam as meshed, before simplifying, in cubic millimetres. */
                 volumeBefore: number;
@@ -5992,15 +5992,15 @@ export interface components {
             boundaryStruts: number;
             /** @description The points where struts meet. */
             nodes: number;
-            /** @description The nodes on the part's surface, which relaxation does not move. */
+            /** @description The nodes on the part's surface, which stay in place. */
             fixedNodes: number;
             relaxation: {
                 rounds: number;
                 strength: number;
                 damping: number;
-                /** @description The node steps taken. */
+                /** @description The moves of nodes relaxation made. */
                 relaxed: number;
-                /** @description The node steps held back near the part's surface. */
+                /** @description The moves held back near the part's surface. */
                 held: number;
                 /** @description How unevenly the struts still meet at the least even node after relaxation: 0 where they meet in perfect balance, larger the less even. More relaxation rounds bring it down. */
                 residual: number;
@@ -6023,7 +6023,7 @@ export interface components {
             ];
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description The struts on the part's surface. */
             surfaceStruts: {
@@ -6120,7 +6120,7 @@ export interface components {
             activeVoxels: number;
             /** @description The triangles of the part's own triangulation. */
             partTriangles: number;
-            /** @description How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was. */
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
             partRefinements: number;
             /** @description The volume of the part's triangulation, in cubic millimetres. */
             partVolume: number;
@@ -6136,11 +6136,11 @@ export interface components {
             smoothing: {
                 /** @description The smoothing rounds done. */
                 rounds: number;
-                /** @description The smoothing steps left out because they would have spoiled a triangle. */
+                /** @description The smoothing steps left out to keep the mesh sound. */
                 refused: number;
-                /** @description The vertices left unsmoothed so that no two triangles cross. */
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
                 restored: number;
-                /** @description The pairs of crossing triangles corrected before the mesh was returned. */
+                /** @description The faults in the mesh corrected before it was returned. */
                 folds: number;
                 /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
                 deviation: {
@@ -6198,7 +6198,7 @@ export interface components {
                 /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
                 volumeBefore: number;
             };
-            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges. */
+            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact trim to the part that sharp edges take. */
             timings: {
                 part: number;
                 mesh: number;

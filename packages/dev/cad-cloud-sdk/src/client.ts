@@ -35,10 +35,11 @@ export interface BitbybitClientOptions {
  * const client = new BitbybitClient({ apiKey: process.env.BITBYBIT_API_KEY! });
  *
  * // Generate a dragon cup and get a GLB download URL
- * const { downloadUrl } = await client.models.run("dragon-cup", {
+ * const { downloads } = await client.models.run("dragon-cup", {
  *     params: { height: 10, radiusBottom: 5 },
  *     outputs: { formats: ["gltf"] },
  * });
+ * const glb = downloads.find((file) => file.format === "glb");
  * ```
  */
 export class BitbybitClient {
@@ -78,10 +79,10 @@ export class BitbybitClient {
         this.files = new FilesEndpoint(fetcher);
     }
 
-    /** Check API health. */
-    async health(): Promise<{ ok: boolean; instance: string; timestamp: string }> {
+    /** Check that the API is up, and the release it runs. */
+    async health(): Promise<{ ok: boolean; version: string; timestamp: string }> {
         const res = await fetch(`${this.baseUrl}/health`);
-        return res.json() as Promise<{ ok: boolean; instance: string; timestamp: string }>;
+        return res.json() as Promise<{ ok: boolean; version: string; timestamp: string }>;
     }
 
     /**

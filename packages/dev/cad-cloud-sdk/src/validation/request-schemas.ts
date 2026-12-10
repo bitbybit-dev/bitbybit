@@ -211,6 +211,7 @@ export const schemaBundle = {
       "properties": {
         "names": {
           "minItems": 1,
+          "maxItems": 50,
           "type": "array",
           "items": {
             "type": "string",
@@ -242,6 +243,9 @@ export const schemaBundle = {
           "maximum": 1000
         }
       ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3,
       "$ref": "#/$defs/Point3"
     },
     "DracoCompressionOptions": {
@@ -547,7 +551,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "normal": {
           "type": "array",
@@ -567,7 +574,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "direction": {
           "type": "array",
@@ -587,7 +597,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -728,6 +741,7 @@ export const schemaBundle = {
       "properties": {
         "formats": {
           "minItems": 1,
+          "maxItems": 3,
           "type": "array",
           "items": {
             "type": "string",
@@ -1356,7 +1370,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "centre": {
           "type": "array",
@@ -1376,7 +1393,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -2145,6 +2165,7 @@ export const schemaBundle = {
       "properties": {
         "formats": {
           "minItems": 1,
+          "maxItems": 10,
           "type": "array",
           "items": {
             "$ref": "#/$defs/NestingOutputFormat"
@@ -2155,6 +2176,9 @@ export const schemaBundle = {
         },
         "gltfMeshPrecision": {
           "$ref": "#/$defs/MeshPrecision"
+        },
+        "draco": {
+          "$ref": "#/$defs/DracoCompressionOptions"
         },
         "adjustYtoZ": {
           "type": "boolean"
@@ -2199,7 +2223,10 @@ export const schemaBundle = {
             {
               "type": "number"
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "additionalProperties": false
@@ -2337,6 +2364,7 @@ export const schemaBundle = {
       "properties": {
         "formats": {
           "minItems": 1,
+          "maxItems": 10,
           "type": "array",
           "items": {
             "$ref": "#/$defs/OutputFormat"
@@ -2347,6 +2375,9 @@ export const schemaBundle = {
         },
         "gltfMeshPrecision": {
           "$ref": "#/$defs/MeshPrecision"
+        },
+        "draco": {
+          "$ref": "#/$defs/DracoCompressionOptions"
         },
         "adjustYtoZ": {
           "type": "boolean"
@@ -2513,6 +2544,7 @@ export const schemaBundle = {
       "properties": {
         "formats": {
           "minItems": 1,
+          "maxItems": 10,
           "type": "array",
           "items": {
             "$ref": "#/$defs/PipelineOutputFormat"
@@ -2523,6 +2555,9 @@ export const schemaBundle = {
         },
         "gltfMeshPrecision": {
           "$ref": "#/$defs/MeshPrecision"
+        },
+        "draco": {
+          "$ref": "#/$defs/DracoCompressionOptions"
         },
         "adjustYtoZ": {
           "type": "boolean"
@@ -2598,7 +2633,10 @@ export const schemaBundle = {
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "weights": {
@@ -2744,7 +2782,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "radius": {
           "type": "number",
@@ -2769,7 +2810,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         }
       },
       "required": [
@@ -2867,7 +2911,10 @@ export const schemaBundle = {
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "weights": {
@@ -3059,7 +3106,10 @@ export const schemaBundle = {
           "minimum": -1000,
           "maximum": 1000
         }
-      ]
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
     },
     "PositiveScale": {
       "type": "number",
@@ -3217,7 +3267,10 @@ export const schemaBundle = {
                   "minimum": 1e-7,
                   "maximum": 1000000000
                 }
-              ]
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           ]
         },
@@ -3249,7 +3302,10 @@ export const schemaBundle = {
               "minimum": -1000000000,
               "maximum": 1000000000
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "rotation": {
           "type": "array",
@@ -3269,7 +3325,10 @@ export const schemaBundle = {
               "minimum": -360,
               "maximum": 360
             }
-          ]
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
         },
         "voxel": {
           "type": "number",
@@ -3377,6 +3436,7 @@ export const schemaBundle = {
       "properties": {
         "formats": {
           "minItems": 1,
+          "maxItems": 10,
           "type": "array",
           "items": {
             "type": "string",
@@ -3397,6 +3457,9 @@ export const schemaBundle = {
         },
         "gltfMeshPrecision": {
           "$ref": "#/$defs/MeshPrecision"
+        },
+        "draco": {
+          "$ref": "#/$defs/DracoCompressionOptions"
         },
         "adjustYtoZ": {
           "type": "boolean"

@@ -5,6 +5,8 @@
 
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
+import type { components } from "./generated.js";
+
 /** All valid pipeline operation paths. */
 export type OperationPath =
     | "color.getBlueParam"
@@ -23921,17 +23923,11 @@ export interface TypedChoiceStep {
 /** Any step in a typed pipeline. */
 export type TypedPipelineAnyStep = TypedStep | TypedMapStep | TypedChoiceStep;
 
-/** Pipeline output format. */
-export type TypedPipelineOutputFormat = "step" | "stpz" | "decomposed-mesh" | "gltf" | "json" | "csv" | "stl" | "3mf" | "brep" | "brep-binary";
+/** Output options for a typed pipeline, the same the API takes. */
+export type TypedPipelineOutputOptions = components["schemas"]["PipelineOutputOptions"];
 
-/** Output options for a typed pipeline. */
-export interface TypedPipelineOutputOptions {
-    formats: TypedPipelineOutputFormat[];
-    meshPrecision?: number;
-    gltfMeshPrecision?: number;
-    adjustYtoZ?: boolean;
-    includePipelineInMetadata?: boolean;
-}
+/** Pipeline output format. */
+export type TypedPipelineOutputFormat = TypedPipelineOutputOptions["formats"][number];
 
 /** A fully typed pipeline body for use with client.cad.pipelineAndPoll(). */
 export interface TypedPipelineBody {
