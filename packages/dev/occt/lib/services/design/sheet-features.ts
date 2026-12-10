@@ -7,14 +7,14 @@ import { framesOf, parsedRecord } from "../fabrication/sheet-metal/sheet-records
 import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import { release } from "../base/release";
 import type { DesignOutcome } from "./cache";
-import { bodyOf, contextOf, faceCount } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceSignatures } from "./helpers";
 import type { NamedSource } from "./names";
 import { carryNames } from "./names";
 import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems";
 import { resolveEdges, resolveFaces } from "./references";
 import { NOT_A_SHEET } from "./sheet-kinds";
 import { rimsByCommand, sheetFaceNames, wallsByCommand } from "./sheet-names";
-import type { ChosenCorners, DrawnOutline, Prepared, SheetBody, SheetFeature, SheetPart, SheetStartFeature, Values } from "./sheet-types";
+import type { ChosenCorners, DrawnOutline, Prepared, SheetBody, SheetFeature, SheetPart, SheetStartFeature, TabSide, Values } from "./sheet-types";
 import type { BodyState, DesignPlan, DesignRun, SketchState } from "./state";
 import { bodyKey, sketchKey } from "./state";
 import { directionOf, numberOf, pointOf, textOf } from "./values";
@@ -35,6 +35,12 @@ export const EDGE_MIDDLE = 0.5;
 export const CORNER_EDGES = "corners";
 
 const WORDS = new Set(SHEET_WORDS);
+
+const PARALLEL_TOLERANCE = 1e-9;
+
+const PARALLEL = 1 - PARALLEL_TOLERANCE;
+
+const ON_PLANE = 1e-6;
 
 function valueOf(key: string, value: unknown, path: string, run: DesignRun): unknown {
     if (WORDS.has(key) || typeof value === "boolean") {
@@ -147,6 +153,32 @@ function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyS
     return face;
 }
 
+function tabSide(feature: Models.OCCT.DesignSheetTabFeature, sheet: SheetBody, path: string, run: DesignRun): TabSide {
+    const at = pointer(path, "face");
+    const face = oneFace(feature.face, sheet.body, at, run);
+    if (insideFaces(sheet.record).has(face)) {
+        return { face };
+    }
+    const signatures = faceSignatures(sheet.body.shape, run);
+    const region = sheet.record.regions.find(each => each.faces.outside.includes(face));
+    const inside = region?.faces.inside.reduce<number | undefined>((largest, index) => largest === undefined || signatures[index]!.area > signatures[largest]!.area ? index : largest, undefined);
+    if (inside === undefined) {
+        throw new DesignProblem(at, "the face is not a region's inside or outside face: name one by its role, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }");
+    }
+    const vector = run.base.vector;
+    const outside = signatures[face]!;
+    const normal = vector.normalized({ vector: outside.normal });
+    const frame = sketchOf(feature.profile, run).frame;
+    const drawnOnOutside = normal !== undefined
+        && Math.abs(vector.dot({ first: normal, second: frame.normal })) >= PARALLEL
+        && Math.abs(vector.dot({ first: vector.sub({ first: frame.origin, second: outside.centre }), second: normal })) <= ON_PLANE;
+    if (!drawnOnOutside) {
+        return { face: inside };
+    }
+    const depth = vector.dot({ first: vector.sub({ first: signatures[inside]!.centre, second: outside.centre }), second: normal });
+    return { face: inside, shift: vector.mul({ vector: normal, scalar: depth }) as Inputs.Base.Vector3 };
+}
+
 function insideFaceOf(faces: readonly number[][], record: SheetRecord, path: string, what: string): number {
     const inside = insideFaces(record);
     const shared = [...inside].filter(face => faces.every(beside => beside.includes(face)));
@@ -219,6 +251,10 @@ class Picks {
         return this.run.occt.shapes.wire.getWires({ shape }).map(wire => this.kept(wire));
     }
 
+    moved(shape: TopoDS_Shape, translation: Inputs.Base.Vector3): TopoDS_Shape {
+        return this.kept(this.run.occt.transforms.translate({ shape, translation }));
+    }
+
     outline(sketch: SketchState): TopoDS_Shape {
         if (this.run.occ.CountSubShapes(sketch.shape, this.run.occ.TopAbs_ShapeEnum.FACE, false) === 0) {
             return sketch.shape;
@@ -244,7 +280,7 @@ function calledApi(feature: SheetFeature, prepared: Prepared, run: DesignRun): S
 
 function traced(prepared: Prepared, path: string, run: DesignRun): void {
     const values = Object.fromEntries(Object.entries(prepared.inputs).filter(([, value]) => !isShapeValue(value)));
-    run.trace?.set(path, { sheet: { method: prepared.method, inputs: values, faces: prepared.faces, edges: prepared.edges, gauge: prepared.gauge } });
+    run.trace?.set(path, { sheet: { method: prepared.method, inputs: values, faces: prepared.faces, edges: prepared.edges, gauge: prepared.gauge, ...(prepared.profileShift === undefined ? {} : { profileShift: prepared.profileShift }) } });
 }
 
 function isShapeValue(value: unknown): boolean {
@@ -353,8 +389,10 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
             return { method: "rip", inputs: { part, insideFace: inside(face), ...lineOf(feature.line!, pointer(path, "line"), run), ...own }, faces: { insideFace: face }, edges: {}, sources };
         }
         case "sheetTab": {
-            const face = insideFaceNamed(feature.face, body, record, pointer(path, "face"), run);
-            return { method: "tab", inputs: { part, insideFace: inside(face), tab: drawnFace(feature.profile, pointer(path, "profile"), run) }, faces: { insideFace: face }, edges: {}, sources };
+            const { face, shift } = tabSide(feature, { body, record, part }, path, run);
+            const drawn = drawnFace(feature.profile, pointer(path, "profile"), run);
+            const tab = shift === undefined ? drawn : picks.moved(drawn, shift);
+            return { method: "tab", inputs: { part, insideFace: inside(face), tab }, faces: { insideFace: face }, edges: {}, sources, ...(shift === undefined ? {} : { profileShift: shift }) };
         }
         case "sheetCut": {
             const face = oneFace(feature.face, body, pointer(path, "face"), run);

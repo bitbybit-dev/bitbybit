@@ -1,4 +1,5 @@
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import type { FaceNames } from "./names";
@@ -55,6 +56,13 @@ export interface Prepared {
     readonly walls?: SketchState;
     readonly rims?: readonly (string | undefined)[];
     readonly gauge?: number;
+    readonly profileShift?: Inputs.Base.Vector3;
+}
+
+/** The region inside face a tab joins, and how far its profile moves to lie on that face's plane when it was drawn on the region's outside face. */
+export interface TabSide {
+    readonly face: number;
+    readonly shift?: Inputs.Base.Vector3;
 }
 
 /** A round-corners feature's corners as the API takes them, points in their order, and the edge each edge reference took, in its order. */

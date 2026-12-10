@@ -297,8 +297,9 @@ export interface DesignSheetRipFeature extends DesignFeatureBase {
 }
 
 /**
- * Adds the face the sketch `profile` draws on the plane of the region whose inside face `face` names
- * to that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab` does. The
+ * Adds the face the sketch `profile` draws on the plane of the region whose inside or outside face
+ * `face` names to that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab`
+ * does. A profile drawn on the outside face's plane is moved onto the inside face's plane first. The
  * tab's faces through the thickness are named `walls`.
  */
 export interface DesignSheetTabFeature extends DesignFeatureBase {

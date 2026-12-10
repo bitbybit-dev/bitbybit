@@ -5100,7 +5100,7 @@
             "additionalProperties": false
         },
         "DesignSheetTabFeature": {
-            "description": "Adds the face the sketch `profile` draws on the plane of the region whose inside face `face` names\nto that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab` does. The\ntab's faces through the thickness are named `walls`.",
+            "description": "Adds the face the sketch `profile` draws on the plane of the region whose inside or outside face\n`face` names to that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab`\ndoes. A profile drawn on the outside face's plane is moved onto the inside face's plane first. The\ntab's faces through the thickness are named `walls`.",
             "type": "object",
             "properties": {
                 "type": {

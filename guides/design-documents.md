@@ -179,7 +179,7 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 | `sheetJoin` | `join`: the body's `edge` to the `edge` of the sheet body `to` names, which is used up | `reliefs` |
 | `sheetCloseCorner` | `closeCorner`: the `ends` of two flanges extended to meet, `overlap`, `underlap` or `butt`, a `gap` apart | none of its own |
 | `sheetRip` | `rip` along a `line` across a region's inside `face`, or `ripEdge` along an `edge` where two regions meet | `walls` |
-| `sheetTab` | `tab`: the face a sketch draws on a region's plane, added to it | `walls` |
+| `sheetTab` | `tab`: the face a sketch draws on a region's inside or outside face, added to it | `walls` |
 | `sheetCut` | `cut`: every outline a sketch draws, through the sheet or a `depth` deep | `walls`, `floors` |
 | `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel`: every corner of a `kind`, or only the `corners` listed, each a point at it or the edge reference of its edge through the thickness | `rounds` |
 | `sheetForm` | `form`: dimples, louvers, bridges or extruded holes at `points`, embosses or beads along a sketch's outlines | `forms`, and each form's `<id>.1` and on |

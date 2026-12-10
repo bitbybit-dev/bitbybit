@@ -370,6 +370,34 @@ describe("OCCT design: sheet metal features", () => {
             expect(["window:walls", "slit:walls", "tab:walls"].map(name => facesNamed(result.names, name).length > 0)).toEqual([true, true, true]);
         });
 
+        it("should add a tab drawn on a region's outside face to that region, as the same tab drawn on its inside face", () => {
+            // Arrange
+            const outside: Reference = { of: "base", role: "outside" };
+            const tabOn = (face: Reference): Document => plateDocument(rectangle("ear", [-65, -10], 20, 20, { face }), { id: "tab", type: "sheetTab", body: "base", face, profile: "ear" });
+            const [onInside, onOutside] = [tabOn(inside("base")), tabOn(outside)];
+
+            // Act
+            const [fromInside, fromOutside] = [built(onInside), built(onOutside)];
+
+            // Assert
+            expect([fromInside.statuses, fromOutside.statuses]).toEqual([okStatuses(onInside), okStatuses(onOutside)]);
+            expectVolume(fromOutside.volume, PLATE_VOLUME + 15 * 20 * THICKNESS);
+            expectVolume(fromInside.volume, fromOutside.volume);
+        });
+
+        it("should fail a tab whose face is no region's inside or outside face, saying what to name", () => {
+            // Arrange
+            const walls: Reference = { of: "base", role: "walls", from: "outline.west" };
+            const document = plateDocument(rectangle("ear", [-65, -10], 20, 20), { id: "tab", type: "sheetTab", body: "base", face: walls, profile: "ear" });
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses.at(-1)).toEqual(["tab", "failed"]);
+            expect(result.messages).toContain("/features/3/face: the face is not a region's inside or outside face: name one by its role, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }");
+        });
+
         it("should fail a cut whose sketch lies on the face's plane past the plate's outline, rather than report a cut that took nothing", () => {
             // Arrange
             const document = plateDocument(
@@ -751,6 +779,24 @@ describe("OCCT design: sheet metal features", () => {
             expect(expected.statuses).toEqual(okStatuses(document));
             expect(code).toContain("bendTable: [{ thickness: t, radius: 2, angle: 30, value: 0.4 }, { thickness: t, radius: 2, angle: 150, gives: Bit.Inputs.OCCT.sheetMetalBendTableValueEnum.kFactor, value: 0.5 }]");
             expect(code).toContain("let baseShape = base.shape;");
+            expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
+        });
+
+        it("should write a tab drawn on a region's outside face as its profile moved onto the inside face, building the same volume", async () => {
+            // Arrange
+            const outside: Reference = { of: "base", role: "outside" };
+            const document = plateDocument(rectangle("ear", [-65, -10], 20, 20, { face: outside }), { id: "tab", type: "sheetTab", body: "base", face: outside, profile: "ear" });
+            const expected = built(document);
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+            const program = javascriptOf(code).replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "");
+            const bitbybit = { occt, transforms: base.transforms };
+            const parts = await (runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit, Bit: { Inputs } }) as Promise<{ shape: TopoDS_Shape }[]>);
+
+            // Assert
+            expect(expected.statuses).toEqual(okStatuses(document));
+            expect(code).toContain("tab: await occt.transforms.translate({ shape: ear, translation: [");
             expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
         });
 
