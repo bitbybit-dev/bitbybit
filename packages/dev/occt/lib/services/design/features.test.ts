@@ -262,7 +262,7 @@ describe("OCCT design features beyond the first slice", () => {
             expect([box.min, box.max].map(point => point.map(value => Math.round(value * 1e6) / 1e6 + 0))).toEqual([[9, -1, 0], [11, 1, 2]]);
         });
 
-        it("should refuse loops beside a pen, a circle beside other commands, ids repeated across loops and a hole outside its outline", () => {
+        it("should refuse loops beside a pen, a circle beside other commands, ids repeated across loops and loops that cross", () => {
             // Arrange
             const sketchOf = (sketch: Record<string, unknown>): Document => ({ schemaVersion: 1, features: [{ id: "base", type: "sketch", on: { plane: "XY" }, ...sketch }] });
 
@@ -271,13 +271,13 @@ describe("OCCT design features beyond the first slice", () => {
             const both = issuesOf({ pen: [{ type: "hLine", length: 1 }], loops: [square("a", 2, 0)] });
             const crowded = issuesOf({ pen: [{ type: "circle", centre: [0, 0], radius: 1 }, { type: "hLine", length: 1 }] });
             const repeated = issuesOf({ loops: [square("a", 20, -10), square("a", 2, 0)] });
-            const outside = occt.design.build({ document: extruded({ id: "base", type: "sketch", on: { plane: "XY" }, loops: [square("outer", 4, 0), square("far", 2, 10)] }) });
+            const crossing = occt.design.build({ document: extruded({ id: "base", type: "sketch", on: { plane: "XY" }, loops: [square("outer", 4, 0), square("over", 4, 2)] }) });
 
             // Assert
             expect(both).toEqual(["/features/0/pen: a sketch draws with pen or with loops: give pen inside each loop"]);
             expect(crowded).toEqual(["/features/0/pen/0: a circle is a loop by itself: give it a pen or a loop of its own"]);
             expect(repeated).toEqual(["/features/0/loops/1/pen/0/id: command ids are distinct, start with a letter or _ and hold letters, digits, _ and -"]);
-            expect(outside.report[0]!.messages).toEqual(["/features/0/loops: the loops make no valid face: loop 1 lies outside the outline (loop 0)"]);
+            expect(crossing.report[0]!.messages).toEqual(["/features/0/loops: the loops make no valid face: loop 0 crosses loop 1"]);
         });
     });
 

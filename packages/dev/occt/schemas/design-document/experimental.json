@@ -5202,7 +5202,7 @@
             "additionalProperties": false
         },
         "DesignSketchFeature": {
-            "description": "A sketch: pen commands on a placement, or `loops`, several closed outlines making one face, the\nfirst its outside and each further one a hole in it, such as a washer or a plate with cut-outs. An\noutline is closed when it ends with `close` or back at its start; a closed outline is made a face\nunless `face` is false, and an open one stays a wire. Each command's `id`, distinct across the\nsketch's loops, names the sides a later feature sweeps from it.",
+            "description": "A sketch: pen commands on a placement, or `loops`, closed outlines nested by where they lie, in any\norder: a loop inside another is a hole in it, a loop inside a hole is a face again, and loops apart\nfrom each other make faces of their own. One face with its holes makes a washer or a plate with\ncut-outs; several faces, such as an opening and the bolt holes round it, are for a sheet cut or a\nform, and any other feature refuses them. An outline is closed when it ends with `close` or back at\nits start; a closed outline is made a face unless `face` is false, and an open one stays a wire.\nEach command's `id`, distinct across the sketch's loops, names the sides a later feature sweeps\nfrom it.",
             "type": "object",
             "properties": {
                 "type": {

@@ -4,8 +4,9 @@ import { isRecord } from "@bitbybit-dev/base";
 import type { RackPart } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
 import { faceOfLoops } from "./loop-face";
+import { nestedLoops } from "./loop-nesting";
 import type { DesignOutcome } from "./cache";
-import { release, releasedOnError } from "../base/release";
+import { madeFromEach, release, releasedOnError } from "../base/release";
 import type { FaceNames, NamedSource } from "./names";
 import { carryNames, copyNames, give, nameOf } from "./names";
 import { resolveEdges } from "./references";
@@ -15,7 +16,7 @@ import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems"
 import type { DesignValues } from "./values";
 import { MAX_PATTERN_COUNT, countOf, directionOf, numberOf, pointOf } from "./values";
 import type { ProfileHistory } from "./helpers";
-import { bodyOf, contextOf, faceCount, faceFrame, idleToolNote, leftNoFace, notedBoolean, ownerOf, profileNames } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceFrame, idleToolNote, leftNoFace, notedBoolean, oneOutline, ownerOf, profileNames } from "./helpers";
 import { squaredFrame, tripleOf, unitVector } from "./placement";
 import { DESIGN_SKETCH_PLANES, FULL_TURN } from "./constants";
 import { drawnGear, drawnRack, isGear, isRack } from "./gear-loop";
@@ -100,14 +101,42 @@ function drawnLoop(loop: Loop, frame: Inputs.Base.Frame, path: string, run: Desi
     return { wire: drawn.shape, segments: drawn.segments };
 }
 
-function anticlockwise(wire: TopoDS_Shape, normal: Inputs.Base.Vector3, run: DesignRun): boolean {
-    const face = run.occt.shapes.face.createFaceFromWire({ shape: wire, planar: true });
-    try {
-        const facing = run.occt.analysis.signatures({ shape: face }).faces[0]!.normal;
-        return run.base.vector.dot({ first: facing, second: normal }) > 0;
-    } finally {
+function anticlockwise(face: TopoDS_Shape, normal: Inputs.Base.Vector3, run: DesignRun): boolean {
+    const facing = run.occt.analysis.signatures({ shape: face }).faces[0]!.normal;
+    return run.base.vector.dot({ first: facing, second: normal }) > 0;
+}
+
+function validFace(wires: TopoDS_Shape[], path: string, run: DesignRun): TopoDS_Shape {
+    const face = faceOfLoops(wires, path, run);
+    if (!run.occt.shapeFix.isValid({ shape: face })) {
         release(face);
+        throw new DesignProblem(pointer(path, "loops"), "the loops make no valid face: they cross or touch");
     }
+    return face;
+}
+
+function nestedFaces(drawn: readonly DrawnLoop[], normal: Inputs.Base.Vector3, path: string, run: DesignRun, owned: TopoDS_Shape[]): TopoDS_Shape {
+    const plain = drawn.map(loop => {
+        const face = run.occt.shapes.face.createFaceFromWire({ shape: loop.wire, planar: true });
+        owned.push(face);
+        return face;
+    });
+    const nested = nestedLoops(drawn.map(loop => loop.wire), plain, path, run);
+    const holes = new Set(nested.flatMap(outline => outline.holes));
+    const oriented = drawn.map((loop, index) => {
+        if (anticlockwise(plain[index]!, normal, run) !== holes.has(index)) {
+            return loop.wire;
+        }
+        const reversed = run.occt.shapes.wire.reversedWire({ shape: loop.wire });
+        owned.push(reversed);
+        return reversed;
+    });
+    const faces = madeFromEach(nested, ({ outline, holes: inner }) => validFace([outline, ...inner].map(index => oriented[index]!), path, run));
+    if (faces.length === 1) {
+        return faces[0]!;
+    }
+    owned.push(...faces);
+    return run.occt.shapes.compound.makeCompound({ shapes: faces });
 }
 
 function loopsSketch(feature: Models.OCCT.DesignSketchFeature, loops: readonly Loop[], frame: Inputs.Base.Frame, path: string, run: DesignRun): DesignOutcome {
@@ -134,20 +163,8 @@ function loopsSketch(feature: Models.OCCT.DesignSketchFeature, loops: readonly L
             }));
             return { kind: "sketch", shape: wire, commands, normal, frame };
         }
-        const oriented = drawn.map((loop, index) => {
-            if (anticlockwise(loop.wire, normal, run) === (index === 0)) {
-                return loop.wire;
-            }
-            const reversed = run.occt.shapes.wire.reversedWire({ shape: loop.wire });
-            owned.push(reversed);
-            return reversed;
-        });
-        const face = faceOfLoops(oriented, path, run);
-        if (!run.occt.shapeFix.isValid({ shape: face })) {
-            release(face);
-            throw new DesignProblem(pointer(path, "loops"), "the loops make no valid face: they cross, or a hole lies outside the first loop");
-        }
-        const faceEdges = run.occt.shapes.edge.getEdges({ shape: face });
+        const face = nestedFaces(drawn, normal, path, run, owned);
+        const faceEdges = releasedOnError([face], () => run.occt.shapes.edge.getEdges({ shape: face }));
         owned.push(...faceEdges);
         const commands: (string | undefined)[] = faceEdges.map(() => undefined);
         drawn.forEach((loop, index) => {
@@ -276,7 +293,7 @@ function joined(feature: Sweeping, tool: TopoDS_Shape, toolNames: FaceNames, pat
 }
 
 function extruded(feature: Models.OCCT.DesignExtrudeFeature, path: string, run: DesignRun): DesignOutcome {
-    const sketch = run.sketches.get(feature.profile)!;
+    const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
     const distance = numberOf(feature.distance, run.parameters, pointer(path, "distance"));
     if (distance === 0) {
         throw new DesignProblem(pointer(path, "distance"), "the distance is 0");
@@ -288,7 +305,7 @@ function extruded(feature: Models.OCCT.DesignExtrudeFeature, path: string, run: 
 }
 
 function revolved(feature: Models.OCCT.DesignRevolveFeature, path: string, run: DesignRun): DesignOutcome {
-    const sketch = run.sketches.get(feature.profile)!;
+    const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
     const origin = pointOf(feature.axis.origin, run.parameters, pointer(path, "axis", "origin"));
     const direction = directionOf(feature.axis.direction, run.parameters, pointer(path, "axis", "direction"));
     const angle = feature.angle === undefined ? FULL_TURN : numberOf(feature.angle, run.parameters, pointer(path, "angle"));
@@ -317,15 +334,15 @@ function revolved(feature: Models.OCCT.DesignRevolveFeature, path: string, run: 
 }
 
 function swept(feature: Models.OCCT.DesignSweepFeature, at: string, run: DesignRun): DesignOutcome {
-    const profile = run.sketches.get(feature.profile)!;
-    const path = run.sketches.get(feature.path)!;
+    const profile = oneOutline(feature.profile, pointer(at, "profile"), run);
+    const path = oneOutline(feature.path, pointer(at, "path"), run);
     const made = withOutlines([path, profile], run, ([spine, outline]) => run.occt.operations.pipeWithHistory({ shape: spine!, shapes: [outline!] }));
     const names = carryNames(faceCount(made.shape, run), [], profileNames(feature.id, [{ history: made.histories[0]!, commands: profile.commands }]));
     return joined(feature, made.shape, names, at, run);
 }
 
 function lofted(feature: Models.OCCT.DesignLoftFeature, path: string, run: DesignRun): DesignOutcome {
-    const profiles = feature.profiles.map(id => run.sketches.get(id)!);
+    const profiles = feature.profiles.map((id, index) => oneOutline(id, pointer(path, "profiles", index), run));
     const made = withOutlines(profiles, run, wires => run.occt.operations.loftWithHistory({ shapes: wires, makeSolid: feature.solid !== false }));
     const histories = profiles.map((profile, index): ProfileHistory => ({ history: made.histories[index]!, commands: profile.commands }));
     return joined(feature, made.shape, carryNames(faceCount(made.shape, run), [], profileNames(feature.id, histories)), path, run);

@@ -413,6 +413,39 @@ describe("OCCT design: sheet metal features", () => {
             expect(result.messages.join("; ")).toContain("profile 1 lies on the face's plane but nowhere on the face, so it would cut nothing");
         });
 
+        it("should cut every outline one sketch draws apart from the others, an opening and the bolt holes round it", () => {
+            // Arrange
+            const bolt = (id: string, x: number, y: number): Models.OCCT.DesignLoop => ({ pen: [{ type: "circle", id, centre: [x, y], radius: 2 }] });
+            const opening: Models.OCCT.DesignLoop = { start: [-10, -5], pen: rectangle("opening", [-10, -5], 20, 10).pen! };
+            const document = plateDocument(
+                { id: "pattern", type: "sketch", on: { plane: "XY" }, loops: [opening, bolt("a", -30, -20), bolt("b", 30, -20), bolt("c", 30, 20), bolt("d", -30, 20)] },
+                { id: "window", type: "sheetCut", body: "base", face: inside("base"), profile: "pattern" },
+            );
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses).toEqual(okStatuses(document));
+            expectVolume(result.volume, PLATE_VOLUME - (20 * 10 + 4 * Math.PI * 4) * THICKNESS);
+        });
+
+        it("should refuse a plate whose sketch draws several outlines, naming the sketch", () => {
+            // Arrange
+            const apart = (x: number, side: string): Models.OCCT.DesignLoop => ({ start: [x, 0], pen: rectangle("part", [x, 0], 20, 20, { plane: "XY" }, [`${side}S`, `${side}E`, `${side}N`, `${side}W`]).pen! });
+            const document: Document = {
+                schemaVersion: 1,
+                sheet: { thickness: THICKNESS, bendRadius: 2 },
+                features: [{ id: "outline", type: "sketch", on: { plane: "XY" }, loops: [apart(0, "left"), apart(40, "right")] }, { id: "base", type: "sheetPlate", profile: "outline" }],
+            };
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.messages).toEqual(["/features/1/profile: the sketch \"outline\" draws 2 separate outlines and this feature takes one: draw the others in sketches of their own"]);
+        });
+
         it("should round the plate's corners, lance a tab, stamp a dimple and press gussets across a flange's bend", () => {
             // Arrange
             const document = plateDocument(

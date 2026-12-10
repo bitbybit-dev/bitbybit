@@ -22,6 +22,8 @@ export const TAPPED_WALL_SHARE = 1e-4;
 export const TOUCH_SHARE = 1e-3;
 
 export const LEAST_TOUCH = 1e-6;
+
+export const LOOP_SAMPLES = 24;
 export const GEAR_NUMBERS = ["module", "teeth", "pressureAngle", "profileShift", "backlash", "addendum", "dedendum", "rootFillet", "rotation"] as const;
 export const RACK_NUMBERS = ["module", "teeth", "pressureAngle", "backlash", "addendum", "dedendum", "rootFillet", "height"] as const;
 

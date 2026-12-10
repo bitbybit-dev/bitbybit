@@ -8,3 +8,8 @@ export interface DrawnLoop {
     wire: TopoDS_Shape;
     segments: LoopSegment[];
 }
+
+export interface NestedOutline {
+    readonly outline: number;
+    readonly holes: readonly number[];
+}

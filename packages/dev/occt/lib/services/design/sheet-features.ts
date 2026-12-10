@@ -7,7 +7,7 @@ import { framesOf, parsedRecord } from "../fabrication/sheet-metal/sheet-records
 import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import { release } from "../base/release";
 import type { DesignOutcome } from "./cache";
-import { bodyOf, contextOf, faceCount, faceSignatures } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceSignatures, oneOutline } from "./helpers";
 import type { NamedSource } from "./names";
 import { carryNames } from "./names";
 import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems";
@@ -227,7 +227,7 @@ function sketchOf(id: string, run: DesignRun): SketchState {
 }
 
 function drawnFace(id: string, path: string, run: DesignRun): TopoDS_Shape {
-    const sketch = sketchOf(id, run);
+    const sketch = oneOutline(id, path, run);
     if (run.occ.CountSubShapes(sketch.shape, run.occ.TopAbs_ShapeEnum.FACE, false) === 0) {
         throw new DesignProblem(path, `the sketch "${id}" draws no face: close its outline`);
     }
@@ -299,16 +299,16 @@ function startPrepared(feature: SheetStartFeature, path: string, run: DesignRun,
         case "sheetPlate":
             return { ...shared, method: "plate", inputs: { face: drawnFace(feature.profile, pointer(path, "profile"), run), ...settings, ...own }, walls: sketchOf(feature.profile, run) };
         case "sheetContour": {
-            const sketch = sketchOf(feature.profile, run);
+            const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
             const direction = feature.direction === undefined ? sketch.normal : own["direction"];
             return { ...shared, method: "contour", inputs: { profile: picks.outline(sketch), ...settings, ...own, direction } };
         }
         case "sheetLoft": {
-            const [first, second] = feature.profiles.map(id => picks.outline(sketchOf(id, run)));
+            const [first, second] = feature.profiles.map((id, index) => picks.outline(oneOutline(id, pointer(path, "profiles", index), run)));
             return { ...shared, method: "loft", inputs: { first, second, ...settings, ...own } };
         }
         case "sheetSweep":
-            return { ...shared, method: "sweep", inputs: { profile: picks.outline(sketchOf(feature.profile, run)), path: picks.outline(sketchOf(feature.path, run)), ...settings, ...own } };
+            return { ...shared, method: "sweep", inputs: { profile: picks.outline(oneOutline(feature.profile, pointer(path, "profile"), run)), path: picks.outline(oneOutline(feature.path, pointer(path, "path"), run)), ...settings, ...own } };
     }
 }
 
@@ -348,7 +348,7 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
             const edges = edgesOf(feature.edges, body, at, run);
             const face = insideFaceOfEdges(edges, body, record, at, run);
             if (edges.length === 1) {
-                const drawn = feature.outline === undefined ? undefined : outlineOf(sketchOf(feature.outline, run), picks, run);
+                const drawn = feature.outline === undefined ? undefined : outlineOf(oneOutline(feature.outline, pointer(path, "outline"), run), picks, run);
                 const outline = drawn === undefined ? {} : { outline: drawn.wire };
                 const rims = drawn === undefined ? {} : { rims: drawn.commands };
                 return { method: "flange", inputs: { part, insideFace: inside(face), edge: picks.edge(body.shape, edges[0]!), ...own, ...outline }, faces: { insideFace: face }, edges: { edge: edges[0]! }, sources, ...rims };
