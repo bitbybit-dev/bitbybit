@@ -186,6 +186,24 @@ describe("sheet metal settings", () => {
             // Assert
             expect(settings).not.toHaveProperty("profile");
         });
+
+        it("should lay each end's corner relief over the sheet's, keeping the sheet's type where only a size is given", () => {
+            // Act
+            const settings = flange({ startCornerRelief: Inputs.OCCT.sheetMetalCornerReliefEnum.circular, endCornerReliefSize: 3 }, sheetWithObroundReliefs);
+
+            // Assert
+            expect(settings["endCorners"]).toEqual({ start: { type: "circular", size: 5 }, end: { type: "square", size: 3 } });
+        });
+
+        it("should leave out the end corners it was not given, a size of 0 included, so the sheet's apply", () => {
+            // Act
+            const left = flange({}, sheetWithObroundReliefs);
+            const zero = flange({ startCornerReliefSize: 0, endCornerReliefSize: 0 }, sheetWithObroundReliefs);
+
+            // Assert
+            expect(left).not.toHaveProperty("endCorners");
+            expect(zero).not.toHaveProperty("endCorners");
+        });
     });
 
     describe("the other operations", () => {
@@ -206,6 +224,14 @@ describe("sheet metal settings", () => {
 
             // Assert
             expect(settings).toEqual({ style: "teardrop", direction: "up", position: "inside", length: 4, radius: 1.5, angle: 240, extents: { start: 3, end: 0 }, relief: { type: "obround", width: 3, depth: 2 }, bend: { kFactor: 0.4 } });
+        });
+
+        it("should write a hem's end corners as a flange's", () => {
+            // Act
+            const settings = read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, endCornerRelief: Inputs.OCCT.sheetMetalCornerReliefEnum.bendRegion }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined));
+
+            // Assert
+            expect(settings["endCorners"]).toEqual({ end: { type: "bendRegion" } });
         });
 
         it("should send a hem given no length 10, except a teardrop, which then runs as far as fits", () => {

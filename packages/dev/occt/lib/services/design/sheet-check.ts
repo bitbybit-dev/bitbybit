@@ -26,6 +26,7 @@ const FIXED_SIDES = ["left", "right"];
 const CONTOUR_SIDES = ["left", "right", "centered"];
 const AT_POINTS = ["dimple", "louver", "bridge", "extrudedHole"];
 const ALONG_PROFILES = ["emboss", "bead"];
+const END_CORNER_KEYS = ["startCornerRelief", "startCornerReliefSize", "endCornerRelief", "endCornerReliefSize"];
 
 /** The properties each sheet feature type adds to the ones every feature has. */
 export const SHEET_FEATURE_KEYS: Readonly<Record<SheetFeatureType, readonly string[]>> = {
@@ -35,9 +36,9 @@ export const SHEET_FEATURE_KEYS: Readonly<Record<SheetFeatureType, readonly stri
     sheetSweep: ["profile", "path", "side", "gap", ...START_KEYS],
     sheetFlange: [
         "body", "edges", "angle", "length", "direction", "lengthReference", "position", "extentStart", "extentEnd", "startSideAngle", "startSideOffset", "endSideAngle", "endSideOffset",
-        "taperFrom", "profile", "outline", "bendRadius", "kFactor", "relief", "reliefWidth", "reliefDepth", "gap", "cornerRelief", "cornerReliefSize",
+        "taperFrom", "profile", "outline", "bendRadius", "kFactor", "relief", "reliefWidth", "reliefDepth", ...END_CORNER_KEYS, "gap", "cornerRelief", "cornerReliefSize",
     ],
-    sheetHem: ["body", "edge", "style", "length", "direction", "position", "gap", "radius", "angle", "extentStart", "extentEnd", "kFactor", "relief", "reliefWidth", "reliefDepth"],
+    sheetHem: ["body", "edge", "style", "length", "direction", "position", "gap", "radius", "angle", "extentStart", "extentEnd", "kFactor", "relief", "reliefWidth", "reliefDepth", ...END_CORNER_KEYS],
     sheetBend: ["body", "face", "line", "angle", "direction", "position", "fixed", "offset", "bendRadius", "kFactor"],
     sheetLance: ["body", "face", "line", "depth", "angle", "direction", "position", "fixed", "kerf", "bendRadius", "kFactor"],
     sheetJoin: ["body", "edge", "to", "bendRadius", "endRadius", "kFactor", "relief", "reliefWidth", "reliefDepth"],
@@ -50,7 +51,7 @@ export const SHEET_FEATURE_KEYS: Readonly<Record<SheetFeatureType, readonly stri
     sheetGusset: ["body", "across", "positions", "width", "depth", "bendRadius"],
 };
 
-const ONE_FLANGE_ONLY = ["extentStart", "extentEnd", "startSideAngle", "startSideOffset", "endSideAngle", "endSideOffset", "taperFrom", "profile", "outline", "relief", "reliefWidth", "reliefDepth"];
+const ONE_FLANGE_ONLY = ["extentStart", "extentEnd", "startSideAngle", "startSideOffset", "endSideAngle", "endSideOffset", "taperFrom", "profile", "outline", "relief", "reliefWidth", "reliefDepth", ...END_CORNER_KEYS];
 const SEVERAL_FLANGES_ONLY = ["gap", "cornerRelief", "cornerReliefSize"];
 
 const FLANGE_ROLES = ["end", "sides", "legEnds", "reliefs"];
@@ -61,7 +62,7 @@ const API_ROLES: Readonly<Record<SheetFeatureType, readonly string[]>> = {
     sheetLoft: ["start", "end", "sides", "seam", "reliefs"],
     sheetSweep: ["mitres"],
     sheetFlange: [...FLANGE_ROLES, "corners"],
-    sheetHem: FLANGE_ROLES,
+    sheetHem: [...FLANGE_ROLES, "corners"],
     sheetBend: ["moved"],
     sheetLance: ["walls"],
     sheetJoin: ["reliefs"],
@@ -244,6 +245,9 @@ export function sheetFields(primitives: SheetCheckPrimitives): Readonly<Record<S
     const direction = words(UP_OR_DOWN, primitives);
     const bendOverrides = { bendRadius: number, kFactor: number };
     const reliefOverrides = { relief: words(RELIEFS, primitives), reliefWidth: number, reliefDepth: number };
+    const endCorners = {
+        startCornerRelief: words(CORNER_RELIEFS, primitives), startCornerReliefSize: number, endCornerRelief: words(CORNER_RELIEFS, primitives), endCornerReliefSize: number,
+    };
     const segments = rows(primitives, FLANGE_SEGMENT_KEYS, "flange segments", {});
     const fold = { body: sheetBody, face: primitives.faces, line: line(primitives), angle: number, direction, position: words(FOLD_POSITIONS, primitives), fixed: words(FIXED_SIDES, primitives), ...bendOverrides };
     return {
@@ -258,11 +262,11 @@ export function sheetFields(primitives: SheetCheckPrimitives): Readonly<Record<S
             body: sheetBody, edges: primitives.edges, angle: number, length: number, direction, lengthReference: words(["outerSharp", "innerSharp", "tangent"], primitives),
             position: words(["materialInside", "materialOutside", "bendOutside"], primitives), extentStart: number, extentEnd: number, startSideAngle: number, startSideOffset: number,
             endSideAngle: number, endSideOffset: number, taperFrom: words(["tangent", "edge"], primitives), profile: primitives.optional(segments), outline: primitives.optional(primitives.profile),
-            ...bendOverrides, ...reliefOverrides, gap: number, cornerRelief: words(CORNER_RELIEFS, primitives), cornerReliefSize: number,
+            ...bendOverrides, ...reliefOverrides, ...endCorners, gap: number, cornerRelief: words(CORNER_RELIEFS, primitives), cornerReliefSize: number,
         },
         sheetHem: {
             body: sheetBody, edge: primitives.edges, style: words(["closed", "open", "teardrop", "rolled", "double"], primitives), length: number, direction, position: words(["inside", "outside"], primitives),
-            gap: number, radius: number, angle: number, extentStart: number, extentEnd: number, kFactor: number, ...reliefOverrides,
+            gap: number, radius: number, angle: number, extentStart: number, extentEnd: number, kFactor: number, ...reliefOverrides, ...endCorners,
         },
         sheetBend: { ...fold, offset: number },
         sheetLance: { ...fold, depth: number, kerf: number },
@@ -301,9 +305,9 @@ export function checkSheetFeature(type: SheetFeatureType, feature: Readonly<Reco
         case "sheetFlange": {
             const count = edgeCount(feature["edges"]);
             if (count !== undefined && count > 1) {
-                refusedWith(feature, ONE_FLANGE_ONLY, path, "flanges on several edges each run their whole edge and meet mitred: extents, slanted sides, a profile, an outline and a relief are for one edge");
+                refusedWith(feature, ONE_FLANGE_ONLY, path, "flanges on several edges each run their whole edge and meet mitred: extents, slanted sides, a profile, an outline, a relief and end corners are for one edge");
             } else {
-                refusedWith(feature, SEVERAL_FLANGES_ONLY, path, "a gap and a corner relief are where flanges on several edges meet: give the edges a count above 1, or leave it out");
+                refusedWith(feature, SEVERAL_FLANGES_ONLY, path, "a gap and a corner relief are where flanges on several edges meet: give the edges a count above 1, or leave it out; one flange's ends take startCornerRelief and endCornerRelief");
             }
             return;
         }

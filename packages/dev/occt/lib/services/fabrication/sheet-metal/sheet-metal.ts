@@ -170,9 +170,9 @@ export class OCCTSheetMetal {
     /**
      * Bends a flange off a straight edge of a region's inside face.
      *
-     * The extents shorten or widen it along the edge, with reliefs where it stops short. Side angles
-     * or offsets slant its ends, `profile` adds bends for Z shapes and returns, and `outline` draws its
-     * last run. Roles `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on.
+     * Extents shorten or widen it, relieved where it stops short; side angles or offsets slant its
+     * ends, `profile` adds bends and `outline` draws its last run. Ends at an existing bend get corner
+     * reliefs. Roles `end`, `sides`, `legEnds`, `reliefs`, `corners`, `rim.1` on.
      * @param inputs - The part, the inside face and edge, and the flange's shape
      * @returns The flanged part
      * @group flange
@@ -235,8 +235,8 @@ export class OCCTSheetMetal {
      * Folds a straight edge of a region back over the sheet as a hem: closed flat on it, open with a
      * gap, a teardrop, a rolled edge or a double hem that hides the raw edge.
      *
-     * Extents, reliefs and roles work as a flange's. A teardrop given no `length` runs as far as fits
-     * before it meets the sheet.
+     * Extents, reliefs, corners and roles work as a flange's. A teardrop given no `length` runs as far
+     * as fits before it meets the sheet.
      * @param inputs - The part, the inside face and edge, and the hem's shape
      * @returns The hemmed part
      * @group flange

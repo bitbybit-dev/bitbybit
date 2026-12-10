@@ -584,8 +584,9 @@ export namespace OCCT {
         none = "none",
     }
     /**
-     * The relief where two mitered flanges' bends meet at a corner: `bendRegion`, the square both bends
-     * would share, cut away; `circular` and `square` add a round or a square hole there.
+     * The relief where two mitered flanges' bends meet at a corner, or where a flange's or a hem's end
+     * meets a bend: `bendRegion`, the square both bends would share, cut away; `circular` and `square`
+     * add a round or a square hole there.
      */
     export enum sheetMetalCornerReliefEnum {
         bendRegion = "bendRegion",
@@ -20292,7 +20293,8 @@ export namespace OCCT {
          */
         reliefDepth?: number | undefined;
         /**
-         * The relief cut where two mitered flanges' bends meet at a corner.
+         * The relief cut where two mitered flanges' bends meet at a corner, and where a flange's or a
+         * hem's end meets a bend unless the feature gives its own.
          * @default bendRegion
          */
         cornerRelief?: sheetMetalCornerReliefEnum | undefined = sheetMetalCornerReliefEnum.bendRegion;
@@ -20595,7 +20597,7 @@ export namespace OCCT {
      * which bends one flange off a straight edge.
      */
     export class SheetMetalFlangeDto<T, F, E, W> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string) {
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string) {
             if (part !== undefined) { this.part = part; }
             if (insideFace !== undefined) { this.insideFace = insideFace; }
             if (edge !== undefined) { this.edge = edge; }
@@ -20618,6 +20620,10 @@ export namespace OCCT {
             if (relief !== undefined) { this.relief = relief; }
             if (reliefWidth !== undefined) { this.reliefWidth = reliefWidth; }
             if (reliefDepth !== undefined) { this.reliefDepth = reliefDepth; }
+            if (startCornerRelief !== undefined) { this.startCornerRelief = startCornerRelief; }
+            if (startCornerReliefSize !== undefined) { this.startCornerReliefSize = startCornerReliefSize; }
+            if (endCornerRelief !== undefined) { this.endCornerRelief = endCornerRelief; }
+            if (endCornerReliefSize !== undefined) { this.endCornerReliefSize = endCornerReliefSize; }
             if (name !== undefined) { this.name = name; }
         }
         /**
@@ -20787,6 +20793,40 @@ export namespace OCCT {
          */
         reliefDepth?: number | undefined;
         /**
+         * The relief where the flange's start meets a bend already in the part, at the edge's first point.
+         * Left out, the sheet's corner relief.
+         * @default undefined
+         * @optional true
+         */
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        /**
+         * The diameter of a circular start corner relief or the side of a square one, in model units. Left
+         * out or 0, the sheet's.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        startCornerReliefSize?: number | undefined;
+        /**
+         * The relief where the flange's end meets a bend already in the part, at the edge's last point.
+         * Left out, the sheet's corner relief.
+         * @default undefined
+         * @optional true
+         */
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        /**
+         * The diameter of a circular end corner relief or the side of a square one, in model units. Left
+         * out or 0, the sheet's.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        endCornerReliefSize?: number | undefined;
+        /**
          * The name the flange's regions and bends are recorded under. Left out or empty, `flange` and the
          * lowest number the part does not use.
          * @default undefined
@@ -20921,7 +20961,7 @@ export namespace OCCT {
      * edge back over the sheet.
      */
     export class SheetMetalHemDto<T, F, E> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string) {
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string) {
             if (part !== undefined) { this.part = part; }
             if (insideFace !== undefined) { this.insideFace = insideFace; }
             if (edge !== undefined) { this.edge = edge; }
@@ -20938,6 +20978,10 @@ export namespace OCCT {
             if (relief !== undefined) { this.relief = relief; }
             if (reliefWidth !== undefined) { this.reliefWidth = reliefWidth; }
             if (reliefDepth !== undefined) { this.reliefDepth = reliefDepth; }
+            if (startCornerRelief !== undefined) { this.startCornerRelief = startCornerRelief; }
+            if (startCornerReliefSize !== undefined) { this.startCornerReliefSize = startCornerReliefSize; }
+            if (endCornerRelief !== undefined) { this.endCornerRelief = endCornerRelief; }
+            if (endCornerReliefSize !== undefined) { this.endCornerReliefSize = endCornerReliefSize; }
             if (name !== undefined) { this.name = name; }
         }
         /**
@@ -21058,6 +21102,40 @@ export namespace OCCT {
          * @step 0.1
          */
         reliefDepth?: number | undefined;
+        /**
+         * The relief where the hem's start meets a bend already in the part, at the edge's first point.
+         * Left out, the sheet's corner relief.
+         * @default undefined
+         * @optional true
+         */
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        /**
+         * The diameter of a circular start corner relief or the side of a square one, in model units. Left
+         * out or 0, the sheet's.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        startCornerReliefSize?: number | undefined;
+        /**
+         * The relief where the hem's end meets a bend already in the part, at the edge's last point.
+         * Left out, the sheet's corner relief.
+         * @default undefined
+         * @optional true
+         */
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        /**
+         * The diameter of a circular end corner relief or the side of a square one, in model units. Left
+         * out or 0, the sheet's.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        endCornerReliefSize?: number | undefined;
         /**
          * The name the hem's regions and bends are recorded under. Left out or empty, `hem` and the lowest
          * number the part does not use.

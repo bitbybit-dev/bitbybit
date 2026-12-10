@@ -24,7 +24,7 @@ import { directionOf, numberOf, pointOf, textOf } from "./values";
 export const SHEET_SETTINGS = ["thickness", "bendRadius", "kFactor", "bendTable", "relief", "reliefWidth", "reliefDepth", "cornerRelief", "cornerReliefSize", "minimumFlange", "minimumRadius"];
 
 /** The fields of a sheet feature that are words, passed to the API as they are written. */
-export const SHEET_WORDS = ["side", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "style", "fixed", "kind", "gives"];
+export const SHEET_WORDS = ["side", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "startCornerRelief", "endCornerRelief", "style", "fixed", "kind", "gives"];
 
 const SHAPED = new Set(["id", "type", "name", "suppressed", "extras", "extensions", "body", "edges", "edge", "face", "ends", "line", "to", "across", "profiles", "path", "outline", "gauge", "points", "positions", "bendTable", "corners"]);
 
