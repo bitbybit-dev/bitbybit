@@ -308,11 +308,14 @@ export type DesignSketchPlacement =
     | { face: DesignFaceReference; origin?: DesignPoint; direction?: DesignPoint };
 
 /**
- * A sketch: pen commands on a placement, or `loops`, several closed outlines making one face, the
- * first its outside and each further one a hole in it, such as a washer or a plate with cut-outs. An
- * outline is closed when it ends with `close` or back at its start; a closed outline is made a face
- * unless `face` is false, and an open one stays a wire. Each command's `id`, distinct across the
- * sketch's loops, names the sides a later feature sweeps from it.
+ * A sketch: pen commands on a placement, or `loops`, closed outlines nested by where they lie, in any
+ * order: a loop inside another is a hole in it, a loop inside a hole is a face again, and loops apart
+ * from each other make faces of their own. One face with its holes makes a washer or a plate with
+ * cut-outs; several faces, such as an opening and the bolt holes round it, are for a sheet cut or a
+ * form, and any other feature refuses them. An outline is closed when it ends with `close` or back at
+ * its start; a closed outline is made a face unless `face` is false, and an open one stays a wire.
+ * Each command's `id`, distinct across the sketch's loops, names the sides a later feature sweeps
+ * from it.
  */
 export interface DesignSketchFeature extends DesignFeatureBase {
     type: "sketch";

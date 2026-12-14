@@ -33,7 +33,8 @@ export class SheetMetalBendTableRowDto {
      */
     radius?: number | undefined = 2;
     /**
-     * The bend angle the row is for, in degrees from flat.
+     * The bend angle the row is for, in degrees from flat: 180 minus the opening angle a DIN 6935
+     * table gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -49,7 +50,8 @@ export class SheetMetalBendTableRowDto {
     gives?: sheetMetalBendTableValueEnum | undefined = sheetMetalBendTableValueEnum.kFactor;
     /**
      * The K-factor (0 to 1), or the allowance or deduction in model units, that a bend of this row
-     * takes.
+     * takes. `engineering.sheetMetal.bends.din.kFactorOfCompensation` turns a DIN 6935 compensation
+     * value into a K-factor.
      * @default 0.5
      * @minimum 0
      * @maximum Infinity
@@ -124,8 +126,8 @@ export abstract class SheetMetalStartSharedDto {
      */
     bendRadius?: number | undefined;
     /**
-     * Where the neutral layer of a bend lies, as a share of the thickness from its inner face. Not
-     * used when `bendTable` has rows.
+     * Where the neutral layer of a bend lies, as a share of the thickness from its inner face: half of
+     * DIN 6935's k. Not used when `bendTable` has rows.
      * @default 0.5
      * @minimum 0
      * @maximum 1
@@ -165,7 +167,8 @@ export abstract class SheetMetalStartSharedDto {
      */
     reliefDepth?: number | undefined;
     /**
-     * The relief cut where two mitered flanges' bends meet at a corner.
+     * The relief cut where two mitered flanges' bends meet at a corner, and where a flange's or a
+     * hem's end meets a bend unless the feature gives its own.
      * @default bendRegion
      */
     cornerRelief?: sheetMetalCornerReliefEnum | undefined = sheetMetalCornerReliefEnum.bendRegion;
@@ -468,7 +471,7 @@ export class SheetMetalSweepDto<W> extends SheetMetalStartSharedDto {
  * which bends one flange off a straight edge.
  */
 export class SheetMetalFlangeDto<T, F, E, W> {
-    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string) {
+    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string) {
         if (part !== undefined) { this.part = part; }
         if (insideFace !== undefined) { this.insideFace = insideFace; }
         if (edge !== undefined) { this.edge = edge; }
@@ -491,6 +494,10 @@ export class SheetMetalFlangeDto<T, F, E, W> {
         if (relief !== undefined) { this.relief = relief; }
         if (reliefWidth !== undefined) { this.reliefWidth = reliefWidth; }
         if (reliefDepth !== undefined) { this.reliefDepth = reliefDepth; }
+        if (startCornerRelief !== undefined) { this.startCornerRelief = startCornerRelief; }
+        if (startCornerReliefSize !== undefined) { this.startCornerReliefSize = startCornerReliefSize; }
+        if (endCornerRelief !== undefined) { this.endCornerRelief = endCornerRelief; }
+        if (endCornerReliefSize !== undefined) { this.endCornerReliefSize = endCornerReliefSize; }
         if (name !== undefined) { this.name = name; }
     }
     /**
@@ -509,7 +516,7 @@ export class SheetMetalFlangeDto<T, F, E, W> {
      */
     edge!: E;
     /**
-     * The bend's angle in degrees from flat.
+     * The bend's angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -533,7 +540,8 @@ export class SheetMetalFlangeDto<T, F, E, W> {
      */
     direction?: sheetMetalBendDirectionEnum | undefined = sheetMetalBendDirectionEnum.up;
     /**
-     * What `length` is measured to along the flange.
+     * What `length` is measured to along the flange. `engineering.sheetMetal.bends.din.flangeLength`
+     * turns a leg on a DIN 6935 drawing into a length measured this way.
      * @default outerSharp
      */
     lengthReference?: sheetMetalLengthReferenceEnum | undefined = sheetMetalLengthReferenceEnum.outerSharp;
@@ -660,6 +668,40 @@ export class SheetMetalFlangeDto<T, F, E, W> {
      */
     reliefDepth?: number | undefined;
     /**
+     * The relief where the flange's start meets a bend already in the part, at the edge's first point.
+     * Left out, the sheet's corner relief.
+     * @default undefined
+     * @optional true
+     */
+    startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+    /**
+     * The diameter of a circular start corner relief or the side of a square one, in model units. Left
+     * out or 0, the sheet's.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    startCornerReliefSize?: number | undefined;
+    /**
+     * The relief where the flange's end meets a bend already in the part, at the edge's last point.
+     * Left out, the sheet's corner relief.
+     * @default undefined
+     * @optional true
+     */
+    endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+    /**
+     * The diameter of a circular end corner relief or the side of a square one, in model units. Left
+     * out or 0, the sheet's.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    endCornerReliefSize?: number | undefined;
+    /**
      * The name the flange's regions and bends are recorded under. Left out or empty, `flange` and the
      * lowest number the part does not use.
      * @default undefined
@@ -705,7 +747,7 @@ export class SheetMetalFlangesDto<T, F, E> {
      */
     edges!: E[];
     /**
-     * The bends' angle in degrees from flat.
+     * The bends' angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -728,7 +770,8 @@ export class SheetMetalFlangesDto<T, F, E> {
      */
     direction?: sheetMetalBendDirectionEnum | undefined = sheetMetalBendDirectionEnum.up;
     /**
-     * What `length` is measured to along each flange.
+     * What `length` is measured to along each flange. `engineering.sheetMetal.bends.din.flangeLength`
+     * turns a leg on a DIN 6935 drawing into a length measured this way.
      * @default outerSharp
      */
     lengthReference?: sheetMetalLengthReferenceEnum | undefined = sheetMetalLengthReferenceEnum.outerSharp;
@@ -794,7 +837,7 @@ export class SheetMetalFlangesDto<T, F, E> {
  * edge back over the sheet.
  */
 export class SheetMetalHemDto<T, F, E> {
-    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string) {
+    constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string) {
         if (part !== undefined) { this.part = part; }
         if (insideFace !== undefined) { this.insideFace = insideFace; }
         if (edge !== undefined) { this.edge = edge; }
@@ -811,6 +854,10 @@ export class SheetMetalHemDto<T, F, E> {
         if (relief !== undefined) { this.relief = relief; }
         if (reliefWidth !== undefined) { this.reliefWidth = reliefWidth; }
         if (reliefDepth !== undefined) { this.reliefDepth = reliefDepth; }
+        if (startCornerRelief !== undefined) { this.startCornerRelief = startCornerRelief; }
+        if (startCornerReliefSize !== undefined) { this.startCornerReliefSize = startCornerReliefSize; }
+        if (endCornerRelief !== undefined) { this.endCornerRelief = endCornerRelief; }
+        if (endCornerReliefSize !== undefined) { this.endCornerReliefSize = endCornerReliefSize; }
         if (name !== undefined) { this.name = name; }
     }
     /**
@@ -834,8 +881,8 @@ export class SheetMetalHemDto<T, F, E> {
      */
     style?: sheetMetalHemStyleEnum | undefined = sheetMetalHemStyleEnum.closed;
     /**
-     * From the fold's outside to the free edge, or a `teardrop`'s run; `rolled` takes none. Left out
-     * or 0, 10, or the longest teardrop run that fits.
+     * From the fold's outside to the free edge, or a `teardrop`'s run. Left out or 0: five
+     * thicknesses or the folds' reach if longer, or the longest teardrop run.
      * @default undefined
      * @optional true
      * @minimum 0
@@ -932,6 +979,40 @@ export class SheetMetalHemDto<T, F, E> {
      */
     reliefDepth?: number | undefined;
     /**
+     * The relief where the hem's start meets a bend already in the part, at the edge's first point.
+     * Left out, the sheet's corner relief.
+     * @default undefined
+     * @optional true
+     */
+    startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+    /**
+     * The diameter of a circular start corner relief or the side of a square one, in model units. Left
+     * out or 0, the sheet's.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    startCornerReliefSize?: number | undefined;
+    /**
+     * The relief where the hem's end meets a bend already in the part, at the edge's last point.
+     * Left out, the sheet's corner relief.
+     * @default undefined
+     * @optional true
+     */
+    endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+    /**
+     * The diameter of a circular end corner relief or the side of a square one, in model units. Left
+     * out or 0, the sheet's.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    endCornerReliefSize?: number | undefined;
+    /**
      * The name the hem's regions and bends are recorded under. Left out or empty, `hem` and the lowest
      * number the part does not use.
      * @default undefined
@@ -979,7 +1060,7 @@ export class SheetMetalBendDto<T, F> {
      */
     to!: Base.Point3;
     /**
-     * The bend's angle in degrees from flat.
+     * The bend's angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true

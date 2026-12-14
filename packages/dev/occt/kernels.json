@@ -2,24 +2,24 @@
     "kernels": [
         {
             "dir": "bitbybit-dev-occt",
-            "file": "bitbybit-dev-occt.1e516882.wasm",
-            "bytes": 33357517,
-            "sha256": "f3d97d03910685b0fc5a381359481075c51785403d740d35966812ec7ae46483",
-            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt.1e516882/bitbybit-dev-occt.1e516882.wasm"
+            "file": "bitbybit-dev-occt.6182c551.wasm",
+            "bytes": 33386764,
+            "sha256": "c1da20d4fe4a943aa03b824645bc38b75d9b46c055a51ca1084294c1933d954b",
+            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt.6182c551/bitbybit-dev-occt.6182c551.wasm"
         },
         {
             "dir": "bitbybit-dev-occt-64-bit",
-            "file": "bitbybit-dev-occt-64-bit.4905e6cc.wasm",
-            "bytes": 34956177,
-            "sha256": "332d279719f895afa55ffba2e36d399998bc157dd168c06a7aea2f3613f0db0b",
-            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt-64-bit.4905e6cc/bitbybit-dev-occt-64-bit.4905e6cc.wasm"
+            "file": "bitbybit-dev-occt-64-bit.cf1b1b27.wasm",
+            "bytes": 34986849,
+            "sha256": "9a25f70d83d2a662e9fa209d5b4f90bd5fbb4bc5f453d21b957c278e908e51a2",
+            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt-64-bit.cf1b1b27/bitbybit-dev-occt-64-bit.cf1b1b27.wasm"
         },
         {
             "dir": "bitbybit-dev-occt-64-bit-mt",
-            "file": "bitbybit-dev-occt-64-bit-mt.1df48470.wasm",
-            "bytes": 33810559,
-            "sha256": "8e6ac54f3a921e01051eb4781e83969853da9fb8fbbd5c7fea9db71d02f7743d",
-            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt-64-bit-mt.1df48470/bitbybit-dev-occt-64-bit-mt.1df48470.wasm"
+            "file": "bitbybit-dev-occt-64-bit-mt.52912d13.wasm",
+            "bytes": 33840611,
+            "sha256": "6ad47e6858b3ba42a2cbd6a45ed374d61d1fef785e9acee785f6a7d7a350f228",
+            "url": "https://github.com/bitbybit-dev/bitbybit-assets/releases/download/kernel-bitbybit-dev-occt-64-bit-mt.52912d13/bitbybit-dev-occt-64-bit-mt.52912d13.wasm"
         }
     ]
 }

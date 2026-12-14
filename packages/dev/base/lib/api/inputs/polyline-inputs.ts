@@ -378,6 +378,38 @@ export namespace Polyline {
         segments?: number | undefined = 8;
     }
     /**
+     * A flat outline and the line `polyline.clipByLine2d` cuts it by.
+     */
+    export class ClipPolygonByLine2Dto {
+        constructor(points?: Base.Point2[], point?: Base.Point2, direction?: Base.Vector2, keepLeft?: boolean) {
+            if (points !== undefined) { this.points = points; }
+            if (point !== undefined) { this.point = point; }
+            if (direction !== undefined) { this.direction = direction; }
+            if (keepLeft !== undefined) { this.keepLeft = keepLeft; }
+        }
+        /**
+         * The outline's corners in order; the last joins back to the first.
+         * @default undefined
+         */
+        points!: Base.Point2[];
+        /**
+         * A point the line passes through.
+         * @default undefined
+         */
+        point!: Base.Point2;
+        /**
+         * The direction the line runs in; its length does not matter, but it cannot be 0.
+         * @default undefined
+         */
+        direction!: Base.Vector2;
+        /**
+         * When true the part on the left of the line, looking along `direction`, is kept; when false
+         * the part on its right.
+         * @default true
+         */
+        keepLeft?: boolean | undefined = true;
+    }
+    /**
      * A path and, optionally, the directions it starts and ends in, for `polyline.tangents`.
      */
     export class PolylineTangentsDto {

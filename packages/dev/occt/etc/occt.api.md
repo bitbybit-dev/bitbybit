@@ -3750,6 +3750,10 @@ interface DesignSheetFlangeFeature extends DesignFeatureBase {
     // (undocumented)
     edges: DesignEdgeReference;
     // (undocumented)
+    endCornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    endCornerReliefSize?: DesignNumber;
+    // (undocumented)
     endSideAngle?: DesignNumber;
     // (undocumented)
     endSideOffset?: DesignNumber;
@@ -3777,6 +3781,10 @@ interface DesignSheetFlangeFeature extends DesignFeatureBase {
     reliefDepth?: DesignNumber;
     // (undocumented)
     reliefWidth?: DesignNumber;
+    // (undocumented)
+    startCornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    startCornerReliefSize?: DesignNumber;
     // (undocumented)
     startSideAngle?: DesignNumber;
     // (undocumented)
@@ -3866,6 +3874,10 @@ interface DesignSheetHemFeature extends DesignFeatureBase {
     // (undocumented)
     edge: DesignEdgeReference;
     // (undocumented)
+    endCornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    endCornerReliefSize?: DesignNumber;
+    // (undocumented)
     extentEnd?: DesignNumber;
     // (undocumented)
     extentStart?: DesignNumber;
@@ -3885,6 +3897,10 @@ interface DesignSheetHemFeature extends DesignFeatureBase {
     reliefDepth?: DesignNumber;
     // (undocumented)
     reliefWidth?: DesignNumber;
+    // (undocumented)
+    startCornerRelief?: "bendRegion" | "circular" | "square";
+    // (undocumented)
+    startCornerReliefSize?: DesignNumber;
     // (undocumented)
     style?: "closed" | "open" | "teardrop" | "rolled" | "double";
     // (undocumented)
@@ -6388,6 +6404,19 @@ namespace Engineering {
         constructor(size?: ansiThreadSizeEnum, series?: ansiWasherSeriesEnum, unit?: Base.unitOfLengthEnum);
         series?: ansiWasherSeriesEnum | undefined;
     }
+    enum bendDirectionEnum {
+        // (undocumented)
+        down = "down",
+        // (undocumented)
+        up = "up"
+    }
+    class BendSizesDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, kFactor?: number);
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        kFactor?: number | undefined;
+        thickness?: number | undefined;
+    }
     class BevelGearOutlineDto extends BevelGearSharedDto {
         constructor(rotation?: number, segments?: number, module?: number, teeth?: number, mateTeeth?: number, shaftAngle?: number, pressureAngle?: number, backlash?: number, addendum?: number, dedendum?: number, rootFillet?: number);
         rotation?: number | undefined;
@@ -6422,11 +6451,31 @@ namespace Engineering {
         length?: number | undefined;
         wireDiameter?: number | undefined;
     }
+    class DinFlangeLengthDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, length?: number, lengthReference?: flangeLengthReferenceEnum);
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
+    }
     class DinInvoluteSplineSizesDto {
         constructor(referenceDiameter?: number, module?: number, unit?: Base.unitOfLengthEnum);
         module?: number | undefined;
         referenceDiameter?: number | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class DinKFactorDto {
+        constructor(thickness?: number, innerRadius?: number);
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class DinKFactorOfCompensationDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, compensation?: number);
+        compensation?: number | undefined;
+        innerRadius?: number | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
     }
     class DinKnurlSizesDto {
         constructor(diameter?: number, pitch?: number, pattern?: knurlPatternEnum, unit?: Base.unitOfLengthEnum);
@@ -6450,6 +6499,57 @@ namespace Engineering {
         diameter?: number | undefined;
         kind?: retainingRingKindEnum | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    enum flangeLengthReferenceEnum {
+        // (undocumented)
+        innerSharp = "innerSharp",
+        // (undocumented)
+        outerSharp = "outerSharp",
+        // (undocumented)
+        tangent = "tangent"
+    }
+    enum flangePositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        materialInside = "materialInside",
+        // (undocumented)
+        materialOutside = "materialOutside"
+    }
+    class FlangeSectionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, direction?: bendDirectionEnum, length?: number, lengthReference?: flangeLengthReferenceEnum, position?: flangePositionEnum, profile?: FlangeSectionSegmentDto[], bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        position?: flangePositionEnum | undefined;
+        profile?: FlangeSectionSegmentDto[] | undefined;
+        thickness?: number | undefined;
+    }
+    class FlangeSectionSegmentDto {
+        constructor(angle?: number, length?: number, bendRadius?: number);
+        angle?: number | undefined;
+        bendRadius?: number | undefined;
+        length?: number | undefined;
+    }
+    enum foldPositionEnum {
+        // (undocumented)
+        bendOutside = "bendOutside",
+        // (undocumented)
+        centerline = "centerline"
+    }
+    class FoldSectionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, kFactor?: number, direction?: bendDirectionEnum, position?: foldPositionEnum, offset?: number, bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        innerRadius?: number | undefined;
+        kFactor?: number | undefined;
+        offset?: number | undefined;
+        position?: foldPositionEnum | undefined;
+        thickness?: number | undefined;
     }
     class GearPairDto {
         constructor(module?: number, teethA?: number, teethB?: number, pressureAngle?: number, profileShiftA?: number, profileShiftB?: number, addendum?: number, dedendum?: number);
@@ -6480,6 +6580,36 @@ namespace Engineering {
     }
     class HelicalGearSizesDto extends HelicalGearSharedDto {
         constructor(module?: number, teeth?: number, helixAngle?: number, pressureAngle?: number, profileShift?: number, backlash?: number, addendum?: number, dedendum?: number, rootFillet?: number);
+    }
+    enum hemPositionEnum {
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
+    class HemSectionDto {
+        constructor(thickness?: number, style?: hemStyleEnum, direction?: bendDirectionEnum, position?: hemPositionEnum, length?: number, gap?: number, radius?: number, angle?: number, bendSegments?: number);
+        angle?: number | undefined;
+        bendSegments?: number | undefined;
+        direction?: bendDirectionEnum | undefined;
+        gap?: number | undefined;
+        length?: number | undefined;
+        position?: hemPositionEnum | undefined;
+        radius?: number | undefined;
+        style?: hemStyleEnum | undefined;
+        thickness?: number | undefined;
+    }
+    enum hemStyleEnum {
+        // (undocumented)
+        closed = "closed",
+        // (undocumented)
+        double = "double",
+        // (undocumented)
+        open = "open",
+        // (undocumented)
+        rolled = "rolled",
+        // (undocumented)
+        teardrop = "teardrop"
     }
     class InternalGearPairDto {
         constructor(module?: number, pinionTeeth?: number, ringTeeth?: number, pressureAngle?: number, addendum?: number);
@@ -6627,11 +6757,31 @@ namespace Engineering {
         // (undocumented)
         m8 = "M8"
     }
+    class JogRiseDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number);
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
     enum keyStandardEnum {
         // (undocumented)
         ansi = "ansi",
         // (undocumented)
         din = "din"
+    }
+    class KFactorOfAllowanceDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, allowance?: number);
+        allowance?: number | undefined;
+        angle?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class KFactorOfDeductionDto {
+        constructor(thickness?: number, innerRadius?: number, angle?: number, deduction?: number);
+        angle?: number | undefined;
+        deduction?: number | undefined;
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
     }
     enum knurlPatternEnum {
         // (undocumented)
@@ -6748,6 +6898,8 @@ namespace Engineering_2 {
     // (undocumented)
     type AnsiWasherSizesDto = WithDefaults<Inputs_3.Engineering.AnsiWasherSizesDto, "series" | "size" | "unit">;
     // (undocumented)
+    type BendSizesDto = WithDefaults<Inputs_3.Engineering.BendSizesDto, "thickness" | "innerRadius" | "angle" | "kFactor">;
+    // (undocumented)
     type BevelGearOutlineDto = WithDefaults<Inputs_3.Engineering.BevelGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
     type BevelGearSharedDto = WithDefaults<Inputs_3.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
@@ -6756,7 +6908,13 @@ namespace Engineering_2 {
     // (undocumented)
     type CompressionSpringPathDto = WithDefaults<Inputs_3.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
     // (undocumented)
+    type DinFlangeLengthDto = WithDefaults<Inputs_3.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
+    // (undocumented)
     type DinInvoluteSplineSizesDto = WithDefaults<Inputs_3.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    // (undocumented)
+    type DinKFactorDto = WithDefaults<Inputs_3.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    // (undocumented)
+    type DinKFactorOfCompensationDto = WithDefaults<Inputs_3.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     // (undocumented)
     type DinKnurlSizesDto = WithDefaults<Inputs_3.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     // (undocumented)
@@ -6766,6 +6924,12 @@ namespace Engineering_2 {
     // (undocumented)
     type DinRetainingRingSizesDto = WithDefaults<Inputs_3.Engineering.DinRetainingRingSizesDto, "kind" | "diameter" | "unit">;
     // (undocumented)
+    type FlangeSectionDto = WithDefaults<Inputs_3.Engineering.FlangeSectionDto, "thickness" | "innerRadius" | "angle" | "direction" | "length" | "lengthReference" | "position" | "bendSegments">;
+    // (undocumented)
+    type FlangeSectionSegmentDto = WithDefaults<Inputs_3.Engineering.FlangeSectionSegmentDto, "angle" | "length">;
+    // (undocumented)
+    type FoldSectionDto = WithDefaults<Inputs_3.Engineering.FoldSectionDto, "thickness" | "innerRadius" | "angle" | "kFactor" | "direction" | "position" | "offset" | "bendSegments">;
+    // (undocumented)
     type GearPairDto = WithDefaults<Inputs_3.Engineering.GearPairDto, "module" | "teethA" | "teethB" | "pressureAngle" | "profileShiftA" | "profileShiftB" | "addendum" | "dedendum">;
     // (undocumented)
     type HelicalGearOutlineDto = WithDefaults<Inputs_3.Engineering.HelicalGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
@@ -6773,6 +6937,8 @@ namespace Engineering_2 {
     type HelicalGearSharedDto = WithDefaults<Inputs_3.Engineering.HelicalGearSharedDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
     type HelicalGearSizesDto = WithDefaults<Inputs_3.Engineering.HelicalGearSizesDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    // (undocumented)
+    type HemSectionDto = WithDefaults<Inputs_3.Engineering.HemSectionDto, "thickness" | "style" | "direction" | "position" | "gap" | "radius" | "angle" | "bendSegments">;
     // (undocumented)
     type InternalGearPairDto = WithDefaults<Inputs_3.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
     // (undocumented)
@@ -6793,6 +6959,12 @@ namespace Engineering_2 {
     type IsoSizeSharedDto = WithDefaults<Inputs_3.Engineering.IsoSizeSharedDto, "size" | "unit">;
     // (undocumented)
     type IsoThreadDto = WithDefaults<Inputs_3.Engineering.IsoThreadDto, "size" | "unit">;
+    // (undocumented)
+    type JogRiseDto = WithDefaults<Inputs_3.Engineering.JogRiseDto, "thickness" | "innerRadius" | "angle">;
+    // (undocumented)
+    type KFactorOfAllowanceDto = WithDefaults<Inputs_3.Engineering.KFactorOfAllowanceDto, "thickness" | "innerRadius" | "angle" | "allowance">;
+    // (undocumented)
+    type KFactorOfDeductionDto = WithDefaults<Inputs_3.Engineering.KFactorOfDeductionDto, "thickness" | "innerRadius" | "angle" | "deduction">;
     // (undocumented)
     type ModuleFromDiametralPitchDto = WithDefaults<Inputs_3.Engineering.ModuleFromDiametralPitchDto, "diametralPitch" | "unit">;
     // (undocumented)
@@ -10083,6 +10255,17 @@ declare namespace OCCT {
         ShapeWithRoles,
         SheetPart,
         SheetCheckReport,
+        SheetRecordFaces,
+        SheetRecordRegion,
+        SheetRecordAxis,
+        SheetRecordBendFaces,
+        SheetRecordAllowance,
+        SheetRecordBend,
+        SheetRecordSeam,
+        SheetRecordForm,
+        SheetRecordSegment,
+        SheetRecordFormed,
+        SheetRecord,
         VoronoiCellState,
         VoronoiCellPlacement,
         VoronoiHoleFate,
@@ -13628,11 +13811,13 @@ namespace OCCT_2 {
         right = "right"
     }
     class SheetMetalFlangeDto<T, F, E, W> {
-        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
         edge: E;
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        endCornerReliefSize?: number | undefined;
         endSideAngle?: number | undefined;
         endSideOffset?: number | undefined;
         extentEnd?: number | undefined;
@@ -13649,6 +13834,8 @@ namespace OCCT_2 {
         relief?: sheetMetalReliefEnum | undefined;
         reliefDepth?: number | undefined;
         reliefWidth?: number | undefined;
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        startCornerReliefSize?: number | undefined;
         startSideAngle?: number | undefined;
         startSideOffset?: number | undefined;
         taperFrom?: sheetMetalTaperFromEnum | undefined;
@@ -13736,10 +13923,12 @@ namespace OCCT_2 {
         width?: number | undefined;
     }
     class SheetMetalHemDto<T, F, E> {
-        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
         edge: E;
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        endCornerReliefSize?: number | undefined;
         extentEnd?: number | undefined;
         extentStart?: number | undefined;
         gap?: number | undefined;
@@ -13753,6 +13942,8 @@ namespace OCCT_2 {
         relief?: sheetMetalReliefEnum | undefined;
         reliefDepth?: number | undefined;
         reliefWidth?: number | undefined;
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        startCornerReliefSize?: number | undefined;
         style?: sheetMetalHemStyleEnum | undefined;
     }
     enum sheetMetalHemPositionEnum {
@@ -17169,6 +17360,13 @@ export interface Poly_Triangulation extends ClassHandle {
 
 // @public
 namespace Polyline {
+    class ClipPolygonByLine2Dto {
+        constructor(points?: Base.Point2[], point?: Base.Point2, direction?: Base.Vector2, keepLeft?: boolean);
+        direction: Base.Vector2;
+        keepLeft?: boolean | undefined;
+        point: Base.Point2;
+        points: Base.Point2[];
+    }
     class DrawPolylineDto<T> {
         constructor(polyline?: PolylinePropertiesDto, opacity?: number, colours?: string | string[], size?: number, updatable?: boolean, polylineMesh?: T);
         colours?: string | string[] | undefined;
@@ -17269,6 +17467,8 @@ namespace Polyline {
 
 // @public
 namespace Polyline_2 {
+    // (undocumented)
+    type ClipPolygonByLine2Dto = WithDefaults<Inputs_3.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     // (undocumented)
     type DrawPolylineDto<T> = WithDefaults<Inputs_3.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
@@ -18200,6 +18400,95 @@ interface SheetPart<T> extends ShapeWithRoles<T> {
     roles: Record<string, number[]>;
     shape: T;
 }
+
+// @public
+interface SheetRecord {
+    bends: SheetRecordBend[];
+    formed?: SheetRecordFormed[];
+    forms: SheetRecordForm[];
+    regions: SheetRecordRegion[];
+    seams: SheetRecordSeam[];
+    settings: Record<string, unknown>;
+    thickness: number;
+    version: number;
+}
+
+// @public
+interface SheetRecordAllowance {
+    kFactor: number;
+}
+
+// @public
+interface SheetRecordAxis {
+    direction: Base.Vector3;
+    origin: Base.Point3;
+}
+
+// @public
+interface SheetRecordBend {
+    allowance?: SheetRecordAllowance;
+    angle: number;
+    axis: SheetRecordAxis;
+    direction: "up" | "down";
+    ends: ["square" | "helical", "square" | "helical"];
+    faces: SheetRecordBendFaces;
+    feature: string;
+    id: string;
+    innerRadius: number;
+    innerRadiusEnd?: number;
+    regions: [string, string];
+    span: [number, number];
+}
+
+// @public
+interface SheetRecordBendFaces {
+    ends: number[];
+    inner: number[];
+    outer: number[];
+}
+
+// @public
+interface SheetRecordFaces {
+    inside: number[];
+    outside: number[];
+}
+
+// @public
+interface SheetRecordForm {
+    at: Base.Frame;
+    faces: number[];
+    feature: string;
+    id: string;
+    kind: string;
+}
+
+// @public
+interface SheetRecordFormed {
+    faces: SheetRecordFaces;
+    feature: string;
+    id: string;
+    profiles: [SheetRecordSegment[], SheetRecordSegment[]];
+}
+
+// @public
+interface SheetRecordRegion {
+    faces: SheetRecordFaces;
+    feature: string;
+    frame: Base.Frame;
+    id: string;
+}
+
+// @public
+interface SheetRecordSeam {
+    feature: string;
+    gap: number;
+    id: string;
+    kind: "rip" | "butt" | "overlap" | "underlap";
+    regions: [string, string];
+}
+
+// @public
+type SheetRecordSegment = [Base.Point3, Base.Point3] | [Base.Point3, Base.Point3, Base.Point3];
 
 // @public
 interface ShellDebugInfo {

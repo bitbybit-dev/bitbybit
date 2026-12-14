@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { CadEndpoint } from "./cad.js";
+import { step } from "../types/index.js";
+import type { TypedPipelineBody, TypedPipelineOutputOptions } from "../types/index.js";
+import { validateRequestBody } from "../validation/index.js";
 import { NO_WAIT, downloadsResponse, okResponse, spyFetcher, taskResponse } from "../__test__/helpers.js";
 
 describe("CadEndpoint", () => {
@@ -37,6 +40,21 @@ describe("CadEndpoint", () => {
             expect(calls[0]!.method).toBe("POST");
             expect(calls[0]!.path).toBe("/api/v1/cad/pipeline");
             expect(result).toStrictEqual(taskResult);
+        });
+
+        it("takes every output setting of the API in a typed pipeline body", async () => {
+            // Arrange
+            const { fn, calls } = spyFetcher(okResponse({ taskId: "t-3", status: "queued" }));
+            const cad = new CadEndpoint(fn);
+            const outputs: Required<TypedPipelineOutputOptions> = { formats: ["gltf", "decomposed-mesh"], meshPrecision: 0.1, gltfMeshPrecision: 0.05, draco: { dracoCompressionLevel: 9 }, adjustYtoZ: true, includePipelineInMetadata: false, unit: "in" };
+            const body: TypedPipelineBody = { steps: [step("occt.shapes.solid.createSphere", { radius: 2 })], outputs };
+
+            // Act
+            await cad.pipeline(body);
+
+            // Assert
+            expect(calls[0]!.body).toStrictEqual(body);
+            expect(() => validateRequestBody("PipelineBody", body)).not.toThrow();
         });
     });
 

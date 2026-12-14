@@ -19,8 +19,9 @@ export interface DesignSheetBendTableRow {
  * `thickness`, the inner `bendRadius` of its bends (the thickness when left out), the `kFactor` or
  * the `bendTable` a bend that folds drawn material is laid out by, the `relief` beside a bend that
  * stops short of an end of its edge (`rectangular`, `obround`, `tear` or `none`) with its
- * `reliefWidth` and `reliefDepth`, the `cornerRelief` where mitred flanges meet (`bendRegion`,
- * `circular` or `square`) with its `cornerReliefSize`, and the shop's `minimumFlange` and
+ * `reliefWidth` and `reliefDepth`, the `cornerRelief` where mitred flanges meet and where a
+ * flange's or a hem's end meets a bend (`bendRegion`, `circular` or `square`) with its
+ * `cornerReliefSize`, and the shop's `minimumFlange` and
  * `minimumRadius`. Each setting left out takes the start operation's default. The document's `sheet`
  * gives the defaults of every sheet it starts, a material's makes it a gauge a start feature names,
  * and a start feature's own settings lie over both; the sheet records them, so every later sheet
@@ -126,11 +127,12 @@ export interface DesignSheetFlangeSegment {
  * `body`. One edge is `occt.fabrication.sheetMetal.flange`: `angle`, `length` as `lengthReference`
  * measures it, `direction` (`up` rises the way the inside face looks), `position` against the edge,
  * the extents, the slanted sides, a `profile` of more bends and runs, an `outline` sketch of its last
- * run (drawn on the plane z 0, x along the edge and y from the bend), and the bend's own `bendRadius`,
- * `kFactor` and relief. Several edges on one inside face are `flanges`: each runs its whole edge and
+ * run (drawn on the plane z 0, x along the edge and y from the bend), the bend's own `bendRadius`,
+ * `kFactor` and relief, and where an end meets a bend already in the body, the relief at the
+ * `startCornerRelief` and `endCornerRelief` corners with their sizes. Several edges on one inside face are `flanges`: each runs its whole edge and
  * neighbours meet mitred, `gap` apart, with the `cornerRelief` where their bends meet. Its faces are
- * named as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs` and `rim.1` on for one
- * flange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.
+ * named as the API names them, by its id: `end`, `sides`, `legEnds`, `reliefs`, `corners` and `rim.1`
+ * on for one flange; `corners`, and each flange's own from 1 in the order of the edges, as `2.end`, for several.
  * With an `outline`, each face along one of its edges is also a `rim`, with the sketch command that
  * drew the edge as `from`, as a plate's `walls` are, so the name stays when corners are added before it.
  * Its regions and bends are named as a start feature's.
@@ -158,6 +160,10 @@ export interface DesignSheetFlangeFeature extends DesignFeatureBase {
     relief?: "rectangular" | "obround" | "tear" | "none";
     reliefWidth?: DesignNumber;
     reliefDepth?: DesignNumber;
+    startCornerRelief?: "bendRegion" | "circular" | "square";
+    startCornerReliefSize?: DesignNumber;
+    endCornerRelief?: "bendRegion" | "circular" | "square";
+    endCornerReliefSize?: DesignNumber;
     gap?: DesignNumber;
     cornerRelief?: "bendRegion" | "circular" | "square";
     cornerReliefSize?: DesignNumber;
@@ -166,8 +172,8 @@ export interface DesignSheetFlangeFeature extends DesignFeatureBase {
 /**
  * Folds the straight edge `edge` names on a region's inside face of the sheet body `body` back over
  * the sheet, as `occt.fabrication.sheetMetal.hem` does: `closed` flat on it (the default), `open` with
- * a `gap`, a `teardrop`, a `rolled` edge of `radius` or a `double` hem. Its faces are named as a
- * single flange's.
+ * a `gap`, a `teardrop`, a `rolled` edge of `radius` or a `double` hem. Its end corners and its
+ * faces' names are a single flange's.
  */
 export interface DesignSheetHemFeature extends DesignFeatureBase {
     type: "sheetHem";
@@ -186,6 +192,10 @@ export interface DesignSheetHemFeature extends DesignFeatureBase {
     relief?: "rectangular" | "obround" | "tear" | "none";
     reliefWidth?: DesignNumber;
     reliefDepth?: DesignNumber;
+    startCornerRelief?: "bendRegion" | "circular" | "square";
+    startCornerReliefSize?: DesignNumber;
+    endCornerRelief?: "bendRegion" | "circular" | "square";
+    endCornerReliefSize?: DesignNumber;
 }
 
 /**
@@ -287,8 +297,9 @@ export interface DesignSheetRipFeature extends DesignFeatureBase {
 }
 
 /**
- * Adds the face the sketch `profile` draws on the plane of the region whose inside face `face` names
- * to that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab` does. The
+ * Adds the face the sketch `profile` draws on the plane of the region whose inside or outside face
+ * `face` names to that region as a tab of the sheet's thickness, as `occt.fabrication.sheetMetal.tab`
+ * does. A profile drawn on the outside face's plane is moved onto the inside face's plane first. The
  * tab's faces through the thickness are named `walls`.
  */
 export interface DesignSheetTabFeature extends DesignFeatureBase {

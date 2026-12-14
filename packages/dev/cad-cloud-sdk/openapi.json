@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Bitbybit CAD Cloud API",
-    "version": "1.8.2",
+    "version": "1.8.3",
     "description": "High-performance parametric CAD model generation API. Supports multi-format output (STEP, GLTF, decomposed mesh), pipeline execution, file-based conversion, and async job processing.",
     "contact": {
       "name": "Bitbybit",
@@ -32,7 +32,7 @@
           "Health"
         ],
         "summary": "Health - status check",
-        "description": "Returns the operational status of the Bitbybit CAD Cloud API, including service health and readiness. Requires no authentication, so it is suitable for uptime monitoring, load balancer probes and deployment smoke tests.",
+        "description": "Says the Bitbybit CAD Cloud API is up, and the release it runs. Requires no authentication, so it is suitable for uptime monitoring, load balancer probes and deployment smoke tests.",
         "security": [],
         "responses": {
           "200": {
@@ -54,7 +54,7 @@
           "CAD Operations"
         ],
         "summary": "CAD - execute a single operation",
-        "description": "Runs a single CAD operation by its fully-qualified identifier.",
+        "description": "Runs a single CAD operation by its fully-qualified identifier and returns what it answers as JSON. To get a shape as a file, use the chained pipeline endpoint with one step and the output formats you want.",
         "requestBody": {
           "required": true,
           "content": {
@@ -631,7 +631,7 @@
           "Convert"
         ],
         "summary": "Convert - STEP to glTF (.glb)",
-        "description": "Simple STEP → glTF conversion using a previously uploaded file. Requires the 'convert' API key scope. Returns 202 with a task ID.",
+        "description": "Simple STEP → glTF conversion using a previously uploaded file. The glTF is not compressed, so any viewer opens it; for a smaller file, use the endpoint with Draco compression. Requires the 'convert' API key scope. Returns 202 with a task ID.",
         "requestBody": {
           "required": true,
           "content": {
@@ -692,7 +692,7 @@
           "Convert"
         ],
         "summary": "Convert - STEP to glTF (.glb), advanced options",
-        "description": "Full-control STEP → glTF conversion with fine-grained mesh, export, and coordinate options. Requires the 'convert' API key scope. Returns 202 with a task ID.",
+        "description": "Full-control STEP → glTF conversion with fine-grained mesh, export, and coordinate options. The glTF is not compressed, so any viewer opens it; for a smaller file, use the endpoint with Draco compression. Requires the 'convert' API key scope. Returns 202 with a task ID.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1668,7 +1668,7 @@
           "Files"
         ],
         "summary": "Files - request an upload URL",
-        "description": "Returns a pre-signed URL for uploading a file via PUT.",
+        "description": "Returns a pre-signed URL for uploading a file via PUT. Send the file's bytes as they are, without a Content-Encoding.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1870,7 +1870,7 @@
           "Files"
         ],
         "summary": "Files - confirm upload",
-        "description": "Confirms that the file was successfully uploaded to the pre-signed URL.",
+        "description": "Confirms that the file was successfully uploaded to the pre-signed URL. An upload whose size differs from the declared bytes, or that is stored with a Content-Encoding, is refused and removed; the file stays pending, so the same bytes PUT again to the URL while it is valid can be confirmed.",
         "parameters": [
           {
             "name": "fileId",
@@ -2299,7 +2299,8 @@
           "operation": {
             "type": "string",
             "minLength": 1,
-            "description": "Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.primitives.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations."
+            "maxLength": 200,
+            "description": "Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createBox', 'manifold.manifold.shapes.cube', 'jscad.booleans.union'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused."
           },
           "params": {
             "description": "Operation-specific parameters - varies by operation. See model definitions for available parameters."
@@ -2309,7 +2310,7 @@
           "operation"
         ],
         "additionalProperties": false,
-        "description": "Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling."
+        "description": "Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. What it returns comes back as JSON in 'result.json', which suits an operation that answers a value; to get a shape as a file, send the operation as a one-step pipeline with the output formats you want."
       },
       "PipelineBody": {
         "type": "object",
@@ -2324,7 +2325,7 @@
             "description": "Ordered list of CAD operations executed sequentially. Later steps can reference earlier results using '$ref:N' syntax. Supports map and choice control-flow steps."
           },
           "inputFiles": {
-            "description": "References to previously uploaded files. Use '$file:N' in step params to inject file contents (optionally '$file:N:<format>:<codec>' to pick a read format and/or decompress - see PipelineStep.params).",
+            "description": "References to previously uploaded files, each under its own role. Use '$file:N' in step params to inject file contents (optionally '$file:N:<format>:<codec>' to pick a read format and/or decompress - see PipelineStep.params).",
             "maxItems": 5,
             "type": "array",
             "items": {
@@ -2332,7 +2333,7 @@
             }
           },
           "outputs": {
-            "description": "Output format options applied to the final pipeline result. Supports json, csv, stl, 3mf in addition to standard formats. If omitted, raw result data is stored.",
+            "description": "Output format options applied to the final pipeline result. Supports json, csv, stl, 3mf, brep and brep-binary in addition to standard formats. If omitted, a shape is written as stpz and gltf. A final value that is not a shape comes back as JSON in 'result.json' whatever the formats.",
             "$ref": "#/components/schemas/PipelineOutputOptions"
           }
         },
@@ -2365,22 +2366,26 @@
             "description": "Declares this step as a map (iteration) step"
           },
           "items": {
-            "description": "Source array to iterate over. Typically a '$ref:N' reference to a previous step that produced an array."
+            "description": "Source array to iterate over. Typically a reference to an earlier result that is an array: '$ref:N' for any step of the pipeline. '$local:N' and '$prev' read the steps before this one in the list it stands in, and inside a map '$item' and '$index' read the iteration."
           },
           "steps": {
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PipelineStep"
+              "$ref": "#/components/schemas/NestedStep"
             },
-            "description": "Sub-steps to execute for each item. Use '$item' for the current element, '$index' for the iteration number."
+            "description": "Sub-steps to execute for each item. Use '$item' for the current element, '$index' for the iteration number, and '$local:N' or '$prev' for the results of this iteration's own steps."
           },
           "reduce": {
             "description": "Optional sub-steps to combine map results. Use '$mapResult' to reference the collected array of iteration outputs.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PipelineStep"
+              "$ref": "#/components/schemas/NestedStep"
             }
+          },
+          "output": {
+            "description": "When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2388,21 +2393,109 @@
           "items",
           "steps"
         ],
-        "description": "Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value)."
+        "additionalProperties": false,
+        "description": "Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). Map and choice steps nest 3 levels deep, the deepest holding plain steps only."
       },
-      "PipelineStep": {
+      "NestedStep": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/NestedMapStep"
+          },
+          {
+            "$ref": "#/components/schemas/NestedChoiceStep"
+          },
+          {
+            "$ref": "#/components/schemas/InnerPipelineStep"
+          }
+        ]
+      },
+      "NestedMapStep": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "map"
+          },
+          "items": {},
+          "steps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnermostStep"
+            }
+          },
+          "reduce": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnermostStep"
+            }
+          },
+          "output": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "items",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "InnermostStep": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/InnermostMapStep"
+          },
+          {
+            "$ref": "#/components/schemas/InnermostChoiceStep"
+          },
+          {
+            "$ref": "#/components/schemas/InnerPipelineStep"
+          }
+        ]
+      },
+      "InnermostMapStep": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "map"
+          },
+          "items": {},
+          "steps": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnerPipelineStep"
+            }
+          },
+          "reduce": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnerPipelineStep"
+            }
+          },
+          "output": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "items",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "InnerPipelineStep": {
         "type": "object",
         "properties": {
           "operation": {
             "type": "string",
             "minLength": 1,
-            "description": "Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createSphere'). Supports OCCT, Manifold, JSCAD, and vector/math operations."
+            "maxLength": 200
           },
-          "params": {
-            "description": "Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz)."
-          },
+          "params": {},
           "output": {
-            "description": "When true, this step's result is included in a separate result.json output alongside any shape files.",
             "type": "boolean"
           }
         },
@@ -2410,7 +2503,99 @@
           "operation",
           "params"
         ],
-        "description": "A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file."
+        "additionalProperties": false
+      },
+      "InnermostChoiceStep": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "choice"
+          },
+          "value": {},
+          "operator": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "neq",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "exists"
+            ]
+          },
+          "compareTo": {},
+          "then": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnerPipelineStep"
+            }
+          },
+          "else": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnerPipelineStep"
+            }
+          },
+          "output": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "operator",
+          "then"
+        ],
+        "additionalProperties": false
+      },
+      "NestedChoiceStep": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "choice"
+          },
+          "value": {},
+          "operator": {
+            "type": "string",
+            "enum": [
+              "eq",
+              "neq",
+              "gt",
+              "gte",
+              "lt",
+              "lte",
+              "exists"
+            ]
+          },
+          "compareTo": {},
+          "then": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnermostStep"
+            }
+          },
+          "else": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InnermostStep"
+            }
+          },
+          "output": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "value",
+          "operator",
+          "then"
+        ],
+        "additionalProperties": false
       },
       "ChoiceStep": {
         "type": "object",
@@ -2421,20 +2606,20 @@
             "description": "Declares this step as a choice (conditional) step"
           },
           "value": {
-            "description": "Value to compare. Typically a '$ref:N' reference to a previous step result."
+            "description": "Value to compare. Typically a '$ref:N' reference to a previous step result. '$local:N' and '$prev' read the steps before this one in the list it stands in, and inside a map '$item' and '$index' read the iteration."
           },
           "operator": {
             "description": "Comparison operator to apply between value and compareTo",
             "$ref": "#/components/schemas/ComparisonOperator"
           },
           "compareTo": {
-            "description": "Value to compare against. Not required for 'exists' operator."
+            "description": "Value to compare against: a plain value, or a reference as in 'value'. Not required for 'exists' operator."
           },
           "then": {
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PipelineStep"
+              "$ref": "#/components/schemas/NestedStep"
             },
             "description": "Sub-steps to execute when condition is true"
           },
@@ -2442,8 +2627,12 @@
             "description": "Sub-steps to execute when condition is false. If omitted, produces null.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/PipelineStep"
+              "$ref": "#/components/schemas/NestedStep"
             }
+          },
+          "output": {
+            "description": "When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2452,7 +2641,8 @@
           "operator",
           "then"
         ],
-        "description": "Conditional execution - evaluate a condition and run the matching branch."
+        "additionalProperties": false,
+        "description": "Conditional execution - evaluate a condition and run the matching branch. Map and choice steps nest 3 levels deep, the deepest holding plain steps only."
       },
       "ComparisonOperator": {
         "type": "string",
@@ -2467,6 +2657,30 @@
         ],
         "description": "Comparison operator: 'eq' (equal), 'neq' (not equal), 'gt' (greater than), 'gte' (greater or equal), 'lt' (less than), 'lte' (less or equal), 'exists' (value is not null/undefined)."
       },
+      "PipelineStep": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Fully-qualified CAD operation identifier (e.g. 'occt.shapes.solid.createSphere'). Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused."
+          },
+          "params": {
+            "description": "Operation parameters. Use '$ref:N' (e.g. '$ref:0') to reference the output of a previous step by its zero-based index, '$prev' for the step just before this one and '$local:N' for step N, both within the list of steps this step stands in. Use '$file:N[:<format>][:<codec>]' to reference an input file's contents - <format> is one of text|buffer|uint8|json|base64 (default text), and the optional <codec> is one of raw|gunzip|auto (default raw) to decompress the file first; 'auto' gunzips only when gzip magic bytes are present, so '$file:0:text:auto' reads both plain and gzip-compressed uploads (e.g. .step and .stpz)."
+          },
+          "output": {
+            "description": "When true, this step's result is included in a separate result.json output alongside the shape files. A pipeline that makes no shape answers its last step's result only.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "params"
+        ],
+        "additionalProperties": false,
+        "description": "A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref, $local and $prev, or input files via $file."
+      },
       "InputFileItem": {
         "type": "object",
         "properties": {
@@ -2478,6 +2692,7 @@
           "role": {
             "type": "string",
             "minLength": 1,
+            "maxLength": 255,
             "description": "Role identifier for the file (e.g. 'step-model', 'coordinates-csv')"
           }
         },
@@ -2493,6 +2708,7 @@
         "properties": {
           "formats": {
             "minItems": 1,
+            "maxItems": 10,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PipelineOutputFormat"
@@ -2506,6 +2722,10 @@
           "gltfMeshPrecision": {
             "description": "Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only.",
             "$ref": "#/components/schemas/MeshPrecision"
+          },
+          "draco": {
+            "description": "Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default.",
+            "$ref": "#/components/schemas/DracoCompressionOptions"
           },
           "adjustYtoZ": {
             "description": "Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, a glTF output is always Y-up, as glTF asks, and a BREP output keeps the frame the shapes were modelled in, as occt.io.loadBrep reads it back.",
@@ -2549,6 +2769,57 @@
         "description": "Mesh tessellation precision (lower = finer). Range: [0.0001, 10]",
         "example": 0.1
       },
+      "DracoCompressionOptions": {
+        "type": "object",
+        "properties": {
+          "useDraco": {
+            "description": "Compress the glTF with Draco (default true). With false, the glTF is larger and opens without a Draco decoder.",
+            "type": "boolean"
+          },
+          "dracoCompressionLevel": {
+            "description": "Draco compression level (0 = fastest/largest, 10 = slowest/smallest). Typical good default is 7.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "dracoQuantizePositionBits": {
+            "description": "Quantization bits for vertex positions (higher = more precise, larger file). Typical: 14.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "dracoQuantizeNormalBits": {
+            "description": "Quantization bits for normal vectors. Typical: 10.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "dracoQuantizeTexcoordBits": {
+            "description": "Quantization bits for texture coordinates. Typical: 12.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "dracoQuantizeColorBits": {
+            "description": "Quantization bits for vertex colors. Typical: 8.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "dracoQuantizeGenericBits": {
+            "description": "Quantization bits for generic vertex attributes. Typical: 12.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "dracoUnifiedQuantization": {
+            "description": "Use unified quantization across all meshes (better when meshes share a coordinate frame).",
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Draco geometry compression options applied during glTF export."
+      },
       "LengthUnit": {
         "type": "string",
         "enum": [
@@ -2590,25 +2861,26 @@
           "operation": {
             "type": "string",
             "minLength": 1,
-            "description": "Fully-qualified CAD operation identifier. Supports OCCT, Manifold, JSCAD, and vector/math operations."
+            "maxLength": 200,
+            "description": "Fully-qualified CAD operation identifier. Supports OCCT, Manifold, JSCAD, and vector/math operations; an operation outside the published CAD Cloud operation index is refused."
           },
           "params": {
             "description": "Operation-specific parameters for this sub-task"
           },
           "inputFiles": {
-            "description": "References to previously uploaded files to be used as inputs for this operation",
+            "description": "References to previously uploaded files to be used as inputs for this operation, each under its own role; '$file:N' in params reads the N-th. An item that reads files names its outputFormats.",
+            "maxItems": 5,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InputFileItem"
             }
           },
           "outputFormats": {
-            "description": "Per-item output format overrides. If omitted, the task produces raw result data.",
+            "description": "Per-item output formats, any a pipeline writes. Required when the item reads input files; otherwise, if omitted, the task produces raw result data. A gltf is written uncompressed; a pipeline's outputs.draco writes a compressed one.",
             "maxItems": 10,
             "type": "array",
             "items": {
-              "type": "string",
-              "minLength": 1
+              "$ref": "#/components/schemas/PipelineOutputFormat"
             }
           }
         },
@@ -2623,6 +2895,7 @@
         "properties": {
           "names": {
             "minItems": 1,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string",
@@ -2663,6 +2936,7 @@
         "properties": {
           "formats": {
             "minItems": 1,
+            "maxItems": 10,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OutputFormat"
@@ -2676,6 +2950,10 @@
           "gltfMeshPrecision": {
             "description": "Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only.",
             "$ref": "#/components/schemas/MeshPrecision"
+          },
+          "draco": {
+            "description": "Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default.",
+            "$ref": "#/components/schemas/DracoCompressionOptions"
           },
           "adjustYtoZ": {
             "description": "Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, and a glTF output is always Y-up, as glTF asks.",
@@ -2865,7 +3143,7 @@
           },
           "direction": {
             "description": "[x, y, z] up direction",
-            "$ref": "#/components/schemas/Point3"
+            "$ref": "#/components/schemas/Direction3"
           }
         },
         "additionalProperties": false,
@@ -2896,7 +3174,35 @@
             "maximum": 1000
           }
         ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3,
         "description": "3D point as [x, y, z] tuple, each coordinate in [-1000, 1000]"
+      },
+      "Direction3": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          {
+            "type": "number",
+            "minimum": -1000,
+            "maximum": 1000
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3,
+        "description": "3D direction as [x, y, z] tuple, each coordinate in [-1000, 1000] and not all of them zero",
+        "$ref": "#/components/schemas/Point3"
       },
       "PhoneNestBody": {
         "type": "object",
@@ -2966,7 +3272,7 @@
           "filletRadius": {
             "description": "Fillet radius on loft edges",
             "type": "number",
-            "minimum": 0,
+            "exclusiveMinimum": 0,
             "maximum": 15
           },
           "phoneHeight": {
@@ -3007,7 +3313,7 @@
           },
           "direction": {
             "description": "[x, y, z] up direction",
-            "$ref": "#/components/schemas/Point3"
+            "$ref": "#/components/schemas/Direction3"
           }
         },
         "additionalProperties": false,
@@ -3019,7 +3325,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint)"
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated"
           },
           "meshPrecision": {
             "description": "Mesh linear deflection. When meshRelative is true (default), this is a fraction of each edge's length (e.g. 0.005 = 0.5%). When false, it is an absolute value in model units (mm for STEP).",
@@ -3060,7 +3366,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint)"
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated"
           },
           "options": {
             "description": "Advanced conversion settings. If omitted, sensible defaults are used.",
@@ -3198,7 +3504,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint)"
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated"
           },
           "meshPrecision": {
             "description": "Mesh linear deflection. When meshRelative is true (default), this is a fraction of each edge's length (e.g. 0.005 = 0.5%). When false, it is an absolute value in model units (mm for STEP).",
@@ -3231,64 +3537,13 @@
         "additionalProperties": false,
         "description": "Convert a STEP file to Draco-compressed glTF with default settings. Upload the STEP file first, then pass its ID here."
       },
-      "DracoCompressionOptions": {
-        "type": "object",
-        "properties": {
-          "useDraco": {
-            "description": "Apply Draco geometry compression to the glTF output. Defaults to true for the *-with-draco endpoints.",
-            "type": "boolean"
-          },
-          "dracoCompressionLevel": {
-            "description": "Draco compression level (0 = fastest/largest, 10 = slowest/smallest). Typical good default is 7.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 10
-          },
-          "dracoQuantizePositionBits": {
-            "description": "Quantization bits for vertex positions (higher = more precise, larger file). Typical: 14.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 31
-          },
-          "dracoQuantizeNormalBits": {
-            "description": "Quantization bits for normal vectors. Typical: 10.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 31
-          },
-          "dracoQuantizeTexcoordBits": {
-            "description": "Quantization bits for texture coordinates. Typical: 12.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 31
-          },
-          "dracoQuantizeColorBits": {
-            "description": "Quantization bits for vertex colors. Typical: 8.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 31
-          },
-          "dracoQuantizeGenericBits": {
-            "description": "Quantization bits for generic vertex attributes. Typical: 12.",
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 31
-          },
-          "dracoUnifiedQuantization": {
-            "description": "Use unified quantization across all meshes (better when meshes share a coordinate frame).",
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false,
-        "description": "Draco geometry compression options applied during glTF export."
-      },
       "StepToGltfAdvancedWithDracoBody": {
         "type": "object",
         "properties": {
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint)"
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint); its text takes at most 500 MB, counted after a gzip-compressed file is inflated"
           },
           "options": {
             "description": "Advanced conversion settings. If omitted, sensible defaults are used.",
@@ -3311,7 +3566,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3319,7 +3574,7 @@
           },
           "faceIndex": {
             "default": 0,
-            "description": "0-based index of the developable face (in the shape's BRepGraph face array) to unfold.",
+            "description": "0-based index of the developable face to unfold, as the solid report numbers the faces.",
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
@@ -3341,7 +3596,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3367,7 +3622,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3382,7 +3637,7 @@
           },
           "thicknessOverride": {
             "default": 0,
-            "description": "Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.",
+            "description": "Sheet thickness override in millimetres; 0 finds the thickness from the part.",
             "type": "number",
             "minimum": 0
           },
@@ -3403,7 +3658,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3418,7 +3673,7 @@
           },
           "thicknessOverride": {
             "default": 0,
-            "description": "Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.",
+            "description": "Sheet thickness override in millimetres; 0 finds the thickness from the part.",
             "type": "number",
             "minimum": 0
           }
@@ -3435,7 +3690,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3450,7 +3705,7 @@
           },
           "thicknessOverride": {
             "default": 0,
-            "description": "Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.",
+            "description": "Sheet thickness override in millimetres; 0 finds the thickness from the part.",
             "type": "number",
             "minimum": 0
           },
@@ -3471,7 +3726,7 @@
           "stepFileId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically."
+            "description": "ID of the previously uploaded STEP file (returned by the file upload endpoint). Both plain STEP (.step/.stp) and gzip-compressed STEP (.stpz) uploads are accepted - compression is detected automatically; its text takes at most 500 MB, counted after a gzip-compressed file is inflated."
           },
           "fileUnit": {
             "description": "The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used.",
@@ -3486,7 +3741,7 @@
           },
           "thicknessOverride": {
             "default": 0,
-            "description": "Sheet thickness override in millimetres; 0 auto-detects thickness from face pairs.",
+            "description": "Sheet thickness override in millimetres; 0 finds the thickness from the part.",
             "type": "number",
             "minimum": 0
           },
@@ -3718,6 +3973,7 @@
         "properties": {
           "formats": {
             "minItems": 1,
+            "maxItems": 10,
             "type": "array",
             "items": {
               "type": "string",
@@ -3741,6 +3997,10 @@
           "gltfMeshPrecision": {
             "description": "Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only.",
             "$ref": "#/components/schemas/MeshPrecision"
+          },
+          "draco": {
+            "description": "Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default.",
+            "$ref": "#/components/schemas/DracoCompressionOptions"
           },
           "adjustYtoZ": {
             "description": "Turns the decomposed-mesh and flat-meshes outputs from Y-up, as the server models, to Z-up. It applies to those two only: a STEP output is always written Z-up, and a glTF output is always Y-up, as glTF asks.",
@@ -3809,7 +4069,7 @@
             "description": "The stock to nest onto: kinds of rectangular sheets, or one strip."
           },
           "parts": {
-            "description": "The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none: the entries given are checked when the request arrives, and the total over every part once the parts are read. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction.",
+            "description": "The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction.",
             "maxItems": 5000,
             "type": "array",
             "items": {
@@ -3907,7 +4167,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "additionalProperties": false,
@@ -3918,6 +4181,7 @@
         "properties": {
           "formats": {
             "minItems": 1,
+            "maxItems": 10,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/NestingOutputFormat"
@@ -3931,6 +4195,10 @@
           "gltfMeshPrecision": {
             "description": "Override tessellation precision specifically for glTF output. When set, takes precedence over meshPrecision for glTF only.",
             "$ref": "#/components/schemas/MeshPrecision"
+          },
+          "draco": {
+            "description": "Compresses the glTF output with Draco. Left out, the glTF is written uncompressed and opens in any viewer. Given, even as {}, the file is usually several times smaller and needs a viewer with a Draco decoder; a setting left out takes its default.",
+            "$ref": "#/components/schemas/DracoCompressionOptions"
           },
           "adjustYtoZ": {
             "description": "Turns a decomposed-mesh output from Y-up, as the server models, to Z-up. It applies to decomposed-mesh only: a STEP output is always written Z-up, so a STEP sent in comes back as it went in, and a glTF output is always Y-up, as glTF asks.",
@@ -3958,7 +4226,7 @@
           "svg",
           "outlines"
         ],
-        "description": "The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf' or 'svg' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note)."
+        "description": "The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf', 'svg' or 'outlines' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note)."
       },
       "NestingInspectBody": {
         "type": "object",
@@ -4005,7 +4273,7 @@
             }
           },
           "parts": {
-            "description": "The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none: the entries given are checked when the request arrives, and the total over every part once the parts are read. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction.",
+            "description": "The options of each part, in the order of the parts; the list may not be longer than the parts there are. A null entry, and every part past the end of the list, takes the defaults. All copies together stay within 100000, every part counting its quantity, or 1 when it has no entry or its entry gives none. The request body may grow by 256 bytes for each of the 5000 parts nesting takes, so the options of every part fit, each with its quantity, a few fixed angles, a flip, a priority and an x direction.",
             "maxItems": 5000,
             "type": "array",
             "items": {
@@ -4172,7 +4440,7 @@
             }
           },
           "lines": {
-            "description": "How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take 10 s or less for all its views together on a native build of the kernel (about 12 s on CAD Cloud, whose kernel takes 1.2 times as long), and by sight otherwise. The prediction weighs the faces by what they cost the exact method: a freeform face (a B-spline or Bezier surface, an offset of one, or a surface turned from a B-spline or Bezier curve) weighs as 160 plain faces, more when its normals turn round more than once, as on a coil spring, and a torus up to as much as a freeform face. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and decides what is hidden from a picture of its mesh, seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation.",
+            "description": "How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation.",
             "type": "object",
             "properties": {
               "method": {
@@ -4439,7 +4707,10 @@
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "normal": {
             "type": "array",
@@ -4460,6 +4731,9 @@
                 "maximum": 1000000000
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The side the eye is on: the view looks back along it. For a section it is the side that is cut away."
           },
           "direction": {
@@ -4481,6 +4755,9 @@
                 "maximum": 1000000000
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "What runs to the right in the view. It need not be of unit length nor exactly square to the normal, but it may not be parallel to it."
           }
         },
@@ -4881,6 +5158,9 @@
                 "maximum": 1000000000
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The point the leader points at, in the model's space."
           },
           "centre": {
@@ -4902,7 +5182,10 @@
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "required": [
@@ -5108,7 +5391,7 @@
             }
           },
           "lines": {
-            "description": "How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take 10 s or less for all its views together on a native build of the kernel (about 12 s on CAD Cloud, whose kernel takes 1.2 times as long), and by sight otherwise. The prediction weighs the faces by what they cost the exact method: a freeform face (a B-spline or Bezier surface, an offset of one, or a surface turned from a B-spline or Bezier curve) weighs as 160 plain faces, more when its normals turn round more than once, as on a coil spring, and a torus up to as much as a freeform face. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and decides what is hidden from a picture of its mesh, seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation.",
+            "description": "How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation.",
             "type": "object",
             "properties": {
               "method": {
@@ -5304,6 +5587,7 @@
         "properties": {
           "formats": {
             "minItems": 1,
+            "maxItems": 3,
             "type": "array",
             "items": {
               "type": "string",
@@ -5411,11 +5695,14 @@
                   "minimum": -1000000000,
                   "maximum": 1000000000
                 }
-              ]
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "weights": {
-            "description": "With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours.",
+            "description": "With 'points': one weight for each point: a cell with a larger weight grows into its neighbours.",
             "minItems": 1,
             "maxItems": 10000,
             "type": "array",
@@ -5444,7 +5731,7 @@
             "$ref": "#/components/schemas/PlateauFoamGrading"
           },
           "voxel": {
-            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused, naming the least voxel that fits.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -5604,14 +5891,14 @@
             "maximum": 9007199254740991
           },
           "relax": {
-            "description": "Rounds of Lloyd relaxation, each moving every seed to the middle of its cell, which makes the cells more even. Defaults to 0, at most 100.",
+            "description": "Rounds of relaxation, each making the cells more even. Defaults to 0, at most 100.",
             "type": "integer",
             "minimum": 0,
             "maximum": 100
           }
         },
         "additionalProperties": false,
-        "description": "The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made."
+        "description": "The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused."
       },
       "PlateauFoamGrading": {
         "type": "object",
@@ -5667,6 +5954,9 @@
                 "maximum": 1000000000
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Where the hole goes, [x, y, z] in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y, on or near the part's surface: the point is moved onto the nearest point of the surface, which may lie no farther from it than the hole's radius. The report gives the point used."
           },
           "radius": {
@@ -5694,7 +5984,10 @@
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "required": [
@@ -5772,11 +6065,14 @@
                   "minimum": -1000000000,
                   "maximum": 1000000000
                 }
-              ]
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           },
           "weights": {
-            "description": "With 'points': one weight for each point, which makes power cells: a cell with a larger weight grows into its neighbours.",
+            "description": "With 'points': one weight for each point: a cell with a larger weight grows into its neighbours.",
             "minItems": 1,
             "maxItems": 10000,
             "type": "array",
@@ -5805,7 +6101,7 @@
             "$ref": "#/components/schemas/PlateauFoamGrading"
           },
           "voxel": {
-            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused while it is built, as soon as it reaches that many, since how many it needs is known only then; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused before the foam is built, naming the least voxel that fits.",
+            "description": "How fine the foam's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to half the least strut radius. A foam needs more voxels near its surface the smaller the voxel and the more struts it has: one that needs more than 9000000 of them is refused; take a larger voxel then. A voxel that would make more than 2000000000 voxels over the part's box, its border included, or more than 4096 along a side of it, is refused, naming the least voxel that fits.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -5914,7 +6210,7 @@
           "stepFileId"
         ],
         "additionalProperties": false,
-        "description": "Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here."
+        "description": "Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam would refuse is refused here with the same message, but a preview that succeeds does not promise the foam will: the foam's mesh has limits of its own, on the voxels near its surface and on its triangles."
       },
       "TpmsBody": {
         "type": "object",
@@ -5978,7 +6274,10 @@
                     "minimum": 1e-7,
                     "maximum": 1000000000
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
               }
             ],
             "description": "How far the surface repeats along each axis of the lattice's frame, in millimetres: one length for all three axes, or three, [x, y, z], each from 1e-7 to 1000000000."
@@ -6014,7 +6313,10 @@
                 "minimum": -1000000000,
                 "maximum": 1000000000
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "rotation": {
             "description": "The lattice's frame turned about the working space's X axis, then Y, then Z, in degrees by the right-hand rule, each at most 360 either way: [0, 0, 90] lays the frame's x along the working space's y. Defaults to [0, 0, 0].",
@@ -6035,10 +6337,13 @@
                 "minimum": -360,
                 "maximum": 360
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "voxel": {
-            "description": "How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused before the lattice is built, naming the least voxel that fits. A lattice the part would mesh to more than 10000000 triangles is refused before it is built, by an estimate from the part's size and the lattice's settings, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused while it is built, as soon as it reaches that many: take a larger voxel.",
+            "description": "How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the smallest cell size and half the lattice's feature, which is a sheet's thickness, or an eighth of the smallest cell size for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the smallest cell size. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused, naming the least voxel that fits. A lattice that would mesh to more than 10000000 triangles is refused, naming the least voxel, or the least cell sizes and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused: take a larger voxel.",
             "type": "number",
             "minimum": 1e-7,
             "maximum": 1000000000
@@ -6207,7 +6512,10 @@
                   {
                     "type": "number"
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 4,
+                "maxItems": 4
               },
               "flatArea": {
                 "type": "number"
@@ -6285,7 +6593,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "lineEnd": {
             "type": "array",
@@ -6299,7 +6610,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "lineMid": {
             "type": "array",
@@ -6313,7 +6627,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineStart": {
             "description": "Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a bend the layout cut, and for a 0-degree join of two coplanar panels, which draws no bend line.",
@@ -6328,7 +6645,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineEnd": {
             "description": "Where the bend's centre line ends on the returned flat pattern.",
@@ -6343,7 +6663,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineMid": {
             "description": "The middle of the bend's centre line on the returned flat pattern, where a bend tag stands.",
@@ -6358,7 +6681,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "bendLineLength": {
             "type": "number"
@@ -6518,7 +6844,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "labelPoint": {
             "type": "array",
@@ -6532,14 +6861,13 @@
               {
                 "type": "number"
               }
-            ]
-          },
-          "tangentDot": {
-            "description": "Bend candidates (cylinder/cone) only: best |flange normal · cylinder radial| over the flanges. ~1 = tangent fold, ~0 = cutout/hole wall.",
-            "type": "number"
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "bendOutcome": {
-            "description": "How the fold filter classified a bend candidate: 'fold' (kept), 'cutout' (rejected - not tangent / <2 flanges), 'duplicate' (dropped - one fold per flat pair), or '' (a bend face not on the reference side, never evaluated by the filter).",
+            "description": "How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).",
             "type": "string",
             "enum": [
               "fold",
@@ -6560,7 +6888,7 @@
           "centroid",
           "labelPoint"
         ],
-        "description": "A classified source face: stable key (index + BRepGraph uid), role, and label anchors."
+        "description": "A classified source face: its index and uid, its role, and label anchors."
       },
       "UnfoldPlaced": {
         "type": "object",
@@ -6610,7 +6938,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "required": [
@@ -6661,7 +6992,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           },
           "flatArea": {
             "type": "number"
@@ -6735,6 +7069,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Where the sheet's corner lies in the working space, Y up, the sheet on the XZ plane facing +Y. A STEP output turns this space to Z up."
           },
           "usedLength": {
@@ -6823,6 +7160,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "A point inside the placed part's material, for a label, in the working space (Y up)."
           },
           "transform": {
@@ -7090,6 +7430,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The centre's x and y and the radius."
           }
         },
@@ -7267,6 +7610,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
             "description": "The sheet's lower left corner in the DXF and SVG that hold every sheet, in millimetres, y up."
           },
           "report": {
@@ -7494,7 +7840,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           },
           "projection": {
             "type": "string"
@@ -7592,7 +7941,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           },
           "scale": {
             "type": "object",
@@ -7623,7 +7975,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
           },
           "box": {
             "type": "array",
@@ -7640,7 +7995,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           },
           "slot": {
             "type": "string"
@@ -7794,7 +8152,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           }
         },
         "required": [
@@ -7886,7 +8247,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
           }
         },
         "required": [
@@ -8042,6 +8406,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
             "description": "The thick and thin line widths the view is drawn at, in millimetres: 0.35 and 0.18 for a view too dense at the standard ones."
           },
           "smoothLeftOut": {
@@ -8168,12 +8535,12 @@
           "sheet"
         ],
         "additionalProperties": {},
-        "description": "What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight: the drawing kernel predicts the seconds a native build takes, and CAD Cloud's kernel was measured to take 1.2 times as long, so the prediction is given times 1.2. An order of magnitude, not a promise: a single model may take from a tenth to several times it."
+        "description": "What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight. An order of magnitude, not a promise: a single model may take from a tenth to several times it."
       },
       "DrawingSheetFingerprint": {
         "type": "string",
         "pattern": "^[0-9a-f]{64}$",
-        "description": "The sheet's fingerprint, 64 hexadecimal digits: a SHA-256 over all a sheet is drawn from - the checksum of the STEP file and the unit it is read in, how its parts are read, the sheet's plan as the drawing kernel takes it, the file's annotations it is drawn with, the build of the drawing kernel and the build of the CAD Cloud server that reads the file and writes the sheet's files. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. A deploy of the server gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale."
+        "description": "The sheet's fingerprint, 64 hexadecimal digits, over all a sheet is drawn from: the STEP file and the unit it is read in, how its parts were read (from the file, or from the model a task keeps), the sheet's plan, the file's annotations it is drawn with and the CAD Cloud release that draws it. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. Each CAD Cloud release, a fix included, gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale."
       },
       "DrawingModelRun": {
         "type": "object",
@@ -8265,7 +8632,10 @@
                   {
                     "type": "number"
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
               },
               "normal": {
                 "type": "array",
@@ -8279,7 +8649,10 @@
                   {
                     "type": "number"
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
               },
               "direction": {
                 "type": "array",
@@ -8293,7 +8666,10 @@
                   {
                     "type": "number"
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
               }
             },
             "required": [
@@ -8576,7 +8952,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The nodes on the part's surface, which relaxation does not move."
+            "description": "The nodes on the part's surface, which stay in place."
           },
           "relaxation": {
             "type": "object",
@@ -8596,13 +8972,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps taken."
+                "description": "The moves of nodes relaxation made."
               },
               "held": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps held back near the part's surface."
+                "description": "The moves held back near the part's surface."
               },
               "residual": {
                 "type": "number",
@@ -8658,6 +9034,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "voxels": {
@@ -8670,13 +9049,13 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The same work, counted in blocks of voxels."
+            "description": "The same work, counted in larger blocks."
           },
           "activeBlocks": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The blocks of voxels near the foam's surface."
+            "description": "The larger blocks near the foam's surface."
           },
           "activeVoxels": {
             "type": "integer",
@@ -8694,7 +9073,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "vertices": {
             "type": "integer",
@@ -8725,19 +9104,19 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The smoothing steps left out because they would have spoiled a triangle."
+                "description": "The smoothing steps left out to keep the mesh sound."
               },
               "restored": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices left unsmoothed so that no two triangles cross."
+                "description": "The vertices left unsmoothed to keep the mesh sound."
               },
               "folds": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+                "description": "The faults in the mesh corrected before it was returned."
               },
               "deviation": {
                 "type": "object",
@@ -8860,6 +9239,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
                 },
                 "axis": {
@@ -8875,6 +9257,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The hole's axis, a unit vector into the part."
                 },
                 "radius": {
@@ -8981,13 +9366,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices simplifying took out."
+                "description": "The vertices simplifying removed."
               },
               "refusedCrossing": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The simplifying steps left out because two triangles would have crossed."
+                "description": "The simplifying steps left out to keep the mesh sound."
               },
               "volumeBefore": {
                 "type": "number",
@@ -9226,7 +9611,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The nodes on the part's surface, which relaxation does not move."
+            "description": "The nodes on the part's surface, which stay in place."
           },
           "relaxation": {
             "type": "object",
@@ -9246,13 +9631,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps taken."
+                "description": "The moves of nodes relaxation made."
               },
               "held": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps held back near the part's surface."
+                "description": "The moves held back near the part's surface."
               },
               "residual": {
                 "type": "number",
@@ -9308,6 +9693,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "partTriangles": {
@@ -9320,7 +9708,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "surfaceStruts": {
             "type": "object",
@@ -9386,6 +9774,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
                 },
                 "axis": {
@@ -9401,6 +9792,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The hole's axis, a unit vector into the part."
                 },
                 "radius": {
@@ -9503,6 +9897,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The cell size along the frame's x, y and z, in millimetres."
           },
           "thickness": {
@@ -9526,6 +9923,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The frame's origin, in millimetres in the Y-up working space."
           },
           "rotation": {
@@ -9541,6 +9941,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The frame's turns about X, Y and Z, in degrees."
           },
           "voxel": {
@@ -9574,6 +9977,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "voxels": {
@@ -9598,7 +10004,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "partVolume": {
             "type": "number",
@@ -9637,19 +10043,19 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The smoothing steps left out because they would have spoiled a triangle."
+                "description": "The smoothing steps left out to keep the mesh sound."
               },
               "restored": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices left unsmoothed so that no two triangles cross."
+                "description": "The vertices left unsmoothed to keep the mesh sound."
               },
               "folds": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+                "description": "The faults in the mesh corrected before it was returned."
               },
               "deviation": {
                 "type": "object",
@@ -9862,7 +10268,7 @@
               "check",
               "total"
             ],
-            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges."
+            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact trim to the part that sharp edges take."
           }
         },
         "required": [
@@ -9897,29 +10303,12 @@
         "properties": {
           "ok": {
             "type": "boolean",
-            "const": true
+            "const": true,
+            "description": "Always true: the API is up"
           },
-          "data": {
-            "$ref": "#/components/schemas/HealthStatus"
-          }
-        },
-        "required": [
-          "ok",
-          "data"
-        ],
-        "additionalProperties": false,
-        "description": "Success envelope for health check"
-      },
-      "HealthStatus": {
-        "type": "object",
-        "properties": {
-          "status": {
+          "version": {
             "type": "string",
-            "enum": [
-              "ok",
-              "degraded"
-            ],
-            "description": "Overall health status"
+            "description": "The CAD Cloud release the API runs"
           },
           "timestamp": {
             "type": "string",
@@ -9927,11 +10316,12 @@
           }
         },
         "required": [
-          "status",
+          "ok",
+          "version",
           "timestamp"
         ],
         "additionalProperties": false,
-        "description": "API health check result indicating overall system status"
+        "description": "The API is up, and the release it runs"
       },
       "TaskAcceptedResponse": {
         "type": "object",
@@ -10097,37 +10487,25 @@
             "$ref": "#/components/schemas/TaskStatus"
           },
           "progress": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Completion percentage (0 to 100) or null if not yet started"
+            "description": "Always null: only a compound task reports progress",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "computeMs": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Actual compute time in milliseconds (null until completed)"
+            "description": "Actual compute time in milliseconds (null until completed)",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Error message if sub-task failed, null otherwise"
+            "description": "Error message if sub-task failed, null otherwise",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "downloadFormats": {
             "type": "array",
@@ -10423,7 +10801,7 @@
           },
           "uploadUrl": {
             "type": "string",
-            "description": "Pre-signed URL to PUT the raw file bytes to. Send the file content with Content-Type and Content-Length headers matching the request.",
+            "description": "Pre-signed URL to PUT the raw file bytes to. Send the file content as it is, with Content-Type and Content-Length headers matching the request and no Content-Encoding.",
             "format": "uri"
           },
           "expiresIn": {
@@ -10535,15 +10913,11 @@
             "description": "File size in bytes. Null while status is 'pending' (not yet uploaded)."
           },
           "sha256": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "SHA-256 hex digest of the file content. Null if not provided during upload. Used for deduplication."
+            "description": "SHA-256 hex digest of the file content. Null if not provided during upload. Used for deduplication.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/FileStatus"
@@ -10553,15 +10927,11 @@
             "description": "ISO 8601 timestamp when the upload was initiated"
           },
           "confirmedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO 8601 timestamp when the upload was confirmed. Null if not yet confirmed."
+            "description": "ISO 8601 timestamp when the upload was confirmed. Null if not yet confirmed.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "downloadUrl": {
             "description": "Pre-signed download URL. Only present for confirmed files. Expires after 1 hour.",
@@ -10712,26 +11082,18 @@
             "$ref": "#/components/schemas/TaskStatus"
           },
           "progress": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Completion percentage (0 to 100) or null if progress is not tracked for this task kind"
+            "description": "For a compound task, the share of its sub-tasks that have completed, from 0 to 1, and 1 once they have all ended. Null for any other task.",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Error message when status is 'failed'. Null for all other statuses."
+            "description": "Error message when status is 'failed'. Null for all other statuses.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "resultParts": {
             "anyOf": [
@@ -10770,26 +11132,18 @@
             "description": "ISO 8601 timestamp when the task was created"
           },
           "startedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO 8601 timestamp when processing began. Null if still queued."
+            "description": "ISO 8601 timestamp when processing began. Null if still queued.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "finishedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "ISO 8601 timestamp when the task completed (success or failure). Null if still running."
+            "description": "ISO 8601 timestamp when the task completed (success or failure). Null if still running.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "expiresAt": {
             "type": "string",
@@ -11136,7 +11490,10 @@
                   {
                     "type": "number"
                   }
-                ]
+                ],
+                "items": false,
+                "minItems": 4,
+                "maxItems": 4
               },
               "flatArea": {
                 "type": "number"
@@ -11215,7 +11572,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "lineEnd": {
             "type": "array",
@@ -11229,7 +11589,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "lineMid": {
             "type": "array",
@@ -11243,7 +11606,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineStart": {
             "description": "Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a bend the layout cut, and for a 0-degree join of two coplanar panels, which draws no bend line.",
@@ -11258,7 +11624,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineEnd": {
             "description": "Where the bend's centre line ends on the returned flat pattern.",
@@ -11273,7 +11642,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "flatLineMid": {
             "description": "The middle of the bend's centre line on the returned flat pattern, where a bend tag stands.",
@@ -11288,7 +11660,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "bendLineLength": {
             "type": "number"
@@ -11449,7 +11824,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "labelPoint": {
             "type": "array",
@@ -11463,14 +11841,13 @@
               {
                 "type": "number"
               }
-            ]
-          },
-          "tangentDot": {
-            "description": "Bend candidates (cylinder/cone) only: best |flange normal · cylinder radial| over the flanges. ~1 = tangent fold, ~0 = cutout/hole wall.",
-            "type": "number"
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           },
           "bendOutcome": {
-            "description": "How the fold filter classified a bend candidate: 'fold' (kept), 'cutout' (rejected - not tangent / <2 flanges), 'duplicate' (dropped - one fold per flat pair), or '' (a bend face not on the reference side, never evaluated by the filter).",
+            "description": "How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).",
             "type": "string",
             "enum": [
               "fold",
@@ -11492,7 +11869,7 @@
           "labelPoint"
         ],
         "additionalProperties": false,
-        "description": "A classified source face: stable key (index + BRepGraph uid), role, and label anchors."
+        "description": "A classified source face: its index and uid, its role, and label anchors."
       },
       "UnfoldPlacedOutput": {
         "type": "object",
@@ -11542,7 +11919,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "required": [
@@ -11594,7 +11974,10 @@
               {
                 "type": "number"
               }
-            ]
+            ],
+            "items": false,
+            "minItems": 4,
+            "maxItems": 4
           },
           "flatArea": {
             "type": "number"
@@ -11669,6 +12052,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Where the sheet's corner lies in the working space, Y up, the sheet on the XZ plane facing +Y. A STEP output turns this space to Z up."
           },
           "usedLength": {
@@ -11758,6 +12144,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "A point inside the placed part's material, for a label, in the working space (Y up)."
           },
           "transform": {
@@ -12031,6 +12420,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The centre's x and y and the radius."
           }
         },
@@ -12248,7 +12640,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The nodes on the part's surface, which relaxation does not move."
+            "description": "The nodes on the part's surface, which stay in place."
           },
           "relaxation": {
             "type": "object",
@@ -12268,13 +12660,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps taken."
+                "description": "The moves of nodes relaxation made."
               },
               "held": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps held back near the part's surface."
+                "description": "The moves held back near the part's surface."
               },
               "residual": {
                 "type": "number",
@@ -12331,6 +12723,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "voxels": {
@@ -12343,13 +12738,13 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The same work, counted in blocks of voxels."
+            "description": "The same work, counted in larger blocks."
           },
           "activeBlocks": {
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The blocks of voxels near the foam's surface."
+            "description": "The larger blocks near the foam's surface."
           },
           "activeVoxels": {
             "type": "integer",
@@ -12367,7 +12762,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "vertices": {
             "type": "integer",
@@ -12398,19 +12793,19 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The smoothing steps left out because they would have spoiled a triangle."
+                "description": "The smoothing steps left out to keep the mesh sound."
               },
               "restored": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices left unsmoothed so that no two triangles cross."
+                "description": "The vertices left unsmoothed to keep the mesh sound."
               },
               "folds": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+                "description": "The faults in the mesh corrected before it was returned."
               },
               "deviation": {
                 "type": "object",
@@ -12537,6 +12932,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
                 },
                 "axis": {
@@ -12552,6 +12950,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The hole's axis, a unit vector into the part."
                 },
                 "radius": {
@@ -12660,13 +13061,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices simplifying took out."
+                "description": "The vertices simplifying removed."
               },
               "refusedCrossing": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The simplifying steps left out because two triangles would have crossed."
+                "description": "The simplifying steps left out to keep the mesh sound."
               },
               "volumeBefore": {
                 "type": "number",
@@ -12910,7 +13311,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "The nodes on the part's surface, which relaxation does not move."
+            "description": "The nodes on the part's surface, which stay in place."
           },
           "relaxation": {
             "type": "object",
@@ -12930,13 +13331,13 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps taken."
+                "description": "The moves of nodes relaxation made."
               },
               "held": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The node steps held back near the part's surface."
+                "description": "The moves held back near the part's surface."
               },
               "residual": {
                 "type": "number",
@@ -12993,6 +13394,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "partTriangles": {
@@ -13005,7 +13409,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "surfaceStruts": {
             "type": "object",
@@ -13072,6 +13476,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The point on the part's surface the hole was put at, in millimetres in the Y-up working space the request's points use."
                 },
                 "axis": {
@@ -13087,6 +13494,9 @@
                       "type": "number"
                     }
                   ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
                   "description": "The hole's axis, a unit vector into the part."
                 },
                 "radius": {
@@ -13192,6 +13602,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The cell size along the frame's x, y and z, in millimetres."
           },
           "thickness": {
@@ -13215,6 +13628,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The frame's origin, in millimetres in the Y-up working space."
           },
           "rotation": {
@@ -13230,6 +13646,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "The frame's turns about X, Y and Z, in degrees."
           },
           "voxel": {
@@ -13263,6 +13682,9 @@
                 "maximum": 9007199254740991
               }
             ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
             "description": "Voxels along x, y and z."
           },
           "voxels": {
@@ -13287,7 +13709,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "How many times the part had to be triangulated finer before its triangulation was free of crossing triangles; 0 when the first was."
+            "description": "How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound."
           },
           "partVolume": {
             "type": "number",
@@ -13326,19 +13748,19 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The smoothing steps left out because they would have spoiled a triangle."
+                "description": "The smoothing steps left out to keep the mesh sound."
               },
               "restored": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The vertices left unsmoothed so that no two triangles cross."
+                "description": "The vertices left unsmoothed to keep the mesh sound."
               },
               "folds": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991,
-                "description": "The pairs of crossing triangles corrected before the mesh was returned."
+                "description": "The faults in the mesh corrected before it was returned."
               },
               "deviation": {
                 "type": "object",
@@ -13558,7 +13980,7 @@
               "total"
             ],
             "additionalProperties": false,
-            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact cut with sharp edges."
+            "description": "Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'mesh' grows as the voxel gets smaller; 'cut' is the exact trim to the part that sharp edges take."
           }
         },
         "required": [
@@ -13904,6 +14326,9 @@
                 "type": "number"
               }
             ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
             "description": "The width and height of the DXF and SVG that hold every sheet, in millimetres."
           },
           "sheets": {
@@ -14013,7 +14438,10 @@
                       {
                         "type": "number"
                       }
-                    ]
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
                   },
                   "max": {
                     "type": "array",
@@ -14027,7 +14455,10 @@
                       {
                         "type": "number"
                       }
-                    ]
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
                   },
                   "extent": {
                     "type": "array",
@@ -14041,7 +14472,10 @@
                       {
                         "type": "number"
                       }
-                    ]
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
                   }
                 },
                 "required": [
@@ -14185,6 +14619,9 @@
                     "type": "number"
                   }
                 ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3,
                 "description": "The size of the solid's box, in millimetres, in the Y-up working space."
               }
             },
@@ -14233,7 +14670,10 @@
                     {
                       "type": "number"
                     }
-                  ]
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
                 },
                 "description": "Every seed, [x, y, z] in millimetres in the Y-up working space the request's 'points' use."
               }
@@ -14408,6 +14848,9 @@
                     "type": "number"
                   }
                 ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3,
                 "description": "The size of the solid's box, in millimetres, in the Y-up working space."
               }
             },
@@ -14456,7 +14899,10 @@
                     {
                       "type": "number"
                     }
-                  ]
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
                 },
                 "description": "Every seed, [x, y, z] in millimetres in the Y-up working space the request's 'points' use."
               }
@@ -14581,6 +15027,9 @@
                     "type": "number"
                   }
                 ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3,
                 "description": "The size of the solid's box, in millimetres, in the Y-up working space."
               }
             },

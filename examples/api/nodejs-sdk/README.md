@@ -47,4 +47,4 @@ Open http://localhost:3000
 
 - [SDK Documentation](https://learn.bitbybit.dev/api/sdk/typescript/intro)
 - [Validation & Error Handling](https://learn.bitbybit.dev/api/sdk/typescript/validation)
-- [Cloud CAD API Overview](https://learn.bitbybit.dev/api/category/cloud-cad-api)
+- [Cloud CAD API Overview](https://learn.bitbybit.dev/api/cloud-api)

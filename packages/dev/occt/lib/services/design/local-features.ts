@@ -5,7 +5,7 @@ import type { DesignOutcome } from "./cache";
 import { stableJson } from "./cache";
 import { release, releasedOnError } from "../base/release";
 import { sha256 } from "./digest";
-import { bodyOf, contextOf, faceCount, faceFrame, faceSignatures, notedBoolean, profileNames } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceFrame, faceSignatures, notedBoolean, oneOutline, profileNames } from "./helpers";
 import { holeSizeOf, tappedWallsOf } from "./hole-fastener";
 import { tripleOf } from "./placement";
 import type { FaceNames } from "./names";
@@ -247,7 +247,7 @@ function extentOf(feature: Prism, path: string, run: DesignRun): Pick<Inputs.OCC
 
 function prismed(feature: Prism, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
-    const sketch = run.sketches.get(feature.profile)!;
+    const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
     const sketchFaceIndex = oneFace(sketch.face!, feature.body, run, pointer(path, "profile"));
     const direction = feature.type === "boss" ? sketch.normal : tripleOf(run.base.vector.neg({ vector: sketch.normal }));
     const extent = extentOf(feature, path, run);

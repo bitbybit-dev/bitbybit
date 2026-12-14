@@ -62,6 +62,7 @@ export interface DesignSheetTrace {
     readonly faces: Readonly<Record<string, number>>;
     readonly edges: Readonly<Record<string, number | readonly number[]>>;
     readonly gauge?: number | undefined;
+    readonly profileShift?: Inputs.Base.Vector3 | undefined;
 }
 
 export interface DesignMachiningTrace {

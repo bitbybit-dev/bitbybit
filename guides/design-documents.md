@@ -12,7 +12,7 @@ type: reference
 
 A design document is a parametric CAD model kept as plain JSON: named parameters, an ordered list of features, and the parts they make. `bitbybit.occt.design.build` turns it into shapes with the Bitbybit OCCT Kernel, in the browser or in Node, and on CAD Cloud as one pipeline step that returns the parts as one STEP or glTF file, with the build's report. This page is written for agents as much as for people: the [Bitbybit CAD MCP](./mcp/bitbybit-mcp) returns its sections through `get_guide`, and the JSON Schema below lets an editor or an agent check a document before it is built.
 
-The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
+The format is experimental: each release publishes its own schema, for this one at `https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json` (also in the `@bitbybit-dev/occt` package, under `schemas/design-document/`). Documents carry `"schemaVersion": 1`, and a document written today is not migrated when the format is released.
 
 ## What a design document is
 
@@ -40,7 +40,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 
 ```json title="bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "id": "3f1c2a7e-8b4d-4c1a-9e2f-5d6b7a8c9e01",
   "meta": { "name": "Bracket" },
@@ -115,7 +115,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 - `circle` draws an exact circle as one closed edge: `{ "type": "circle", "id": "bore", "centre": [0, 0], "radius": 5 }`.
 - `gear` draws an involute spur gear's outline as `occt.parts.mechanical.gears.spurGearProfile` does: `{ "type": "gear", "id": "teeth", "centre": [0, 0], "module": 2, "teeth": 24 }`, with `pressureAngle`, `profileShift`, `backlash`, `addendum`, `dedendum`, `rootFillet` and `rotation` (in degrees) when the defaults do not fit. Like a circle it is a loop by itself. Its side faces are named by its id and their part: `"from": "profile.teeth.tip"`, `"profile.teeth.flank"` or `"profile.teeth.root"`. Two gears mesh when they share `module` and `pressureAngle` and stand `module * (teeth + otherTeeth) / 2` apart. With `"internal": true` it draws the teeth of a ring gear instead, pointing in toward `centre` as `occt.parts.mechanical.gears.ringGearProfile` draws them, so it belongs in a hole loop inside a larger circle; a ring takes no `profileShift`, needs about 34 teeth or more at 20 degrees, and holds a gear `module * (teeth - otherTeeth) / 2` from its centre.
 - `rack` draws an involute rack as `occt.parts.mechanical.gears.rackProfile` does: `{ "type": "rack", "id": "rack", "start": [0, 0], "module": 2, "teeth": 12, "height": 6 }`, with `angle` (in degrees, turning it from running along +x), `pressureAngle`, `backlash`, `addendum`, `dedendum` and `rootFillet` when the defaults do not fit. `start` is where the first tooth's middle sits on the pitch line, and the teeth point to the left of the rack's run. It is a loop by itself, and its side faces are named by its id and their part: `"profile.rack.tip"`, `.flank`, `.root`, `.back` and `.side` (its two ends). A gear of the same module meshes with its centre `module * teeth / 2` from the pitch line, and turning it by `a` degrees moves the rack `pi * module * teeth / 2 * a / 180`.
-- `loops` draws several outlines in one sketch, the first the outside and each further one a hole in it, so one sketch makes a washer: `"loops": [{ "start": [-15, -15], "pen": [...] }, { "pen": [{ "type": "circle", ... }] }]`.
+- `loops` draws several closed outlines in one sketch, nested by where they lie and in any order: a loop inside another is a hole in it, so one sketch makes a washer: `"loops": [{ "start": [-15, -15], "pen": [...] }, { "pen": [{ "type": "circle", ... }] }]`. Loops apart from each other make faces of their own, such as an opening and the bolt holes round it: a `sheetCut` or `sheetForm` takes them all at once, and every other feature refuses a sketch of several faces.
 - **Give an id to every command a later feature refers to.** A side face is named after the command it was swept from; a command without an id has no name a reference can use.
 
 ## Features
@@ -164,7 +164,8 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 
 - **Start a sheet body** with `sheetPlate` (the face a closed sketch draws), `sheetContour` (an open outline of straight lines run `length` along `direction`, the sketch's normal when left out, every corner a bend), `sheetLoft` (between two sketches, `bent` into `facetsPerBend` facets or `formed` smooth) or `sheetSweep` (an open outline carried along a path of straight segments). The body is named by the feature's id.
 - **Change it** with the features below, each naming the sheet body as `body`. Every edge or face they take is a reference, as for any feature; the inside face a flange, a hem or a join starts from is the one its edge lies on, so name only the edge.
-- **Settings cascade.** A document's `sheet` block holds the defaults of every sheet it starts: `thickness`, `bendRadius` (the thickness when left out), `kFactor` or a `bendTable` of rows, `relief`, `reliefWidth` and `reliefDepth` beside a partial bend, `cornerRelief` and `cornerReliefSize` where mitred flanges meet, and the shop's `minimumFlange` and `minimumRadius`. A material with a `sheet` block is a gauge: a start feature that names it as `gauge` (text, or `{ "expr": ... }` so a choice parameter switches gauges) takes its settings over the document's, and its own settings win over both. The part then takes the gauge as its material when it names none, so it has a mass. Later features inherit the settings from the record; `bendRadius`, `kFactor` and the relief may be given on one feature for it alone.
+- **Settings cascade.** A document's `sheet` block holds the defaults of every sheet it starts: `thickness`, `bendRadius` (the thickness when left out), `kFactor` or a `bendTable` of rows, `relief`, `reliefWidth` and `reliefDepth` beside a partial bend, `cornerRelief` and `cornerReliefSize` where two bends meet at a corner (mitred flanges, or a flange or hem whose end reaches a bend already in the body), and the shop's `minimumFlange` and `minimumRadius`. A material with a `sheet` block is a gauge: a start feature that names it as `gauge` (text, or `{ "expr": ... }` so a choice parameter switches gauges) takes its settings over the document's, and its own settings win over both. The part then takes the gauge as its material when it names none, so it has a mass. Later features inherit the settings from the record; `bendRadius`, `kFactor` and the relief may be given on one feature for it alone, and a flange on one edge or a hem may give `startCornerRelief`, `endCornerRelief` and their sizes for the corners at its edge's first and last point.
+- **Numbers from a DIN 6935 drawing.** An angle here is how far a bend turns from flat, 180 minus the opening angle a DIN drawing gives, and `kFactor` is a share of the whole thickness, half of DIN's k. Work the numbers out before they go into the document: `engineering.sheetMetal.bends.din` gives the K-factor by DIN's formula or from a compensation value, and a flange's `length` from a DIN leg, which DIN measures to the outside of the bend below an opening of 90 degrees.
 - **What ends a sheet body.** `transform`, and `mirror` with `"keepOriginal": false`, move the record with the shape, so sheet features may follow them; a mirror's image is copy 1, as for any body. Any other feature (a `boolean`, a `fillet`, a `hole`, a `mirror` that keeps the original) leaves a solid no record describes: the report says so, and a sheet feature after it is refused. Cut holes with `sheetCut`.
 - **The built part** carries `sheet`: its `record`, `thickness`, the number of `bends` and its `gauge`. `{ shape: part.shape, record: part.sheet.record, roles: {}, frames: {} }` is a part `occt.fabrication.sheetMetal` takes, so `bendLines`, `colorByKind` and `check` work on it.
 
@@ -172,14 +173,14 @@ A sheet body is a solid of one thickness whose flat regions are joined by bends,
 |---|---|---|
 | `sheetPlate` | `plate` | `walls` (per sketch command), `inside`, `outside` |
 | `sheetContour`, `sheetLoft`, `sheetSweep` | `contour`, `loft`, `sweep` | `start`, `end`, `sides`; `seam`, `reliefs` for a loft; `mitres` for a sweep |
-| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; with an `outline`, `rim` (per sketch command); for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
+| `sheetFlange` | `flange` for an edge reference of count 1, `flanges` for several edges of one inside face, mitred | `end`, `sides`, `legEnds`, `reliefs`, `rim.1`...; `corners` where an end meets a bend already in the body; with an `outline`, `rim` (per sketch command); for several, `corners` and each flange's own, `1.end`, `2.legEnds` and on, in the order of the edges |
 | `sheetHem` | `hem`: `closed`, `open` with a `gap`, `teardrop`, `rolled`, `double` | as a flange's |
 | `sheetBend` | `bend`: a fold along a `line` of two points on the face's plane, at any angle to the outline; with an `offset`, a jog | `moved` |
 | `sheetLance` | `lance`: a tongue `depth` long cut free beside the hinge `line` and bent out | `walls` |
 | `sheetJoin` | `join`: the body's `edge` to the `edge` of the sheet body `to` names, which is used up | `reliefs` |
 | `sheetCloseCorner` | `closeCorner`: the `ends` of two flanges extended to meet, `overlap`, `underlap` or `butt`, a `gap` apart | none of its own |
 | `sheetRip` | `rip` along a `line` across a region's inside `face`, or `ripEdge` along an `edge` where two regions meet | `walls` |
-| `sheetTab` | `tab`: the face a sketch draws on a region's plane, added to it | `walls` |
+| `sheetTab` | `tab`: the face a sketch draws on a region's inside or outside face, added to it | `walls` |
 | `sheetCut` | `cut`: every outline a sketch draws, through the sheet or a `depth` deep | `walls`, `floors` |
 | `sheetRoundCorners` | `roundCorners` of one region's outline, `round` or `bevel`: every corner of a `kind`, or only the `corners` listed, each a point at it or the edge reference of its edge through the thickness | `rounds` |
 | `sheetForm` | `form`: dimples, louvers, bridges or extruded holes at `points`, embosses or beads along a sketch's outlines | `forms`, and each form's `<id>.1` and on |
@@ -191,7 +192,7 @@ A shelf tray: a back wall with a closed hem along its top, a slanted front lip t
 
 ```json title="tray.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Shelf tray" },
   "parameters": {
@@ -241,7 +242,7 @@ An offset bracket: a foot flanged down at one end, and a fold across the strap a
 
 ```json title="offset-bracket.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Offset bracket" },
   "parameters": {
@@ -283,7 +284,7 @@ A corner of two plates drawn where they lie, joined with one bend, with a slot c
 
 ```json title="joined-corner.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Joined corner" },
   "parameters": {
@@ -341,7 +342,7 @@ A flange folded again across its run at a slant. A flange's `profile` adds bends
 
 ```json title="skewed-flange.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Skewed flange" },
   "parameters": {
@@ -386,7 +387,7 @@ A tray corner closed tight, with a port cut through a flange off the main planes
 
 ```json title="closed-corner.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "meta": { "name": "Closed corner" },
   "parameters": {
@@ -457,7 +458,7 @@ An assembly places parts of other documents. The documents are given to the buil
 
 ```json title="hinge.design.json"
 {
-  "$schema": "https://git-cdn.bitbybit.dev/v1.8.2/schemas/design-document/experimental.json",
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
   "schemaVersion": 1,
   "kind": "assembly",
   "meta": { "name": "Swivel pair" },

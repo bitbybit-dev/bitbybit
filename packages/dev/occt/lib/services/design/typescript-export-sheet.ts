@@ -100,17 +100,17 @@ export class SheetCodeWriter {
         const parts = feature.type === "sheetJoin" ? [`first: ${part}`, `second: ${second}`] : [`part: ${part}`];
         const faces = Object.entries(call.faces).map(([key, index]) => face(key, index));
         const edges = Object.entries(call.edges).filter(([key]) => feature.type !== "sheetRoundCorners" || key !== CORNER_EDGES).map(([key, picked]) => `${key}: ${typeof picked === "number" ? edge(key, picked) : `[${picked.map(index => edge(key, index)).join(", ")}]`}`);
-        return [...parts, ...faces, ...edges, ...this.sketchFields(feature)];
+        return [...parts, ...faces, ...edges, ...this.sketchFields(feature, call)];
     }
 
-    private sketchFields(feature: SheetFeature): string[] {
+    private sketchFields(feature: SheetFeature, call: DesignSheetTrace): string[] {
         const { variable, outline } = this.writing;
         const wires = (sketch: string): string => `await occt.shapes.wire.getWires({ shape: ${variable(sketch)} })`;
         switch (feature.type) {
             case "sheetFlange":
                 return feature.outline === undefined ? [] : [`outline: ${outline(feature.outline)}`];
             case "sheetTab":
-                return [`tab: ${variable(feature.profile)}`];
+                return [`tab: ${call.profileShift === undefined ? variable(feature.profile) : `await occt.transforms.translate({ shape: ${variable(feature.profile)}, translation: ${JSON.stringify(call.profileShift)} })`}`];
             case "sheetCut":
                 return [`profiles: ${wires(feature.profile)}`];
             case "sheetForm":

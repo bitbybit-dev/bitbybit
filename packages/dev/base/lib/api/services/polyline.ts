@@ -7,7 +7,7 @@ import { InputError, resolveDto } from "../kernel-calls";
 import { isTriple, unitOf } from "./helpers/geometry/frame-axes";
 import type { SweepPath } from "./polyline-types";
 import { pathLength3, pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "./helpers/geometry/paths";
-import { isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./helpers/geometry/polygons";
+import { clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./helpers/geometry/polygons";
 import { distance2, distance3, length3 } from "./helpers/geometry/vectors";
 import { newellNormal } from "./helpers/geometry/triangulation";
 import type * as Resolved from "../resolved-inputs";
@@ -755,6 +755,31 @@ export class Polyline {
             const property = resolved.radiusList === undefined ? "radius" : "radiusList";
             throw new InputError(`\`${property}\` is too large for a corner: ${error.message}.`, property);
         }
+    }
+
+    /**
+     * Cuts a flat outline by a line and keeps the part on one side of it.
+     *
+     * The left side, looking along `direction`, is kept, or the right when `keepLeft` is false. An
+     * outline crossing the line more than twice comes back joined along it.
+     * Example: [[0,0], [4,0], [4,4], [0,4]], line [2,0] along [0,1] -> [[0,0], [2,0], [2,4], [0,4]]
+     * @param inputs - The outline, a point on the line, its direction and the side to keep
+     * @returns The kept part's corners, in the outline's order
+     * @group polygon 2d
+     * @shortname clip by line 2d
+     * @drawable false
+     * @example
+     * ```typescript
+     * const leftHalf = bitbybit.polyline.clipByLine2d({ points: [[0, 0], [4, 0], [4, 4], [0, 4]], point: [2, 0], direction: [0, 1] });
+     * ```
+     */
+    clipByLine2d(inputs: Inputs.Polyline.ClipPolygonByLine2Dto): Inputs.Base.Point2[] {
+        const resolved = resolveDto(Inputs.Polyline.ClipPolygonByLine2Dto, inputs) as Resolved.Polyline.ClipPolygonByLine2Dto;
+        const direction: unknown = resolved.direction;
+        if (!this.isPoint2(direction) || (direction[0] === 0 && direction[1] === 0)) {
+            throw new InputError("`direction` is not a vector of two finite numbers with a length.", "direction");
+        }
+        return clippedByLine2(this.outlineOf(resolved.points), this.pointOf(resolved.point, "point"), direction, resolved.keepLeft);
     }
 
     /**

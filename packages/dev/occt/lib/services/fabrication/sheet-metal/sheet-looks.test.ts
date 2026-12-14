@@ -1,17 +1,22 @@
 import { describe, it, expect } from "vitest";
 import { axisDirectionOf, axisOriginOf, bendFacesOf, faceBeyond, faceKindsOf, faceSidesOf, insideLayerOf, outsideLayerOf, regionFacesOf, regionPlaneOf, sheetLookOf } from "./sheet-looks";
-import type { RecordBend, RecordRegion, SheetLookColors, SheetRecordData } from "./sheet-record-types";
+import type { SheetLookColors } from "./sheet-record-types";
+import type { SheetRecord, SheetRecordBend, SheetRecordRegion } from "../../../api/models/sheet-metal/sheet-record";
 
-const bend = (direction: string, inner: number[], outer: number[], ends: number[]): RecordBend => ({
+const bend = (direction: SheetRecordBend["direction"], inner: number[], outer: number[], ends: number[]): SheetRecordBend => ({
     id: "flange1.b1",
     feature: "flange1",
     regions: ["plate1", "flange1"],
     direction,
     axis: { origin: [0, 0, 0], direction: [0, 0, 1] },
+    span: [0, 10],
+    angle: 90,
+    innerRadius: 1,
+    ends: ["square", "square"],
     faces: { inner, outer, ends },
 });
 
-const record: SheetRecordData = {
+const record: SheetRecord = {
     version: 1,
     thickness: 2,
     settings: {},
@@ -21,8 +26,8 @@ const record: SheetRecordData = {
     ],
     bends: [bend("up", [5], [6], [4, 9])],
     seams: [],
-    forms: [{ id: "vent.1", feature: "vent", faces: [7, 8] }],
-    formed: [{ id: "loft1", feature: "loft1", faces: { inside: [12], outside: [13] } }],
+    forms: [{ id: "vent.1", feature: "vent", kind: "louver", at: { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] }, faces: [7, 8] }],
+    formed: [{ id: "loft1", feature: "loft1", faces: { inside: [12], outside: [13] }, profiles: [[[[0, 0, 0], [1, 0, 0]]], [[[0, 0, 1], [1, 0, 1]]]] }],
 };
 
 const colors: SheetLookColors = { regionColor: "#ffffff", bendColor: "#9fb8d6", formedColor: "#c6d2e0", formColor: "#ff4400", wallColor: undefined, insideColor: undefined, outsideColor: undefined, edgeColor: "#5f6773", tangentEdgeColor: "#2f78c4" };
@@ -43,7 +48,7 @@ describe("sheet metal looks", () => {
         const loose: unknown = { ...record, bends: [{ ...bend("up", [], [], []), faces: { inner: "5", outer: [6, "x"] } }], forms: [{ id: "vent.1", feature: "vent", faces: null }], formed: undefined };
 
         // Act
-        const kinds = faceKindsOf(loose as SheetRecordData, 8);
+        const kinds = faceKindsOf(loose as SheetRecord, 8);
 
         // Assert
         expect(kinds).toEqual({ regions: [1, 3, 7, 10, 11], bends: [6], formed: [], forms: [], walls: [0, 2, 4, 5] });
@@ -75,7 +80,7 @@ describe("sheet metal looks", () => {
 
     it("should put a bend's inside on its inner layer when it turns up and on its outer layer when it turns down", () => {
         // Act
-        const layers = ["up", "down"].map(direction => [insideLayerOf(bend(direction, [], [], [])), outsideLayerOf(bend(direction, [], [], []))]);
+        const layers = (["up", "down"] as const).map(direction => [insideLayerOf(bend(direction, [], [], [])), outsideLayerOf(bend(direction, [], [], []))]);
 
         // Assert
         expect(layers).toEqual([["inner", "outer"], ["outer", "inner"]]);
@@ -83,9 +88,9 @@ describe("sheet metal looks", () => {
 
     it("should read a bend's axis direction, and none from an axis that is missing or not three numbers", () => {
         // Arrange
-        const without = (axis: unknown): RecordBend => {
+        const without = (axis: unknown): SheetRecordBend => {
             const loose: unknown = { ...bend("up", [], [], []), axis };
-            return loose as RecordBend;
+            return loose as SheetRecordBend;
         };
 
         // Act
@@ -97,9 +102,9 @@ describe("sheet metal looks", () => {
 
     it("should read a bend's axis origin, and none from an axis that is missing or not three numbers", () => {
         // Arrange
-        const at = (axis: unknown): RecordBend => {
+        const at = (axis: unknown): SheetRecordBend => {
             const loose: unknown = { ...bend("up", [], [], []), axis };
-            return loose as RecordBend;
+            return loose as SheetRecordBend;
         };
 
         // Act
@@ -111,9 +116,9 @@ describe("sheet metal looks", () => {
 
     it("should read a region's plane from its frame, and none from a frame that is missing or not of three numbers each", () => {
         // Arrange
-        const framed = (frame: unknown): RecordRegion => {
+        const framed = (frame: unknown): SheetRecordRegion => {
             const loose: unknown = { ...record.regions[0]!, frame };
-            return loose as RecordRegion;
+            return loose as SheetRecordRegion;
         };
 
         // Act
@@ -144,7 +149,7 @@ describe("sheet metal looks", () => {
 
     it("should put each side's faces on that side: the regions' and formed regions' layers, and each bend's layer that the side takes, never a form", () => {
         // Arrange
-        const twoWays: SheetRecordData = { ...record, bends: [bend("up", [5], [6], [4, 9]), { ...bend("down", [14], [15], [16]), id: "flange2.b1" }] };
+        const twoWays: SheetRecord = { ...record, bends: [bend("up", [5], [6], [4, 9]), { ...bend("down", [14], [15], [16]), id: "flange2.b1" }] };
 
         // Act
         const sides = faceSidesOf(twoWays);
@@ -155,7 +160,7 @@ describe("sheet metal looks", () => {
 
     it("should leave a face both sides name on the inside only", () => {
         // Arrange
-        const crossed: SheetRecordData = { ...record, regions: [{ ...record.regions[0]!, faces: { inside: [1], outside: [1, 3] } }], bends: [], formed: [] };
+        const crossed: SheetRecord = { ...record, regions: [{ ...record.regions[0]!, faces: { inside: [1], outside: [1, 3] } }], bends: [], formed: [] };
 
         // Act
         const sides = faceSidesOf(crossed);

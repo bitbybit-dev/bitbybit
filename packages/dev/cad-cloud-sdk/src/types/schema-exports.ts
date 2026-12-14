@@ -14,7 +14,7 @@ export type BatchModelSubmissionBody = components["schemas"]["BatchModelSubmissi
 export type CancelResult = components["schemas"]["CancelResult"];
 /** Success response for task cancellation */
 export type CancelTaskResponse = components["schemas"]["CancelTaskResponse"];
-/** Conditional execution - evaluate a condition and run the matching branch. */
+/** Conditional execution - evaluate a condition and run the matching branch. Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
 export type ChoiceStep = components["schemas"]["ChoiceStep"];
 /** Comparison operator: 'eq' (equal), 'neq' (not equal), 'gt' (greater than), 'gte' (greater or equal), 'lt' (less than), 'lte' (less or equal), 'exists' (value is not null/undefined). */
 export type ComparisonOperator = components["schemas"]["ComparisonOperator"];
@@ -44,6 +44,8 @@ export type DefinitionsBody = components["schemas"]["DefinitionsBody"];
 export type DeleteFileResponse = components["schemas"]["DeleteFileResponse"];
 /** Confirmation that a resource was successfully deleted */
 export type DeleteResult = components["schemas"]["DeleteResult"];
+/** 3D direction as [x, y, z] tuple, each coordinate in [-1000, 1000] and not all of them zero */
+export type Direction3 = components["schemas"]["Direction3"];
 /** Draco geometry compression options applied during glTF export. */
 export type DracoCompressionOptions = components["schemas"]["DracoCompressionOptions"];
 /** Request body for the Dragon Cup model */
@@ -60,7 +62,7 @@ export type DrawingBalloons = components["schemas"]["DrawingBalloons"];
 export type DrawingDimensionUsed = components["schemas"]["DrawingDimensionUsed"];
 /** Draw a sheet, or a set of sheets, of the model in an uploaded STEP file: views laid out and aligned, hidden lines, sections with hatches, dimensions, holes, parts lists with balloons, flat patterns, the file's own annotations and a title block. A set is one PDF with a page for each sheet and one DXF and one SVG with the sheets side by side. */
 export type DrawingDrawBody = components["schemas"]["DrawingDrawBody"];
-/** What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight: the drawing kernel predicts the seconds a native build takes, and CAD Cloud's kernel was measured to take 1.2 times as long, so the prediction is given times 1.2. An order of magnitude, not a promise: a single model may take from a tenth to several times it. */
+/** What the exact method was predicted to take on CAD Cloud, given whenever a view was drawn by sight. An order of magnitude, not a promise: a single model may take from a tenth to several times it. */
 export type DrawingExactEstimate = components["schemas"]["DrawingExactEstimate"];
 /** A filled triangle, an arrowhead: its three corners as six numbers. */
 export type DrawingFill = components["schemas"]["DrawingFill"];
@@ -138,7 +140,7 @@ export type DrawingShared = components["schemas"]["DrawingShared"];
 export type DrawingSharedMark = components["schemas"]["DrawingSharedMark"];
 /** The sheet a drawing is laid out on. */
 export type DrawingSheet = components["schemas"]["DrawingSheet"];
-/** The sheet's fingerprint, 64 hexadecimal digits: a SHA-256 over all a sheet is drawn from - the checksum of the STEP file and the unit it is read in, how its parts are read, the sheet's plan as the drawing kernel takes it, the file's annotations it is drawn with, the build of the drawing kernel and the build of the CAD Cloud server that reads the file and writes the sheet's files. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. A deploy of the server gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale. */
+/** The sheet's fingerprint, 64 hexadecimal digits, over all a sheet is drawn from: the STEP file and the unit it is read in, how its parts were read (from the file, or from the model a task keeps), the sheet's plan, the file's annotations it is drawn with and the CAD Cloud release that draws it. Drawing is deterministic: a sheet with the same fingerprint is drawn again the same, written byte for byte as before in its files, with the same report but for 'run', which says how long it took. Each CAD Cloud release, a fix included, gives every sheet a new fingerprint. An app can keep a sheet it drew under its fingerprint, and a sheet whose fingerprint changed is stale. */
 export type DrawingSheetFingerprint = components["schemas"]["DrawingSheetFingerprint"];
 /** A standard sheet, whether the plan's views fit it, and the scale an automatic scale would take on it. */
 export type DrawingSheetFit = components["schemas"]["DrawingSheetFit"];
@@ -160,7 +162,7 @@ export type DrawnSetSheet = components["schemas"]["DrawnSetSheet"];
 export type ErrorDetail = components["schemas"]["ErrorDetail"];
 /** Standard error envelope */
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
-/** Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. */
+/** Execute a single Bitbybit CAD operation. The operation runs asynchronously and returns a task ID for polling. What it returns comes back as JSON in 'result.json', which suits an operation that answers a value; to get a shape as a file, send the operation as a one-step pipeline with the output formats you want. */
 export type ExecuteBody = components["schemas"]["ExecuteBody"];
 /** Full metadata for an uploaded file */
 export type FileDetail = components["schemas"]["FileDetail"];
@@ -178,15 +180,17 @@ export type FileUploadBody = components["schemas"]["FileUploadBody"];
 export type GltfNameFormat = components["schemas"]["GltfNameFormat"];
 /** Transform representation in glTF output */
 export type GltfTransformFormat = components["schemas"]["GltfTransformFormat"];
-/** Success envelope for health check */
+/** The API is up, and the release it runs */
 export type HealthResponse = components["schemas"]["HealthResponse"];
-/** API health check result indicating overall system status */
-export type HealthStatus = components["schemas"]["HealthStatus"];
+export type InnerPipelineStep = components["schemas"]["InnerPipelineStep"];
+export type InnermostChoiceStep = components["schemas"]["InnermostChoiceStep"];
+export type InnermostMapStep = components["schemas"]["InnermostMapStep"];
+export type InnermostStep = components["schemas"]["InnermostStep"];
 /** Reference to an uploaded file to be used as input */
 export type InputFileItem = components["schemas"]["InputFileItem"];
 /** A unit of length: 'mm' (millimetres), 'cm' (centimetres), 'm' (metres) or 'in' (inches). */
 export type LengthUnit = components["schemas"]["LengthUnit"];
-/** Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). */
+/** Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
 export type MapStep = components["schemas"]["MapStep"];
 /** Mesh angular deflection in radians. Range: [0.01, π] */
 export type MeshAngle = components["schemas"]["MeshAngle"];
@@ -210,6 +214,9 @@ export type ModelParamApiType = components["schemas"]["ModelParamApiType"];
 export type ModelParamDefinition = components["schemas"]["ModelParamDefinition"];
 /** Submit a parametric model for generation with specified parameters and output formats */
 export type ModelSubmissionBody = components["schemas"]["ModelSubmissionBody"];
+export type NestedChoiceStep = components["schemas"]["NestedChoiceStep"];
+export type NestedMapStep = components["schemas"]["NestedMapStep"];
+export type NestedStep = components["schemas"]["NestedStep"];
 /** Read the parts of uploaded STEP files as nesting would, without nesting them: each part's file, kind, outline size, area and cut length, or why it cannot be nested. */
 export type NestingInspectBody = components["schemas"]["NestingInspectBody"];
 /** The settings that change how parts are read (tolerance, xDirection); no stock is needed. Every length is in the parts' units: millimetres on the nesting routes, which read their STEP files in millimetres, and the unit a pipeline models its shapes in for an occtPro.nesting step. */
@@ -242,7 +249,7 @@ export type NestingOutlineSpline = components["schemas"]["NestingOutlineSpline"]
 export type NestingOutlineSplineOutput = components["schemas"]["NestingOutlineSplineOutput"];
 /** The cut paths of every placed copy in the frame of its sheet: x along the sheet's width and y along its height from the corner, as the report's placement boxes are; the 'outlines' result of a nest. */
 export type NestingOutlines = components["schemas"]["NestingOutlines"];
-/** The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf' or 'svg' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note). */
+/** The formats of the nested sheets: 'step' or 'stpz' (each sheet one part, holding its placed parts and its outline), 'gltf', 'decomposed-mesh' (the placed parts, triangulated), 'dxf' (an AutoCAD 2000 drawing in millimetres, or in the unit 'outputs.unit' names: the sheets' outlines on layer SHEETS and the parts' cut paths on layer PARTS, every arc, ellipse and spline exact), 'svg' (the same drawing as an SVG file in the same unit, each layer a group), or 'outlines' (the same cut paths as JSON, each copy in the frame of its sheet and named by its placement, for drawing the layout). A 'dxf', 'svg' or 'outlines' too large to write is left out while every other format is still written, and the task's metadata says why under 'outputsLeftOut' (format to reason); a caveat about a cut file that was written, such as a part whose faces could not be joined into one outline, is given under 'outputNotes' (format to note). */
 export type NestingOutputFormat = components["schemas"]["NestingOutputFormat"];
 /** Which formats the nested sheets are written in, their mesh quality, and the unit of the DXF and SVG cut files. */
 export type NestingOutputOptions = components["schemas"]["NestingOutputOptions"];
@@ -296,7 +303,7 @@ export type PipelineBody = components["schemas"]["PipelineBody"];
 export type PipelineOutputFormat = components["schemas"]["PipelineOutputFormat"];
 /** Controls which output formats are generated for pipeline results. Supports additional formats (json, csv, stl, 3mf, brep, brep-binary) beyond standard model outputs. */
 export type PipelineOutputOptions = components["schemas"]["PipelineOutputOptions"];
-/** A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref or input files via $file. */
+/** A single step in a sequential CAD pipeline. Steps can reference outputs of earlier steps via $ref, $local and $prev, or input files via $file. */
 export type PipelineStep = components["schemas"]["PipelineStep"];
 /** Grow a smooth open-cell foam inside a solid part: seeds become cells inside the part, the cells' edges become struts that meet like the borders of a real foam, blended smoothly where they meet, optionally graded from the part's skin to its core and joined to a closed skin, and the result is written as one closed triangle mesh, simplified unless asked not to. */
 export type PlateauFoamBody = components["schemas"]["PlateauFoamBody"];
@@ -306,7 +313,7 @@ export type PlateauFoamEscapeHole = components["schemas"]["PlateauFoamEscapeHole
 export type PlateauFoamGrading = components["schemas"]["PlateauFoamGrading"];
 /** Which mesh files the foam is written to. */
 export type PlateauFoamOutputOptions = components["schemas"]["PlateauFoamOutputOptions"];
-/** Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam's checks refuse before it is built is refused here with the same message; the limits a foam meets only while it is built, on the voxels near its surface and on its triangles, are not checked here. */
+/** Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam would refuse is refused here with the same message, but a preview that succeeds does not promise the foam will: the foam's mesh has limits of its own, on the voxels near its surface and on its triangles. */
 export type PlateauFoamPreviewBody = components["schemas"]["PlateauFoamPreviewBody"];
 /** The preview of a Plateau foam: the part, every seed, the struts' radii, the struts as lines, their record and the timings. The foam grown from the same body is built round these struts. */
 export type PlateauFoamPreviewReport = components["schemas"]["PlateauFoamPreviewReport"];
@@ -316,7 +323,7 @@ export type PlateauFoamRecord = components["schemas"]["PlateauFoamRecord"];
 export type PlateauFoamRecordOutput = components["schemas"]["PlateauFoamRecordOutput"];
 /** The report of a Plateau foam: the part, the seeds, the struts' radii, the foam's record, the simplification and the timings. */
 export type PlateauFoamReport = components["schemas"]["PlateauFoamReport"];
-/** The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused once the seeds are made. */
+/** The seeds the server grows inside the part, one cell for each. Every request places at most 10000 seeds; a spacing that would place more is refused. */
 export type PlateauFoamSeeds = components["schemas"]["PlateauFoamSeeds"];
 /** The struts a foam would be built round, as lines: the relaxed nodes, each strut's ends and radius, which struts lie on the part's surface, and each strut's polyline. */
 export type PlateauFoamStrutLines = components["schemas"]["PlateauFoamStrutLines"];
@@ -386,9 +393,9 @@ export type UnfoldAndNestOutputOptions = components["schemas"]["UnfoldAndNestOut
 export type UnfoldBend = components["schemas"]["UnfoldBend"];
 /** One bend: line, angle, radii (inner/outer/neutral and per-end for cones), and developed lengths. */
 export type UnfoldBendOutput = components["schemas"]["UnfoldBendOutput"];
-/** A classified source face: stable key (index + BRepGraph uid), role, and label anchors. */
+/** A classified source face: its index and uid, its role, and label anchors. */
 export type UnfoldFaceEntry = components["schemas"]["UnfoldFaceEntry"];
-/** A classified source face: stable key (index + BRepGraph uid), role, and label anchors. */
+/** A classified source face: its index and uid, its role, and label anchors. */
 export type UnfoldFaceEntryOutput = components["schemas"]["UnfoldFaceEntryOutput"];
 /** Sheet-metal unfold metrics for a single face (surface type, developability, area before/after). */
 export type UnfoldFaceReport = components["schemas"]["UnfoldFaceReport"];

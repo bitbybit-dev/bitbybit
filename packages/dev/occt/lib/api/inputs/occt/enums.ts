@@ -429,8 +429,9 @@ export enum sheetMetalReliefEnum {
     none = "none",
 }
 /**
- * The relief where two mitered flanges' bends meet at a corner: `bendRegion`, the square both bends
- * would share, cut away; `circular` and `square` add a round or a square hole there.
+ * The relief where two mitered flanges' bends meet at a corner, or where a flange's or a hem's end
+ * meets a bend: `bendRegion`, the square both bends would share, cut away; `circular` and `square`
+ * add a round or a square hole there.
  */
 export enum sheetMetalCornerReliefEnum {
     bendRegion = "bendRegion",

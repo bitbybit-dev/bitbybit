@@ -1,17 +1,5 @@
 import type { Base } from "../../../api/inputs";
 
-export interface RecordFaces {
-    readonly inside: readonly number[];
-    readonly outside: readonly number[];
-}
-
-export interface RecordRegion {
-    id: string;
-    feature: string;
-    readonly frame: Base.Frame;
-    readonly faces: RecordFaces;
-}
-
 export interface RecordNamed {
     id: string;
     feature: string;
@@ -21,45 +9,9 @@ export interface RecordLink extends RecordNamed {
     regions: [string, string];
 }
 
-export interface RecordBendFaces {
-    readonly inner: readonly number[];
-    readonly outer: readonly number[];
-    readonly ends: readonly number[];
-}
-
 export interface RecordPlane {
     readonly origin: Base.Point3;
     readonly normal: Base.Vector3;
-}
-
-export interface RecordAxis {
-    readonly origin: Base.Point3;
-    readonly direction: Base.Vector3;
-}
-
-export interface RecordBend extends RecordLink {
-    readonly direction: string;
-    readonly axis: RecordAxis;
-    readonly faces: RecordBendFaces;
-}
-
-export interface RecordForm extends RecordNamed {
-    readonly faces: readonly number[];
-}
-
-export interface RecordFormed extends RecordNamed {
-    readonly faces: RecordFaces;
-}
-
-export interface SheetRecordData {
-    readonly version: number;
-    readonly thickness: number;
-    readonly settings: Record<string, unknown>;
-    readonly regions: RecordRegion[];
-    readonly bends: RecordBend[];
-    readonly seams: RecordLink[];
-    readonly forms: RecordForm[];
-    readonly formed?: RecordFormed[];
 }
 
 export type SettingsObject = Record<string, unknown>;

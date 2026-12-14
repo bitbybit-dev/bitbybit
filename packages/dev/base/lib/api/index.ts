@@ -11,6 +11,7 @@ export type { AnsiBallBearingDesignation, BallBearingSizes, IsoBallBearingDesign
 export type { ParallelKeySizes } from "./keys/key-types";
 export type { RetainingRingKind, RetainingRingSizes } from "./retaining-rings/retaining-ring-types";
 export type { CompressionSpringPath } from "./springs/spring-types";
+export type { BendDirection, BendSizes, FlangeLengthReference, FlangePosition, FlangeSection, FlangeSectionBend, FlangeSectionEnd, FoldPosition, FoldSection, HemPosition, HemStyle } from "./sheet-metal/sheet-metal-types";
 export * from "./GlobalCDNProvider";
 export * as Inputs from "./inputs";
 export * as Resolved from "./resolved-inputs";

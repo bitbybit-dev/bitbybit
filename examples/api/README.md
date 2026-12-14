@@ -168,6 +168,7 @@ nodejs-sdk/                  # Express backend (SDK)
 dotnet-rest/                 # ASP.NET Core backend (raw HttpClient)
 ├── Program.cs               # Minimal API routes
 ├── BitbybitClient.cs        # API calls via HttpClient + polling
+├── ResultFiles.cs           # Which URLs the download proxy fetches
 ├── appsettings.json         # Config (API key in Development override)
 └── dotnet-rest.csproj       # .NET project file
 ```
@@ -187,7 +188,7 @@ All backends expose these routes (consumed by the frontend):
 | `POST` | `/api/pipeline/choice` | Pipeline: conditional logic |
 | `POST` | `/api/pipeline/file-input` | Pipeline: file upload + fillet |
 | `POST` | `/api/validate-demo` | Validation demo (SDK backends only, no frontend UI yet) |
-| `GET` | `/api/proxy-download?url=...` | Proxy glTF downloads (avoids CORS) |
+| `GET` | `/api/proxy-download?url=...` | Fetch a result file from CAD Cloud's storage (avoids CORS); other URLs are refused |
 
 ## Tips
 

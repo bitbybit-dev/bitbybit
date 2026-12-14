@@ -568,7 +568,7 @@ function quietNames(read: () => string[]): string[] {
 const TEXT_KEYS = new Set([
     "type", "id", "name", "of", "role", "from", "body", "profile", "profiles", "tools", "path", "select", "join", "asset", "format", "operation", "plane", "material", "color", "edgeColor",
     "emissive", "label", "description", "group", "unit", "connector", "component", "document", "part", "configuration", "uri", "sha256", "mediaType", "kind", "up", "standard",
-    "gauge", "outline", "side", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "style", "fixed", "gives",
+    "gauge", "outline", "side", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "startCornerRelief", "endCornerRelief", "style", "fixed", "gives",
 ]);
 
 const WORD_OR_VECTOR_KEYS = new Set(["direction"]);

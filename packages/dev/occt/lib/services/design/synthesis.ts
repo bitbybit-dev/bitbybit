@@ -4,6 +4,7 @@ import type * as Models from "../../api/models";
 import { nameParts } from "./names";
 import { isNumberedRim } from "./sheet-names";
 import { nothing, unlessTrapped } from "./problems";
+import { release } from "../base/release";
 import type { ResolveContext } from "./references";
 import { edgesBetween, facesFound } from "./references";
 import type { KernelExceptionReader } from "../../kernel-exception";
@@ -30,6 +31,11 @@ interface CandidatePair {
     name: string;
 }
 
+interface LengthRange {
+    min: number;
+    max: number;
+}
+
 interface AxisFilter {
     select: string;
     direction: Inputs.Base.Vector3;
@@ -48,6 +54,12 @@ const SUPERSETS = 3;
 const UNKNOWN_ORDER = Number.MAX_SAFE_INTEGER;
 
 const COUNTED_ROLE = 2;
+
+const LENGTH_PLACES = 2;
+
+const HALF = 0.5;
+
+const OPEN_ABOVE = 2;
 
 /** The reference a face name stands for: its feature, role and source, and the copies it is of. */
 export function referenceOfName(name: string): FaceReference {
@@ -131,10 +143,41 @@ function edgesOf(reference: EdgeReference, context: ResolveContext): number[] | 
     return first === undefined || second === undefined ? undefined : quietly(context.occ, () => edgesBetween(reference, first, second, context, ""));
 }
 
+function lengthsOf(edges: readonly number[], context: ResolveContext): number[] | undefined {
+    return unlessTrapped<number[] | undefined>(context.occ, () => edges.map(index => {
+        const edge = context.occt.shapes.edge.getEdge({ shape: context.shape, index });
+        try {
+            return context.occt.shapes.edge.getEdgeLength({ shape: edge });
+        } finally {
+            release(edge);
+        }
+    }), nothing);
+}
+
+function lengthRange(found: readonly number[], edges: readonly number[], context: ResolveContext): LengthRange | undefined {
+    const picked = lengthsOf(edges, context);
+    const others = lengthsOf(found.filter(edge => !edges.includes(edge)), context);
+    if (picked === undefined || others === undefined || picked.length === 0) {
+        return undefined;
+    }
+    const shortest = Math.min(...picked);
+    const longest = Math.max(...picked);
+    const below = others.filter(length => length < shortest);
+    const above = others.filter(length => length > longest);
+    if (below.length + above.length !== others.length) {
+        return undefined;
+    }
+    const round = (value: number): number => context.base.math.roundToDecimals({ number: value, decimalPlaces: LENGTH_PLACES });
+    const min = below.length === 0 ? 0 : round(HALF * (Math.max(...below) + shortest));
+    const max = above.length === 0 ? round(OPEN_ABOVE * longest) : round(HALF * (longest + Math.min(...above)));
+    return { min, max };
+}
+
 /**
  * An edge reference that finds exactly `edges` of the body `context` holds: the edges between two
  * names held by the faces along them, the least specific pair first, else such a pair whose edges
- * hold them among others, narrowed by an `along` or `extreme` filter along an axis.
+ * hold them among others, narrowed by an `along` or `extreme` filter along an axis, else by a
+ * `byLength` range that holds the picked edges and none of the others.
  */
 export function edgeReferenceFor(edges: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Synthesized<EdgeReference> {
     const adjacent = unlessTrapped<number[] | string>(context.occ, () => context.occt.select.faces.ofEdges({ shape: context.shape, indexes: [...edges] }), messageOf);
@@ -167,6 +210,14 @@ export function edgeReferenceFor(edges: readonly number[], context: ResolveConte
             if (found !== undefined && sameSet(found, edges)) {
                 return { reference };
             }
+        }
+    }
+    for (const superset of supersets) {
+        const range = lengthRange(edgesOf(superset, context) ?? [], edges, context);
+        const reference: EdgeReference | undefined = range === undefined ? undefined : { ...superset, filter: { select: "byLength", ...range } };
+        const found = reference === undefined ? undefined : edgesOf(reference, context);
+        if (reference !== undefined && found !== undefined && sameSet(found, edges)) {
+            return { reference };
         }
     }
     return { refused: `no two named sets of faces have exactly the ${plural(edges.length, "picked edge")} between them; pick edges along the same faces` };

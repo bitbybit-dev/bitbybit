@@ -54,7 +54,7 @@ const SETBACK = 4;
 const STRAIGHT_RUN = 16;
 const CLOSED_HEM_REACH = 2.1;
 const CLOSED_HEM_RADIUS = 0.1;
-const HEM_LENGTH = 10;
+const HEM_LENGTH = 5 * THICKNESS;
 const KERF = 0.2;
 const SHARE = 1e-7;
 
@@ -372,6 +372,34 @@ describe("OCCT sheet metal", () => {
             // Assert
             expectVolume(hemmed, PLATE_VOLUME + closedHemVolumeAlong(60));
             expect(regionsOf(hemmed)).toEqual(["plate1", "hem1"]);
+        });
+
+        it("should fold a hem given no length five times the part's own thickness long", () => {
+            // Arrange
+            const base = plate({ thickness: 1.5 });
+            const hem = (length?: number): Part => sheetMetal.hem({ part: base, insideFace: insideOf(base, "plate1"), edge: edgeToward(base, "plate1", [-1, 0, 0]), length });
+
+            // Act
+            const left = volumeOf(hem());
+            const fiveThicknesses = volumeOf(hem(7.5));
+            const ten = volumeOf(hem(10));
+
+            // Assert
+            expect(left).toBeCloseTo(fiveThicknesses, 6);
+            expect(ten - left).toBeCloseTo(60 * 2.5 * 1.5, 3);
+        });
+
+        it("should fold a double hem given no length as far as its folds reach when a wide gap takes them past five thicknesses", () => {
+            // Arrange
+            const base = plate({ thickness: 1 });
+            const hem = (length?: number): Part => sheetMetal.hem({ part: base, insideFace: insideOf(base, "plate1"), edge: edgeToward(base, "plate1", [-1, 0, 0]), style: Inputs.OCCT.sheetMetalHemStyleEnum.double, gap: 2, length });
+
+            // Act
+            const left = volumeOf(hem());
+            const reach = volumeOf(hem(5.5));
+
+            // Assert
+            expect(left).toBeCloseTo(reach, 6);
         });
 
         it("should refuse an open hem without a gap", () => {

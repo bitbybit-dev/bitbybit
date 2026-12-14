@@ -211,6 +211,34 @@ describe("naming picked faces and edges", () => {
         expect(apart).toEqual({ refused: "no two named sets of faces have exactly the 2 picked edges between them; pick edges along the same faces", nudged: [], lost: [] });
     });
 
+    it("should narrow edges between two sets of faces by their lengths when no axis tells the picked edges from the others", () => {
+        // Arrange
+        const stepped: Models.OCCT.DesignSketchFeature = {
+            id: "base",
+            type: "sketch",
+            on: { plane: "XY" },
+            pen: [
+                { type: "hLine", length: "width" },
+                { type: "vLine", length: 20 },
+                { type: "hLine", length: -15 },
+                { type: "vLine", length: -8 },
+                { type: "hLine", length: -25 },
+                { type: "close" },
+            ],
+        };
+        const document = plate(stepped);
+        const body = bodyOf(document);
+        const topRim = occt.select.edges.ofFaces({ shape: body, indexes: facing(document, [0, 0, 1]) });
+        const longest = occt.select.edges.byLength({ shape: body, indexes: topRim, min: 18, max: 100 });
+
+        // Act
+        const found = unhinted({ document, body: "plate", edges: longest, nudge: false });
+
+        // Assert
+        expect(longest).toHaveLength(3);
+        expect(found.reference).toEqual({ between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], filter: { select: "byLength", min: 17.5, max: 80 }, count: 3 });
+    });
+
     it("should name a face of one copy of a pattern by that copy", () => {
         // Arrange
         const document: Document = {

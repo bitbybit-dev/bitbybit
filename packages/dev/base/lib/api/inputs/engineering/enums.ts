@@ -215,3 +215,65 @@ export enum isoBallBearingEnum {
     b6209 = "6209",
     b6210 = "6210",
 }
+
+/**
+ * Which way a bend in formed sheet turns: `up`, toward the side the sheet's inside face looks at,
+ * which makes that face the bend's concave side, or `down`, the other way.
+ */
+export enum bendDirectionEnum {
+    up = "up",
+    down = "down",
+}
+
+/**
+ * What a flange's lengths are measured to along each straight run: `outerSharp`, the point where the
+ * outer faces would meet without the bend, `innerSharp`, the same for the inner faces, or `tangent`,
+ * where the bend ends.
+ */
+export enum flangeLengthReferenceEnum {
+    outerSharp = "outerSharp",
+    innerSharp = "innerSharp",
+    tangent = "tangent",
+}
+
+/**
+ * Where a flange's first bend sits against the edge it is bent from: `materialInside` keeps the
+ * flange's outer face flush with the edge, `materialOutside` puts its inner face there, and
+ * `bendOutside` starts the bend at the edge.
+ */
+export enum flangePositionEnum {
+    materialInside = "materialInside",
+    materialOutside = "materialOutside",
+    bendOutside = "bendOutside",
+}
+
+/**
+ * The shape of a hem: `closed` and `open` fold the edge back a half turn and run back over the
+ * sheet, flat on it or with a gap; `teardrop` folds past a half turn and runs back toward the sheet;
+ * `rolled` is the fold alone; `double` rolls the edge over twice, hiding it.
+ */
+export enum hemStyleEnum {
+    closed = "closed",
+    open = "open",
+    teardrop = "teardrop",
+    rolled = "rolled",
+    double = "double",
+}
+
+/**
+ * Where a hem lies against the edge it is folded from: `inside` the sheet's outline, its outer face
+ * flush with the edge, or `outside` it, starting at the edge.
+ */
+export enum hemPositionEnum {
+    inside = "inside",
+    outside = "outside",
+}
+
+/**
+ * Where the flat material a fold takes lies against its line: `centerline` centers it on the line,
+ * `bendOutside` starts it at the line, on the side that moves.
+ */
+export enum foldPositionEnum {
+    centerline = "centerline",
+    bendOutside = "bendOutside",
+}

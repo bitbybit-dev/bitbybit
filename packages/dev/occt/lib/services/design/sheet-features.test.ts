@@ -370,6 +370,34 @@ describe("OCCT design: sheet metal features", () => {
             expect(["window:walls", "slit:walls", "tab:walls"].map(name => facesNamed(result.names, name).length > 0)).toEqual([true, true, true]);
         });
 
+        it("should add a tab drawn on a region's outside face to that region, as the same tab drawn on its inside face", () => {
+            // Arrange
+            const outside: Reference = { of: "base", role: "outside" };
+            const tabOn = (face: Reference): Document => plateDocument(rectangle("ear", [-65, -10], 20, 20, { face }), { id: "tab", type: "sheetTab", body: "base", face, profile: "ear" });
+            const [onInside, onOutside] = [tabOn(inside("base")), tabOn(outside)];
+
+            // Act
+            const [fromInside, fromOutside] = [built(onInside), built(onOutside)];
+
+            // Assert
+            expect([fromInside.statuses, fromOutside.statuses]).toEqual([okStatuses(onInside), okStatuses(onOutside)]);
+            expectVolume(fromOutside.volume, PLATE_VOLUME + 15 * 20 * THICKNESS);
+            expectVolume(fromInside.volume, fromOutside.volume);
+        });
+
+        it("should fail a tab whose face is no region's inside or outside face, saying what to name", () => {
+            // Arrange
+            const walls: Reference = { of: "base", role: "walls", from: "outline.west" };
+            const document = plateDocument(rectangle("ear", [-65, -10], 20, 20), { id: "tab", type: "sheetTab", body: "base", face: walls, profile: "ear" });
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses.at(-1)).toEqual(["tab", "failed"]);
+            expect(result.messages).toContain("/features/3/face: the face is not a region's inside or outside face: name one by its role, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }");
+        });
+
         it("should fail a cut whose sketch lies on the face's plane past the plate's outline, rather than report a cut that took nothing", () => {
             // Arrange
             const document = plateDocument(
@@ -383,6 +411,39 @@ describe("OCCT design: sheet metal features", () => {
             // Assert
             expect(result.statuses.at(-1)).toEqual(["window", "failed"]);
             expect(result.messages.join("; ")).toContain("profile 1 lies on the face's plane but nowhere on the face, so it would cut nothing");
+        });
+
+        it("should cut every outline one sketch draws apart from the others, an opening and the bolt holes round it", () => {
+            // Arrange
+            const bolt = (id: string, x: number, y: number): Models.OCCT.DesignLoop => ({ pen: [{ type: "circle", id, centre: [x, y], radius: 2 }] });
+            const opening: Models.OCCT.DesignLoop = { start: [-10, -5], pen: rectangle("opening", [-10, -5], 20, 10).pen! };
+            const document = plateDocument(
+                { id: "pattern", type: "sketch", on: { plane: "XY" }, loops: [opening, bolt("a", -30, -20), bolt("b", 30, -20), bolt("c", 30, 20), bolt("d", -30, 20)] },
+                { id: "window", type: "sheetCut", body: "base", face: inside("base"), profile: "pattern" },
+            );
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.statuses).toEqual(okStatuses(document));
+            expectVolume(result.volume, PLATE_VOLUME - (20 * 10 + 4 * Math.PI * 4) * THICKNESS);
+        });
+
+        it("should refuse a plate whose sketch draws several outlines, naming the sketch", () => {
+            // Arrange
+            const apart = (x: number, side: string): Models.OCCT.DesignLoop => ({ start: [x, 0], pen: rectangle("part", [x, 0], 20, 20, { plane: "XY" }, [`${side}S`, `${side}E`, `${side}N`, `${side}W`]).pen! });
+            const document: Document = {
+                schemaVersion: 1,
+                sheet: { thickness: THICKNESS, bendRadius: 2 },
+                features: [{ id: "outline", type: "sketch", on: { plane: "XY" }, loops: [apart(0, "left"), apart(40, "right")] }, { id: "base", type: "sheetPlate", profile: "outline" }],
+            };
+
+            // Act
+            const result = built(document);
+
+            // Assert
+            expect(result.messages).toEqual(["/features/1/profile: the sketch \"outline\" draws 2 separate outlines and this feature takes one: draw the others in sketches of their own"]);
         });
 
         it("should round the plate's corners, lance a tab, stamp a dimple and press gussets across a flange's bend", () => {
@@ -751,6 +812,24 @@ describe("OCCT design: sheet metal features", () => {
             expect(expected.statuses).toEqual(okStatuses(document));
             expect(code).toContain("bendTable: [{ thickness: t, radius: 2, angle: 30, value: 0.4 }, { thickness: t, radius: 2, angle: 150, gives: Bit.Inputs.OCCT.sheetMetalBendTableValueEnum.kFactor, value: 0.5 }]");
             expect(code).toContain("let baseShape = base.shape;");
+            expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
+        });
+
+        it("should write a tab drawn on a region's outside face as its profile moved onto the inside face, building the same volume", async () => {
+            // Arrange
+            const outside: Reference = { of: "base", role: "outside" };
+            const document = plateDocument(rectangle("ear", [-65, -10], 20, 20, { face: outside }), { id: "tab", type: "sheetTab", body: "base", face: outside, profile: "ear" });
+            const expected = built(document);
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+            const program = javascriptOf(code).replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "");
+            const bitbybit = { occt, transforms: base.transforms };
+            const parts = await (runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit, Bit: { Inputs } }) as Promise<{ shape: TopoDS_Shape }[]>);
+
+            // Assert
+            expect(expected.statuses).toEqual(okStatuses(document));
+            expect(code).toContain("tab: await occt.transforms.translate({ shape: ear, translation: [");
             expectVolume(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape }), expected.volume);
         });
 

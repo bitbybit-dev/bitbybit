@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-// CAD Cloud writes Draco-compressed glTF, so the loader needs a Draco decoder (served from jsDelivr for the installed three.js)
+// A glTF asked for with Draco compression needs a decoder (served from jsDelivr for the installed three.js)
 const DRACO_DECODERS = `https://cdn.jsdelivr.net/npm/three@0.${THREE.REVISION}.0/examples/jsm/libs/draco/gltf/`;
 const dracoLoader = new DRACOLoader().setDecoderPath(DRACO_DECODERS);
 

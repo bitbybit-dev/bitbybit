@@ -1,5 +1,6 @@
 import type * as Inputs from "../../../api/inputs";
-import type { RecordLink, RecordNamed, RecordRegion, SheetRecordData } from "./sheet-record-types";
+import type { RecordLink, RecordNamed } from "./sheet-record-types";
+import type { SheetRecord, SheetRecordRegion } from "../../../api/models/sheet-metal/sheet-record";
 
 export const DEFAULT_NAME_WORDS = ["plate", "contour", "loft", "sweep", "flange", "hem", "fold", "jog", "lance", "join", "closure", "rip", "pocket", "dimple", "louver", "bridge", "extrudedHole", "emboss", "bead", "gusset"] as const;
 
@@ -11,12 +12,12 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 
 const isNamedList = (value: unknown): boolean => Array.isArray(value) && value.every(item => isObject(item) && typeof item["id"] === "string" && typeof item["feature"] === "string");
 
-const isRecordData = (value: unknown): value is SheetRecordData => isObject(value)
+const isRecordData = (value: unknown): value is SheetRecord => isObject(value)
     && isObject(value["settings"])
     && ["regions", "bends", "seams", "forms"].every(list => isNamedList(value[list]))
     && (value["formed"] === undefined || isNamedList(value["formed"]));
 
-export function parsedRecord(text: string): SheetRecordData | undefined {
+export function parsedRecord(text: string): SheetRecord | undefined {
     try {
         const value: unknown = JSON.parse(text);
         return isRecordData(value) ? value : undefined;
@@ -25,9 +26,9 @@ export function parsedRecord(text: string): SheetRecordData | undefined {
     }
 }
 
-const itemsOf = (record: SheetRecordData): RecordNamed[] => [...record.regions, ...record.bends, ...record.seams, ...record.forms, ...(record.formed ?? [])];
+const itemsOf = (record: SheetRecord): RecordNamed[] => [...record.regions, ...record.bends, ...record.seams, ...record.forms, ...(record.formed ?? [])];
 
-export function namesIn(record: SheetRecordData | undefined): string[] {
+export function namesIn(record: SheetRecord | undefined): string[] {
     return record === undefined ? [] : itemsOf(record).map(item => item.id);
 }
 
@@ -41,12 +42,12 @@ export function freeName(word: string, names: readonly string[]): string {
     return `${word}${number}`;
 }
 
-export function featureName(given: string | undefined, word: DefaultNameWord, records: readonly (SheetRecordData | undefined)[]): string {
+export function featureName(given: string | undefined, word: DefaultNameWord, records: readonly (SheetRecord | undefined)[]): string {
     return given === undefined || given === null || given === "" ? freeName(word, records.flatMap(namesIn)) : given;
 }
 
-export function framesOf(record: SheetRecordData | undefined): Record<string, Inputs.Base.Frame> {
-    return Object.fromEntries((record?.regions ?? []).map((region: RecordRegion) => [region.id, region.frame]));
+export function framesOf(record: SheetRecord | undefined): Record<string, Inputs.Base.Frame> {
+    return Object.fromEntries((record?.regions ?? []).map((region: SheetRecordRegion) => [region.id, region.frame]));
 }
 
 function renamedItem<T extends RecordNamed>(item: T, renames: ReadonlyMap<string, string>): T {
@@ -58,7 +59,7 @@ function renamedItem<T extends RecordNamed>(item: T, renames: ReadonlyMap<string
     return { ...item, id, feature: renamed };
 }
 
-function renamedRecord(record: SheetRecordData, renames: ReadonlyMap<string, string>): SheetRecordData {
+function renamedRecord(record: SheetRecord, renames: ReadonlyMap<string, string>): SheetRecord {
     const named = new Map<string, string>();
     const keepName = <T extends RecordNamed>(item: T): T => {
         const renamed = renamedItem(item, renames);
@@ -85,7 +86,7 @@ function renamedRecord(record: SheetRecordData, renames: ReadonlyMap<string, str
  * The second record of a join with every feature of a default name that the first record also uses
  * renamed to the lowest number neither uses, so two parts made with default names join.
  */
-export function recordApartFrom(first: SheetRecordData | undefined, secondText: string): string {
+export function recordApartFrom(first: SheetRecord | undefined, secondText: string): string {
     const second = parsedRecord(secondText);
     if (first === undefined || second === undefined) {
         return secondText;

@@ -1,6 +1,7 @@
 import * as Inputs from "../../../api/inputs";
 import type * as Resolved from "../../../api/resolved-inputs";
 import { resolveDto } from "@bitbybit-dev/base";
+import { defaultHemLength } from "@bitbybit-dev/base/lib/api/sheet-metal/hem-section";
 import type { SettingsObject } from "./sheet-record-types";
 
 const KERNEL_WORDS: Readonly<Record<string, string>> = {
@@ -9,8 +10,6 @@ const KERNEL_WORDS: Readonly<Record<string, string>> = {
 };
 
 const kernelWord = (word: string): string => KERNEL_WORDS[word] ?? word;
-
-const HEM_LENGTH = 10;
 
 const given = (value: number | undefined | null): number | undefined => value === undefined || value === null || value === 0 ? undefined : value;
 
@@ -59,6 +58,13 @@ interface BendOverrides {
     kFactor?: number | undefined;
 }
 
+interface EndCornerOverrides {
+    startCornerRelief?: Inputs.OCCT.sheetMetalCornerReliefEnum | undefined;
+    startCornerReliefSize?: number | undefined;
+    endCornerRelief?: Inputs.OCCT.sheetMetalCornerReliefEnum | undefined;
+    endCornerReliefSize?: number | undefined;
+}
+
 interface ReliefOverrides {
     relief?: Inputs.OCCT.sheetMetalReliefEnum | undefined;
     reliefWidth?: number | undefined;
@@ -73,6 +79,18 @@ function bendOverrides(resolved: BendOverrides): SettingsObject {
 function reliefOverride(resolved: ReliefOverrides, sheet: SettingsObject | undefined): SettingsObject | undefined {
     const own = anyGiven({ type: resolved.relief, width: given(resolved.reliefWidth), depth: given(resolved.reliefDepth) });
     return own === undefined ? undefined : { ...objectAt(sheet, "relief"), ...own };
+}
+
+function cornerReliefOverride(type: Inputs.OCCT.sheetMetalCornerReliefEnum | undefined, size: number | undefined, sheet: SettingsObject | undefined): SettingsObject | undefined {
+    const own = anyGiven({ type, size: given(size) });
+    return own === undefined ? undefined : { ...objectAt(objectAt(sheet, "corner"), "relief"), ...own };
+}
+
+function endCornersOf(resolved: EndCornerOverrides, sheet: SettingsObject | undefined): SettingsObject | undefined {
+    return anyGiven({
+        start: cornerReliefOverride(resolved.startCornerRelief, resolved.startCornerReliefSize, sheet),
+        end: cornerReliefOverride(resolved.endCornerRelief, resolved.endCornerReliefSize, sheet),
+    });
 }
 
 function extentsOf(start: number, end: number): SettingsObject | undefined {
@@ -127,12 +145,13 @@ export function flangeSettings(resolved: Resolved.OCCT.SheetMetalFlangeDto<unkno
         sides: sidesOf(resolved),
         profile: profile.length > 0 ? profile.map(flangeSegment) : undefined,
         relief: reliefOverride(resolved, sheet),
+        endCorners: endCornersOf(resolved, sheet),
         ...bendOverrides(resolved),
     }));
 }
 
 export function flangesSettings(resolved: Resolved.OCCT.SheetMetalFlangesDto<unknown, unknown, unknown>, sheet: SettingsObject | undefined): string {
-    const cornerRelief = anyGiven({ type: resolved.cornerRelief, size: given(resolved.cornerReliefSize) });
+    const cornerRelief = cornerReliefOverride(resolved.cornerRelief, resolved.cornerReliefSize, sheet);
     return text(defined({
         angle: resolved.angle,
         direction: resolved.direction,
@@ -140,22 +159,26 @@ export function flangesSettings(resolved: Resolved.OCCT.SheetMetalFlangesDto<unk
         lengthReference: resolved.lengthReference,
         position: resolved.position,
         gap: given(resolved.gap),
-        corner: cornerRelief === undefined ? undefined : { relief: { ...objectAt(objectAt(sheet, "corner"), "relief"), ...cornerRelief } },
+        corner: cornerRelief === undefined ? undefined : { relief: cornerRelief },
         ...bendOverrides(resolved),
     }));
 }
 
-export function hemSettings(resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheet: SettingsObject | undefined): string {
+const hemLengthOf = (resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, thickness: number | undefined): number | undefined =>
+    thickness === undefined ? undefined : defaultHemLength({ style: `${resolved.style}`, thickness, gap: given(resolved.gap) ?? 0 });
+
+export function hemSettings(resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheet: SettingsObject | undefined, thickness: number | undefined): string {
     return text(defined({
         style: resolved.style,
         direction: resolved.direction,
         position: resolved.position,
-        length: given(resolved.length) ?? (resolved.style === Inputs.OCCT.sheetMetalHemStyleEnum.teardrop ? undefined : HEM_LENGTH),
+        length: given(resolved.length) ?? (resolved.style === Inputs.OCCT.sheetMetalHemStyleEnum.teardrop ? undefined : hemLengthOf(resolved, thickness)),
         gap: given(resolved.gap),
         radius: given(resolved.radius),
         angle: given(resolved.angle),
         extents: extentsOf(resolved.extentStart, resolved.extentEnd),
         relief: reliefOverride(resolved, sheet),
+        endCorners: endCornersOf(resolved, sheet),
         ...bendOverrides({ kFactor: resolved.kFactor }),
     }));
 }

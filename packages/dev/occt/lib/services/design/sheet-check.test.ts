@@ -29,6 +29,9 @@ describe("checking a document's sheet features", () => {
             { id: "b", type: "sheetBend", body: "base", face: { of: "tray", role: "2.end" }, line },
             { id: "c", type: "sheetBend", body: "base", face: { of: "lip", role: "bend.inner", from: "lip.b1" }, line },
             { id: "rounded", type: "sheetRoundCorners", body: "base", face: inside, corners: [[40, 20, 0], { between: [{ of: "base", role: "walls", from: "outline.south" }, { of: "base", role: "walls", from: "outline.west" }], count: 1 }] },
+            { id: "cornered", type: "sheetFlange", body: "base", edges: eastEdge, startCornerRelief: "circular", startCornerReliefSize: 3, endCornerRelief: "square", endCornerReliefSize: 4 },
+            { id: "d", type: "sheetBend", body: "base", face: { of: "hem", role: "corners" }, line },
+            { id: "e", type: "sheetHem", body: "base", edge: eastEdge, startCornerRelief: "bendRegion", endCornerReliefSize: 2 },
         );
 
         // Assert
@@ -104,10 +107,11 @@ describe("checking a document's sheet features", () => {
         const issues = pathsOf(
             { id: "a", type: "sheetFlange", body: "base", edges: { between: [inside, { of: "base", role: "walls" }], count: 4 }, extentStart: 5 },
             { id: "b", type: "sheetFlange", body: "base", edges: eastEdge, cornerRelief: "circular" },
+            { id: "c", type: "sheetFlange", body: "base", edges: { between: [inside, { of: "base", role: "walls" }], count: 4 }, endCornerReliefSize: 3 },
         );
 
         // Assert
-        expect(issues).toEqual(["/features/2/extentStart", "/features/3/cornerRelief"]);
+        expect(issues).toEqual(["/features/2/extentStart", "/features/3/cornerRelief", "/features/4/endCornerReliefSize"]);
     });
 
     it("should refuse a hem of several edges, rips that give too much or too little, a join to its own body and forms without their placement", () => {

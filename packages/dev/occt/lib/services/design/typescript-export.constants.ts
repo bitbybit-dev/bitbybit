@@ -45,7 +45,7 @@ export const SHEET_ENUMS: ReadonlyMap<string, string> = new Map<string, string>(
     ["loft.method", "sheetMetalLoftMethodEnum"], ["*.direction", "sheetMetalBendDirectionEnum"], ["*.lengthReference", "sheetMetalLengthReferenceEnum"],
     ["flange.position", "sheetMetalFlangePositionEnum"], ["flanges.position", "sheetMetalFlangePositionEnum"], ["hem.position", "sheetMetalHemPositionEnum"],
     ["bend.position", "sheetMetalFoldPositionEnum"], ["lance.position", "sheetMetalFoldPositionEnum"], ["*.taperFrom", "sheetMetalTaperFromEnum"], ["*.relief", "sheetMetalReliefEnum"],
-    ["*.cornerRelief", "sheetMetalCornerReliefEnum"], ["hem.style", "sheetMetalHemStyleEnum"], ["roundCorners.style", "sheetMetalCornerStyleEnum"], ["*.fixed", "sheetMetalFixedSideEnum"],
+    ["*.cornerRelief", "sheetMetalCornerReliefEnum"], ["*.startCornerRelief", "sheetMetalCornerReliefEnum"], ["*.endCornerRelief", "sheetMetalCornerReliefEnum"], ["hem.style", "sheetMetalHemStyleEnum"], ["roundCorners.style", "sheetMetalCornerStyleEnum"], ["*.fixed", "sheetMetalFixedSideEnum"],
     ["closeCorner.kind", "sheetMetalClosureEnum"], ["roundCorners.kind", "sheetMetalCornerKindEnum"], ["form.kind", "sheetMetalFormEnum"], ["*.gives", "sheetMetalBendTableValueEnum"],
 ]);
 

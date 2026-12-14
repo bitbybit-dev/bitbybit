@@ -13,7 +13,7 @@ import { AGENT_SECTION_FILE, applyAgentLayer, listFiles, restoreTemplateDotfiles
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const CLI_VERSION = "1.8.2";
+const CLI_VERSION = "1.8.3";
 const TEMPLATES_ROOT = path.join(__dirname, "..", "templates");
 
 const BITBYBIT_LOGO = `
@@ -742,6 +742,7 @@ ${projectName}/
 └── backend/
 ${backend === "dotnet-rest" ? `    ├── Program.cs
     ├── BitbybitClient.cs
+    ├── ResultFiles.cs
     ├── appsettings.json
     └── dotnet-rest.csproj` : `    ├── src/
     │   ├── index.ts           # Routes
@@ -761,7 +762,7 @@ ${backend === "dotnet-rest" ? `    ├── Program.cs
 | \`POST\` | \`/api/pipeline/map-spheres\` | Pipeline: map spheres |
 | \`POST\` | \`/api/pipeline/choice\` | Pipeline: conditional logic |
 | \`POST\` | \`/api/pipeline/file-input\` | Pipeline: file upload + fillet |
-| \`GET\` | \`/api/proxy-download?url=...\` | Proxy glTF downloads (avoids CORS) |
+| \`GET\` | \`/api/proxy-download?url=...\` | Fetch a result file from CAD Cloud's storage (avoids CORS); other URLs are refused |
 
 ## What Needs CAD Cloud and Where to Get It
 

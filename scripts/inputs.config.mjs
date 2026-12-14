@@ -68,6 +68,7 @@ export const targets = [
             "fasteners",
             "machine-elements",
             "springs",
+            "sheet-metal",
         ],
     },
     {

@@ -439,6 +439,105 @@ const turnedAndMoved: BenchmarkCase = {
     ],
 };
 
+const sheetPlate = (depth: Value = 60): Feature[] => [
+    rectangle("outline", { plane: "XY" }, [-50, typeof depth === "number" ? -depth / 2 : `-(${depth}) / 2`], 100, depth, ["south", "east", "north", "west"]),
+    { id: "base", type: "sheetPlate", profile: "outline" },
+];
+
+const eastLip = (extra: Partial<Models.OCCT.DesignSheetFlangeFeature> = {}): Feature => ({
+    id: "lip",
+    type: "sheetFlange",
+    body: "base",
+    edges: { between: [{ of: "base", role: "inside" }, { of: "base", role: "walls", from: "outline.east" }], count: 1 },
+    angle: 90,
+    length: "length",
+    ...extra,
+});
+
+const SHEET = { thickness: 2, bendRadius: 2 };
+const ALONG_Y: Models.OCCT.DesignPoint = [0, 1, 0];
+
+const sheetFlangeEdits: BenchmarkCase = {
+    id: "sheet-flange-edits",
+    about: "A flange bent off a plate's edge, with the plate narrowed, the flange lengthened and its ends brought in by extents: the faces a later feature names on a flange.",
+    document: {
+        schemaVersion: 1,
+        parameters: { depth: 60, length: 20, extentStart: 0, extentEnd: 0 },
+        sheet: SHEET,
+        features: [...sheetPlate("depth"), eastLip({ extentStart: "extentStart", extentEnd: "extentEnd" })],
+    },
+    body: "base",
+    references: [
+        { id: "end", faces: { of: "lip", role: "end", count: 1 }, intent: plane([49, 0, "length - 2"], UP) },
+        { id: "inside", faces: { of: "lip", role: "inside", count: 1 }, intent: plane([48, 0, 10], [-1, 0, 0]) },
+        { id: "legEnds", faces: { of: "lip", role: "legEnds" }, intent: { contains: [[49, "-depth / 2 + extentStart", 10], [49, "depth / 2 - extentEnd", 10]] } },
+        { id: "bendInner", faces: { of: "lip", role: "bend.inner", count: 1 }, intent: { cylinder: { point: [46, 0, 2], direction: ALONG_Y, radius: 2 } } },
+        { id: "freeEdge", edges: { between: [{ of: "lip", role: "inside" }, { of: "lip", role: "end" }], count: 1 }, intent: { between: [plane([48, 0, 10], [-1, 0, 0]), plane([49, 0, "length - 2"], UP)] } },
+    ],
+    variations: [
+        { id: "as written" },
+        { id: "plate narrowed", parameters: { depth: 40 } },
+        { id: "flange lengthened", parameters: { length: 30 } },
+        { id: "ends brought in", parameters: { extentStart: 10, extentEnd: 5 } },
+        { id: "narrowed with ends brought in", parameters: { depth: 40, extentStart: 4, extentEnd: 6 } },
+    ],
+};
+
+const sheetHemOnFlange: BenchmarkCase = {
+    id: "sheet-hem-on-flange",
+    about: "A closed hem on a flange's free edge, with the flange lengthened, its ends brought in and the hem lengthened: the edge the hem names and the faces it makes.",
+    document: {
+        schemaVersion: 1,
+        parameters: { length: 20, hemLength: 8, extentStart: 0, extentEnd: 0 },
+        sheet: SHEET,
+        features: [
+            ...sheetPlate(),
+            eastLip({ extentStart: "extentStart", extentEnd: "extentEnd" }),
+            { id: "hem", type: "sheetHem", body: "base", edge: { between: [{ of: "lip", role: "inside" }, { of: "lip", role: "end" }], count: 1 }, style: "closed", length: "hemLength" },
+        ],
+    },
+    body: "base",
+    references: [
+        { id: "hemEnd", faces: { of: "hem", role: "end", count: 1 }, intent: plane([46.8, 0, "length - 2 - hemLength"], [0, 0, -1]) },
+        { id: "hemBendInner", faces: { of: "hem", role: "bend.inner", count: 1 }, intent: { cylinder: { point: [47.9, 0, "length - 4.1"], direction: ALONG_Y, radius: 0.1 } } },
+        { id: "lipInside", faces: { of: "lip", role: "inside", count: 1 }, intent: plane([48, 0, 10], [-1, 0, 0]) },
+    ],
+    variations: [
+        { id: "as written" },
+        { id: "flange lengthened", parameters: { length: 30 } },
+        { id: "flange ends brought in", parameters: { extentStart: 10, extentEnd: 5 } },
+        { id: "hem lengthened", parameters: { hemLength: 12 } },
+    ],
+};
+
+const sheetTwoFolds: BenchmarkCase = {
+    id: "sheet-two-folds",
+    about: "A plate folded along two lines, with the first fold steepened and the second moved and flattened: the regions each fold names and the band of the first.",
+    document: {
+        schemaVersion: 1,
+        parameters: { first: 45, second: 30, at: 20 },
+        sheet: SHEET,
+        features: [
+            ...sheetPlate(),
+            { id: "fold1", type: "sheetBend", body: "base", face: { of: "base", role: "inside" }, line: [[-20, -40, 0], [-20, 40, 0]], angle: "first" },
+            { id: "fold2", type: "sheetBend", body: "base", face: { of: "base", role: "inside", from: "base" }, line: [["at", 40, 0], ["at", -40, 0]], angle: "second" },
+        ],
+    },
+    body: "base",
+    references: [
+        { id: "middle", faces: { of: "base", role: "inside", from: "base", count: 1 }, intent: plane([0, 0, 0], UP) },
+        { id: "firstRegion", faces: { of: "fold1", role: "inside", count: 1 }, intent: plane(["-20 + first * pi / 120 - 2 * sin(first)", 0, "2 - 2 * cos(first)"], ["sin(first)", 0, "cos(first)"]) },
+        { id: "secondRegion", faces: { of: "fold2", role: "inside", count: 1 }, intent: plane(["at - second * pi / 120 + 2 * sin(second)", 0, "2 - 2 * cos(second)"], ["-sin(second)", 0, "cos(second)"]) },
+        { id: "firstBendInner", faces: { of: "fold1", role: "bend.inner", count: 1 }, intent: { cylinder: { point: ["-20 + first * pi / 120", 0, 2], direction: ALONG_Y, radius: 2 } } },
+    ],
+    variations: [
+        { id: "as written" },
+        { id: "first fold steepened", parameters: { first: 60 } },
+        { id: "second fold moved", parameters: { at: 25 } },
+        { id: "second fold flattened", parameters: { second: 15 } },
+    ],
+};
+
 export const NAMING_CORPUS: readonly BenchmarkCase[] = [
     bossOnPad,
     splitBySlot,
@@ -456,4 +555,7 @@ export const NAMING_CORPUS: readonly BenchmarkCase[] = [
     reorderedCuts,
     filterDrift,
     turnedAndMoved,
+    sheetFlangeEdits,
+    sheetHemOnFlange,
+    sheetTwoFolds,
 ];
