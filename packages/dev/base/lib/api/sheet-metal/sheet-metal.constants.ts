@@ -6,3 +6,4 @@ export const MESSAGE_PLACES = 6;
 export const CLOSED_HEM_RADIUS_SHARE = 0.05;
 export const LAYER_CLEARANCE_SHARE = 2 * CLOSED_HEM_RADIUS_SHARE;
 export const HEM_LENGTH_SHARE = 5;
+export const QUARTER_TURN_DEGREES = 90;

@@ -70,7 +70,10 @@ export namespace Engineering {
     export type BevelGearSharedDto = WithDefaults<Inputs.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type BevelGearSizesDto = WithDefaults<Inputs.Engineering.BevelGearSizesDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     export type CompressionSpringPathDto = WithDefaults<Inputs.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
+    export type DinFlangeLengthDto = WithDefaults<Inputs.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
     export type DinInvoluteSplineSizesDto = WithDefaults<Inputs.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    export type DinKFactorDto = WithDefaults<Inputs.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    export type DinKFactorOfCompensationDto = WithDefaults<Inputs.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     export type DinKnurlSizesDto = WithDefaults<Inputs.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     export type DinParallelKeySizesDto = WithDefaults<Inputs.Engineering.DinParallelKeySizesDto, "shaftDiameter" | "unit">;
     export type DinRetainingRingDiametersDto = WithDefaults<Inputs.Engineering.DinRetainingRingDiametersDto, "kind" | "unit">;

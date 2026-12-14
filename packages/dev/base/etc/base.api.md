@@ -1234,11 +1234,31 @@ namespace Engineering_2 {
         length?: number | undefined;
         wireDiameter?: number | undefined;
     }
+    class DinFlangeLengthDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, length?: number, lengthReference?: flangeLengthReferenceEnum);
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
+    }
     class DinInvoluteSplineSizesDto {
         constructor(referenceDiameter?: number, module?: number, unit?: Base.unitOfLengthEnum);
         module?: number | undefined;
         referenceDiameter?: number | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class DinKFactorDto {
+        constructor(thickness?: number, innerRadius?: number);
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class DinKFactorOfCompensationDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, compensation?: number);
+        compensation?: number | undefined;
+        innerRadius?: number | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
     }
     class DinKnurlSizesDto {
         constructor(diameter?: number, pitch?: number, pattern?: knurlPatternEnum, unit?: Base.unitOfLengthEnum);
@@ -1671,7 +1691,13 @@ namespace Engineering_3 {
     // (undocumented)
     type CompressionSpringPathDto = WithDefaults<Inputs_2.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
     // (undocumented)
+    type DinFlangeLengthDto = WithDefaults<Inputs_2.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
+    // (undocumented)
     type DinInvoluteSplineSizesDto = WithDefaults<Inputs_2.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    // (undocumented)
+    type DinKFactorDto = WithDefaults<Inputs_2.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    // (undocumented)
+    type DinKFactorOfCompensationDto = WithDefaults<Inputs_2.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     // (undocumented)
     type DinKnurlSizesDto = WithDefaults<Inputs_2.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     // (undocumented)
@@ -1769,13 +1795,23 @@ export class EngineeringBearingsIso {
 
 // @beta
 export class EngineeringBends {
+    constructor();
     bendSizes(inputs: Inputs_2.Engineering.BendSizesDto): BendSizes;
+    // (undocumented)
+    readonly din: EngineeringBendsDin;
     flangeSection(inputs: Inputs_2.Engineering.FlangeSectionDto): FlangeSection;
     foldSection(inputs: Inputs_2.Engineering.FoldSectionDto): FoldSection;
     hemSection(inputs: Inputs_2.Engineering.HemSectionDto): FlangeSection;
     jogRise(inputs: Inputs_2.Engineering.JogRiseDto): number;
     kFactorOfAllowance(inputs: Inputs_2.Engineering.KFactorOfAllowanceDto): number;
     kFactorOfDeduction(inputs: Inputs_2.Engineering.KFactorOfDeductionDto): number;
+}
+
+// @beta
+export class EngineeringBendsDin {
+    flangeLength(inputs: Inputs_2.Engineering.DinFlangeLengthDto): number;
+    kFactor(inputs: Inputs_2.Engineering.DinKFactorDto): number;
+    kFactorOfCompensation(inputs: Inputs_2.Engineering.DinKFactorOfCompensationDto): number;
 }
 
 // @beta

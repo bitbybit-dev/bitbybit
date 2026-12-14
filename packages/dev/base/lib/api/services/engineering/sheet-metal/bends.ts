@@ -2,6 +2,7 @@ import * as Inputs from "../../../inputs";
 import type * as Resolved from "../../../resolved-inputs";
 import { resolveDto } from "../../../kernel-calls";
 import { bendSizes, jogRise, kFactorOfAllowance, kFactorOfDeduction } from "../../../sheet-metal/bends";
+import { EngineeringBendsDin } from "./bends-din";
 import { flangeSection } from "../../../sheet-metal/flange-section";
 import { foldSection } from "../../../sheet-metal/fold-section";
 import { hemSection } from "../../../sheet-metal/hem-section";
@@ -10,11 +11,16 @@ import type { BendSizes, FlangeSection, FoldSection } from "../../../sheet-metal
 /**
  * The arithmetic of bends in formed sheet, with no CAD kernel needed: how much flat material a bend
  * takes, how far its tangent lines sit back from the virtual sharps, the K-factor a shop's bend table
- * implies, and the sections of flanges, hems and folds. `occt.fabrication.sheetMetal` builds the
- * bends as solids.
+ * implies, and the sections of flanges, hems and folds. `din` turns bends as a DIN 6935 drawing
+ * gives them into these numbers. `occt.fabrication.sheetMetal` builds the bends as solids.
  * @beta
  */
 export class EngineeringBends {
+    public readonly din: EngineeringBendsDin;
+
+    constructor() {
+        this.din = new EngineeringBendsDin();
+    }
 
     /**
      * Works out the sizes of one bend: its neutral radius, bend allowance, outside and inside setbacks

@@ -39,8 +39,8 @@ export class BendSizesDto {
      */
     angle?: number | undefined = 90;
     /**
-     * Where the neutral layer, the one that keeps its length in a bend, lies: a share of the
-     * thickness from the concave face, 0 on it and 0.5 midway.
+     * Where the neutral layer, which keeps its length in a bend, lies: a share of the thickness from
+     * the concave face, 0.5 midway. DIN 6935's k is twice this share.
      * @default 0.5
      * @minimum 0
      * @maximum 1
@@ -485,4 +485,141 @@ export class FoldSectionDto {
      * @step 1
      */
     bendSegments?: number | undefined = 8;
+}
+
+/**
+ * A bend's inner radius and the sheet's thickness, for `engineering.sheetMetal.bends.din.kFactor`,
+ * which gives the K-factor DIN 6935's formula sets for them.
+ */
+export class DinKFactorDto {
+    constructor(thickness?: number, innerRadius?: number) {
+        if (thickness !== undefined) { this.thickness = thickness; }
+        if (innerRadius !== undefined) { this.innerRadius = innerRadius; }
+    }
+    /**
+     * The sheet's thickness, in model units.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    thickness?: number | undefined = 1;
+    /**
+     * The radius of the bend's concave face, in model units; it has to be more than about a twentieth
+     * of the thickness.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    innerRadius?: number | undefined = 1;
+}
+
+/**
+ * One bend as a DIN 6935 drawing gives it, with the compensation value a shop's table gives for it,
+ * for `engineering.sheetMetal.bends.din.kFactorOfCompensation`.
+ */
+export class DinKFactorOfCompensationDto {
+    constructor(thickness?: number, innerRadius?: number, openingAngle?: number, compensation?: number) {
+        if (thickness !== undefined) { this.thickness = thickness; }
+        if (innerRadius !== undefined) { this.innerRadius = innerRadius; }
+        if (openingAngle !== undefined) { this.openingAngle = openingAngle; }
+        if (compensation !== undefined) { this.compensation = compensation; }
+    }
+    /**
+     * The sheet's thickness, in model units.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    thickness?: number | undefined = 1;
+    /**
+     * The radius of the bend's concave face, in model units; 0 is a sharp bend.
+     * @default 1
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    innerRadius?: number | undefined = 1;
+    /**
+     * The angle between the bend's two legs, in degrees, as a DIN 6935 drawing gives it: 90 is square,
+     * and the bend turns 180 minus it from flat.
+     * @default 90
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum 180
+     * @exclusiveMaximum true
+     * @step 1
+     */
+    openingAngle?: number | undefined = 90;
+    /**
+     * The value DIN 6935 adds to the two legs' lengths to give the flat length, in model units;
+     * usually negative, though it can be positive at an acute opening.
+     * @default -1.919
+     * @minimum -Infinity
+     * @maximum Infinity
+     * @step 0.01
+     */
+    compensation?: number | undefined = -1.919;
+}
+
+/**
+ * One leg of a bend as a DIN 6935 drawing gives it, and what the flange length that comes back is
+ * measured to, for `engineering.sheetMetal.bends.din.flangeLength`.
+ */
+export class DinFlangeLengthDto {
+    constructor(thickness?: number, innerRadius?: number, openingAngle?: number, length?: number, lengthReference?: flangeLengthReferenceEnum) {
+        if (thickness !== undefined) { this.thickness = thickness; }
+        if (innerRadius !== undefined) { this.innerRadius = innerRadius; }
+        if (openingAngle !== undefined) { this.openingAngle = openingAngle; }
+        if (length !== undefined) { this.length = length; }
+        if (lengthReference !== undefined) { this.lengthReference = lengthReference; }
+    }
+    /**
+     * The sheet's thickness, in model units.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    thickness?: number | undefined = 1;
+    /**
+     * The radius of the bend's concave face, in model units; 0 is a sharp bend.
+     * @default 1
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    innerRadius?: number | undefined = 1;
+    /**
+     * The angle between the bend's two legs, in degrees, as a DIN 6935 drawing gives it: 90 is square,
+     * and the bend turns 180 minus it from flat.
+     * @default 90
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum 180
+     * @exclusiveMaximum true
+     * @step 1
+     */
+    openingAngle?: number | undefined = 90;
+    /**
+     * The leg's length as drawn, in model units: to the outer virtual sharp at an opening of 90
+     * degrees or more, and to the outside of the bend below.
+     * @default 20
+     * @minimum 0
+     * @maximum Infinity
+     * @step 1
+     */
+    length?: number | undefined = 20;
+    /**
+     * What the flange length that comes back is measured to: the outer virtual sharp, the inner one or
+     * the tangent line, as a flange's `lengthReference` says.
+     * @default outerSharp
+     */
+    lengthReference?: flangeLengthReferenceEnum | undefined = flangeLengthReferenceEnum.outerSharp;
 }

@@ -145,4 +145,39 @@ describe("engineering.sheetMetal.bends", () => {
         expect(() => bends.hemSection({ style: Inputs.Engineering.hemStyleEnum.open })).toThrow("`gap` is not more than 0; an open hem needs one.");
         expect(() => bends.foldSection({ angle: 45, offset: 0.5 })).toThrow("`offset`, 0.5, is smaller than the jog's two bends rise, 0.87868.");
     });
+
+    describe("din", () => {
+        it("should give DIN 6935's K-factor of a radius equal to the thickness when given nothing", () => {
+            // Act
+            const kFactor = bends.din.kFactor({});
+
+            // Assert
+            expect(kFactor).toBeCloseTo(0.325, 12);
+        });
+
+        it("should read that K-factor to the thousandth from its default compensation value, a square bend's", () => {
+            // Act
+            const kFactor = bends.din.kFactorOfCompensation({});
+
+            // Assert
+            expect(kFactor).toBeCloseTo(0.325, 3);
+        });
+
+        it("should keep a leg of a square bend measured to the outer virtual sharp when given nothing else", () => {
+            // Act
+            const length = bends.din.flangeLength({});
+            const tangent = bends.din.flangeLength({ lengthReference: Inputs.Engineering.flangeLengthReferenceEnum.tangent });
+
+            // Assert
+            expect(length).toBeCloseTo(20, 12);
+            expect(tangent).toBeCloseTo(18, 12);
+        });
+
+        it("should refuse what DIN 6935's arithmetic refuses, naming the input", () => {
+            // Act & Assert
+            expect(() => bends.din.kFactor({ innerRadius: 0 })).toThrow("`innerRadius` is not more than 0.050119 times the thickness");
+            expect(() => bends.din.kFactorOfCompensation({ openingAngle: 180 })).toThrow("`openingAngle` does not lie between 0 and 180 degrees.");
+            expect(() => bends.din.flangeLength({ length: 1 })).toThrow("`length`, 1, is shorter than the bend reaches, 2.");
+        });
+    });
 });

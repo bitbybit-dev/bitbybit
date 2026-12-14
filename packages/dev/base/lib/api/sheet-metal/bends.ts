@@ -56,7 +56,7 @@ function allowanceOf(angle: number, innerRadius: number, thickness: number, kFac
     return radiansOf(angle) * (innerRadius + kFactor * thickness);
 }
 
-function kFactorOf(angle: number, innerRadius: number, thickness: number, allowance: number): number {
+export function kFactorOf(angle: number, innerRadius: number, thickness: number, allowance: number): number {
     return (allowance / radiansOf(angle) - innerRadius) / thickness;
 }
 

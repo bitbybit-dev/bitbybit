@@ -33,7 +33,8 @@ export class SheetMetalBendTableRowDto {
      */
     radius?: number | undefined = 2;
     /**
-     * The bend angle the row is for, in degrees from flat.
+     * The bend angle the row is for, in degrees from flat: 180 minus the opening angle a DIN 6935
+     * table gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -49,7 +50,8 @@ export class SheetMetalBendTableRowDto {
     gives?: sheetMetalBendTableValueEnum | undefined = sheetMetalBendTableValueEnum.kFactor;
     /**
      * The K-factor (0 to 1), or the allowance or deduction in model units, that a bend of this row
-     * takes.
+     * takes. `engineering.sheetMetal.bends.din.kFactorOfCompensation` turns a DIN 6935 compensation
+     * value into a K-factor.
      * @default 0.5
      * @minimum 0
      * @maximum Infinity
@@ -124,8 +126,8 @@ export abstract class SheetMetalStartSharedDto {
      */
     bendRadius?: number | undefined;
     /**
-     * Where the neutral layer of a bend lies, as a share of the thickness from its inner face. Not
-     * used when `bendTable` has rows.
+     * Where the neutral layer of a bend lies, as a share of the thickness from its inner face: half of
+     * DIN 6935's k. Not used when `bendTable` has rows.
      * @default 0.5
      * @minimum 0
      * @maximum 1
@@ -514,7 +516,7 @@ export class SheetMetalFlangeDto<T, F, E, W> {
      */
     edge!: E;
     /**
-     * The bend's angle in degrees from flat.
+     * The bend's angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -538,7 +540,8 @@ export class SheetMetalFlangeDto<T, F, E, W> {
      */
     direction?: sheetMetalBendDirectionEnum | undefined = sheetMetalBendDirectionEnum.up;
     /**
-     * What `length` is measured to along the flange.
+     * What `length` is measured to along the flange. `engineering.sheetMetal.bends.din.flangeLength`
+     * turns a leg on a DIN 6935 drawing into a length measured this way.
      * @default outerSharp
      */
     lengthReference?: sheetMetalLengthReferenceEnum | undefined = sheetMetalLengthReferenceEnum.outerSharp;
@@ -744,7 +747,7 @@ export class SheetMetalFlangesDto<T, F, E> {
      */
     edges!: E[];
     /**
-     * The bends' angle in degrees from flat.
+     * The bends' angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true
@@ -767,7 +770,8 @@ export class SheetMetalFlangesDto<T, F, E> {
      */
     direction?: sheetMetalBendDirectionEnum | undefined = sheetMetalBendDirectionEnum.up;
     /**
-     * What `length` is measured to along each flange.
+     * What `length` is measured to along each flange. `engineering.sheetMetal.bends.din.flangeLength`
+     * turns a leg on a DIN 6935 drawing into a length measured this way.
      * @default outerSharp
      */
     lengthReference?: sheetMetalLengthReferenceEnum | undefined = sheetMetalLengthReferenceEnum.outerSharp;
@@ -1056,7 +1060,7 @@ export class SheetMetalBendDto<T, F> {
      */
     to!: Base.Point3;
     /**
-     * The bend's angle in degrees from flat.
+     * The bend's angle in degrees from flat: 180 minus the opening angle a DIN 6935 drawing gives.
      * @default 90
      * @minimum 0
      * @exclusiveMinimum true

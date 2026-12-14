@@ -130,6 +130,24 @@ export interface BendDeductionSpec extends BendSpec {
     readonly deduction: number;
 }
 
+export interface DinKFactorSpec {
+    readonly thickness: number;
+    readonly innerRadius: number;
+}
+
+export interface DinBendSpec extends DinKFactorSpec {
+    readonly openingAngle: number;
+}
+
+export interface DinCompensationSpec extends DinBendSpec {
+    readonly compensation: number;
+}
+
+export interface DinFlangeLengthSpec extends DinBendSpec {
+    readonly length: number;
+    readonly lengthReference: FlangeLengthReference;
+}
+
 export interface FlangeSegmentSpec {
     readonly angle: number;
     readonly length: number;
