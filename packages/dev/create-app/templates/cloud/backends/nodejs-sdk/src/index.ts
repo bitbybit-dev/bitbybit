@@ -125,22 +125,38 @@ app.post("/api/pipeline/file-input", upload.single("file"), async (req, res) => 
     }
 });
 
+const STORAGE_HOST_SUFFIXES = [".r2.cloudflarestorage.com", ".digitaloceanspaces.com", ".backblazeb2.com", ".wasabisys.com"];
+const AMAZON_S3_HOST = /(^|\.)s3([.-][a-z0-9-]+)*\.amazonaws\.com$/;
+const NOT_A_RESULT_URL = "url must be the https URL of a CAD Cloud result file";
+
+function isStorageUrl(text: string): boolean {
+    let url: URL;
+    try {
+        url = new URL(text);
+    } catch {
+        return false;
+    }
+    const host = url.hostname;
+    const storageHost = STORAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)) || AMAZON_S3_HOST.test(host);
+    return url.protocol === "https:" && url.username === "" && url.password === "" && url.port === "" && storageHost;
+}
+
 app.get("/api/proxy-download", async (req, res) => {
     const url = req.query["url"];
-    if (typeof url !== "string" || url.length === 0) { res.status(400).json({ error: "Missing url parameter" }); return; }
+    if (typeof url !== "string" || !isStorageUrl(url)) { res.status(400).json({ error: NOT_A_RESULT_URL }); return; }
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, { redirect: "manual" });
         if (!response.ok || !response.body) {
             res.status(502).json({ error: `Upstream error: ${response.status}` });
             return;
         }
-        res.setHeader("Content-Type", response.headers.get("Content-Type") ?? "model/gltf-binary");
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("X-Content-Type-Options", "nosniff");
         const arrayBuffer = await response.arrayBuffer();
         res.send(Buffer.from(arrayBuffer));
-    } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : "Unknown error";
-        res.status(500).json({ error: message });
+    } catch {
+        res.status(502).json({ error: "The file could not be fetched" });
     }
 });
 

@@ -4,6 +4,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Register HttpClient + BitbybitClient for DI
 builder.Services.AddHttpClient<BitbybitClient>();
+builder.Services.AddHttpClient(ResultFiles.ClientName).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 var app = builder.Build();
 
@@ -122,25 +123,26 @@ app.MapPost("/api/pipeline/file-input", async (IFormFile file, BitbybitClient cl
     }
 }).DisableAntiforgery();
 
-// Proxy download — fetches a remote file through the backend to avoid CORS issues with GLTFLoader
-app.MapGet("/api/proxy-download", async (string? url, IHttpClientFactory httpFactory) =>
+// Proxy download - fetches a CAD Cloud result file through the backend so GLTFLoader can read it without CORS; only the storage hosts CAD Cloud writes results to are fetched
+app.MapGet("/api/proxy-download", async (string? url, IHttpClientFactory httpFactory, HttpContext context) =>
 {
-    if (string.IsNullOrEmpty(url))
-        return Results.Json(new { error = "Missing url parameter" }, statusCode: 400);
+    if (string.IsNullOrEmpty(url) || !ResultFiles.IsStorageUrl(url))
+        return Results.Json(new { error = "url must be the https URL of a CAD Cloud result file" }, statusCode: 400);
 
     try
     {
-        var httpClient = httpFactory.CreateClient();
-        var response = await httpClient.GetAsync(url);
+        var httpClient = httpFactory.CreateClient(ResultFiles.ClientName);
+        var response = await httpClient.GetAsync(new Uri(url));
         if (!response.IsSuccessStatusCode)
             return Results.Json(new { error = $"Upstream error: {(int)response.StatusCode}" }, statusCode: 502);
 
         var bytes = await response.Content.ReadAsByteArrayAsync();
-        return Results.File(bytes, "model/gltf-binary");
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.File(bytes, "application/octet-stream");
     }
-    catch (Exception e)
+    catch (HttpRequestException)
     {
-        return Results.Json(new { error = e.Message }, statusCode: 500);
+        return Results.Json(new { error = "The file could not be fetched" }, statusCode: 502);
     }
 });
 

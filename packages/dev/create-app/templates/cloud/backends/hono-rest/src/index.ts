@@ -101,17 +101,33 @@ app.post("/api/pipeline/file-input", async (c) => {
     }
 });
 
+const STORAGE_HOST_SUFFIXES = [".r2.cloudflarestorage.com", ".digitaloceanspaces.com", ".backblazeb2.com", ".wasabisys.com"];
+const AMAZON_S3_HOST = /(^|\.)s3([.-][a-z0-9-]+)*\.amazonaws\.com$/;
+const NOT_A_RESULT_URL = "url must be the https URL of a CAD Cloud result file";
+
+function isStorageUrl(text: string): boolean {
+    let url: URL;
+    try {
+        url = new URL(text);
+    } catch {
+        return false;
+    }
+    const host = url.hostname;
+    const storageHost = STORAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)) || AMAZON_S3_HOST.test(host);
+    return url.protocol === "https:" && url.username === "" && url.password === "" && url.port === "" && storageHost;
+}
+
 app.get("/api/proxy-download", async (c) => {
     const url = c.req.query("url");
-    if (!url) return c.json({ error: "Missing url parameter" }, 400);
+    if (!url || !isStorageUrl(url)) return c.json({ error: NOT_A_RESULT_URL }, 400);
 
-    const response = await fetch(url);
+    const response = await fetch(url, { redirect: "manual" });
     if (!response.ok) return c.json({ error: `Upstream error: ${response.status}` }, 502);
 
     const buffer = await response.arrayBuffer();
     return c.body(buffer, 200, {
-        "Content-Type": "model/gltf-binary",
-        "Access-Control-Allow-Origin": "*",
+        "Content-Type": "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
     });
 });
 
