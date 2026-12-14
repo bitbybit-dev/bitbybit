@@ -1478,11 +1478,31 @@ namespace Engineering {
         length?: number | undefined;
         wireDiameter?: number | undefined;
     }
+    class DinFlangeLengthDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, length?: number, lengthReference?: flangeLengthReferenceEnum);
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
+    }
     class DinInvoluteSplineSizesDto {
         constructor(referenceDiameter?: number, module?: number, unit?: Base.unitOfLengthEnum);
         module?: number | undefined;
         referenceDiameter?: number | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class DinKFactorDto {
+        constructor(thickness?: number, innerRadius?: number);
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class DinKFactorOfCompensationDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, compensation?: number);
+        compensation?: number | undefined;
+        innerRadius?: number | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
     }
     class DinKnurlSizesDto {
         constructor(diameter?: number, pitch?: number, pattern?: knurlPatternEnum, unit?: Base.unitOfLengthEnum);
@@ -1915,7 +1935,13 @@ namespace Engineering_2 {
     // (undocumented)
     type CompressionSpringPathDto = WithDefaults<Inputs_8.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
     // (undocumented)
+    type DinFlangeLengthDto = WithDefaults<Inputs_8.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
+    // (undocumented)
     type DinInvoluteSplineSizesDto = WithDefaults<Inputs_8.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    // (undocumented)
+    type DinKFactorDto = WithDefaults<Inputs_8.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    // (undocumented)
+    type DinKFactorOfCompensationDto = WithDefaults<Inputs_8.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     // (undocumented)
     type DinKnurlSizesDto = WithDefaults<Inputs_8.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     // (undocumented)
@@ -9127,11 +9153,13 @@ namespace OCCT {
         right = "right"
     }
     class SheetMetalFlangeDto<T, F, E, W> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
         edge: E;
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        endCornerReliefSize?: number | undefined;
         endSideAngle?: number | undefined;
         endSideOffset?: number | undefined;
         extentEnd?: number | undefined;
@@ -9148,6 +9176,8 @@ namespace OCCT {
         relief?: sheetMetalReliefEnum | undefined;
         reliefDepth?: number | undefined;
         reliefWidth?: number | undefined;
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        startCornerReliefSize?: number | undefined;
         startSideAngle?: number | undefined;
         startSideOffset?: number | undefined;
         taperFrom?: sheetMetalTaperFromEnum | undefined;
@@ -9235,10 +9265,12 @@ namespace OCCT {
         width?: number | undefined;
     }
     class SheetMetalHemDto<T, F, E> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
         edge: E;
+        endCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        endCornerReliefSize?: number | undefined;
         extentEnd?: number | undefined;
         extentStart?: number | undefined;
         gap?: number | undefined;
@@ -9252,6 +9284,8 @@ namespace OCCT {
         relief?: sheetMetalReliefEnum | undefined;
         reliefDepth?: number | undefined;
         reliefWidth?: number | undefined;
+        startCornerRelief?: sheetMetalCornerReliefEnum | undefined;
+        startCornerReliefSize?: number | undefined;
         style?: sheetMetalHemStyleEnum | undefined;
     }
     enum sheetMetalHemPositionEnum {

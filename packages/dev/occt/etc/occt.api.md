@@ -6451,11 +6451,31 @@ namespace Engineering {
         length?: number | undefined;
         wireDiameter?: number | undefined;
     }
+    class DinFlangeLengthDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, length?: number, lengthReference?: flangeLengthReferenceEnum);
+        innerRadius?: number | undefined;
+        length?: number | undefined;
+        lengthReference?: flangeLengthReferenceEnum | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
+    }
     class DinInvoluteSplineSizesDto {
         constructor(referenceDiameter?: number, module?: number, unit?: Base.unitOfLengthEnum);
         module?: number | undefined;
         referenceDiameter?: number | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
+    }
+    class DinKFactorDto {
+        constructor(thickness?: number, innerRadius?: number);
+        innerRadius?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class DinKFactorOfCompensationDto {
+        constructor(thickness?: number, innerRadius?: number, openingAngle?: number, compensation?: number);
+        compensation?: number | undefined;
+        innerRadius?: number | undefined;
+        openingAngle?: number | undefined;
+        thickness?: number | undefined;
     }
     class DinKnurlSizesDto {
         constructor(diameter?: number, pitch?: number, pattern?: knurlPatternEnum, unit?: Base.unitOfLengthEnum);
@@ -6888,7 +6908,13 @@ namespace Engineering_2 {
     // (undocumented)
     type CompressionSpringPathDto = WithDefaults<Inputs_3.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
     // (undocumented)
+    type DinFlangeLengthDto = WithDefaults<Inputs_3.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
+    // (undocumented)
     type DinInvoluteSplineSizesDto = WithDefaults<Inputs_3.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    // (undocumented)
+    type DinKFactorDto = WithDefaults<Inputs_3.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    // (undocumented)
+    type DinKFactorOfCompensationDto = WithDefaults<Inputs_3.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     // (undocumented)
     type DinKnurlSizesDto = WithDefaults<Inputs_3.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     // (undocumented)
