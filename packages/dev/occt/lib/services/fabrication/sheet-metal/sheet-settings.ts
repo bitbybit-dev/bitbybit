@@ -1,6 +1,7 @@
 import * as Inputs from "../../../api/inputs";
 import type * as Resolved from "../../../api/resolved-inputs";
 import { resolveDto } from "@bitbybit-dev/base";
+import { defaultHemLength } from "@bitbybit-dev/base/lib/api/sheet-metal/hem-section";
 import type { SettingsObject } from "./sheet-record-types";
 
 const KERNEL_WORDS: Readonly<Record<string, string>> = {
@@ -9,8 +10,6 @@ const KERNEL_WORDS: Readonly<Record<string, string>> = {
 };
 
 const kernelWord = (word: string): string => KERNEL_WORDS[word] ?? word;
-
-const HEM_LENGTH = 10;
 
 const given = (value: number | undefined | null): number | undefined => value === undefined || value === null || value === 0 ? undefined : value;
 
@@ -165,12 +164,15 @@ export function flangesSettings(resolved: Resolved.OCCT.SheetMetalFlangesDto<unk
     }));
 }
 
-export function hemSettings(resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheet: SettingsObject | undefined): string {
+const hemLengthOf = (resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, thickness: number | undefined): number | undefined =>
+    thickness === undefined ? undefined : defaultHemLength({ style: `${resolved.style}`, thickness, gap: given(resolved.gap) ?? 0 });
+
+export function hemSettings(resolved: Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheet: SettingsObject | undefined, thickness: number | undefined): string {
     return text(defined({
         style: resolved.style,
         direction: resolved.direction,
         position: resolved.position,
-        length: given(resolved.length) ?? (resolved.style === Inputs.OCCT.sheetMetalHemStyleEnum.teardrop ? undefined : HEM_LENGTH),
+        length: given(resolved.length) ?? (resolved.style === Inputs.OCCT.sheetMetalHemStyleEnum.teardrop ? undefined : hemLengthOf(resolved, thickness)),
         gap: given(resolved.gap),
         radius: given(resolved.radius),
         angle: given(resolved.angle),

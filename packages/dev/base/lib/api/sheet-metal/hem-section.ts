@@ -3,8 +3,8 @@ import { radiansOf, roundedTo } from "../services/helpers/geometry/scalars";
 import { requireBendSegments, straightRun, walkedChain } from "./bend-chain";
 import * as Inputs from "../inputs";
 import { requireAngle, requireChoice, requireDirection, requireFinite, requireThickness } from "./bends";
-import type { ChainLink, FlangeSection, HemSectionSpec } from "./sheet-metal-types";
-import { CLOSED_HEM_RADIUS_SHARE, FULL_TURN_DEGREES, HALF_TURN_DEGREES, HEM_LENGTH, LAYER_CLEARANCE_SHARE, LEG_TOLERANCE, MESSAGE_PLACES } from "./sheet-metal.constants";
+import type { ChainLink, DoubleHemFolds, FlangeSection, HemFoldsSpec, HemSectionSpec } from "./sheet-metal-types";
+import { CLOSED_HEM_RADIUS_SHARE, FULL_TURN_DEGREES, HALF_TURN_DEGREES, HEM_LENGTH_SHARE, LAYER_CLEARANCE_SHARE, LEG_TOLERANCE, MESSAGE_PLACES } from "./sheet-metal.constants";
 
 function givenLength(spec: HemSectionSpec): number | undefined {
     return spec.length === undefined || spec.length === 0 ? undefined : spec.length;
@@ -17,21 +17,41 @@ function legOf(length: number, reach: number): number {
     return straightRun(length - reach);
 }
 
+function foldBackRadius(thickness: number, gap: number): number {
+    return Math.max(gap / 2, CLOSED_HEM_RADIUS_SHARE * thickness);
+}
+
+function doubleFolds(thickness: number, gap: number): DoubleHemFolds {
+    const layers = Math.max(gap, LAYER_CLEARANCE_SHARE * thickness);
+    const inner = layers / 2;
+    const outer = inner + (thickness + layers) / 2;
+    return { layers, inner, outer, reach: outer + thickness + inner + thickness };
+}
+
+function foldsReach(spec: HemFoldsSpec): number {
+    const { style, thickness, gap } = spec;
+    if (style === "double") {
+        return doubleFolds(thickness, gap).reach;
+    }
+    return style === "closed" || style === "open" ? foldBackRadius(thickness, gap) + thickness : 0;
+}
+
+export function defaultHemLength(spec: HemFoldsSpec): number {
+    return Math.max(HEM_LENGTH_SHARE * spec.thickness, foldsReach(spec));
+}
+
 function foldedBack(spec: HemSectionSpec, isUp: boolean): ChainLink[] {
     const { thickness, gap } = spec;
     if (spec.style === "open" && !(gap > LEG_TOLERANCE)) {
         throw new InputError("`gap` is not more than 0; an open hem needs one.", "gap");
     }
-    const innerRadius = Math.max(gap / 2, CLOSED_HEM_RADIUS_SHARE * thickness);
-    return [{ angle: HALF_TURN_DEGREES, isUp, innerRadius, run: legOf(givenLength(spec) ?? HEM_LENGTH, innerRadius + thickness) }];
+    const innerRadius = foldBackRadius(thickness, gap);
+    return [{ angle: HALF_TURN_DEGREES, isUp, innerRadius, run: legOf(givenLength(spec) ?? defaultHemLength(spec), innerRadius + thickness) }];
 }
 
 function rolledTwice(spec: HemSectionSpec, isUp: boolean): ChainLink[] {
-    const { thickness } = spec;
-    const layers = Math.max(spec.gap, LAYER_CLEARANCE_SHARE * thickness);
-    const inner = layers / 2;
-    const outer = inner + (thickness + layers) / 2;
-    const run = legOf(givenLength(spec) ?? HEM_LENGTH, outer + thickness + inner + thickness);
+    const { layers, inner, outer, reach } = doubleFolds(spec.thickness, spec.gap);
+    const run = legOf(givenLength(spec) ?? defaultHemLength(spec), reach);
     return [
         { angle: HALF_TURN_DEGREES, isUp, innerRadius: outer, run },
         { angle: HALF_TURN_DEGREES, isUp, innerRadius: inner, run: straightRun(run - layers) },

@@ -86,14 +86,14 @@ describe("engineering.sheetMetal.bends", () => {
         expect(section.end.origin[1]).toBeCloseTo(-12, 12);
     });
 
-    it("should fold a closed hem 10 long inside the edge when given nothing", () => {
+    it("should fold a closed hem five times the thickness long inside the edge when given nothing", () => {
         // Act
         const section = bends.hemSection({});
 
         // Assert
         expect(section.setback).toBeCloseTo(1.05, 12);
         expect(section.bends.map(bend => [bend.angle, bend.direction])).toEqual([[180, "up"]]);
-        expect(section.end.origin[0]).toBeCloseTo(-10, 12);
+        expect(section.end.origin[0]).toBeCloseTo(-5, 12);
         expect(section.end.origin[1]).toBeCloseTo(0.1, 12);
     });
 

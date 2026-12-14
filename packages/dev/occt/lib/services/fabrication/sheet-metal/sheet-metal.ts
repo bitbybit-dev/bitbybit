@@ -255,7 +255,7 @@ export class OCCTSheetMetal {
         const record = parsedRecord(part.record);
         const face = handedShape<TopoDS_Face>(resolved.insideFace, "insideFace");
         const edge = handedShape<TopoDS_Edge>(resolved.edge, "edge");
-        const settings = hemSettings(resolved, record?.settings);
+        const settings = hemSettings(resolved, record?.settings, record?.thickness);
         const name = featureName(resolved.name, "hem", [record]);
         return this.made("hem", resolved, () => this.occ.SheetHem(part.shape, part.record, face, edge, settings, name));
     }

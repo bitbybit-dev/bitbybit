@@ -155,13 +155,23 @@ export interface FlangeLink {
     readonly length: number;
 }
 
-export interface HemSectionSpec {
+export interface HemFoldsSpec {
     readonly thickness: number;
     readonly style: HemStyle;
+    readonly gap: number;
+}
+
+export interface DoubleHemFolds {
+    readonly layers: number;
+    readonly inner: number;
+    readonly outer: number;
+    readonly reach: number;
+}
+
+export interface HemSectionSpec extends HemFoldsSpec {
     readonly direction: BendDirection;
     readonly position: HemPosition;
     readonly length?: number | undefined;
-    readonly gap: number;
     readonly radius: number;
     readonly angle: number;
     readonly bendSegments: number;

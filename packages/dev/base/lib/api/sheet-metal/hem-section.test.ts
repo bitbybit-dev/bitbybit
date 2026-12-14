@@ -20,17 +20,17 @@ const last = (points: readonly Inputs.Base.Point2[]): Inputs.Base.Point2 => poin
 
 describe("hem sections", () => {
     describe("closed and open hems", () => {
-        it("should fold back over the sheet a tenth of the thickness above it, ten long when the length is left out", () => {
+        it("should fold back over the sheet a tenth of the thickness above it, five times the thickness long when the length is left out", () => {
             // Act
             const section = hemSection(CLOSED);
 
             // Assert
             expect(section.setback).toBeCloseTo(1.05, 12);
             expect(section.bends).toEqual([{ centre: near([-1.05, 0.05]), innerRadius: 0.05, angle: 180, direction: "up" }]);
-            expect(section.runs).toEqual([expect.closeTo(8.95, 12) as number]);
-            expect(section.end.origin).toEqual(near([-10, 0.1]));
+            expect(section.runs).toEqual([expect.closeTo(3.95, 12) as number]);
+            expect(section.end.origin).toEqual(near([-5, 0.1]));
             expect(section.end.along).toEqual(near([-1, 0]));
-            expect(last(section.outside)).toEqual(near([-10, 1.1]));
+            expect(last(section.outside)).toEqual(near([-5, 1.1]));
         });
 
         it("should keep an inside hem's outer face flush with the edge, and start an outside one at the edge", () => {
@@ -51,8 +51,34 @@ describe("hem sections", () => {
             const short = hemSection({ ...CLOSED, length: 4 });
 
             // Assert
-            expect(zero.runs).toEqual([expect.closeTo(8.95, 12) as number]);
+            expect(zero.runs).toEqual([expect.closeTo(3.95, 12) as number]);
             expect(short.end.origin[0]).toBeCloseTo(-4, 12);
+        });
+
+        it.each([1, 0.0598])("should reach five times a thickness of %s when the length is left out, in every style that takes a length", (thickness) => {
+            // Arrange
+            const styles = ["closed", "open", "double"] as const;
+
+            // Act
+            const left = styles.map(style => hemSection({ ...CLOSED, thickness, style, gap: thickness / 2 }));
+            const given = styles.map(style => hemSection({ ...CLOSED, thickness, style, gap: thickness / 2, length: 5 * thickness }));
+
+            // Assert
+            expect(left).toEqual(given);
+        });
+
+        it("should reach as far as the folds when a wide gap takes them past five thicknesses and the length is left out", () => {
+            // Act
+            const double = hemSection({ ...CLOSED, style: "double", gap: 2 });
+            const doubleToReach = hemSection({ ...CLOSED, style: "double", gap: 2, length: 5.5 });
+            const open = hemSection({ ...CLOSED, style: "open", gap: 10 });
+            const openToReach = hemSection({ ...CLOSED, style: "open", gap: 10, length: 6 });
+
+            // Assert
+            expect(double).toEqual(doubleToReach);
+            expect(double.runs).toEqual([0, 0]);
+            expect(open).toEqual(openToReach);
+            expect(open.runs).toEqual([0]);
         });
 
         it("should hold an open hem's layers the gap apart", () => {
@@ -61,7 +87,7 @@ describe("hem sections", () => {
 
             // Assert
             expect(section.bends[0]!.innerRadius).toBe(1);
-            expect(section.end.origin).toEqual(near([-10, 2]));
+            expect(section.end.origin).toEqual(near([-5, 2]));
         });
 
         it("should fold down under the sheet, its outside layer a tenth of the thickness below the sheet's", () => {
@@ -70,8 +96,8 @@ describe("hem sections", () => {
 
             // Assert
             expect(section.bends[0]!.direction).toBe("down");
-            expect(last(section.outside)).toEqual(near([-10, -1.1]));
-            expect(section.end.origin).toEqual(near([-10, -2.1]));
+            expect(last(section.outside)).toEqual(near([-5, -1.1]));
+            expect(section.end.origin).toEqual(near([-5, -2.1]));
         });
     });
 
@@ -147,7 +173,7 @@ describe("hem sections", () => {
             // Assert
             expect(section.setback).toBeCloseTo(1.6, 12);
             expect(section.bends.map(bend => bend.innerRadius)).toEqual([expect.closeTo(0.6, 12) as number, expect.closeTo(0.05, 12) as number]);
-            expect(section.runs).toEqual([expect.closeTo(7.35, 12) as number, expect.closeTo(7.25, 12) as number]);
+            expect(section.runs).toEqual([expect.closeTo(2.35, 12) as number, expect.closeTo(2.25, 12) as number]);
             expect(section.end.origin[1]).toBeCloseTo(1.1, 12);
             expect(last(section.outside)[1]).toBeCloseTo(0.1, 12);
             expect(section.end.along).toEqual(near([1, 0]));

@@ -355,8 +355,8 @@ export class HemSectionDto {
      */
     position?: hemPositionEnum | undefined = hemPositionEnum.inside;
     /**
-     * How far the hem reaches back over the sheet from its outer face, in model units. Left out or 0,
-     * 10, or a teardrop's longest run that fits.
+     * From the hem's outer face back over the sheet, in model units. Left out or 0: five thicknesses
+     * or the folds' reach if longer, or the longest teardrop run.
      * @default undefined
      * @optional true
      * @minimum 0

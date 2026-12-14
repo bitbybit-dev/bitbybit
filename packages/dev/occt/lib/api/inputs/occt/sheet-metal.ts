@@ -877,8 +877,8 @@ export class SheetMetalHemDto<T, F, E> {
      */
     style?: sheetMetalHemStyleEnum | undefined = sheetMetalHemStyleEnum.closed;
     /**
-     * From the fold's outside to the free edge, or a `teardrop`'s run; `rolled` takes none. Left out
-     * or 0, 10, or the longest teardrop run that fits.
+     * From the fold's outside to the free edge, or a `teardrop`'s run. Left out or 0: five
+     * thicknesses or the folds' reach if longer, or the longest teardrop run.
      * @default undefined
      * @optional true
      * @minimum 0

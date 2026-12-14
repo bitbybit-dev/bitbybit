@@ -220,7 +220,7 @@ describe("sheet metal settings", () => {
 
         it("should write a hem's style, sizes and extents, leaving out what it was not given", () => {
             // Act
-            const settings = read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, style: Inputs.OCCT.sheetMetalHemStyleEnum.teardrop, length: 4, radius: 1.5, angle: 240, extentStart: 3, kFactor: 0.4, reliefDepth: 2 }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheetWithObroundReliefs));
+            const settings = read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, style: Inputs.OCCT.sheetMetalHemStyleEnum.teardrop, length: 4, radius: 1.5, angle: 240, extentStart: 3, kFactor: 0.4, reliefDepth: 2 }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, sheetWithObroundReliefs, 2));
 
             // Assert
             expect(settings).toEqual({ style: "teardrop", direction: "up", position: "inside", length: 4, radius: 1.5, angle: 240, extents: { start: 3, end: 0 }, relief: { type: "obround", width: 3, depth: 2 }, bend: { kFactor: 0.4 } });
@@ -228,27 +228,46 @@ describe("sheet metal settings", () => {
 
         it("should write a hem's end corners as a flange's", () => {
             // Act
-            const settings = read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, endCornerRelief: Inputs.OCCT.sheetMetalCornerReliefEnum.bendRegion }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined));
+            const settings = read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, endCornerRelief: Inputs.OCCT.sheetMetalCornerReliefEnum.bendRegion }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined, 2));
 
             // Assert
             expect(settings["endCorners"]).toEqual({ end: { type: "bendRegion" } });
         });
 
-        it("should send a hem given no length 10, except a teardrop, which then runs as far as fits", () => {
+        it("should send a hem given no length five times the part's thickness, except a teardrop, which then runs as far as fits", () => {
             // Arrange
-            const hem = (style: Inputs.OCCT.sheetMetalHemStyleEnum, length?: number): unknown => read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, style, length }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined))["length"];
+            const hem = (thickness: number | undefined, style: Inputs.OCCT.sheetMetalHemStyleEnum, length?: number): unknown => read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, style, length }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined, thickness))["length"];
             const styles = Object.values(Inputs.OCCT.sheetMetalHemStyleEnum);
 
             // Act
-            const left = styles.map(style => hem(style));
-            const zero = styles.map(style => hem(style, 0));
-            const given = styles.map(style => hem(style, 3));
+            const left = styles.map(style => hem(1.5, style));
+            const zero = styles.map(style => hem(1.5, style, 0));
+            const given = styles.map(style => hem(1.5, style, 3));
+            const inches = hem(0.0598, Inputs.OCCT.sheetMetalHemStyleEnum.closed);
+            const unread = hem(undefined, Inputs.OCCT.sheetMetalHemStyleEnum.closed);
 
             // Assert
             expect(styles).toEqual(["closed", "open", "teardrop", "rolled", "double"]);
-            expect(left).toEqual([10, 10, undefined, 10, 10]);
+            expect(left).toEqual([7.5, 7.5, undefined, 7.5, 7.5]);
             expect(zero).toEqual(left);
             expect(given).toEqual([3, 3, 3, 3, 3]);
+            expect(inches).toBeCloseTo(0.299, 12);
+            expect(unread).toBeUndefined();
+        });
+
+        it("should send a hem given no length as far as its folds reach when a wide gap takes them past five thicknesses", () => {
+            // Arrange
+            const hem = (style: Inputs.OCCT.sheetMetalHemStyleEnum, gap: number): unknown => read(hemSettings(resolveDto(Inputs.OCCT.SheetMetalHemDto, { part, insideFace: {}, edge: {}, style, gap }) as Resolved.OCCT.SheetMetalHemDto<unknown, unknown, unknown>, undefined, 1))["length"];
+
+            // Act
+            const double = hem(Inputs.OCCT.sheetMetalHemStyleEnum.double, 2);
+            const open = hem(Inputs.OCCT.sheetMetalHemStyleEnum.open, 10);
+            const narrow = hem(Inputs.OCCT.sheetMetalHemStyleEnum.double, 1);
+
+            // Assert
+            expect(double).toBeCloseTo(5.5, 12);
+            expect(open).toBeCloseTo(6, 12);
+            expect(narrow).toBe(5);
         });
 
         it("should write a fold's centerline in the kernel's own word, and an offset only for a jog", () => {
