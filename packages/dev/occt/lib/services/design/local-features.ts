@@ -5,7 +5,7 @@ import type { DesignOutcome } from "./cache";
 import { stableJson } from "./cache";
 import { release, releasedOnError } from "../base/release";
 import { sha256 } from "./digest";
-import { bodyOf, contextOf, faceCount, faceFrame, faceSignatures, notedBoolean, oneOutline, profileNames } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceFrame, faceSignatures, notedBoolean, oneFaceOf, oneOutline, profileNames } from "./helpers";
 import { holeSizeOf, tappedWallsOf } from "./hole-fastener";
 import { tripleOf } from "./placement";
 import type { FaceNames } from "./names";
@@ -18,14 +18,6 @@ import { ownValue } from "./structure";
 import { numberOf } from "./values";
 
 type Prism = Models.OCCT.DesignBossFeature | Models.OCCT.DesignPocketFeature;
-
-function oneFace(reference: Models.OCCT.DesignFaceReference, body: string, run: DesignRun, path: string): number {
-    const faces = resolveFaces(reference, contextOf(bodyOf(body, run), run), path);
-    if (faces.length !== 1) {
-        throw new DesignProblem(path, `one face of "${body}" is needed here, and the reference finds ${faces.length}`);
-    }
-    return faces[0]!;
-}
 
 function shelled(feature: Models.OCCT.DesignShellFeature, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
@@ -240,7 +232,7 @@ function extentOf(feature: Prism, path: string, run: DesignRun): Pick<Inputs.OCC
         return { extent: Inputs.OCCT.featureExtentEnum.length, length };
     }
     if (feature.until !== undefined) {
-        return { extent: Inputs.OCCT.featureExtentEnum.untilFace, untilFaceIndex: oneFace(feature.until, feature.body, run, pointer(path, "until")) };
+        return { extent: Inputs.OCCT.featureExtentEnum.untilFace, untilFaceIndex: oneFaceOf(feature.until, bodyOf(feature.body, run), pointer(path, "until"), run) };
     }
     return { extent: Inputs.OCCT.featureExtentEnum.throughAll };
 }
@@ -248,7 +240,7 @@ function extentOf(feature: Prism, path: string, run: DesignRun): Pick<Inputs.OCC
 function prismed(feature: Prism, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
     const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
-    const sketchFaceIndex = oneFace(sketch.face!, feature.body, run, pointer(path, "profile"));
+    const sketchFaceIndex = oneFaceOf(sketch.face!, bodyOf(feature.body, run), pointer(path, "profile"), run);
     const direction = feature.type === "boss" ? sketch.normal : tripleOf(run.base.vector.neg({ vector: sketch.normal }));
     const extent = extentOf(feature, path, run);
     run.trace?.set(path, { sketchFace: sketchFaceIndex, ...(extent.untilFaceIndex === undefined ? {} : { untilFace: extent.untilFaceIndex }) });
@@ -261,7 +253,7 @@ function prismed(feature: Prism, path: string, run: DesignRun): DesignOutcome {
 function pushedOrPulled(feature: Models.OCCT.DesignPushPullFeature, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
     const indexes = feature.face.count === undefined
-        ? [oneFace(feature.face, feature.body, run, pointer(path, "face"))]
+        ? [oneFaceOf(feature.face, body, pointer(path, "face"), run)]
         : resolveFaces(feature.face, contextOf(body, run), pointer(path, "face"));
     const distance = numberOf(feature.distance, run.parameters, pointer(path, "distance"));
     if (distance === 0) {

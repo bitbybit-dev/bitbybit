@@ -171,14 +171,15 @@ export class Draw extends DrawCore {
 
     private handleDecomposedMeshShape(inputs: Inputs.Draw.DrawAny) {
         const options = this.mergedOcctShapeOptions(inputs);
-        const sized = this.drawHelper.withEdgeWidthSized(options, [inputs.entity as Inputs.OCCT.DecomposedMeshDto]);
+        const decomposedMesh = inputs.entity as Inputs.OCCT.DecomposedMeshDto;
+        const sized = this.drawHelper.withEdgeWidthSized(this.drawHelper.withSurfaceAnalysisRange(options, [decomposedMesh]), [decomposedMesh]);
         return this.drawHelper.handleDecomposedMesh(
             sized,
-            inputs.entity as Inputs.OCCT.DecomposedMeshDto,
+            decomposedMesh,
             sized
         ).then(r => {
             this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occt, options, r);
-            return r;
+            return this.drawHelper.keepSurfaceAnalysisRange(r, sized);
         });
     }
 
@@ -195,7 +196,7 @@ export class Draw extends DrawCore {
         container.isVisible = false;
         drawn.forEach(mesh => { if (mesh) { mesh.parent = container; } });
         this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occt, options, container);
-        return container;
+        return this.drawHelper.keepSurfaceAnalysisRange(container, pooled);
     }
 
     private decomposedMeshesContainerCounter = 0;
@@ -348,6 +349,8 @@ export class Draw extends DrawCore {
             decomposedMesh: (i) => this.handleDecomposedMeshShape(i),
             manifoldMesh: (i) => this.handleManifoldMesh(i),
             manifoldMeshes: (i) => this.handleManifoldMeshes(i),
+            indexedMesh: (i) => this.handleIndexedMesh(i),
+            indexedMeshes: (i) => this.handleIndexedMeshes(i),
             recipeMeshes: (i) => this.handleRecipeMeshes(i),
         };
     }
@@ -1213,6 +1216,26 @@ export class Draw extends DrawCore {
         }
         const drawn = this.drawHelper.drawManifoldMeshes(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto[], this.manifoldOptions(options));
         this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.manifold, options, drawn);
+        return Promise.resolve(drawn);
+    }
+
+    private handleIndexedMesh(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh | undefined> {
+        let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
+        if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
+            options = inputs.babylonMesh.metadata.options;
+        }
+        const drawn = this.drawHelper.drawIndexedMesh(inputs.entity as Inputs.Base.IndexedMesh, this.manifoldOptions(options));
+        this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.indexedMesh, options, drawn);
+        return Promise.resolve(drawn);
+    }
+
+    private handleIndexedMeshes(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+        let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
+        if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
+            options = inputs.babylonMesh.metadata.options;
+        }
+        const drawn = this.drawHelper.drawIndexedMeshes(inputs.entity as Inputs.Base.IndexedMesh[], this.manifoldOptions(options));
+        this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.indexedMesh, options, drawn);
         return Promise.resolve(drawn);
     }
 

@@ -2,7 +2,8 @@ import { InputError } from "@bitbybit-dev/base";
 import type { BitbybitFrame_CurveFrame, BitbybitOcctModule } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../../api/inputs";
 import { withKernelRefusals } from "./kernel-refusals";
-import { checkedChoice, checkedDirection, checkedNumber, checkedShape } from "./input-checks";
+import { checkedChoice, checkedDirection, checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape } from "./input-checks";
 
 const CURVE_FRAME_KINDS: readonly Inputs.OCCT.curveFrameEnum[] = [
     Inputs.OCCT.curveFrameEnum.frenet,

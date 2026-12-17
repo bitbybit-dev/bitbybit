@@ -9,7 +9,7 @@ import type { GearOutline, HelicalGearSpec, RackOutline } from "@bitbybit-dev/ba
 import * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
 import type * as Resolved from "../../../api/resolved-inputs";
-import { checkedChoice, checkedFlag, checkedWithin } from "../../base/input-checks";
+import { checkedChoice, checkedFlag, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kernelObjects, release, releasedOnError } from "../../base/release";
 import type { OCCTOperations } from "../../operations";
 import type { OCCTShapes } from "../../shapes/shapes";

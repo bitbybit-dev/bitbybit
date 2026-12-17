@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { add2, add3, between2, between3, cross2, cross3, distance2, distance3, distanceToSegment3, dot2, dot3, leftOf2, length2, length3, polar2, rotated2, scale2, scale3, subtract2, subtract3, unit2Of } from "./vectors";
+import { add2, add3, average3, between2, between3, cross2, cross3, distance2, distance3, distanceToSegment3, dot2, dot3, leftOf2, length2, length3, polar2, rotated2, scale2, scale3, subtract2, subtract3, unit2Of, vectorAt } from "./vectors";
 import { unitOf } from "./frame-axes";
 
 const PLAN_REACH = 20;
@@ -115,6 +115,18 @@ describe("vectors", () => {
         expect(space).toBe(7);
     });
 
+    it("should average points, giving the point itself for one and no number for none", () => {
+        // Act
+        const three = average3([[1, 1, 1], [3, 5, -1], [5, 0, 6]]);
+        const one = average3([[10, 20, 30]]);
+        const none = average3([]);
+
+        // Assert
+        expect(three).toEqual([3, 2, 2]);
+        expect(one).toEqual([10, 20, 30]);
+        expect(none.every(Number.isNaN)).toBe(true);
+    });
+
     it("should measure from a point to the nearest point of a segment, its ends included, and to a segment of no length", () => {
         // Act
         const beside = distanceToSegment3([5, 3, 4], [0, 0, 0], [10, 0, 0]);
@@ -124,5 +136,18 @@ describe("vectors", () => {
 
         // Assert
         expect([beside, beyond, before, dot]).toEqual([5, 5, 1, 5]);
+    });
+});
+
+describe("vectors in a flat list", () => {
+    it("should read the vector at an index of a flat list of x, y and z", () => {
+        // Arrange
+        const values = Float64Array.from([1, 2, 3, 4, 5, 6]);
+
+        // Act
+        const read = [vectorAt(values, 0), vectorAt(values, 1), vectorAt([7, 8, 9], 0)];
+
+        // Assert
+        expect(read).toEqual([[1, 2, 3], [4, 5, 6], [7, 8, 9]]);
     });
 });

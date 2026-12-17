@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { composed, followedBy, isRigidMatrix, isTransformMatrix, linearDeterminant, movedCoordinate, movedPoint, movedPositions, rigidInverse, symmetricEigen, turnedVector } from "./matrices";
+import { affineInverse, composed, followedBy, isRigidMatrix, isTransformMatrix, linearDeterminant, movedCoordinate, movedPoint, movedPositions, rigidInverse, symmetricEigen, transposed, turnedVector } from "./matrices";
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -251,5 +251,61 @@ describe("isRigidMatrix", () => {
             // Assert
             back.forEach((value, index) => expect(value).toBeCloseTo([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1][index]!, 12));
         });
+    });
+});
+
+describe("affineInverse", () => {
+    it("should undo a scale, a shear, a turn and a move in both orders, so either product is the identity", () => {
+        // Arrange
+        const stretch = [2, 0, 0, 0, 0.5, 3, 0, 0, 0, 0, -1.5, 0, 0, 0, 0, 1];
+        const matrix = composed([stretch, quarterTurnAboutZ, moveBy(3, -4, 7)]);
+
+        // Act
+        const inverse = affineInverse(matrix)!;
+
+        // Assert
+        followedBy(matrix, inverse).forEach((value, index) => expect(value).toBeCloseTo(IDENTITY[index]!, 12));
+        followedBy(inverse, matrix).forEach((value, index) => expect(value).toBeCloseTo(IDENTITY[index]!, 12));
+        applied(inverse, applied(matrix, [1, 2, 3])).forEach((value, axis) => expect(value).toBeCloseTo([1, 2, 3][axis]!, 12));
+    });
+
+    it("should give a mirror back as itself, and agree with the rigid inverse on a turn and a move", () => {
+        // Arrange
+        const mirror = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 4, 0, 0, 1];
+        const placement = composed([quarterTurnAboutZ, moveBy(1, 2, 3)]);
+
+        // Act
+        const undone = affineInverse(mirror)!;
+        const unplaced = affineInverse(placement)!;
+
+        // Assert
+        undone.forEach((value, index) => expect(value).toBeCloseTo(mirror[index]!, 15));
+        unplaced.forEach((value, index) => expect(value).toBeCloseTo(rigidInverse(placement)[index]!, 15));
+    });
+
+    it("should give nothing for a matrix that flattens space, however large it is", () => {
+        // Arrange
+        const flattening = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 5, 5, 5, 1];
+        const nearlyFlat = [1e6, 0, 0, 0, 0, 1e6, 0, 0, 1e6, 1e6, 1e-9, 0, 0, 0, 0, 1];
+        const zero = new Array<number>(16).fill(0);
+
+        // Act
+        const results = [flattening, nearlyFlat, zero].map(affineInverse);
+
+        // Assert
+        expect(results).toEqual([undefined, undefined, undefined]);
+        expect(affineInverse([1e-6, 0, 0, 0, 0, 1e-6, 0, 0, 0, 0, 1e-6, 0, 0, 0, 0, 1])![0]).toBeCloseTo(1e6, 3);
+    });
+});
+
+describe("transposed", () => {
+    it("should turn rows into columns, and nothing into nothing", () => {
+        // Act
+        const turned = transposed([[1, 2, 3], [4, 5, 6]]);
+        const empty = transposed([]);
+
+        // Assert
+        expect(turned).toEqual([[1, 4], [2, 5], [3, 6]]);
+        expect(empty).toEqual([]);
     });
 });

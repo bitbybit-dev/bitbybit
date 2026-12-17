@@ -1,5 +1,5 @@
 import type * as Inputs from "../../../inputs";
-import { IDENTITY_MATRIX, LINEAR_COLUMN_STARTS, MATRIX_COLUMN, POSITION_SIZE, RIGID_TOLERANCE, TRANSLATION_START } from "./matrices.constants";
+import { IDENTITY_MATRIX, LINEAR_COLUMN_STARTS, MATRIX_COLUMN, POSITION_SIZE, RIGID_TOLERANCE, SINGULAR_RATIO, TRANSLATION_START } from "./matrices.constants";
 import { dot3, length3 } from "./vectors";
 
 type Vec3 = Inputs.Base.Vector3;
@@ -47,6 +47,18 @@ export const rigidInverse = (matrix: readonly number[]): Inputs.Base.TransformMa
     return [a, d, g, 0, b, e, h, 0, c, f, i, 0, -(a * x + b * y + c * z), -(d * x + e * y + f * z), -(g * x + h * y + i * z), 1];
 };
 
+export const affineInverse = (matrix: readonly number[]): Inputs.Base.TransformMatrix | undefined => {
+    const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = matrix as [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+    const columns = [[a, b, c], [d, e, f], [g, h, i]].map((column) => length3(column as Vec3));
+    const determinant = linearDeterminant(matrix);
+    if (!(Math.abs(determinant) > SINGULAR_RATIO * columns[0]! * columns[1]! * columns[2]!)) {
+        return undefined;
+    }
+    const cofactors = [e * i - h * f, h * c - b * i, b * f - e * c, g * f - d * i, a * i - g * c, d * c - a * f, d * h - g * e, g * b - a * h, a * e - d * b].map((cofactor) => cofactor / determinant);
+    const [p, q, r, s, t, u, v, w, k] = cofactors as [number, number, number, number, number, number, number, number, number];
+    return [p, q, r, 0, s, t, u, 0, v, w, k, 0, -(p * x + s * y + v * z), -(q * x + t * y + w * z), -(r * x + u * y + k * z), 1];
+};
+
 export const linearDeterminant = (matrix: readonly number[]): number => {
     const [a, b, c, , d, e, f, , g, h, i] = matrix as [number, number, number, number, number, number, number, number, number, number, number];
     return a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e);
@@ -62,12 +74,13 @@ export const isRigidMatrix = (matrix: readonly number[], tolerance = RIGID_TOLER
 export const composed = (matrices: readonly (readonly number[])[]): Inputs.Base.TransformMatrix =>
     matrices.reduce<Inputs.Base.TransformMatrix>((total, matrix) => followedBy(total, matrix), [...IDENTITY_MATRIX]);
 
+export const transposed = <T>(rows: readonly (readonly T[])[]): T[][] => rows.length === 0 ? [] : rows[0]!.map((_, column) => rows.map(row => row[column]!));
+
 export const symmetricEigen = (matrix: readonly (readonly number[])[]): { value: number, vector: Vec3 }[] => {
     let a = matrix.map(row => [...row]);
     let v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     const multiply = (p: number[][], q: number[][]): number[][] =>
         p.map((row, i) => q[0]!.map((_, j) => row.reduce((total, _unused, k) => total + p[i]![k]! * q[k]![j]!, 0)));
-    const transpose = (p: number[][]): number[][] => p[0]!.map((_, j) => p.map(row => row[j]!));
     const size = a.flat().reduce((total, entry) => total + entry * entry, 0);
     for (let sweep = 0; sweep < 64; sweep++) {
         const off = a[0]![1]! ** 2 + a[0]![2]! ** 2 + a[1]![2]! ** 2;
@@ -88,7 +101,7 @@ export const symmetricEigen = (matrix: readonly (readonly number[])[]): { value:
             rotation[q]![q] = c;
             rotation[p]![q] = s;
             rotation[q]![p] = -s;
-            a = multiply(transpose(rotation), multiply(a, rotation));
+            a = multiply(transposed(rotation), multiply(a, rotation));
             v = multiply(v, rotation);
         }
     }

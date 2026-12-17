@@ -335,7 +335,7 @@ describe("OCCT edges tangent to planar curves", () => {
 
             // Assert
             expect(curved).toBe("Standard_DomainError: LinesTangentAtAngle: the reference is not a straight edge");
-            expect(notANumber.message).toBe("`angle` must be a finite number -Infinity or more; it is NaN.");
+            expect(notANumber.message).toBe("`angle` must be a finite number; it is NaN.");
             expect(missing.message).toBe("`reference` is missing or empty, as an operation that failed can leave it.");
         });
     });

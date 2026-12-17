@@ -963,7 +963,7 @@ describe("OCCT design features beyond the first slice", () => {
                 ["/features/5/profile: the reference finds no faces"],
                 ["/features/3/distance: the distance is above 0, not 0"],
                 ["/features/2/thickness: the thickness is 0"],
-                ["/features/3/until: one face of \"plate\" is needed here, and the reference finds 4"],
+                ["/features/3/until: one face is needed here, and the reference finds 4: narrow it with a from, a copy or a filter"],
             ]);
         });
     });

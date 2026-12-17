@@ -2,6 +2,7 @@ import { messageOf } from "@bitbybit-dev/base";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
+import { FACE_RENAMING_FEATURES } from "./constants";
 import { UNREAD_SKETCH_NOTE, unitOfDocument } from "./helpers";
 import type { DesignOutcome } from "./cache";
 import { hashText, stableJson } from "./cache";
@@ -9,6 +10,8 @@ import type { RebindEntry } from "./hints";
 import type { DesignPlan, DesignRun, DesignRunContext, DesignTrace, HollowState, SketchState } from "./state";
 import { bodyKey, isBodyKey, isSketchKey, nameInKey, sketchKey } from "./state";
 import { importPlan, localPlan } from "./local-features";
+import { freeformPlan } from "./freeform-features";
+import { namedCages, subdPlan } from "./subd-features";
 import { scriptPlan, suppliedOutcome } from "./scripts";
 import { operationPlan } from "./operation-steps";
 import { machiningPlan } from "./machining-features";
@@ -55,6 +58,7 @@ function writesOf(feature: Feature): string {
         case "extrude":
         case "revolve":
         case "sweep":
+        case "subd":
         case "loft":
         case "operation":
         case "script":
@@ -80,6 +84,10 @@ function planOf(feature: Feature, path: string, run: DesignRun): DesignPlan {
         case "boss":
         case "pocket":
             return localPlan(feature, path, run);
+        case "freeformFace":
+            return freeformPlan(feature, path, run);
+        case "subd":
+            return subdPlan(feature, path, run);
         case "keyway":
         case "flat":
         case "ringGroove":
@@ -120,6 +128,12 @@ function readOf(feature: Feature, plan: DesignPlan): unknown {
 
 function readsOf(feature: Feature, plan: DesignPlan, run: DesignRun): Set<string> {
     return new Set([...parametersIn(readOf(feature, plan), run.parameters), ...plan.reads.flatMap(key => [...stateOf(key, run).reads])]);
+}
+
+function cagesOf(feature: Feature, plan: DesignPlan, run: DesignRun): ReadonlySet<string> {
+    const read = plan.reads.flatMap(key => [...stateOf(key, run).cages ?? []]);
+    const own = feature.type === "subd" || (read.length > 0 && FACE_RENAMING_FEATURES.has(feature.type));
+    return new Set(own ? [...read, feature.id] : read);
 }
 
 function hashOf(feature: Feature, plan: DesignPlan, run: DesignRun): string {
@@ -165,6 +179,7 @@ function makesItsOwn(feature: Feature): boolean {
         case "extrude":
         case "revolve":
         case "sweep":
+        case "subd":
         case "loft":
         case "operation":
         case "script":
@@ -174,11 +189,11 @@ function makesItsOwn(feature: Feature): boolean {
     }
 }
 
-function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefined, hash: string, reads: Set<string>, run: DesignRun): void {
+function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefined, hash: string, reads: Set<string>, cages: ReadonlySet<string>, run: DesignRun): void {
     run.failed.delete(writes);
     run.hollow.delete(writes);
     if (outcome === undefined) {
-        run.hollow.set(writes, { hash, reads });
+        run.hollow.set(writes, { hash, reads, cages });
     }
     if (outcome?.kind === "sketch") {
         const face = feature.type === "sketch" && "face" in feature.on ? feature.on.face : undefined;
@@ -190,7 +205,13 @@ function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefi
     }
     const name = nameInKey(writes);
     if (outcome !== undefined) {
-        run.bodies.set(name, { shape: outcome.shape, names: outcome.names, hash, reads, ...(outcome.sheet === undefined ? {} : { sheet: outcome.sheet }) });
+        run.bodies.set(name, { shape: outcome.shape, names: outcome.names, hash, reads, cages, ...(outcome.sheet === undefined ? {} : { sheet: outcome.sheet }) });
+        if (outcome.net !== undefined) {
+            run.nets?.set(feature.id, outcome.net);
+        }
+        if (outcome.cage !== undefined) {
+            run.cages?.set(feature.id, outcome.cage);
+        }
     }
     if (!run.order.includes(name)) {
         run.order.push(name);
@@ -255,7 +276,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                     run.notes.push(...kept.notes ?? []);
                 }
                 report.cached = true;
-                apply(feature, writes, undefined, hash, readsOf(feature, plan, run), run);
+                apply(feature, writes, undefined, hash, readsOf(feature, plan, run), cagesOf(feature, plan, run), run);
             } else if (missing === undefined) {
                 hash = hashOf(feature, plan, run);
                 let outcome = run.cache.take(hash);
@@ -274,7 +295,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                     run.notes.push(...outcome.notes ?? []);
                 }
                 run.used.add(hash);
-                apply(feature, writes, outcome, hash, readsOf(feature, plan, run), run);
+                apply(feature, writes, outcome, hash, readsOf(feature, plan, run), cagesOf(feature, plan, run), run);
             } else {
                 const reason = run.failed.get(missing)!;
                 report.status = "skipped";
@@ -357,7 +378,7 @@ export function runFeatures(document: Models.OCCT.DesignPartDocument, choice: Pa
     const cached = run.supplied.size > 0 || context.cache.size > 0;
     const mayLeaveUnread = context.sketches !== true && document.features.some(feature => feature.suppressed !== undefined && feature.suppressed !== false);
     const planned = trace === undefined && (cached || mayLeaveUnread) ? plannedOf(document, choice, { ...context, digests: run.digests }) : undefined;
-    const modes = planned !== undefined && cached ? modesOf(planned, context) : undefined;
+    const modes = planned !== undefined && cached ? modesOf(planned, context, document.features) : undefined;
     const unread = planned !== undefined && mayLeaveUnread ? unreadSketches(document, planned) : new Set<number>();
     context.progress?.starting(document, document.features.length);
     const report = document.features.map((feature, index) => {
@@ -419,8 +440,9 @@ function unreadStep(feature: Feature, run: DesignRun): Models.OCCT.DesignFeature
     return { id: feature.id, type: feature.type, status: "suppressed", ms: 0, cached: false, messages: [UNREAD_SKETCH_NOTE] };
 }
 
-function modesOf(planning: Planning, context: DesignRunContext): StepMode[] {
+function modesOf(planning: Planning, context: DesignRunContext, features: readonly Feature[]): StepMode[] {
     const planned = planning.entries;
+    const listed = (index: number): boolean => (context.nets === true && features[index]!.type === "freeformFace") || (context.cages === true && features[index]!.type === "subd");
     const required = new Set(planning.made.filter(key => isBodyKey(key) || context.sketches === true));
     const shadowed = new Set<string>();
     const modes = planned.map((): StepMode => "make");
@@ -429,7 +451,7 @@ function modesOf(planning: Planning, context: DesignRunContext): StepMode[] {
         if (entry === undefined) {
             continue;
         }
-        const wanted = required.delete(entry.writes);
+        const wanted = required.delete(entry.writes) || listed(index);
         const covered = shadowed.delete(entry.writes);
         if (!wanted && covered) {
             modes[index] = "skip";
@@ -456,6 +478,8 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         derived,
         bodies: new Map(),
         sketches: new Map(),
+        nets: context.nets === true ? new Map() : undefined,
+        cages: context.cages === true ? new Map() : undefined,
         hollow: new Map(),
         failed: new Map(),
         suppressed: new Set(),
@@ -464,6 +488,7 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         materials: document.materials ?? [],
         sheetDefaults: document.sheet,
         sheetOutcomes: sheetOutcomesOf(document.features),
+        subdFeatures: new Set(document.features.filter(feature => feature.type === "subd").map(feature => feature.id)),
         order: [],
         used: context.used ?? new Set(),
         digests: context.digests ?? new Map(),
@@ -512,6 +537,8 @@ export function runDesignWaiting(document: Models.OCCT.DesignPartDocument, choic
         releasePending(run.pending);
         parts.forEach(part => release(part.shape));
     }) : undefined;
+    const nets = run.nets === undefined ? undefined : inDocumentOrder(document, run.nets);
+    const cages = run.cages === undefined ? undefined : namedCages(inDocumentOrder(document, run.cages), run);
     const waiting = new Set([...run.failed].filter(([key, reason]) => reason === "pending" && isBodyKey(key)).map(([key]) => nameInKey(key)));
     return [{
         parts,
@@ -522,7 +549,16 @@ export function runDesignWaiting(document: Models.OCCT.DesignPartDocument, choic
         ...framingOf(document),
         ...(run.pending.length === 0 ? {} : { pending: run.pending }),
         ...(sketches === undefined ? {} : { sketches }),
+        ...(nets === undefined ? {} : { nets }),
+        ...(cages === undefined ? {} : { cages }),
     }, waiting];
+}
+
+function inDocumentOrder<T>(document: Models.OCCT.DesignPartDocument, listed: ReadonlyMap<string, T>): T[] {
+    return document.features.flatMap(feature => {
+        const entry = listed.get(feature.id);
+        return entry === undefined ? [] : [structuredClone(entry)];
+    });
 }
 
 function builtSketches(document: Models.OCCT.DesignPartDocument, run: DesignRun): Models.OCCT.DesignBuiltSketch<TopoDS_Shape>[] {

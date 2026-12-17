@@ -44,6 +44,23 @@ const boxMesh = (): Inputs.OCCT.DecomposedMeshDto => {
 
 const boxBuffers = (): Inputs.OCCT.DecomposedMeshBuffersDto => meshBuffersOf(boxMesh());
 
+const ISO_CURVES: Inputs.Base.Point3[][] = [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0], [1, 1, 0]]];
+const BOX_FACE_RANGES = [0, 1, 2, 3, 4, 5].map(face => ({ face, start: face * 6, count: 6 }));
+const BLUE = [0, 0, 1];
+const RED = [1, 0, 0];
+
+const boxBuffersAsAsked = (analysisOffset: number | undefined, isoCurves: boolean): Inputs.OCCT.DecomposedMeshBuffersDto => {
+    const mesh = boxMesh();
+    return meshBuffersOf({
+        ...mesh,
+        faceList: mesh.faceList.map(face => analysisOffset === undefined ? face : { ...face, analysisValues: [0, 1, 2, 3].map(() => face.faceIndex + analysisOffset) }),
+        ...(isoCurves ? { isoCurveList: ISO_CURVES } : {}),
+    });
+};
+
+const meshedAsAsked = (_method: string, inputs: { shapes: Inputs.OCCT.TopoDSShapePointer[]; surfaceAnalysis: string; isoCurvesU: number }): Promise<Inputs.OCCT.DecomposedMeshBuffersDto[]> =>
+    Promise.resolve(inputs.shapes.map(shape => boxBuffersAsAsked(inputs.surfaceAnalysis === "none" ? undefined : (shape.hash - 101) * 10, inputs.isoCurvesU > 0)));
+
 const shapeA: Inputs.OCCT.TopoDSShapePointer = { hash: 101, type: "occ-shape" };
 const shapeB: Inputs.OCCT.TopoDSShapePointer = { hash: 102, type: "occ-shape" };
 const shapeC: Inputs.OCCT.TopoDSShapePointer = { hash: 103, type: "occ-shape" };
@@ -110,6 +127,20 @@ const instanceMatrices = (instance: pc.MeshInstance): number[][] => {
     const data = ArrayBuffer.isView(locked) ? new Float32Array(locked.buffer, locked.byteOffset, locked.byteLength / Float32Array.BYTES_PER_ELEMENT) : new Float32Array(locked);
     buffer.unlock();
     return Array.from({ length: instance.instancingCount }, (_, index) => Array.from(data.slice(index * 16, index * 16 + 16)));
+};
+const vertexColours = (instance: pc.MeshInstance, vertices: readonly number[]): number[][] => {
+    const colours: number[] = [];
+    instance.mesh!.getColors(colours);
+    return vertices.map(vertex => colours.slice(vertex * 4, vertex * 4 + 3));
+};
+const isoCurvesOf = (root: pc.Entity): pc.MeshInstance[] => {
+    const found: pc.MeshInstance[] = [];
+    root.forEach(node => {
+        if (node instanceof pc.Entity && node.render && node.name.includes("isoCurves")) {
+            found.push(...node.render.meshInstances);
+        }
+    });
+    return found;
 };
 const partEntitiesOf = (root: pc.Entity): (pc.Entity & { designPart?: { part: string; paths: string[] } })[] => root.children.filter((child): child is pc.Entity => child instanceof pc.Entity);
 
@@ -459,6 +490,43 @@ describe("drawing shapes with their appearance and design builds in PlayCanvas",
 
             // Assert
             expect(lineColours(linesOf(drawn)[0]!, [0, 23])).toEqual(["#999999", "#999999"]);
+        });
+
+        it("should draw a shape with its appearance in the colors of its surface analysis and with its iso curves when the options ask, its faces pushed behind the lines", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false, drawIsoCurves: true, isoCurvesColour: "#00ff00", surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: boxAppearance }, options });
+
+            // Assert
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "gaussian", isoCurvesU: 5, isoCurvesV: 5 }));
+            const surfaces = surfacesOf(drawn);
+            expect(surfaces).toHaveLength(1);
+            const material = surfaces[0]!.material as pc.StandardMaterial;
+            expect([material.diffuseVertexColor, material.depthBias, material.slopeDepthBias]).toEqual([true, 2, 2]);
+            expect(vertexColours(surfaces[0]!, [0, 20])).toEqual([BLUE, RED]);
+            expect((drawn.children[0] as pc.Entity & { faceRanges?: unknown }).faceRanges).toEqual([BOX_FACE_RANGES]);
+            const isoCurves = isoCurvesOf(drawn);
+            expect(isoCurves).toHaveLength(1);
+            expect(lineColours(isoCurves[0]!, [0, 3])).toEqual(["#00ff00", "#00ff00"]);
+        });
+
+        it("should color a list of shapes with their appearance by one analysis range across them all", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.mean };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [{ shape: shapeA, appearance: boxAppearance }, { shape: shapeB, appearance: boxAppearance }], options });
+
+            // Assert
+            const [first, second] = drawn.children.map(child => surfacesOf(child as pc.Entity)[0]!);
+            expect(vertexColours(first!, [0])).toEqual([BLUE]);
+            expect(vertexColours(second!, [20])).toEqual([RED]);
+            expect(vertexColours(first!, [20])).not.toEqual([RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 15 });
         });
 
         it("should mesh a list of them in one call to the worker", async () => {
@@ -829,6 +897,119 @@ describe("drawing shapes with their appearance and design builds in PlayCanvas",
             const surface = surfacesOf(drawn)[0]!;
             expect(surface.instancingCount).toBe(1);
             expect(instanceMatrices(surface)[0]).toEqual(at(0));
+        });
+
+        it("should draw each part's faces in the colors of its surface analysis when asked, one mesh instance in the analysis material, a hardware instance per placement", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0, 10], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian } });
+
+            // Assert
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "gaussian" }));
+            const [box, pin] = partEntitiesOf(drawn);
+            const [boxSurface, pinSurface] = [surfacesOf(box!), surfacesOf(pin!)];
+            expect([boxSurface.length, pinSurface.length]).toEqual([1, 1]);
+            expect((boxSurface[0]!.material as pc.StandardMaterial).diffuseVertexColor).toBe(true);
+            expect(pinSurface[0]!.material).toBe(boxSurface[0]!.material);
+            expect([boxSurface[0]!.instancingCount, pinSurface[0]!.instancingCount]).toEqual([2, 1]);
+            expect(boxSurface[0]!.instancingData!.vertexBuffer).toBe(linesOf(box!)[0]!.instancingData!.vertexBuffer);
+            expect(vertexColours(boxSurface[0]!, [0])).toEqual([BLUE]);
+            expect(vertexColours(pinSurface[0]!, [20])).toEqual([RED]);
+            expect(vertexColours(boxSurface[0]!, [20])).not.toEqual([RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 15 });
+        });
+
+        it("should color the analysis between the values the options give, whatever the parts carry", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian, analysisMin: 0, analysisMax: 5 } });
+
+            // Assert
+            const [box, pin] = partEntitiesOf(drawn);
+            expect(vertexColours(surfacesOf(box!)[0]!, [0, 20])).toEqual([BLUE, RED]);
+            expect(vertexColours(surfacesOf(pin!)[0]!, [0])).toEqual([RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 5 });
+        });
+
+        it("should mesh and draw every part again when the surface analysis is turned on, and draw the looks again from the meshes it kept when it is turned off", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options });
+            const [plainBox] = partEntitiesOf(drawn);
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian }, group: drawn });
+            const analysed = partEntitiesOf(drawn).map(part => (surfacesOf(part)[0]!.material as pc.StandardMaterial).diffuseVertexColor);
+            const range = draw.drawHelper.surfaceAnalysisRangeOf(drawn);
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options, group: drawn });
+
+            // Assert
+            expect(workerCall).toHaveBeenCalledTimes(2);
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "none", isoCurvesU: 0, isoCurvesV: 0 }));
+            expect(workerCall.mock.calls[1]![1]).toEqual(expect.objectContaining({ shapes: [shapeA, shapeB], surfaceAnalysis: "gaussian" }));
+            expect(plainBox!.parent).toBeNull();
+            expect(analysed).toEqual([true, true]);
+            expect(surfacesOf(partEntitiesOf(drawn)[0]!).map(diffuseOf)).toEqual(["#ffffff", "#000000"]);
+            expect(range).toEqual({ min: 0, max: 15 });
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toBeUndefined();
+        });
+
+        it("should draw again the parts it kept when a new part moves the range of the surface analysis", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const analysed = { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian };
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: analysed });
+            const [box] = partEntitiesOf(drawn);
+            const before = vertexColours(surfacesOf(box!)[0]!, [20]);
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0], [20], { id: "nut-3", shape: shapeC }), options: analysed, group: drawn });
+
+            // Assert
+            const [redrawnBox] = partEntitiesOf(drawn);
+            expect(workerCall).toHaveBeenCalledTimes(2);
+            expect(workerCall.mock.calls[1]![1].shapes).toEqual([shapeC]);
+            expect(box!.parent).toBeNull();
+            expect(vertexColours(surfacesOf(redrawnBox!)[0]!, [20])).not.toEqual(before);
+        });
+
+        it("should draw each part's iso curves when asked, in their color, on the part's hardware instances as they move", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const isoOptions = { ...options, drawIsoCurves: true, isoCurvesColour: "#00ff00" };
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0, 10], [20]), options: isoOptions });
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0, 30], [20]), options: isoOptions, group: drawn });
+
+            // Assert
+            expect(workerCall).toHaveBeenCalledTimes(1);
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ drawIsoCurves: true, isoCurvesU: 5, isoCurvesV: 5 }));
+            const [box] = partEntitiesOf(drawn);
+            const [isoCurves] = isoCurvesOf(box!);
+            expect(isoCurves!.instancingCount).toBe(2);
+            expect(isoCurves!.instancingData!.vertexBuffer).toBe(surfacesOf(box!)[0]!.instancingData!.vertexBuffer);
+            expect(instanceMatrices(isoCurves!)[1]).toEqual(at(30));
+            expect(lineColours(isoCurves!, [0])).toEqual(["#00ff00"]);
+        });
+
+        it("should free the line material of the iso curves of a part it draws again", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, drawIsoCurves: true } });
+            const [isoCurves] = isoCurvesOf(partEntitiesOf(drawn)[0]!);
+            const destroy = vi.spyOn(isoCurves!.material!, "destroy");
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options, group: drawn });
+
+            // Assert
+            expect(destroy).toHaveBeenCalled();
+            expect(isoCurvesOf(drawn)).toHaveLength(0);
         });
 
         it("should draw no faces and no edges when the options turn them off", async () => {

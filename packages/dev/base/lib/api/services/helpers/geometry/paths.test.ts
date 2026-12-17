@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
-import { pathLength3, pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "./paths";
+import { miterOffset, pathLength3, pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "./paths";
 
 const L_PATH: Inputs.Base.Point3[] = [[0, 0, 0], [1, 0, 0], [1, 1, 0]];
 const SQUARE_PATH: Inputs.Base.Point3[] = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]];
@@ -155,5 +155,30 @@ describe("roundedPath3", () => {
         expect(repeatedPositions(rounded)).toEqual([]);
         expect(rounded).toHaveLength(11);
         expect(rounded[5]).toEqual([10, 5, 0]);
+    });
+});
+
+describe("miterOffset", () => {
+    it("should move a point the distance along one side, and out along the bisector at a corner so it keeps the distance from both", () => {
+        // Act
+        const alone = miterOffset([[1, 0, 0]], 2);
+        const corner = miterOffset([[1, 0, 0], [0, 1, 0]], 1);
+
+        // Assert
+        expect(alone).toEqual([2, 0, 0]);
+        expect(corner).toEqual(near([1, 1, 0]));
+    });
+
+    it("should reach at most four times the distance at a sharp corner, follow the first side when the sides cancel, and give nothing for no sides", () => {
+        // Act
+        const sharp = miterOffset([[1, 0, 0], [-0.96, 0.28, 0]], 1)!;
+        const opposite = miterOffset([[1, 0, 0], [-1, 0, 0]], 3);
+        const none = miterOffset([], 1);
+
+        // Assert
+        expect(Math.hypot(...sharp)).toBeCloseTo(4, 12);
+        expect(sharp[1]).toBeGreaterThan(0);
+        expect(opposite).toEqual([3, 0, 0]);
+        expect(none).toBeUndefined();
     });
 });

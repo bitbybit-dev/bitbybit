@@ -3,7 +3,7 @@ import { resolveDto } from "@bitbybit-dev/base";
 import * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
 import type * as Resolved from "../../../api/resolved-inputs";
-import { checkedFlag, checkedWithin } from "../../base/input-checks";
+import { checkedFlag, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type { FastenerShapes } from "./fastener-shapes";
 
 /**

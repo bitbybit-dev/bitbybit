@@ -3,8 +3,10 @@ import type { OccHelper } from "../../occ-helper";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { resolveDto } from "@bitbybit-dev/base";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type * as Resolved from "../../api/resolved-inputs";
 import { released } from "../base/release";
+import { shellOfCheckedPatches, shellOfPatches } from "../base/nurbs-nets";
 
 /**
  * Shells in OpenCascade: sets of faces joined along their edges. A shell that closes on itself with
@@ -88,6 +90,57 @@ export class OCCTShell {
     sewFacesWithHistory(inputs: Inputs.OCCT.SewDto<TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
         const resolved = resolveDto(Inputs.OCCT.SewDto, inputs) as Resolved.OCCT.SewDto<TopoDS_Shape>;
         return this.och.shellsService.sewFacesWithHistory(resolved);
+    }
+
+    /**
+     * Joins NURBS patches into one shell, each seam becoming one edge the two patches share.
+     *
+     * A seam names two patch sides that run along the same curve within `tolerance`; no control
+     * point moves to close a gap. A shell that closes is turned outward, ready for
+     * `shapes.solid.fromClosedShell`. Experimental: the inputs may still change.
+     * @param inputs - The patches, the seams that join their sides and the tolerance
+     * @returns The shell
+     * @group create
+     * @shortname from nurbs patches
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const net = (bulge: number) => [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => [i * 3, j * 3, i % 3 === 0 || j % 3 === 0 ? 0 : bulge] as Bit.Inputs.Base.Point3));
+     * const top = bitbybit.nurbs.surface.create({ degreeU: 3, degreeV: 3, poles: net(2) });
+     * const bottom = bitbybit.nurbs.surface.create({ degreeU: 3, degreeV: 3, poles: net(-2) });
+     * const seams = (["uStart", "uEnd", "vStart", "vEnd"] as const).map(side => ({ patch: 0, side, otherPatch: 1, otherSide: side }));
+     * const pillow = await bitbybit.occt.shapes.shell.fromNurbsPatches({ patches: [top, bottom], seams });
+     * ```
+     */
+    fromNurbsPatches(inputs: Inputs.OCCT.ShellFromNurbsPatchesDto): TopoDS_Shell {
+        const resolved = resolveDto(Inputs.OCCT.ShellFromNurbsPatchesDto, inputs) as Resolved.OCCT.ShellFromNurbsPatchesDto;
+        return this.och.converterService.castAndRelease(shellOfPatches(this.occ, resolved, resolved.tolerance, "shapes.shell.fromNurbsPatches"));
+    }
+
+    /**
+     * Makes a shell of NURBS faces following the smooth surface of a subdivision cage, the patches
+     * `subd.limit.toNurbsPatches` gives, each seam one shared edge.
+     *
+     * A cage that closes on itself gives a closed shell, turned outward; `shapes.solid.fromSubd` makes
+     * the solid in one step. Experimental: the inputs may still change.
+     * @param inputs - The cage, the continuity, the levels and the tolerance
+     * @returns The shell
+     * @group create
+     * @shortname from subd
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const cage = bitbybit.subd.create.plane({ width: 4, length: 4 });
+     * const sheet = await bitbybit.occt.shapes.shell.fromSubd({ cage });
+     * ```
+     */
+    fromSubd(inputs: Inputs.OCCT.SubdToShapeDto): TopoDS_Shell {
+        const resolved = resolveDto(Inputs.OCCT.SubdToShapeDto, inputs) as Resolved.OCCT.SubdToShapeDto;
+        const tolerance = checkedWithin(resolved.tolerance, "tolerance", { above: 0 });
+        const network = this.och.base.subd.limit.toNurbsPatches({ cage: resolved.cage, continuity: resolved.continuity, levels: resolved.levels });
+        return this.och.converterService.castAndRelease(shellOfCheckedPatches(this.occ, network, tolerance, "shapes.shell.fromSubd"));
     }
 
     /**

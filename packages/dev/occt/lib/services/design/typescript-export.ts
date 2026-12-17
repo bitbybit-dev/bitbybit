@@ -21,7 +21,9 @@ import { SheetCodeWriter } from "./typescript-export-sheet";
 import { expressionCode, functionKey } from "./typescript-expressions";
 import { textArgumentsOf } from "./typescript-arguments";
 import { isSheetStart, isSheetType } from "./sheet-kinds";
-import type { SheetFeature } from "./sheet-types";
+import type { SheetCodeWriting, SheetFeature } from "./sheet-types";
+import { writeFreeformFace } from "./typescript-export-freeform";
+import { subdCallCode } from "./typescript-export-subd";
 
 
 function commentText(text: string): string {
@@ -55,23 +57,6 @@ function readsConfiguration(value: unknown): boolean {
     return isRecord(value) && Object.values(value).some(readsConfiguration);
 }
 
-function bodiesIn(value: unknown): string[] {
-    if (Array.isArray(value)) {
-        return value.flatMap(bodiesIn);
-    }
-    if (!isRecord(value)) {
-        return [];
-    }
-    return hasOnlyKey(value, "body") && typeof value["body"] === "string" ? [value["body"]] : Object.values(value).flatMap(bodiesIn);
-}
-
-function bodiesRead(feature: Models.OCCT.DesignFeature): string[] {
-    const own = "body" in feature && typeof feature.body === "string" ? [feature.body] : [];
-    const tools = feature.type === "boolean" ? feature.tools : [];
-    const params = feature.type === "operation" ? bodiesIn(feature.params) : [];
-    return [...own, ...tools, ...params];
-}
-
 interface ResultFeature {
     id: string;
     body?: string | undefined;
@@ -88,6 +73,7 @@ class Exporter {
     private readonly mathHelpers = new Map<MathHelper, string>();
     private formatterName: string | undefined = undefined;
     private readonly sheets: SheetCodeWriter;
+    private readonly writing: SheetCodeWriting;
 
     private readonly helperName = (kind: MathHelper): string => {
         if (MATH_HELPERS[kind].uses !== undefined) {
@@ -102,14 +88,15 @@ class Exporter {
     };
 
     constructor(private readonly document: Models.OCCT.DesignPartDocument, private readonly run: DesignRun, private readonly trace: ReadonlyMap<string, DesignTrace>, private readonly choice: ParameterChoice) {
-        this.sheets = new SheetCodeWriter({
+        this.writing = {
             code: value => this.code(value),
             variable: id => this.variable(id),
             named: (id, name) => this.variables.set(id, name),
             fresh: (id, suffix) => this.fresh(id, suffix),
             line: text => this.line(text),
             outline: sketchId => this.outline(sketchId),
-        }, document);
+        };
+        this.sheets = new SheetCodeWriter(this.writing, document);
     }
 
     private fresh(id: string, suffix = ""): string {
@@ -458,7 +445,7 @@ class Exporter {
         if ((feature.type === "transform" || (feature.type === "mirror" && feature.keepOriginal === false)) && this.sheets.isSheet(feature.body)) {
             return this.sheets.moved(feature);
         }
-        this.sheets.unwrapped(bodiesRead(feature));
+        this.sheets.unwrapped(feature);
         switch (feature.type) {
             case "sketch":
                 return this.sketch(feature, trace);
@@ -504,6 +491,10 @@ class Exporter {
                 this.line(`${body} = await occt.features.${call};`);
                 return;
             }
+            case "freeformFace":
+                return writeFreeformFace(this.writing, feature, trace.indexes![0]!, trace.periodic ?? [false, false]);
+            case "subd":
+                return this.result(feature, subdCallCode(feature, trace.closed !== false, value => this.code(value)));
             case "transform": {
                 const body = this.variable(feature.body);
                 const pivot = feature.pivot === undefined ? "[0, 0, 0]" : this.code(feature.pivot);

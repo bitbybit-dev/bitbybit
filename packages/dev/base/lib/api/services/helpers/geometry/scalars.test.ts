@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { degreesOf, fractionOf, interpolated, niceStep, radiansOf, roundedTo, roundedToMillionths, shortestAngle, smoothstep } from "./scalars";
+import { binomial, clamped, degreesOf, fractionOf, interpolated, niceStep, radiansOf, roundedTo, roundedToMillionths, shortestAngle, smoothstep, wrapped, wrappedIndex } from "./scalars";
 
 describe("scalar helpers", () => {
     it("should ease from 0 to 1 with no slope at either end, held outside them", () => {
@@ -102,5 +102,37 @@ describe("scalar helpers", () => {
 
         // Assert
         expect(steps).toEqual([1, 2, 2, 5, 10, 0.0005, 100]);
+    });
+
+    it("should hold a number within a range, the nearer end for one outside it", () => {
+        // Act
+        const held = [-1, 0, 1.5, 3, 5].map(value => clamped(value, 0, 3));
+
+        // Assert
+        expect(held).toEqual([0, 0, 1.5, 3, 3]);
+    });
+
+    it("should wrap a number into a range from either side, the start for an empty range", () => {
+        // Act
+        const values = [wrapped(1.5, 0, 1), wrapped(-0.25, 0, 1), wrapped(370, 0, 360), wrapped(4, 0, 4), wrapped(-1, 2, 6), wrapped(7, 3, 3)];
+
+        // Assert
+        expect(values).toEqual([0.5, 0.75, 10, 0, 3, 3]);
+    });
+
+    it("should wrap an index into a count from either side", () => {
+        // Act
+        const indexes = [-1, 0, 3, 4, 9, -9].map(index => wrappedIndex(index, 4));
+
+        // Assert
+        expect(indexes).toEqual([3, 0, 3, 0, 1, 3]);
+    });
+
+    it("should count the ways to choose k of n, from Pascal's triangle and past it", () => {
+        // Act
+        const values = [binomial(0, 0), binomial(5, 2), binomial(10, 10), binomial(31, 15), binomial(40, 20), binomial(50, 3), binomial(3, 5), binomial(3, -1)];
+
+        // Assert
+        expect(values).toEqual([1, 10, 1, 300540195, 137846528820, 19600, 0, 0]);
     });
 });

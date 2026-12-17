@@ -138,6 +138,57 @@ export namespace Base {
         pieces: number[];
         count: number;
     };
+    // @beta
+    export interface NurbsCurve {
+        degree: number;
+        knots: number[];
+        multiplicities: number[];
+        periodic?: boolean | undefined;
+        poles: Base.Point3[];
+        weights?: number[] | undefined;
+    }
+    // @beta
+    export interface NurbsSeam {
+        otherPatch: number;
+        otherSide: "uStart" | "uEnd" | "vStart" | "vEnd";
+        patch: number;
+        side: "uStart" | "uEnd" | "vStart" | "vEnd";
+    }
+    // @beta
+    export interface NurbsSurface {
+        degreeU: number;
+        degreeV: number;
+        knotsU: number[];
+        knotsV: number[];
+        multiplicitiesU: number[];
+        multiplicitiesV: number[];
+        periodicU?: boolean | undefined;
+        periodicV?: boolean | undefined;
+        poles: Base.Point3[][];
+        weights?: number[][] | undefined;
+    }
+    // @beta
+    export interface NurbsSurfaceMap {
+        entriesPerSample: number;
+        indices: number[];
+        parametersU: number[];
+        parametersV: number[];
+        poleCountU: number;
+        poleCountV: number;
+        samplesU: number;
+        samplesV: number;
+        triangles: number[];
+        weights: number[];
+        weightsU: number[];
+        weightsV: number[];
+    }
+    // @beta
+    export enum patchContinuityEnum {
+        // (undocumented)
+        position = "position",
+        // (undocumented)
+        tangent = "tangent"
+    }
     // @deprecated
     export type Plane3 = Frame;
     export type Point2 = [number, number];
@@ -394,6 +445,79 @@ export namespace Base {
     }
     export type Segment2 = [Point2, Point2];
     export type Segment3 = [Point3, Point3];
+    // @beta
+    export interface SubdCage {
+        corners?: string[] | undefined;
+        creases?: SubdCrease[] | undefined;
+        faceIds?: string[] | undefined;
+        faces: number[][];
+        pointIds?: string[] | undefined;
+        points: Base.Point3[];
+        symmetry?: SubdSymmetry | undefined;
+        tags?: Record<string, string[]> | undefined;
+    }
+    // @beta
+    export interface SubdCrease extends SubdEdge {
+        sharpness: number;
+    }
+    // @beta
+    export interface SubdEdge {
+        a: string;
+        b: string;
+    }
+    // @beta
+    export interface SubdInfo {
+        boundaryLoops: string[][];
+        budget: number;
+        closed: boolean;
+        edgeCount: number;
+        eulerCharacteristic: number;
+        extraordinaryPoints: string[];
+        faceCount: number;
+        pointCount: number;
+        quadsOnly: boolean;
+        valences: number[];
+    }
+    // @beta
+    export interface SubdMap {
+        column: number[];
+        edgeLines: number[][];
+        level: number;
+        limitPointCount: number;
+        pointCount: number;
+        rowStart: number[];
+        signature: string;
+        triangleFaces: number[];
+        triangles: number[];
+        weight: number[];
+    }
+    // @beta
+    export interface SubdPatches {
+        faceIds: string[];
+        patches: NurbsSurface[];
+        quadIds: string[];
+        seams: NurbsSeam[];
+    }
+    // @beta
+    export interface SubdSymmetry {
+        normal: Base.Vector3;
+        origin: Base.Point3;
+    }
+    // @beta
+    export interface SurfaceAddress {
+        face: string;
+        u: number;
+        v: number;
+    }
+    // @beta
+    export enum surfaceContinuityEnum {
+        // (undocumented)
+        curvature = "curvature",
+        // (undocumented)
+        position = "position",
+        // (undocumented)
+        tangent = "tangent"
+    }
     export enum topBottomEnum {
         // (undocumented)
         bottom = "bottom",
@@ -470,6 +594,10 @@ export class BaseBitByBit {
     readonly math: MathBitByBit;
     // (undocumented)
     readonly mesh: MeshBitByBit;
+    // Warning: (ae-incompatible-release-tags) The symbol "nurbs" is marked as @public, but its signature references "Nurbs" which is marked as @beta
+    //
+    // (undocumented)
+    readonly nurbs: Nurbs;
     // (undocumented)
     readonly point: Point;
     // (undocumented)
@@ -480,6 +608,10 @@ export class BaseBitByBit {
     readonly recipes: Recipes;
     get settings(): BitbybitSettings;
     set settings(settings: BitbybitSettings);
+    // Warning: (ae-incompatible-release-tags) The symbol "subd" is marked as @public, but its signature references "Subd" which is marked as @beta
+    //
+    // (undocumented)
+    readonly subd: Subd;
     // (undocumented)
     readonly textService: TextBitByBit;
     // (undocumented)
@@ -2003,7 +2135,7 @@ export class EngineeringThreadsIso {
 }
 
 // @public
-export function englishList(items: readonly string[]): string;
+export function englishList(items: readonly string[], conjunction?: string): string;
 
 // @public
 export function fillFailureMessage(template: string, details: KernelFailureDetails | undefined, formatList?: (items: readonly string[]) => string): string;
@@ -2084,7 +2216,7 @@ export interface FoldSection {
 
 // @public
 export class Frame {
-    constructor(vector: Vector, math: MathBitByBit, geometryHelper: GeometryHelper);
+    constructor(vector: Vector, math: MathBitByBit, _geometryHelper: GeometryHelper);
     bestFit(inputs: Inputs_2.Frame.BestFitDto): Inputs_2.Base.Frame;
     create(inputs: Inputs_2.Frame.CreateFrameDto): Inputs_2.Base.Frame;
     direction(inputs: Inputs_2.Frame.FrameDto): Inputs_2.Base.Vector3;
@@ -2460,7 +2592,9 @@ declare namespace Inputs {
         IO,
         Frame_2 as Frame,
         Engineering_2 as Engineering,
-        Recipes_2 as Recipes
+        Recipes_2 as Recipes,
+        Nurbs_2 as Nurbs,
+        Subd_2 as Subd
     }
 }
 
@@ -3449,6 +3583,12 @@ namespace Math_2 {
         operation?: mathTwoNrOperatorEnum | undefined;
         second?: number | undefined;
     }
+    // @beta
+    class BinomialDto {
+        constructor(n?: number, k?: number);
+        k?: number | undefined;
+        n?: number | undefined;
+    }
     class ClampDto {
         constructor(number?: number, min?: number, max?: number);
         max?: number | undefined;
@@ -3697,6 +3837,8 @@ namespace Math_3 {
     // (undocumented)
     type ActionOnTwoNumbersDto = WithDefaults<Inputs_2.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
     // (undocumented)
+    type BinomialDto = WithDefaults<Inputs_2.Math.BinomialDto, "n" | "k">;
+    // (undocumented)
     type ClampDto = WithDefaults<Inputs_2.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
     type ConvertLengthDto = WithDefaults<Inputs_2.Math.ConvertLengthDto, "value" | "from" | "to">;
@@ -3747,6 +3889,8 @@ export class MathBitByBit {
     add(inputs: Inputs_2.Math.TwoNumbersDto): number;
     asin(inputs: Inputs_2.Math.NumberDto): number;
     atan(inputs: Inputs_2.Math.NumberDto): number;
+    // @beta
+    binomial(inputs: Inputs_2.Math.BinomialDto): number;
     ceil(inputs: Inputs_2.Math.NumberDto): number;
     clamp(inputs: Inputs_2.Math.ClampDto): number;
     convertLength(inputs: Inputs_2.Math.ConvertLengthDto): number;
@@ -3847,6 +3991,11 @@ namespace Mesh {
         mesh: Base.Mesh3;
         tolerance?: number | undefined;
     }
+    // @beta
+    class PointGridDto {
+        constructor(points?: Base.Point3[][]);
+        points: Base.Point3[][];
+    }
     class PointTriangleDto {
         constructor(point?: Base.Point3, triangle?: Base.Triangle3);
         point: Base.Point3;
@@ -3905,6 +4054,8 @@ namespace Mesh_2 {
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_2.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
+    type PointGridDto = Inputs_2.Mesh.PointGridDto;
+    // (undocumented)
     type PointTriangleDto = Inputs_2.Mesh.PointTriangleDto;
     // (undocumented)
     type PolygonWithHolesDto = Inputs_2.Mesh.PolygonWithHolesDto;
@@ -3927,6 +4078,8 @@ export class MeshBitByBit {
     closestPointOnTriangle(inputs: Inputs_2.Mesh.PointTriangleDto): Inputs_2.Base.TrianglePoint3;
     creasedNormals(inputs: Inputs_2.Mesh.CreasedNormalsDto): Inputs_2.Base.IndexedMesh;
     fromIndexed(inputs: Inputs_2.Mesh.IndexedMeshDto): Inputs_2.Base.Mesh3;
+    // @beta
+    fromPointGrid(inputs: Inputs_2.Mesh.PointGridDto): Inputs_2.Base.IndexedMesh;
     frustum(inputs: Inputs_2.Mesh.FrustumDto): Inputs_2.Base.Mesh3;
     icosphere(inputs: Inputs_2.Mesh.IcosphereDto): Inputs_2.Base.Mesh3;
     isPointInside(inputs: Inputs_2.Mesh.MeshPointDto): boolean;
@@ -3959,6 +4112,228 @@ export type NumberBounds = {
     readonly exclusiveMax?: boolean;
 };
 
+// @beta
+export class Nurbs {
+    constructor();
+    // (undocumented)
+    readonly curve: NurbsCurves;
+    // (undocumented)
+    readonly surface: NurbsSurfaces;
+}
+
+// @beta
+namespace Nurbs_2 {
+    class NurbsCurveCreateDto {
+        constructor(poles?: Base.Point3[], degree?: number, weights?: number[], knots?: number[], multiplicities?: number[], periodic?: boolean);
+        degree?: number | undefined;
+        knots?: number[] | undefined;
+        multiplicities?: number[] | undefined;
+        periodic?: boolean | undefined;
+        poles: Base.Point3[];
+        weights?: number[] | undefined;
+    }
+    class NurbsCurveDegreeDto {
+        constructor(curve?: Base.NurbsCurve, degree?: number);
+        curve: Base.NurbsCurve;
+        degree?: number | undefined;
+    }
+    class NurbsCurveDerivativesDto {
+        constructor(curve?: Base.NurbsCurve, parameter?: number, order?: number);
+        curve: Base.NurbsCurve;
+        order?: number | undefined;
+        parameter?: number | undefined;
+    }
+    class NurbsCurveDto {
+        constructor(curve?: Base.NurbsCurve);
+        curve: Base.NurbsCurve;
+    }
+    class NurbsCurveKnotsDto {
+        constructor(curve?: Base.NurbsCurve, knots?: number[]);
+        curve: Base.NurbsCurve;
+        knots: number[];
+    }
+    class NurbsCurveParameterDto {
+        constructor(curve?: Base.NurbsCurve, parameter?: number);
+        curve: Base.NurbsCurve;
+        parameter?: number | undefined;
+    }
+    class NurbsCurveRefineDto {
+        constructor(curve?: Base.NurbsCurve, poleCount?: number);
+        curve: Base.NurbsCurve;
+        poleCount?: number | undefined;
+    }
+    class NurbsCurveSegmentsDto {
+        constructor(curve?: Base.NurbsCurve, segmentsPerSpan?: number);
+        curve: Base.NurbsCurve;
+        segmentsPerSpan?: number | undefined;
+    }
+    class NurbsSurfaceCompileDto {
+        constructor(surface?: Base.NurbsSurface, samplesU?: number, samplesV?: number, parametersU?: number[], parametersV?: number[]);
+        parametersU?: number[] | undefined;
+        parametersV?: number[] | undefined;
+        samplesU?: number | undefined;
+        samplesV?: number | undefined;
+        surface: Base.NurbsSurface;
+    }
+    class NurbsSurfaceContinuityDto {
+        constructor(surface?: Base.NurbsSurface, uStart?: Base.surfaceContinuityEnum, uEnd?: Base.surfaceContinuityEnum, vStart?: Base.surfaceContinuityEnum, vEnd?: Base.surfaceContinuityEnum);
+        surface: Base.NurbsSurface;
+        uEnd?: Base.surfaceContinuityEnum | undefined;
+        uStart?: Base.surfaceContinuityEnum | undefined;
+        vEnd?: Base.surfaceContinuityEnum | undefined;
+        vStart?: Base.surfaceContinuityEnum | undefined;
+    }
+    class NurbsSurfaceCreateDto {
+        constructor(poles?: Base.Point3[][], degreeU?: number, degreeV?: number, weights?: number[][], knotsU?: number[], multiplicitiesU?: number[], knotsV?: number[], multiplicitiesV?: number[], periodicU?: boolean, periodicV?: boolean);
+        degreeU?: number | undefined;
+        degreeV?: number | undefined;
+        knotsU?: number[] | undefined;
+        knotsV?: number[] | undefined;
+        multiplicitiesU?: number[] | undefined;
+        multiplicitiesV?: number[] | undefined;
+        periodicU?: boolean | undefined;
+        periodicV?: boolean | undefined;
+        poles: Base.Point3[][];
+        weights?: number[][] | undefined;
+    }
+    class NurbsSurfaceDegreeDto {
+        constructor(surface?: Base.NurbsSurface, degreeU?: number, degreeV?: number);
+        degreeU?: number | undefined;
+        degreeV?: number | undefined;
+        surface: Base.NurbsSurface;
+    }
+    class NurbsSurfaceDerivativesDto {
+        constructor(surface?: Base.NurbsSurface, u?: number, v?: number, order?: number);
+        order?: number | undefined;
+        surface: Base.NurbsSurface;
+        u?: number | undefined;
+        v?: number | undefined;
+    }
+    class NurbsSurfaceDto {
+        constructor(surface?: Base.NurbsSurface);
+        surface: Base.NurbsSurface;
+    }
+    class NurbsSurfaceEvaluateDto {
+        constructor(map?: Base.NurbsSurfaceMap, poles?: ArrayLike<number>, output?: Float32Array | Float64Array);
+        map: Base.NurbsSurfaceMap;
+        output?: Float32Array | Float64Array | undefined;
+        poles: ArrayLike<number>;
+    }
+    class NurbsSurfaceIsoCurveDto {
+        constructor(surface?: Base.NurbsSurface, parameter?: number, isoU?: boolean);
+        isoU?: boolean | undefined;
+        parameter?: number | undefined;
+        surface: Base.NurbsSurface;
+    }
+    class NurbsSurfaceMovePolesDto {
+        constructor(surface?: Base.NurbsSurface, poleIndexes?: [number, number][], translations?: Base.Vector3[], locked?: boolean[][], refuseLocked?: boolean);
+        locked?: boolean[][] | undefined;
+        poleIndexes: [number, number][];
+        refuseLocked?: boolean | undefined;
+        surface: Base.NurbsSurface;
+        translations: Base.Vector3[];
+    }
+    class NurbsSurfaceParameterDto {
+        constructor(surface?: Base.NurbsSurface, u?: number, v?: number);
+        surface: Base.NurbsSurface;
+        u?: number | undefined;
+        v?: number | undefined;
+    }
+    class NurbsSurfaceRefineDto {
+        constructor(surface?: Base.NurbsSurface, poleCountU?: number, poleCountV?: number);
+        poleCountU?: number | undefined;
+        poleCountV?: number | undefined;
+        surface: Base.NurbsSurface;
+    }
+    class NurbsSurfaceSegmentsDto {
+        constructor(surface?: Base.NurbsSurface, segmentsPerSpan?: number);
+        segmentsPerSpan?: number | undefined;
+        surface: Base.NurbsSurface;
+    }
+}
+
+// @public
+namespace Nurbs_3 {
+    // (undocumented)
+    type NurbsCurveCreateDto = WithDefaults<Inputs_2.Nurbs.NurbsCurveCreateDto, "degree" | "periodic">;
+    // (undocumented)
+    type NurbsCurveDegreeDto = WithDefaults<Inputs_2.Nurbs.NurbsCurveDegreeDto, "degree">;
+    // (undocumented)
+    type NurbsCurveDerivativesDto = WithDefaults<Inputs_2.Nurbs.NurbsCurveDerivativesDto, "parameter" | "order">;
+    // (undocumented)
+    type NurbsCurveDto = Inputs_2.Nurbs.NurbsCurveDto;
+    // (undocumented)
+    type NurbsCurveKnotsDto = Inputs_2.Nurbs.NurbsCurveKnotsDto;
+    // (undocumented)
+    type NurbsCurveParameterDto = WithDefaults<Inputs_2.Nurbs.NurbsCurveParameterDto, "parameter">;
+    // (undocumented)
+    type NurbsCurveRefineDto = Inputs_2.Nurbs.NurbsCurveRefineDto;
+    // (undocumented)
+    type NurbsCurveSegmentsDto = WithDefaults<Inputs_2.Nurbs.NurbsCurveSegmentsDto, "segmentsPerSpan">;
+    // (undocumented)
+    type NurbsSurfaceCompileDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceCompileDto, "samplesU" | "samplesV">;
+    // (undocumented)
+    type NurbsSurfaceContinuityDto = Inputs_2.Nurbs.NurbsSurfaceContinuityDto;
+    // (undocumented)
+    type NurbsSurfaceCreateDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceCreateDto, "degreeU" | "degreeV" | "periodicU" | "periodicV">;
+    // (undocumented)
+    type NurbsSurfaceDegreeDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceDegreeDto, "degreeU" | "degreeV">;
+    // (undocumented)
+    type NurbsSurfaceDerivativesDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceDerivativesDto, "u" | "v" | "order">;
+    // (undocumented)
+    type NurbsSurfaceDto = Inputs_2.Nurbs.NurbsSurfaceDto;
+    // (undocumented)
+    type NurbsSurfaceEvaluateDto = Inputs_2.Nurbs.NurbsSurfaceEvaluateDto;
+    // (undocumented)
+    type NurbsSurfaceIsoCurveDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceIsoCurveDto, "parameter" | "isoU">;
+    // (undocumented)
+    type NurbsSurfaceMovePolesDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceMovePolesDto, "refuseLocked">;
+    // (undocumented)
+    type NurbsSurfaceParameterDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceParameterDto, "u" | "v">;
+    // (undocumented)
+    type NurbsSurfaceRefineDto = Inputs_2.Nurbs.NurbsSurfaceRefineDto;
+    // (undocumented)
+    type NurbsSurfaceSegmentsDto = WithDefaults<Inputs_2.Nurbs.NurbsSurfaceSegmentsDto, "segmentsPerSpan">;
+}
+
+// @beta
+export class NurbsCurves {
+    bezierSegments(inputs: Inputs_2.Nurbs.NurbsCurveDto): Inputs_2.Base.NurbsCurve[];
+    clamp(inputs: Inputs_2.Nurbs.NurbsCurveDto): Inputs_2.Base.NurbsCurve;
+    controlPolyline(inputs: Inputs_2.Nurbs.NurbsCurveDto): Inputs_2.Base.Polyline3;
+    create(inputs: Inputs_2.Nurbs.NurbsCurveCreateDto): Inputs_2.Base.NurbsCurve;
+    derivativesAt(inputs: Inputs_2.Nurbs.NurbsCurveDerivativesDto): Inputs_2.Base.Vector3[];
+    elevateDegree(inputs: Inputs_2.Nurbs.NurbsCurveDegreeDto): Inputs_2.Base.NurbsCurve;
+    insertKnots(inputs: Inputs_2.Nurbs.NurbsCurveKnotsDto): Inputs_2.Base.NurbsCurve;
+    pointAt(inputs: Inputs_2.Nurbs.NurbsCurveParameterDto): Inputs_2.Base.Point3;
+    poleParameters(inputs: Inputs_2.Nurbs.NurbsCurveDto): number[];
+    refine(inputs: Inputs_2.Nurbs.NurbsCurveRefineDto): Inputs_2.Base.NurbsCurve;
+    reverse(inputs: Inputs_2.Nurbs.NurbsCurveDto): Inputs_2.Base.NurbsCurve;
+    tangentAt(inputs: Inputs_2.Nurbs.NurbsCurveParameterDto): Inputs_2.Base.Vector3;
+    toPolyline(inputs: Inputs_2.Nurbs.NurbsCurveSegmentsDto): Inputs_2.Base.Polyline3;
+}
+
+// @beta
+export class NurbsSurfaces {
+    bezierPatches(inputs: Inputs_2.Nurbs.NurbsSurfaceDto): Inputs_2.Base.NurbsSurface[];
+    boundaryCurves(inputs: Inputs_2.Nurbs.NurbsSurfaceDto): Inputs_2.Base.NurbsCurve[];
+    compile(inputs: Inputs_2.Nurbs.NurbsSurfaceCompileDto): Inputs_2.Base.NurbsSurfaceMap;
+    controlNet(inputs: Inputs_2.Nurbs.NurbsSurfaceDto): Inputs_2.Base.Polyline3[];
+    create(inputs: Inputs_2.Nurbs.NurbsSurfaceCreateDto): Inputs_2.Base.NurbsSurface;
+    derivativesAt(inputs: Inputs_2.Nurbs.NurbsSurfaceDerivativesDto): Inputs_2.Base.Vector3[][];
+    elevateDegree(inputs: Inputs_2.Nurbs.NurbsSurfaceDegreeDto): Inputs_2.Base.NurbsSurface;
+    evaluate(inputs: Inputs_2.Nurbs.NurbsSurfaceEvaluateDto): Float32Array | Float64Array;
+    frameAt(inputs: Inputs_2.Nurbs.NurbsSurfaceParameterDto): Inputs_2.Base.Frame;
+    isoCurve(inputs: Inputs_2.Nurbs.NurbsSurfaceIsoCurveDto): Inputs_2.Base.NurbsCurve;
+    lockedPoles(inputs: Inputs_2.Nurbs.NurbsSurfaceContinuityDto): boolean[][];
+    movePoles(inputs: Inputs_2.Nurbs.NurbsSurfaceMovePolesDto): Inputs_2.Base.NurbsSurface;
+    normalAt(inputs: Inputs_2.Nurbs.NurbsSurfaceParameterDto): Inputs_2.Base.Vector3;
+    pointAt(inputs: Inputs_2.Nurbs.NurbsSurfaceParameterDto): Inputs_2.Base.Point3;
+    poleParameters(inputs: Inputs_2.Nurbs.NurbsSurfaceDto): Inputs_2.Base.Point2[][];
+    refine(inputs: Inputs_2.Nurbs.NurbsSurfaceRefineDto): Inputs_2.Base.NurbsSurface;
+    toMesh(inputs: Inputs_2.Nurbs.NurbsSurfaceSegmentsDto): Inputs_2.Base.IndexedMesh;
+}
+
 // @public
 export interface ParallelKeySizes {
     readonly height: number;
@@ -3986,6 +4361,8 @@ export class Point {
     arcThroughThreePoints(inputs: Inputs_2.Point.ArcThroughThreePointsDto): Inputs_2.Base.Point3[];
     averagePoint(inputs: Inputs_2.Point.PointsDto): Inputs_2.Base.Point3;
     boundingBoxOfPoints(inputs: Inputs_2.Point.PointsDto): Inputs_2.Base.BoundingBox;
+    // @beta
+    closestIndexesWithin(inputs: Inputs_2.Point.ClosestIndexesWithinDto): number[][];
     closestPointFromPoints(inputs: Inputs_2.Point.ClosestPointFromPointsDto): Inputs_2.Base.Point3;
     closestPointFromPointsDistance(inputs: Inputs_2.Point.ClosestPointFromPointsDto): number;
     closestPointFromPointsIndex(inputs: Inputs_2.Point.ClosestPointFromPointsDto): number;
@@ -4028,6 +4405,14 @@ namespace Point_2 {
         middle: Base.Point3;
         segments?: number | undefined;
         start: Base.Point3;
+    }
+    // @beta
+    class ClosestIndexesWithinDto {
+        constructor(points?: Base.Point3[], targets?: Base.Point3[], radius?: number, tolerance?: number);
+        points: Base.Point3[];
+        radius?: number | undefined;
+        targets: Base.Point3[];
+        tolerance?: number | undefined;
     }
     class ClosestPointFromPointsDto {
         constructor(points?: Base.Point3[], point?: Base.Point3);
@@ -4211,6 +4596,8 @@ namespace Point_2 {
 namespace Point_3 {
     // (undocumented)
     type ArcThroughThreePointsDto = WithDefaults<Inputs_2.Point.ArcThroughThreePointsDto, "segments">;
+    // (undocumented)
+    type ClosestIndexesWithinDto = WithDefaults<Inputs_2.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
     // (undocumented)
     type ClosestPointFromPointsDto = Inputs_2.Point.ClosestPointFromPointsDto;
     // (undocumented)
@@ -4571,9 +4958,11 @@ declare namespace Resolved {
         Logic_3 as Logic,
         Math_3 as Math,
         Mesh_2 as Mesh,
+        Nurbs_3 as Nurbs,
         Point_3 as Point,
         Polyline_3 as Polyline,
         Recipes_3 as Recipes,
+        Subd_3 as Subd,
         Text_3 as Text,
         Transforms_3 as Transforms,
         Vector_3 as Vector
@@ -4669,6 +5058,527 @@ export interface SpurGearSpec {
 
 // @public @deprecated
 export function srgbToLinear(channel: number): number;
+
+// @beta
+export class Subd {
+    constructor();
+    // (undocumented)
+    readonly create: SubdCreate;
+    // (undocumented)
+    readonly edit: SubdEdit;
+    // (undocumented)
+    readonly inspect: SubdInspect;
+    // (undocumented)
+    readonly limit: SubdLimit;
+    // (undocumented)
+    readonly select: SubdSelect;
+}
+
+// @beta
+namespace Subd_2 {
+    class SubdAddressDto extends SubdAddressSharedDto {
+        constructor(address?: Base.SurfaceAddress, cage?: Base.SubdCage, level?: number);
+        address: Base.SurfaceAddress;
+    }
+    class SubdAddressesDto extends SubdAddressSharedDto {
+        constructor(addresses?: Base.SurfaceAddress[], cage?: Base.SubdCage, level?: number);
+        addresses: Base.SurfaceAddress[];
+    }
+    abstract class SubdAddressSharedDto {
+        cage: Base.SubdCage;
+        level?: number | undefined;
+    }
+    class SubdBoxDto {
+        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number);
+        center?: Base.Point3 | undefined;
+        height?: number | undefined;
+        heightSpans?: number | undefined;
+        length?: number | undefined;
+        lengthSpans?: number | undefined;
+        width?: number | undefined;
+        widthSpans?: number | undefined;
+    }
+    class SubdBridgeDto {
+        constructor(cage?: Base.SubdCage, first?: string, second?: string, tag?: string);
+        cage: Base.SubdCage;
+        first: string;
+        second: string;
+        tag?: string | undefined;
+    }
+    class SubdCageCreateDto {
+        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry);
+        corners?: string[] | undefined;
+        creases?: Base.SubdCrease[] | undefined;
+        faceIds?: string[] | undefined;
+        faces: number[][];
+        pointIds?: string[] | undefined;
+        points: Base.Point3[];
+        symmetry?: Base.SubdSymmetry | undefined;
+        tags?: Record<string, string[]> | undefined;
+    }
+    class SubdCageDto {
+        constructor(cage?: Base.SubdCage);
+        cage: Base.SubdCage;
+    }
+    class SubdConnectDto {
+        constructor(cage?: Base.SubdCage, ids?: string[]);
+        cage: Base.SubdCage;
+        ids: string[];
+    }
+    class SubdCreaseDto {
+        constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[], sharpness?: number);
+        cage: Base.SubdCage;
+        edges: Base.SubdEdge[];
+        sharpness?: number | undefined;
+    }
+    class SubdCylinderDto {
+        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean);
+        aroundSpans?: number | undefined;
+        capped?: boolean | undefined;
+        center?: Base.Point3 | undefined;
+        height?: number | undefined;
+        heightSpans?: number | undefined;
+        radius?: number | undefined;
+    }
+    class SubdEdgeDto {
+        constructor(cage?: Base.SubdCage, edge?: Base.SubdEdge);
+        cage: Base.SubdCage;
+        edge: Base.SubdEdge;
+    }
+    class SubdEdgesDto {
+        constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[]);
+        cage: Base.SubdCage;
+        edges: Base.SubdEdge[];
+    }
+    class SubdEvaluateDto {
+        constructor(map?: Base.SubdMap, points?: ArrayLike<number>, output?: Float32Array | Float64Array);
+        map: Base.SubdMap;
+        output?: Float32Array | Float64Array | undefined;
+        points: ArrayLike<number>;
+    }
+    class SubdExtrudeDto {
+        constructor(cage?: Base.SubdCage, faces?: string[], distance?: number, direction?: Base.Vector3, scale?: number, tag?: string);
+        cage: Base.SubdCage;
+        direction?: Base.Vector3 | undefined;
+        distance?: number | undefined;
+        faces: string[];
+        scale?: number | undefined;
+        tag?: string | undefined;
+    }
+    class SubdExtrudeEdgesDto {
+        constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[], distance?: number, direction?: Base.Vector3, tag?: string);
+        cage: Base.SubdCage;
+        direction?: Base.Vector3 | undefined;
+        distance?: number | undefined;
+        edges: Base.SubdEdge[];
+        tag?: string | undefined;
+    }
+    class SubdFacesDto {
+        constructor(cage?: Base.SubdCage, faces?: string[]);
+        cage: Base.SubdCage;
+        faces: string[];
+    }
+    class SubdFaceStepsDto {
+        constructor(cage?: Base.SubdCage, faces?: string[], steps?: number);
+        cage: Base.SubdCage;
+        faces: string[];
+        steps?: number | undefined;
+    }
+    class SubdFacingDto {
+        constructor(cage?: Base.SubdCage, direction?: Base.Vector3, angle?: number);
+        angle?: number | undefined;
+        cage: Base.SubdCage;
+        direction?: Base.Vector3 | undefined;
+    }
+    class SubdFillHoleDto {
+        constructor(cage?: Base.SubdCage, point?: string, tag?: string);
+        cage: Base.SubdCage;
+        point: string;
+        tag?: string | undefined;
+    }
+    class SubdGridDto {
+        constructor(cage?: Base.SubdCage, faces?: string[], count?: number);
+        cage: Base.SubdCage;
+        count?: number | undefined;
+        faces?: string[] | undefined;
+    }
+    class SubdInBoxDto {
+        constructor(cage?: Base.SubdCage, min?: Base.Point3, max?: Base.Point3);
+        cage: Base.SubdCage;
+        max?: Base.Point3 | undefined;
+        min?: Base.Point3 | undefined;
+    }
+    class SubdIndexedMeshDto {
+        constructor(mesh?: Base.IndexedMesh);
+        mesh: Base.IndexedMesh;
+    }
+    class SubdInsertLoopDto {
+        constructor(cage?: Base.SubdCage, edge?: Base.SubdEdge, ratio?: number);
+        cage: Base.SubdCage;
+        edge: Base.SubdEdge;
+        ratio?: number | undefined;
+    }
+    class SubdInsetDto {
+        constructor(cage?: Base.SubdCage, faces?: string[], distance?: number, tag?: string);
+        cage: Base.SubdCage;
+        distance?: number | undefined;
+        faces: string[];
+        tag?: string | undefined;
+    }
+    class SubdLevelDto {
+        constructor(cage?: Base.SubdCage, level?: number);
+        cage: Base.SubdCage;
+        level?: number | undefined;
+    }
+    class SubdMirrorDto {
+        constructor(cage?: Base.SubdCage, plane?: Base.SubdSymmetry, tolerance?: number);
+        cage: Base.SubdCage;
+        plane?: Base.SubdSymmetry | undefined;
+        tolerance?: number | undefined;
+    }
+    class SubdMovePointsDto {
+        constructor(cage?: Base.SubdCage, ids?: string[], offset?: Base.Vector3);
+        cage: Base.SubdCage;
+        ids?: string[] | undefined;
+        offset?: Base.Vector3 | undefined;
+    }
+    class SubdNurbsPatchesDto {
+        constructor(cage?: Base.SubdCage, continuity?: Base.patchContinuityEnum, levels?: number);
+        cage: Base.SubdCage;
+        continuity?: Base.patchContinuityEnum | undefined;
+        levels?: number | undefined;
+    }
+    class SubdPlacePointsDto {
+        constructor(cage?: Base.SubdCage, ids?: string[], points?: Base.Point3[]);
+        cage: Base.SubdCage;
+        ids: string[];
+        points: Base.Point3[];
+    }
+    class SubdPlaneDto {
+        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number);
+        center?: Base.Point3 | undefined;
+        length?: number | undefined;
+        lengthSpans?: number | undefined;
+        width?: number | undefined;
+        widthSpans?: number | undefined;
+    }
+    class SubdPointFramesDto extends SubdAddressSharedDto {
+        constructor(ids?: string[], cage?: Base.SubdCage, level?: number);
+        ids: string[];
+    }
+    class SubdPointGridDto {
+        constructor(grid?: Base.Point3[][], closedU?: boolean, closedV?: boolean);
+        closedU?: boolean | undefined;
+        closedV?: boolean | undefined;
+        grid: Base.Point3[][];
+    }
+    class SubdPointIdsDto {
+        constructor(cage?: Base.SubdCage, ids?: string[]);
+        cage: Base.SubdCage;
+        ids: string[];
+    }
+    class SubdPointsDto {
+        constructor(cage?: Base.SubdCage, points?: string[]);
+        cage: Base.SubdCage;
+        points: string[];
+    }
+    class SubdPointStepsDto {
+        constructor(cage?: Base.SubdCage, points?: string[], steps?: number);
+        cage: Base.SubdCage;
+        points: string[];
+        steps?: number | undefined;
+    }
+    class SubdPolygonsDto {
+        constructor(polygons?: Base.Point3[][], tolerance?: number);
+        polygons: Base.Point3[][];
+        tolerance?: number | undefined;
+    }
+    class SubdReleaseDto {
+        constructor(cage?: Base.SubdCage, ids?: string[]);
+        cage: Base.SubdCage;
+        ids?: string[] | undefined;
+    }
+    class SubdRingsDto {
+        constructor(rings?: Base.Point3[][], capStart?: boolean, capEnd?: boolean);
+        capEnd?: boolean | undefined;
+        capStart?: boolean | undefined;
+        rings: Base.Point3[][];
+    }
+    class SubdSoftMoveDto {
+        constructor(cage?: Base.SubdCage, center?: Base.Point3, radius?: number, offset?: Base.Vector3, ease?: Math_2.easeEnum);
+        cage: Base.SubdCage;
+        center?: Base.Point3 | undefined;
+        ease?: Math_2.easeEnum | undefined;
+        offset?: Base.Vector3 | undefined;
+        radius?: number | undefined;
+    }
+    class SubdSoftTransformDto {
+        constructor(cage?: Base.SubdCage, ids?: string[], transformation?: Base.TransformMatrixes, radius?: number, ease?: Math_2.easeEnum, symmetries?: Base.TransformMatrixes[], tolerance?: number, fixed?: string[]);
+        cage: Base.SubdCage;
+        ease?: Math_2.easeEnum | undefined;
+        fixed?: string[] | undefined;
+        ids: string[];
+        radius?: number | undefined;
+        symmetries?: Base.TransformMatrixes[] | undefined;
+        tolerance?: number | undefined;
+        transformation: Base.TransformMatrixes;
+    }
+    class SubdSphereDto {
+        constructor(center?: Base.Point3, radius?: number, spans?: number);
+        center?: Base.Point3 | undefined;
+        radius?: number | undefined;
+        spans?: number | undefined;
+    }
+    class SubdSplitEdgesDto {
+        constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[], ratio?: number);
+        cage: Base.SubdCage;
+        edges: Base.SubdEdge[];
+        ratio?: number | undefined;
+    }
+    class SubdSubdivideDto {
+        constructor(cage?: Base.SubdCage, levels?: number);
+        cage: Base.SubdCage;
+        levels?: number | undefined;
+    }
+    class SubdTagDto {
+        constructor(cage?: Base.SubdCage, tag?: string);
+        cage: Base.SubdCage;
+        tag: string;
+    }
+    class SubdTagFacesDto {
+        constructor(cage?: Base.SubdCage, tag?: string, faces?: string[]);
+        cage: Base.SubdCage;
+        faces: string[];
+        tag: string;
+    }
+    class SubdTorusDto {
+        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
+        center?: Base.Point3 | undefined;
+        majorRadius?: number | undefined;
+        majorSpans?: number | undefined;
+        minorRadius?: number | undefined;
+        minorSpans?: number | undefined;
+    }
+    class SubdTransformPointsDto {
+        constructor(cage?: Base.SubdCage, ids?: string[], transformation?: Base.TransformMatrixes);
+        cage: Base.SubdCage;
+        ids?: string[] | undefined;
+        transformation: Base.TransformMatrixes;
+    }
+    class SubdUncreaseDto {
+        constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[]);
+        cage: Base.SubdCage;
+        edges?: Base.SubdEdge[] | undefined;
+    }
+    class SubdUntagDto {
+        constructor(cage?: Base.SubdCage, tag?: string, faces?: string[]);
+        cage: Base.SubdCage;
+        faces?: string[] | undefined;
+        tag: string;
+    }
+    class SubdWeldDto {
+        constructor(cage?: Base.SubdCage, ids?: string[], tolerance?: number);
+        cage: Base.SubdCage;
+        ids?: string[] | undefined;
+        tolerance?: number | undefined;
+    }
+}
+
+// @public
+namespace Subd_3 {
+    // (undocumented)
+    type SubdAddressDto = WithDefaults<Inputs_2.Subd.SubdAddressDto, "level">;
+    // (undocumented)
+    type SubdAddressesDto = WithDefaults<Inputs_2.Subd.SubdAddressesDto, "level">;
+    // (undocumented)
+    type SubdAddressSharedDto = WithDefaults<Inputs_2.Subd.SubdAddressSharedDto, "level">;
+    // (undocumented)
+    type SubdBoxDto = WithDefaults<Inputs_2.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans">;
+    // (undocumented)
+    type SubdBridgeDto = Inputs_2.Subd.SubdBridgeDto;
+    // (undocumented)
+    type SubdCageCreateDto = Inputs_2.Subd.SubdCageCreateDto;
+    // (undocumented)
+    type SubdCageDto = Inputs_2.Subd.SubdCageDto;
+    // (undocumented)
+    type SubdConnectDto = Inputs_2.Subd.SubdConnectDto;
+    // (undocumented)
+    type SubdCreaseDto = WithDefaults<Inputs_2.Subd.SubdCreaseDto, "sharpness">;
+    // (undocumented)
+    type SubdCylinderDto = WithDefaults<Inputs_2.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped">;
+    // (undocumented)
+    type SubdEdgeDto = Inputs_2.Subd.SubdEdgeDto;
+    // (undocumented)
+    type SubdEdgesDto = Inputs_2.Subd.SubdEdgesDto;
+    // (undocumented)
+    type SubdEvaluateDto = Inputs_2.Subd.SubdEvaluateDto;
+    // (undocumented)
+    type SubdExtrudeDto = WithDefaults<Inputs_2.Subd.SubdExtrudeDto, "distance" | "scale">;
+    // (undocumented)
+    type SubdExtrudeEdgesDto = WithDefaults<Inputs_2.Subd.SubdExtrudeEdgesDto, "distance">;
+    // (undocumented)
+    type SubdFacesDto = Inputs_2.Subd.SubdFacesDto;
+    // (undocumented)
+    type SubdFaceStepsDto = WithDefaults<Inputs_2.Subd.SubdFaceStepsDto, "steps">;
+    // (undocumented)
+    type SubdFacingDto = WithDefaults<Inputs_2.Subd.SubdFacingDto, "direction" | "angle">;
+    // (undocumented)
+    type SubdFillHoleDto = Inputs_2.Subd.SubdFillHoleDto;
+    // (undocumented)
+    type SubdGridDto = WithDefaults<Inputs_2.Subd.SubdGridDto, "count">;
+    // (undocumented)
+    type SubdInBoxDto = WithDefaults<Inputs_2.Subd.SubdInBoxDto, "min" | "max">;
+    // (undocumented)
+    type SubdIndexedMeshDto = Inputs_2.Subd.SubdIndexedMeshDto;
+    // (undocumented)
+    type SubdInsertLoopDto = WithDefaults<Inputs_2.Subd.SubdInsertLoopDto, "ratio">;
+    // (undocumented)
+    type SubdInsetDto = WithDefaults<Inputs_2.Subd.SubdInsetDto, "distance">;
+    // (undocumented)
+    type SubdLevelDto = WithDefaults<Inputs_2.Subd.SubdLevelDto, "level">;
+    // (undocumented)
+    type SubdMirrorDto = WithDefaults<Inputs_2.Subd.SubdMirrorDto, "tolerance">;
+    // (undocumented)
+    type SubdMovePointsDto = WithDefaults<Inputs_2.Subd.SubdMovePointsDto, "offset">;
+    // (undocumented)
+    type SubdNurbsPatchesDto = WithDefaults<Inputs_2.Subd.SubdNurbsPatchesDto, "continuity">;
+    // (undocumented)
+    type SubdPlacePointsDto = Inputs_2.Subd.SubdPlacePointsDto;
+    // (undocumented)
+    type SubdPlaneDto = WithDefaults<Inputs_2.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans">;
+    // (undocumented)
+    type SubdPointFramesDto = WithDefaults<Inputs_2.Subd.SubdPointFramesDto, "level">;
+    // (undocumented)
+    type SubdPointGridDto = WithDefaults<Inputs_2.Subd.SubdPointGridDto, "closedU" | "closedV">;
+    // (undocumented)
+    type SubdPointIdsDto = Inputs_2.Subd.SubdPointIdsDto;
+    // (undocumented)
+    type SubdPointsDto = Inputs_2.Subd.SubdPointsDto;
+    // (undocumented)
+    type SubdPointStepsDto = WithDefaults<Inputs_2.Subd.SubdPointStepsDto, "steps">;
+    // (undocumented)
+    type SubdPolygonsDto = WithDefaults<Inputs_2.Subd.SubdPolygonsDto, "tolerance">;
+    // (undocumented)
+    type SubdReleaseDto = Inputs_2.Subd.SubdReleaseDto;
+    // (undocumented)
+    type SubdRingsDto = WithDefaults<Inputs_2.Subd.SubdRingsDto, "capStart" | "capEnd">;
+    // (undocumented)
+    type SubdSoftMoveDto = WithDefaults<Inputs_2.Subd.SubdSoftMoveDto, "center" | "radius" | "offset" | "ease">;
+    // (undocumented)
+    type SubdSoftTransformDto = WithDefaults<Inputs_2.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
+    // (undocumented)
+    type SubdSphereDto = WithDefaults<Inputs_2.Subd.SubdSphereDto, "center" | "radius" | "spans">;
+    // (undocumented)
+    type SubdSplitEdgesDto = WithDefaults<Inputs_2.Subd.SubdSplitEdgesDto, "ratio">;
+    // (undocumented)
+    type SubdSubdivideDto = WithDefaults<Inputs_2.Subd.SubdSubdivideDto, "levels">;
+    // (undocumented)
+    type SubdTagDto = Inputs_2.Subd.SubdTagDto;
+    // (undocumented)
+    type SubdTagFacesDto = Inputs_2.Subd.SubdTagFacesDto;
+    // (undocumented)
+    type SubdTorusDto = WithDefaults<Inputs_2.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
+    // (undocumented)
+    type SubdTransformPointsDto = Inputs_2.Subd.SubdTransformPointsDto;
+    // (undocumented)
+    type SubdUncreaseDto = Inputs_2.Subd.SubdUncreaseDto;
+    // (undocumented)
+    type SubdUntagDto = Inputs_2.Subd.SubdUntagDto;
+    // (undocumented)
+    type SubdWeldDto = WithDefaults<Inputs_2.Subd.SubdWeldDto, "tolerance">;
+}
+
+// @beta
+export class SubdCreate {
+    box(inputs: Inputs_2.Subd.SubdBoxDto): Inputs_2.Base.SubdCage;
+    cage(inputs: Inputs_2.Subd.SubdCageCreateDto): Inputs_2.Base.SubdCage;
+    cylinder(inputs: Inputs_2.Subd.SubdCylinderDto): Inputs_2.Base.SubdCage;
+    fromGrid(inputs: Inputs_2.Subd.SubdPointGridDto): Inputs_2.Base.SubdCage;
+    fromIndexedMesh(inputs: Inputs_2.Subd.SubdIndexedMeshDto): Inputs_2.Base.SubdCage;
+    fromPolygons(inputs: Inputs_2.Subd.SubdPolygonsDto): Inputs_2.Base.SubdCage;
+    fromRings(inputs: Inputs_2.Subd.SubdRingsDto): Inputs_2.Base.SubdCage;
+    plane(inputs: Inputs_2.Subd.SubdPlaneDto): Inputs_2.Base.SubdCage;
+    sphere(inputs: Inputs_2.Subd.SubdSphereDto): Inputs_2.Base.SubdCage;
+    torus(inputs: Inputs_2.Subd.SubdTorusDto): Inputs_2.Base.SubdCage;
+}
+
+// @beta
+export class SubdEdit {
+    bridgeFaces(inputs: Inputs_2.Subd.SubdBridgeDto): Inputs_2.Base.SubdCage;
+    collapseEdges(inputs: Inputs_2.Subd.SubdEdgesDto): Inputs_2.Base.SubdCage;
+    connectPoints(inputs: Inputs_2.Subd.SubdConnectDto): Inputs_2.Base.SubdCage;
+    crease(inputs: Inputs_2.Subd.SubdCreaseDto): Inputs_2.Base.SubdCage;
+    deleteFaces(inputs: Inputs_2.Subd.SubdFacesDto): Inputs_2.Base.SubdCage;
+    dissolveEdges(inputs: Inputs_2.Subd.SubdEdgesDto): Inputs_2.Base.SubdCage;
+    extrudeEdges(inputs: Inputs_2.Subd.SubdExtrudeEdgesDto): Inputs_2.Base.SubdCage;
+    extrudeFaces(inputs: Inputs_2.Subd.SubdExtrudeDto): Inputs_2.Base.SubdCage;
+    fillHole(inputs: Inputs_2.Subd.SubdFillHoleDto): Inputs_2.Base.SubdCage;
+    holdPoints(inputs: Inputs_2.Subd.SubdPointIdsDto): Inputs_2.Base.SubdCage;
+    insertEdgeLoop(inputs: Inputs_2.Subd.SubdInsertLoopDto): Inputs_2.Base.SubdCage;
+    insetFaces(inputs: Inputs_2.Subd.SubdInsetDto): Inputs_2.Base.SubdCage;
+    mergePoints(inputs: Inputs_2.Subd.SubdPointIdsDto): Inputs_2.Base.SubdCage;
+    mirror(inputs: Inputs_2.Subd.SubdMirrorDto): Inputs_2.Base.SubdCage;
+    movePoints(inputs: Inputs_2.Subd.SubdMovePointsDto): Inputs_2.Base.SubdCage;
+    placePoints(inputs: Inputs_2.Subd.SubdPlacePointsDto): Inputs_2.Base.SubdCage;
+    releasePoints(inputs: Inputs_2.Subd.SubdReleaseDto): Inputs_2.Base.SubdCage;
+    softMove(inputs: Inputs_2.Subd.SubdSoftMoveDto): Inputs_2.Base.SubdCage;
+    softTransformPoints(inputs: Inputs_2.Subd.SubdSoftTransformDto): Inputs_2.Base.SubdCage;
+    splitEdges(inputs: Inputs_2.Subd.SubdSplitEdgesDto): Inputs_2.Base.SubdCage;
+    subdivide(inputs: Inputs_2.Subd.SubdSubdivideDto): Inputs_2.Base.SubdCage;
+    symmetrize(inputs: Inputs_2.Subd.SubdMirrorDto): Inputs_2.Base.SubdCage;
+    tagFaces(inputs: Inputs_2.Subd.SubdTagFacesDto): Inputs_2.Base.SubdCage;
+    transformPoints(inputs: Inputs_2.Subd.SubdTransformPointsDto): Inputs_2.Base.SubdCage;
+    uncrease(inputs: Inputs_2.Subd.SubdUncreaseDto): Inputs_2.Base.SubdCage;
+    untag(inputs: Inputs_2.Subd.SubdUntagDto): Inputs_2.Base.SubdCage;
+    weldPoints(inputs: Inputs_2.Subd.SubdWeldDto): Inputs_2.Base.SubdCage;
+}
+
+// @beta
+export class SubdInspect {
+    controlNet(inputs: Inputs_2.Subd.SubdCageDto): Inputs_2.Base.Polyline3[];
+    faceIds(inputs: Inputs_2.Subd.SubdCageDto): string[];
+    info(inputs: Inputs_2.Subd.SubdCageDto): Inputs_2.Base.SubdInfo;
+    pointIds(inputs: Inputs_2.Subd.SubdCageDto): string[];
+    pointsOf(inputs: Inputs_2.Subd.SubdPointIdsDto): Inputs_2.Base.Point3[];
+    signature(inputs: Inputs_2.Subd.SubdCageDto): string;
+}
+
+// @beta
+export class SubdLimit {
+    addressesOnGrid(inputs: Inputs_2.Subd.SubdGridDto): Inputs_2.Base.SurfaceAddress[];
+    compile(inputs: Inputs_2.Subd.SubdLevelDto): Inputs_2.Base.SubdMap;
+    evaluate(inputs: Inputs_2.Subd.SubdEvaluateDto): Float32Array | Float64Array;
+    frameAt(inputs: Inputs_2.Subd.SubdAddressDto): Inputs_2.Base.Frame;
+    framesAt(inputs: Inputs_2.Subd.SubdAddressesDto): Inputs_2.Base.Frame[];
+    framesAtPoints(inputs: Inputs_2.Subd.SubdPointFramesDto): Inputs_2.Base.Frame[];
+    limitNormals(inputs: Inputs_2.Subd.SubdLevelDto): Inputs_2.Base.Vector3[];
+    limitPoints(inputs: Inputs_2.Subd.SubdLevelDto): Inputs_2.Base.Point3[];
+    pointAt(inputs: Inputs_2.Subd.SubdAddressDto): Inputs_2.Base.Point3;
+    pointsAt(inputs: Inputs_2.Subd.SubdAddressesDto): Inputs_2.Base.Point3[];
+    toMesh(inputs: Inputs_2.Subd.SubdLevelDto): Inputs_2.Base.IndexedMesh;
+    toNurbsPatches(inputs: Inputs_2.Subd.SubdNurbsPatchesDto): Inputs_2.Base.SubdPatches;
+}
+
+// @beta
+export class SubdSelect {
+    boundaryOf(inputs: Inputs_2.Subd.SubdFacesDto): Inputs_2.Base.SubdEdge[];
+    edgeLoop(inputs: Inputs_2.Subd.SubdEdgeDto): Inputs_2.Base.SubdEdge[];
+    edgeRing(inputs: Inputs_2.Subd.SubdEdgeDto): Inputs_2.Base.SubdEdge[];
+    edgesInBox(inputs: Inputs_2.Subd.SubdInBoxDto): Inputs_2.Base.SubdEdge[];
+    edgesOfFaces(inputs: Inputs_2.Subd.SubdFacesDto): Inputs_2.Base.SubdEdge[];
+    edgesOfPoints(inputs: Inputs_2.Subd.SubdPointsDto): Inputs_2.Base.SubdEdge[];
+    facesByIds(inputs: Inputs_2.Subd.SubdFacesDto): string[];
+    facesFacing(inputs: Inputs_2.Subd.SubdFacingDto): string[];
+    facesInBox(inputs: Inputs_2.Subd.SubdInBoxDto): string[];
+    facesOfPoints(inputs: Inputs_2.Subd.SubdPointsDto): string[];
+    facesTagged(inputs: Inputs_2.Subd.SubdTagDto): string[];
+    grow(inputs: Inputs_2.Subd.SubdFaceStepsDto): string[];
+    growPoints(inputs: Inputs_2.Subd.SubdPointStepsDto): string[];
+    pointsInBox(inputs: Inputs_2.Subd.SubdInBoxDto): string[];
+    pointsOfFaces(inputs: Inputs_2.Subd.SubdFacesDto): string[];
+    shrink(inputs: Inputs_2.Subd.SubdFaceStepsDto): string[];
+    shrinkPoints(inputs: Inputs_2.Subd.SubdPointStepsDto): string[];
+}
 
 // @public
 export class Svg {
@@ -4874,6 +5784,8 @@ export class Transforms {
     combine(inputs: Inputs_2.Transforms.TransformationDto): Base.TransformMatrixes;
     determinant(inputs: Inputs_2.Transforms.TransformationDto): number;
     identity(): Base.TransformMatrix;
+    // @beta
+    inverse(inputs: Inputs_2.Transforms.TransformationDto): Base.TransformMatrixes;
     isRigid(inputs: Inputs_2.Transforms.TransformationToleranceDto): boolean;
     quaternionCombine(inputs: Inputs_2.Transforms.TwoQuaternionsDto): Base.Quaternion;
     quaternionFromAxisAngle(inputs: Inputs_2.Transforms.AxisAngleDto): Base.Quaternion;

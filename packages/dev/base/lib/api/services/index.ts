@@ -15,4 +15,6 @@ export * from "./io";
 export * from "./frame";
 export * from "./engineering";
 export * from "./recipes";
+export * from "./nurbs";
+export * from "./subd";
 export * from "./base-bitbybit";

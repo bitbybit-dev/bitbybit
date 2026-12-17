@@ -455,5 +455,25 @@ describe("the parameters a part of a document reads", () => {
         // Assert
         expect([fromSet, fromMap]).toEqual([["size"], ["size"]]);
     });
+
+    it("should read a subd cage's points, crease sharpness and symmetry, and none of its ids, corners or tags", () => {
+        // Arrange
+        const cage = {
+            points: [["size", 0, 0], [0, 1, 0], [0, 0, 1]],
+            faces: [[0, 1, 2]],
+            pointIds: ["red", "mm", "p2"],
+            faceIds: ["mm"],
+            creases: [{ a: "red", b: "mm", sharpness: "count" }],
+            corners: ["red"],
+            tags: { red: ["mm"] },
+            symmetry: { origin: [0, 0, 0], normal: [0, 0, "size"] },
+        };
+
+        // Act
+        const reads = [...parametersIn({ id: "shell", type: "subd", cage }, declared)].sort();
+
+        // Assert
+        expect(reads).toEqual(["count", "size"]);
+    });
 });
 

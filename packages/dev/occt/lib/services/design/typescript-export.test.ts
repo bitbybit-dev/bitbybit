@@ -8,12 +8,13 @@ import { OccHelper } from "../../occ-helper";
 import { OCCTService } from "../../occ-service";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { InputError, MathBitByBit } from "@bitbybit-dev/base";
+import { BaseBitByBit, InputError, MathBitByBit } from "@bitbybit-dev/base";
 import { sha256 } from "./digest";
 import { evaluateExpression, parseExpression } from "./expressions";
 import { expressionCode } from "./typescript-expressions";
 import type { MathHelper } from "./typescript-math";
 import { mathHelperDeclarations, mathHelperUses } from "./typescript-math";
+import { CUBE_FACES, CUBE_TOP_EDGES, cubeCage, flatCage } from "./__test__/subd-cages";
 
 type Document = Models.OCCT.DesignPartDocument;
 type Drawn = { shape: TopoDS_Shape; properties: Record<string, unknown> };
@@ -85,7 +86,7 @@ describe("design documents as TypeScript", () => {
         const program = javascriptOf(code)
             .replace("const assets = {};", "const assets = injectedAssets;")
             .replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "");
-        const bitbybit = { occt, math: new MathBitByBit(), draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
+        const bitbybit = { occt, math: new MathBitByBit(), nurbs: new BaseBitByBit().nurbs, draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
         return runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit, Bit: { Inputs }, injectedAssets: assets }) as Promise<Drawn[]>;
     };
 
@@ -466,6 +467,99 @@ describe("design documents as TypeScript", () => {
             expect(fill?.built.parts.map(part => volume(part.shape))).toEqual([expect.closeTo(8000 - 40 * Math.PI, 4)]);
             expect(hollow?.code).toContain("occt.operations.offsetAdv");
             expect(hollow?.code).not.toContain("makeThickSolidByJoin");
+        });
+
+        it("should write a freeform face as the net it read, refined through each net it lists and moved under its continuity, so the program builds the same volume", async () => {
+            // Arrange
+            const reshaped = (moves: Models.OCCT.DesignFreeformMove[], refinedThrough?: Models.OCCT.DesignFreeformRefinement[]): Document => ({
+                schemaVersion: 1,
+                parameters: { lift: 3 },
+                features: [
+                    rectangle("base", 40, 20, { plane: "XY" }),
+                    { id: "block", type: "extrude", profile: "base", distance: 10 },
+                    { id: "bulge", type: "freeformFace", body: "block", face: { of: "block", role: "end" }, sides: { uStart: "position" }, counts: [7, 7], moves, ...(refinedThrough === undefined ? {} : { refinedThrough }) },
+                ],
+            });
+            const documents = [reshaped([{ at: [3, 3], by: [0, 0, "lift"] }, { at: [1, 3], by: [0, 0, 1] }]), reshaped([]), reshaped([{ at: [3, 2], by: [0, 0, 2] }], [{ degree: [2, 2], counts: [4, "lift + 2"] }, { counts: [6, 6] }])];
+
+            // Act
+            const results = await Promise.all(documents.map(async document => {
+                const built = occt.design.build({ document });
+                const code = occt.design.toTypeScript({ document });
+                return { built, code, parts: await execute(code, {}) };
+            }));
+
+            // Assert
+            const [bulged, refined, through] = results;
+            results.forEach(({ built, parts }) => {
+                expect(built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+                expect(parts.map(part => volume(part.shape))).toEqual(built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
+            });
+            expect(volume(bulged!.built.parts[0]!.shape)).toBeGreaterThan(8000);
+            expect(refined?.built.parts.map(part => volume(part.shape))).toEqual([expect.closeTo(8000, 6)]);
+            expect(bulged?.code).toContain("bitbybit.nurbs.surface.movePoles");
+            expect(bulged?.code).toContain("uStart: Bit.Inputs.Base.surfaceContinuityEnum.position, uEnd: Bit.Inputs.Base.surfaceContinuityEnum.tangent");
+            expect(refined?.code).toContain("bitbybit.nurbs.surface.refine");
+            expect(refined?.code).not.toContain("movePoles");
+            expect(through?.code).toContain("elevateDegree({ surface: bulgeNet, degreeU: 2, degreeV: 2 });");
+            expect(through?.code).toContain("refine({ surface: bulgeNet, poleCountU: 4, poleCountV: lift + 2 });");
+            expect(through?.code).toContain("refine({ surface: bulgeNet, poleCountU: 6, poleCountV: 6 });");
+            expect(volume(through!.built.parts[0]!.shape)).toBeGreaterThan(8000);
+        });
+
+        it("should hold only the ends of a turned wall when it writes a freeform face on it, so the program builds the same volume", async () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                features: [
+                    rectangle("ring", 10, 20, { plane: "XZ" }),
+                    { id: "drum", type: "revolve", profile: "ring", axis: { origin: [0, 0, 0], direction: [0, 0, 1] } },
+                    { id: "bulge", type: "freeformFace", body: "drum", face: { of: "drum", role: "side", filter: { select: "ofType", type: "cylinder" }, count: 1 }, counts: [2, 5], moves: [{ at: [2, 2], by: [2, 2, 0] }] },
+                ],
+            };
+
+            // Act
+            const built = occt.design.build({ document });
+            const code = occt.design.toTypeScript({ document });
+            const parts = await execute(code, {});
+
+            // Assert
+            expect(built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+            expect(parts.map(part => volume(part.shape))).toEqual(built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
+            expect(code).toContain("lockedPoles({ surface: bulgeNet, vStart: Bit.Inputs.Base.surfaceContinuityEnum.tangent, vEnd: Bit.Inputs.Base.surfaceContinuityEnum.tangent });");
+            expect(code).not.toContain("uStart");
+        });
+
+        it("should write a subdivision body as the solid or the surface of its cage, joined as the build joins it, so the program builds the same shapes", async () => {
+            // Arrange
+            const creases = CUBE_TOP_EDGES.map(([a, b]) => ({ a, b, sharpness: "sharp" }));
+            const lid: Models.OCCT.DesignSubdFeature = { id: "lid", type: "subd", cage: cubeCage("size", [0, 0, 0], { tags: { top: [CUBE_FACES.top] }, creases, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] } }), continuity: "position", levels: "sharp" };
+            const documents: Document[] = [
+                { schemaVersion: 1, parameters: { size: 10, sharp: 2 }, features: [lid] },
+                { schemaVersion: 1, features: [rectangle("base", 40, 20, { plane: "XY" }), { id: "block", type: "extrude", profile: "base", distance: 10 }, { id: "knob", type: "subd", cage: cubeCage(5, [20, 10, 10]), body: "block", join: "cut" }] },
+                { schemaVersion: 1, features: [{ id: "sheet", type: "subd", cage: flatCage(10) }] },
+            ];
+
+            // Act
+            const [solid, cut, surface] = await Promise.all(documents.map(async document => {
+                const built = occt.design.build({ document });
+                const code = occt.design.toTypeScript({ document });
+                return { built, code, parts: await execute(code, {}) };
+            }));
+
+            // Assert
+            [solid, cut].forEach(each => {
+                expect(each!.built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+                expect(each!.parts.map(part => volume(part.shape))).toEqual(each!.built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
+            });
+            const area = (shape: TopoDS_Shape): number => occt.shapes.shell.getShellSurfaceArea({ shape });
+            expect(surface!.parts.map(part => area(part.shape))).toEqual(surface!.built.parts.map(part => expect.closeTo(area(part.shape), 6)));
+            expect(solid!.code).toContain("occt.shapes.solid.fromSubd({ cage: { points: [[-size, -size, -size], ");
+            expect(solid!.code).toContain("creases: [{ a: \"p4\", b: \"p5\", sharpness: sharp }, ");
+            expect(solid!.code).toContain("tags: {\"top\":[\"f1\"]}, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] } }, continuity: Bit.Inputs.Base.patchContinuityEnum.position, levels: sharp })");
+            expect(cut!.code).toContain("occt.shapes.solid.fromSubd({ cage: { points: [[15, 5, 5], ");
+            expect(surface!.code).toContain("occt.shapes.shell.fromSubd({ cage: { points: [[0, 0, 0], ");
+            expect(surface!.code).not.toContain("solid.fromSubd");
         });
 
         it("should write a transform as turns about its pivot and a shift, so the program puts the body where the build does", async () => {

@@ -4,7 +4,7 @@ import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type { OCCTAnalysis } from "../analysis/analysis";
 import { WORLD_FRAME } from "../base/frames";
-import { checkedFrame } from "../base/input-checks";
+import { checkedFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kernelObjects, release, releasedOnError } from "../base/release";
 import type { OCCTBooleans } from "../booleans";
 import type { OCCTOperations } from "../operations";

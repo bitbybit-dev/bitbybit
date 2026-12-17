@@ -106,6 +106,22 @@ each idea comes from, so the reasoning stays next to the code that implements it
   `sheet-names.ts` names a sheet body's faces, `sheet-check.ts` checks the sheet features and the `sheet`
   blocks, `sheet-kinds.ts` tells a sheet body from another, and `typescript-export-sheet.ts` writes the
   sheet features as TypeScript. "Sheet metal" below says how they work.
+- `freeform-features.ts` makes the freeform face: it reads the face's net, raises and refines it
+  through `bitbybit.nurbs`, moves its control points under the continuity of each side and puts the
+  surface back with `occt.shapes.face.replaceSurfaceWithHistory`. With `nets` asked it lists the
+  feature's net, its control points and which its sides hold, before the moves, so a feature refused
+  for its moves still lists one. `freeform-sides.ts` gives the sides
+  a surface has, the run and the export sharing it, and `typescript-export-freeform.ts` writes the
+  feature as TypeScript.
+- `subd-features.ts` makes the subd feature: it reads the cage's expressions, turns the cage into
+  NURBS patches through `bitbybit.subd` and builds the solid or the shell of them, naming each face by
+  the tags holding its cage face, its face id and, when the cage has a face of other than four sides,
+  its corner quad's id. With `cages` asked it lists the cage as it read it, every value a number and
+  its point and face ids filled in, before the patches are made, so a feature refused later still
+  lists one. `subd-check.ts` checks the cage, the levels and creases the patches can follow
+  and the references to its faces; `typescript-export-subd.ts` writes the feature as TypeScript. A
+  body and a hollow carry `cages`, the subd features whose faces they hold and the features that read
+  such a body and renamed its faces, so a freeform face on any of them is refused.
 - `assembly-check.ts` is `validate` for an assembly document: each component's source against the
   `documents` given beside it, its joints and their limits, joints that close a loop, and the
   problems of every document it places under `/documents/<position>`. `assembly.ts` builds one: each
@@ -157,9 +173,9 @@ The migrations described below are not built yet.
   direction out (X, or Y on a face facing along X); any other needs one, since no default turns
   smoothly with every face, and a build reports it missing rather than guess. Holes and sketches on
   faces take their frames the same way. A connector's origin may come instead from `axis`, where the
-  axis of a cylindrical face such as a hole's wall crosses the face (through the centres of the
+  axis of a cylindrical face such as a hole's wall crosses the face (through the centers of the
   circles bounding it; a counterbore, countersink or tip that carries the wall's name too is passed
-  over, and the cylinders must share the axis), or from `centre`, a circular edge's centre. An `axis` naming every wall of a
+  over, and the cylinders must share the axis), or from `centre`, a circular edge's center. An `axis` naming every wall of a
   hole makes a set, one connector per position, `<id>.<position id>`, so a flange's bolt connectors
   follow its holes instead of repeating their positions.
 - **`replicate` places a component on every member of a set**: its own `connector` fastened to each
@@ -476,17 +492,17 @@ leave it out.
 **Hints, for when names are lost.** A face reference may carry a `hint`, which tools write
 (`design.withHints`, from a build with given values, and `design.referenceFor`, for the faces it
 names) and the version leaves out: the body's box,
-and per face its surface type, its area as a fraction of the body's, its centre as fractions of the
-box, its normal and the names of its neighbours. Edge references carry none of their own; their two
+and per face its surface type, its area as a fraction of the body's, its center as fractions of the
+box, its normal and the names of its neighbors. Edge references carry none of their own; their two
 face references do. A build reads a hint only when its reference finds no face or another count
 than it expects:
 
 - **Every face of a hinted type is scored** (`hints.ts`). Where it lies gates the score: it falls
-  to nothing as the face's box moves a quarter of the body away from the hinted centre, measured
+  to nothing as the face's box moves a quarter of the body away from the hinted center, measured
   both in the body's proportions and in place, whichever is further. A face merged with others
-  still covers the centre; a sibling hole or a pattern's copy elsewhere does not, nor does the copy
+  still covers the center; a sibling hole or a pattern's copy elsewhere does not, nor does the copy
   a shorter pattern moves to the proportional place of a vanished one. Then the normal (0.35), the
-  area (0.2) and the neighbours' names (0.45, their Jaccard overlap) weigh in. Hinted names the body
+  area (0.2) and the neighbors' names (0.45, their Jaccard overlap) weigh in. Hinted names the body
   no longer holds anywhere are left out, as no face could share them, and when it holds none of
   them, after an operation that keeps no history, the other facts share the score.
 - **A reference rebinds** only when as many faces as it needs each score 0.75 or more and beat the
@@ -542,8 +558,10 @@ than it expects:
   after it, and its cached outcome stays kept, with its rebinds reported again. With a feature
   suppressed, the dry run finds the sketches only suppressed features read, which are not drawn.
   Every other feature is made, so a build that holds nothing makes all of them but those sketches,
-  and one that traces makes all of them. A caller that kept each part's last outcome therefore
-  rebuilds a document by reading those back, with nothing before them made.
+  and one that traces makes all of them. With `nets` asked, every freeform face feature is made as
+  well, so each lists its net, and with `cages` asked every subd feature, so each lists its cage. A
+  caller that kept each part's last outcome therefore rebuilds a document by reading those back, with
+  nothing before them made.
 - **An assembly builds its documents without their sketches**, since it hands none back.
 - **An assembly hands back the scripts its documents wait for.** Each placed document's pending
   scripts come back in the assembly's `pending`, one per outcome hash, with their paths under
@@ -584,7 +602,7 @@ with hints: kept 120, lost 8, ambiguous 0, wrong 1`.
   Each case varies parameters or edits the document.
 - **Ground truth never comes from names.** Each reference has an intent: the faces on a plane facing
   one way, the faces holding some points, the cylinders of a radius about an axis (each tested where
-  its centre, pushed out square to the axis by the radius, meets its surface), or the edges between
+  its center, pushed out square to the axis by the radius, meets its surface), or the edges between
   two such sets, found by geometry on each variation's build.
 - **Each check is classified** as kept, lost, ambiguous or wrong:
   - **kept:** the reference finds exactly what was meant, or fails where it no longer exists;

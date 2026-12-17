@@ -118,6 +118,36 @@ describe("mesh: indexed meshes", () => {
         });
     });
 
+    describe("fromPointGrid", () => {
+        it("should keep the points row by row and cut each cell into two triangles facing along the rows' cross product", () => {
+            // Arrange
+            const grid: Inputs.Base.Point3[][] = [[[0, 0, 0], [0, 1, 0], [0, 2, 0]], [[1, 0, 0], [1, 1, 0], [1, 2, 0]]];
+
+            // Act
+            const mesh = base.mesh.fromPointGrid({ points: grid });
+
+            // Assert
+            expect(mesh).toEqual({ positions: grid.flat(2), indices: [0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2] });
+            const [a, b, c] = mesh.indices.slice(0, 3).map(index => pointsOf(mesh)[index]!);
+            expect(base.vector.cross({ first: base.vector.sub({ first: b!, second: a! }), second: base.vector.sub({ first: c!, second: a! }) })).toEqual([0, 0, 1]);
+        });
+
+        it("should refuse a grid with too few rows or columns, uneven rows, or entries that are not points", () => {
+            // Act
+            const refusals = [
+                (): unknown => base.mesh.fromPointGrid({ points: [[[0, 0, 0], [1, 0, 0]]] }),
+                (): unknown => base.mesh.fromPointGrid({ points: [[[0, 0, 0]], [[1, 0, 0]]] }),
+                (): unknown => base.mesh.fromPointGrid({ points: [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0]]] }),
+                (): unknown => base.mesh.fromPointGrid({ points: JSON.parse("null") }),
+                (): unknown => base.mesh.fromPointGrid({ points: [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0], [1, Number.NaN, 0]]] }),
+            ];
+
+            // Assert
+            refusals.slice(0, 4).forEach(refusal => expect(refusal).toThrow(new InputError("`points` is not a grid of at least two rows of at least two points, every row as long as the first.", "points")));
+            expect(refusals[4]).toThrow(new InputError("`points[1]` holds something other than points of three finite numbers.", "points"));
+        });
+    });
+
     describe("smoothNormals", () => {
         it("should point each normal of a welded sphere out close to its point, leaving the points and triangles as they were", () => {
             // Arrange

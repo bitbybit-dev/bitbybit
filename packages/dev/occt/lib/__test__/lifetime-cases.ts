@@ -48,6 +48,12 @@ export function lifetimeCases(occt: () => OCCTService, och: () => OccHelper): Li
     const voronoiSeedsInTheBox: Inputs.Base.Point3[] = [[-2, -2, -2], [3, -1, 2], [-1, 3, 1], [2, 2, -3]];
     const lShapedFace = (): TopoDS_Face => occt().shapes.face.createPolygonFace({ points: [[0, 0, 0], [2, 0, 0], [2, 1, 0], [1, 1, 0], [1, 2, 0], [0, 2, 0]] });
     const edgeOfAFlatCurveOnASurface = (): TopoDS_Edge => occt().shapes.edge.makeEdgeFromGeom2dCurveAndSurface({ curve: occt().geom.curves.geom2dSegment({ start: [0, 0], end: [1, 2] }), surface: cylinderSurface() });
+    const nurbsNet = (bulge: number): Inputs.Base.Point3[][] => [0, 1, 2, 3].map(i => [0, 1, 2, 3].map((j): Inputs.Base.Point3 => [i * 3, j * 3, i % 3 === 0 || j % 3 === 0 ? 0 : bulge]));
+    const nurbsPatch = (bulge: number): Inputs.Base.NurbsSurface => och().base.nurbs.surface.create({ degreeU: 3, degreeV: 3, poles: nurbsNet(bulge) });
+    const pillowSeams: Inputs.Base.NurbsSeam[] = (["uStart", "uEnd", "vStart", "vEnd"] as const).map(side => ({ patch: 0, side, otherPatch: 1, otherSide: side }));
+    const bicubicTopOfABox = (shape: TopoDS_Shape): Inputs.Base.NurbsSurface => och().base.nurbs.surface.refine({ surface: och().base.nurbs.surface.elevateDegree({ surface: occt().shapes.face.nurbsSurfaceOf({ shape: occt().shapes.face.getFace({ shape, index: 5 }), convert: true }).surface, degreeU: 3, degreeV: 3 }), poleCountU: 5, poleCountV: 5 });
+    const nurbsPolesMoved = (surface: Inputs.Base.NurbsSurface, poleIndexes: [number, number][]): Inputs.Base.NurbsSurface => och().base.nurbs.surface.movePoles({ surface, poleIndexes, translations: poleIndexes.map((): Inputs.Base.Vector3 => [0, 0, 1]) });
+    const cylinderWall = (): TopoDS_Face => occt().shapes.face.getFace({ shape: occt().shapes.solid.createCylinder({ radius: 4, height: 6, center: [0, 0, 0], direction: [0, 0, 1] }), index: 0 });
 
     const succeeding: Arranged[] = [
         ["extruding a rectangle face", () => { const shape = rectangleFace(); return () => occt().operations.extrude({ shape, direction: [0, 4, 0] }); }],
@@ -221,6 +227,14 @@ export function lifetimeCases(occt: () => OCCTService, och: () => OccHelper): Li
         ["placing random seeds in a ball", () => { const shape = ball(); return () => occt().patterns.voronoi.seeds3d({ shape, count: 20, relax: 1 }); }],
         ["making a ball an affector", () => { const shape = ball(); return () => occt().patterns.voronoi.affector({ shape, radius: 2 }); }],
         ["reading the field of an edge and a ball at points", () => { const affectors = [occt().patterns.voronoi.affector({ shape: line([10, 0, 0]), radius: 3 }), occt().patterns.voronoi.affector({ shape: ball(), radius: 2 })]; return () => occt().patterns.voronoi.field({ points: [[0, 1, 0], [5, 5, 5], [20, 0, 0]], affectors }); }],
+        ["making a face of a NURBS surface", () => { const surface = nurbsPatch(2); return () => occt().shapes.face.fromNurbsSurface({ surface }); }],
+        ["reading the flat top of a box as a NURBS surface", () => { const shape = occt().shapes.face.getFace({ shape: box(), index: 5 }); return () => occt().shapes.face.nurbsSurfaceOf({ shape, convert: true }); }],
+        ["moving the top of a box onto a domed NURBS surface", () => { const shape = box(); const surface = nurbsPolesMoved(bicubicTopOfABox(shape), [[2, 2]]); return () => occt().shapes.face.replaceSurface({ shape, index: 5, surface }); }],
+        ["moving the top of a box onto a domed NURBS surface, with history", () => { const shape = box(); const surface = nurbsPolesMoved(bicubicTopOfABox(shape), [[2, 2]]); return () => occt().shapes.face.replaceSurfaceWithHistory({ shape, index: 5, surface }); }],
+        ["refitting a cylinder wall through points sampled on it", () => { const shape = cylinderWall(); return () => occt().shapes.face.refitNurbs({ shape, samplesU: 12, samplesV: 3 }); }],
+        ["joining two NURBS patches side to side into a pillow", () => { const patches = [nurbsPatch(2), nurbsPatch(-2)]; return () => occt().shapes.shell.fromNurbsPatches({ patches, seams: pillowSeams }); }],
+        ["making the smooth surface of a flat cage into a shell", () => { const cage = och().base.subd.create.plane({ width: 4, length: 4 }); return () => occt().shapes.shell.fromSubd({ cage }); }],
+        ["making the smooth surface of a box cage into a solid", () => { const cage = och().base.subd.create.box({ width: 4, length: 4, height: 4 }); return () => occt().shapes.solid.fromSubd({ cage }); }],
     ];
 
     const succeedingAsToday: Arranged[] = [
@@ -388,6 +402,13 @@ export function lifetimeCases(occt: () => OCCTService, och: () => OccHelper): Li
         ["placing seeds in a rectangle face with a field resolution of 1", () => { const face = rectangleFace(); return () => occt().patterns.voronoi.seeds2d({ face, fieldResolution: 1 }); }, { refusedBy: { kind: "kernel", says: "patterns.voronoi.seeds2d: fieldResolution is 0 for the exact field, or 2 to 256" } }],
         ["perforating a rectangle face with a factor above 1", () => { const face = rectangleFace(); return () => occt().patterns.voronoi.perforate({ face, seeds: voronoiSeedsInTheRectangleFace, factors: [0.5, 0.5, 2, 0.5] }); }, { refusedBy: { kind: "kernel", says: "patterns.voronoi.perforate: factor 2 is not a scale from 0 to 1" } }],
         ["joining seeds in a rectangle face, one of two numbers", () => { const face = rectangleFace(); const seeds = [[0, 0, 0], [1, 0]] as Inputs.Base.Point3[]; return () => occt().patterns.voronoi.delaunay2d({ face, seeds }); }, { refusedBy: { kind: "input", property: "seeds" } }],
+        ["reading a cylinder wall as a NURBS surface without converting it", () => { const shape = cylinderWall(); return () => occt().shapes.face.nurbsSurfaceOf({ shape }); }, { refusedBy: { kind: "kernel", says: "shapes.face.nurbsSurfaceOf: the face's surface is a cylinder" } }],
+        ["moving the top of a box onto a NURBS surface whose corner leaves it", () => { const shape = box(); const surface = nurbsPolesMoved(bicubicTopOfABox(shape), [[0, 0]]); return () => occt().shapes.face.replaceSurface({ shape, index: 5, surface }); }, { refusedBy: { kind: "kernel", says: "shapes.face.replaceSurface: the new surface leaves" } }],
+        ["moving the top of a box onto a NURBS surface whose corner leaves it, with history", () => { const shape = box(); const surface = nurbsPolesMoved(bicubicTopOfABox(shape), [[0, 0]]); return () => occt().shapes.face.replaceSurfaceWithHistory({ shape, index: 5, surface }); }, { refusedBy: { kind: "kernel", says: "shapes.face.replaceSurfaceWithHistory: the new surface leaves" } }],
+        ["joining two NURBS patches whose sides lie apart", () => { const patches = [nurbsPatch(2), { ...nurbsPatch(-2), poles: nurbsNet(-2).map(row => row.map(([x, y, z]): Inputs.Base.Point3 => [x, y, z - 1])) }]; return () => occt().shapes.shell.fromNurbsPatches({ patches, seams: pillowSeams }); }, { refusedBy: { kind: "kernel", says: "shapes.shell.fromNurbsPatches: seam 0: " } }],
+        ["making a solid of a flat cage, which has a border", () => { const cage = och().base.subd.create.plane({ width: 4, length: 4 }); return () => occt().shapes.solid.fromSubd({ cage }); }, { refusedBy: { kind: "input", property: "cage" } }],
+        ["making a face of a NURBS surface of degree 0", () => { const surface = { ...nurbsPatch(2), degreeU: 0 }; return () => occt().shapes.face.fromNurbsSurface({ surface }); }, { refusedBy: { kind: "input", property: "surface" } }],
+        ["refitting a cylinder wall through one sample along U", () => { const shape = cylinderWall(); return () => occt().shapes.face.refitNurbs({ shape, samplesU: 1 }); }, { refusedBy: { kind: "input", property: "samplesU" } }],
     ];
 
     const refusedAsToday: Arranged[] = [

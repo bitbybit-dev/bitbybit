@@ -138,6 +138,8 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 | `mirror` | mirrors a body across a plane | the image is copy 1 |
 | `pushPull` | moves a face of a body along its normal: out when `distance` is above 0, in when below; `mode` `extrude`, the default, sweeps one flat face straight and adds or cuts the swept solid, `offset` moves the faces themselves, flat or curved, the faces around them stretching to follow, and with a `count` the reference may name several faces | `end` (the moved faces, which keep their names), `side` (the faces an extrude sweeps out) |
 | `removeFaces` | removes the `count` faces a reference names and closes the gap from the faces around them: a hole's wall fills the hole, a round sharpens its edge | keeps every name the faces that stay had |
+| `freeformFace` | reshapes one face of a body by moving the control points of its surface, its edges and every other face staying where they are: see [Freeform faces](#freeform-faces) | `face`, beside the names the face had |
+| `subd` | makes a smooth body from a subdivision cage: a solid from a cage that closes on itself, a surface body from one with a border: see [Subdivision bodies](#subdivision-bodies) | the cage's tags, `surface` where no tag holds the face (per cage face id) |
 | `transform` | moves a body: turns it `rotate` degrees about X, Y and Z through a `pivot`, then shifts it by `translate` | keeps every name it had |
 | `import` | starts a body from a STEP, IGES or BREP asset pinned by its SHA-256; `child` takes one shape of a compound, such as one part of the shapes file `fromStep` writes | `face` (per index) |
 | `operation` | calls any method of the package by its path, such as `"occt.shapes.shape.unifySameDomain"`, `"occt.parts.mechanical.gears.spurGear"`, `"occt.parts.mechanical.fasteners.iso.socketHeadCapScrew"` (or `fasteners.ansi` for an inch one), `"occt.parts.mechanical.springs.compressionSpring"` or `"occt.parts.mechanical.bearings.iso.ballBearing"`; a method that takes a `unit` builds in the document's, so leave `unit` out | the roles a part names, such as a gear's `tip`, `flank`, `root`, `bore`, `rim`, `start` and `end`, a screw's `head`, `recess`, `seat`, `shank`, `thread` and `end`, or a bearing's `bore`, `outside`, `innerStart`, `innerEnd`, `outerStart` and `outerEnd`; otherwise carried through history, otherwise `face`. `{ "expr": ... }` in `params` passes a number, or text such as a choice parameter's `"M8"` |
@@ -157,6 +159,96 @@ A feature that acts on faces or edges stores a reference, never an index. Indexe
 - **An edge reference** names the edges between two sets of faces, and always has a `count`: `{ "between": [{ "of": "plate", "role": "end" }, { "of": "plate", "role": "side" }], "count": 4 }`.
 
 **Hints.** `design.withHints({ document })` writes onto every face reference what its faces are like (surface type, area, position and normal relative to the body, and the names of their neighbours). Hints change nothing while names resolve. When an edit loses a reference's faces (a sketch redrawn without its ids, an operation that keeps no history), `build({ document, rebind: "report" })` takes the faces most like the hint, when they stand clear of every other face, and reports the feature `rebound`; the default, `rebind: "never"`, fails the feature and lists those faces as `repairs`. Write them when a document is saved; an agent writing a document by hand can leave them out.
+
+## Freeform faces
+
+`freeformFace` reshapes one face of a body by moving the control points of the surface it lies on, into a dome, a dip or a swell. The face's edges and every other face of the body stay where they are, so the body stays closed. The feature is experimental, as the format is.
+
+```json title="domed-lid.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Domed lid" },
+  "parameters": {
+    "width": { "value": 60, "min": 30, "max": 120 },
+    "depth": { "value": 40, "min": 20, "max": 80 },
+    "rise": { "value": 6, "min": 0, "max": 15 }
+  },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XY" },
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "width" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-width" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "lid", "type": "extrude", "profile": "outline", "distance": 8 },
+    {
+      "id": "dome", "type": "freeformFace", "body": "lid", "face": { "of": "lid", "role": "end" },
+      "counts": [6, 6],
+      "moves": [
+        { "at": [2, 2], "by": [0, 0, "rise"] }, { "at": [2, 3], "by": [0, 0, "rise"] },
+        { "at": [3, 2], "by": [0, 0, "rise"] }, { "at": [3, 3], "by": [0, 0, "rise"] }
+      ]
+    }
+  ],
+  "parts": [{ "id": "lid", "body": "lid" }]
+}
+```
+
+- **The face** is one face whose edges run along the sides of its surface, such as the end of an extruded rectangle or a side of a box; a face that a hole or a cut trims is refused. Flat, cylindrical and other faces are read as a NURBS surface of the same shape first. A sheet body's faces stay flat or bent, so a freeform face refuses a sheet body.
+- **The net.** The surface is a grid of control points, rows along its first direction and columns along its second. `degree` (`[3, 3]` when left out) and `counts` raise its degree and its number of rows and columns; neither changes its shape, and neither lowers the net, so a value below its own keeps it. A flat face reads as four rows and four columns at degree 3, every one held at tangent continuity, so give it `counts` of at least 5 (3 at position, 7 at curvature) to leave points to move. `occt.shapes.face.nurbsSurfaceOf` reads a face's net and `nurbs.surface` refines it, so a script can look at the points before a document names them.
+- **Moves** shift control points: `{ "at": [row, column], "by": [x, y, z] }`, rows and columns counted from 0 in the raised net, `by` along the world axes in the document's unit. Every number may be an expression. A move keeps its point when a parameter resizes the body upstream, because the counts are fixed in the document.
+- **Points added after moves.** `refinedThrough` lists, oldest first, the nets the face was refined through before `degree` and `counts`, each `{ "degree": [3, 3], "counts": [6, 6] }` with either left out. Each is raised and refined from the one before, then the face's own `degree` and `counts` apply. A net refined to 9 rows through 6 places its points differently from one refined to 9 straight away, so an editor that adds points after some were moved lists the net the moves were made on, carries the moves into the new net and keeps the face's shape exactly.
+- **Continuity at the edges.** `position` keeps the face's edges; `tangent`, the default, also keeps its slope across them, so it meets its neighbours without a crease; `curvature` keeps how it bends across them too. Each holds the rows next to an edge, one for position, two for tangent and three for curvature, and a move of a held point is refused with the row and column it names. `sides` sets one side apart from `continuity`: `uStart` (row 0), `uEnd` (the last row), `vStart` (column 0) and `vEnd` (the last column). A surface that closes on itself, as a cylinder's wall does around its axis, has no sides in that direction, so only the sides it has are held.
+- The four moves of the lid lift the middle control points of its top by `rise`, and the surface follows them, rising a little less. Tangent at every edge, the dome leaves the walls without a crease, and at a `rise` of 0 the lid is the plain block.
+- The reshaped face keeps the names it had and adds the role `face`: `{ "of": "dome", "role": "face" }`.
+
+## Subdivision bodies
+
+`subd` makes a smooth body from a cage: a few points joined into faces, as `subd.create` makes one. The body follows the smooth surface the cage gives, which rounds every edge and corner of the cage unless a crease holds it. Its faces are NURBS faces meeting smoothly, so fillets, holes, booleans and STEP files treat it as any other body. The feature is experimental, as the format is.
+
+```json title="soap-bar.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Soap bar" },
+  "parameters": {
+    "length": { "value": 90, "min": 50, "max": 140 },
+    "width": { "value": 60, "min": 30, "max": 90 },
+    "height": { "value": 30, "min": 15, "max": 50 },
+    "flat": { "value": 2, "min": 0, "max": 4 }
+  },
+  "features": [
+    {
+      "id": "bar", "type": "subd",
+      "cage": {
+        "points": [
+          [0, 0, 0], ["length", 0, 0], ["length", "width", 0], [0, "width", 0],
+          [0, 0, "height"], ["length", 0, "height"], ["length", "width", "height"], [0, "width", "height"]
+        ],
+        "faces": [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]],
+        "creases": [
+          { "a": "p0", "b": "p1", "sharpness": "flat" }, { "a": "p1", "b": "p2", "sharpness": "flat" },
+          { "a": "p2", "b": "p3", "sharpness": "flat" }, { "a": "p3", "b": "p0", "sharpness": "flat" }
+        ],
+        "tags": { "base": ["f0"], "top": ["f1"] }
+      }
+    }
+  ],
+  "parts": [{ "id": "bar", "body": "bar" }]
+}
+```
+
+- **The cage.** `points` are its corners, each coordinate a number or an expression, and `faces` lists each face's points by their positions in `points`, counterclockwise seen from outside. A face has three points or more, and an edge belongs to one face or two. Points are named `p0`, `p1` and on, faces `f0`, `f1` and on, unless `pointIds` and `faceIds` name them. In a script, `subd.create` makes cages of boxes, cylinders, spheres, tori and grids, and `subd.limit.toMesh` shows the surface one gives before a document holds it.
+- **Closed or with a border.** A cage whose every edge belongs to two faces makes a solid, which starts a body or joins the one `body` names with `join`, as `extrude` does. A cage with a border makes a surface body: it only starts one, and a `body` beside it is refused.
+- **Creases and corners.** `creases` hold edges sharp: `{ "a": "p0", "b": "p1", "sharpness": 2 }` names the edge between two points by their ids, and `sharpness`, a number from 0 to 10 or an expression, is how many levels of subdivision it stays sharp for: 1 to 4 round it tightly, 10 keeps it sharp. The faces follow a sharpness of at most 5, or 6 when some face of the cage has other than four sides, and of 10; one between is refused. `corners` lists the ids of points the surface passes through.
+- **Continuity and levels.** `continuity` is `tangent`, the default, faces meeting without a kink across the cage's smooth edges, or `position`, faces only touching. Near a border point where other than two faces meet, or a crease that ends or passes where other than four faces meet, a slight kink remains, which more levels make smaller. `levels` is how many times the cage is subdivided before its faces are made, at most 5: the fewest the continuity and the creases need when left out, and fewer than those are refused. More follow the smooth surface more closely, with more control points in each face.
+- **Faces and their names.** A cage of four-sided faces makes one face for each cage face. When some face has three sides or more than four, every cage face is split into one face per corner. Each face is named by the tags holding its cage face, `{ "of": "bar", "role": "top" }`, or `surface` where no tag does, and from its cage face's id, `{ "of": "bar", "role": "surface", "from": "f2" }`; a split face also from its corner's, `"f2.0"` for the first corner of `f2`. A tag is named as a role is: a letter or `_`, then letters, digits, `_` or `-`.
+- **Shaping.** The faces follow the cage, so they are shaped by moving its points: a `freeformFace` on one of them is refused. `symmetry`, `{ "origin": [x, y, z], "normal": [x, y, z] }`, records the plane the cage is meant to mirror about, for the tools that edit it. `build({ document, cages: true })` also lists each subd feature's cage as the build read it, every value a number, so a tool can edit the shape it sees.
+- In the soap bar, `flat` sharpens the four edges round the base: at 0 the bar is rounded evenly all over, and the sharper they are, the flatter it sits. Its top is `{ "of": "bar", "role": "top" }` and its base `{ "of": "bar", "role": "base" }`.
 
 ## Sheet metal parts
 

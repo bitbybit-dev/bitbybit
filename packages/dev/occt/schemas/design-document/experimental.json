@@ -968,6 +968,9 @@
                     "$ref": "#/$defs/DesignFlatFeature"
                 },
                 {
+                    "$ref": "#/$defs/DesignFreeformFaceFeature"
+                },
+                {
                     "$ref": "#/$defs/DesignHoleFeature"
                 },
                 {
@@ -1068,6 +1071,9 @@
                 },
                 {
                     "$ref": "#/$defs/DesignSplineFeature"
+                },
+                {
+                    "$ref": "#/$defs/DesignSubdFeature"
                 },
                 {
                     "$ref": "#/$defs/DesignSweepFeature"
@@ -1227,6 +1233,176 @@
                 "normal",
                 "direction"
             ],
+            "additionalProperties": false
+        },
+        "DesignFreeformFaceFeature": {
+            "description": "Shapes the face `face` names on `body` by moving the control points of its surface.\nThe surface is read as a NURBS net whose rows are numbered\nalong U and whose columns along V. `degree` is the degree to raise it to along U and V ([3, 3] when\nleft out) and `counts` the number of rows and columns to refine it to (the raised net's own when\nleft out); neither changes the surface's shape, and neither lowers the net, so a value below the\nnet's own keeps it. Each of `moves` shifts one control point of that net. The rows and columns\n`continuity` holds at each side (`tangent` when left out) stay where they are, so the face keeps its\nedges and meets the faces around it as smoothly; `sides` sets a side apart. A surface that closes\non itself along U or V, as a cylinder's wall does around its axis, has no sides along it and holds\nnothing there. The face must cover its whole surface, with no hole or cut trimming it, and the\nfaces of a sheet body are not reshaped this way. A move is an offset of a point of the refined net,\nso it carries over when the face upstream changes size. `refinedThrough` lists, oldest first, the\nnets the face was refined through before `degree` and `counts`: each is raised and refined from the\none before, so points added after some were moved can carry those moves and keep the face's shape\nexactly. The face keeps its names and is also named `face`; every other face keeps its names.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "freeformFace"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "face": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "continuity": {
+                    "$ref": "#/$defs/DesignSurfaceContinuity"
+                },
+                "sides": {
+                    "$ref": "#/$defs/DesignFreeformSides"
+                },
+                "degree": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "counts": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "refinedThrough": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignFreeformRefinement"
+                    }
+                },
+                "moves": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignFreeformMove"
+                    }
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "body",
+                "face",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignFreeformMove": {
+            "description": "One move of a freeform face: the control point at row and column `at` of the refined net moves by\nthe vector `by`.",
+            "type": "object",
+            "properties": {
+                "at": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "by": {
+                    "$ref": "#/$defs/DesignPoint"
+                }
+            },
+            "required": [
+                "at",
+                "by"
+            ],
+            "additionalProperties": false
+        },
+        "DesignFreeformRefinement": {
+            "description": "A net a freeform face was refined through before its own `degree` and `counts`: the degree along U\nand V to raise the net to, and the number of rows and columns to refine it to, each left as the\nnet had it when left out.",
+            "type": "object",
+            "properties": {
+                "degree": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "counts": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                }
+            },
+            "additionalProperties": false
+        },
+        "DesignFreeformSides": {
+            "description": "The continuity of each side of a freeform face's control net where it differs from the feature's\n`continuity`: `uStart` and `uEnd` are the net's first and last rows, `vStart` and `vEnd` its first\nand last columns.",
+            "type": "object",
+            "properties": {
+                "uStart": {
+                    "$ref": "#/$defs/DesignSurfaceContinuity"
+                },
+                "uEnd": {
+                    "$ref": "#/$defs/DesignSurfaceContinuity"
+                },
+                "vStart": {
+                    "$ref": "#/$defs/DesignSurfaceContinuity"
+                },
+                "vEnd": {
+                    "$ref": "#/$defs/DesignSurfaceContinuity"
+                }
+            },
             "additionalProperties": false
         },
         "DesignFunction": {
@@ -5402,6 +5578,174 @@
                 "id"
             ],
             "additionalProperties": false
+        },
+        "DesignSubdCage": {
+            "description": "A subdivision cage, as `subd.create` makes one, with numbers or expressions for its coordinates:\n`points`, and `faces` as positions in `points` running counterclockwise seen from outside, each\nface of three points or more. `pointIds` and `faceIds` name them (`p0`, `f0` and so on when left\nout), `creases` hold edges sharp, `corners` lists the ids of points the surface passes through,\n`tags` are named sets of face ids, and `symmetry` is carried along for the tools that edit the cage.",
+            "type": "object",
+            "properties": {
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignPoint"
+                    }
+                },
+                "faces": {
+                    "type": "array",
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    }
+                },
+                "pointIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "faceIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "creases": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSubdCrease"
+                    }
+                },
+                "corners": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "symmetry": {
+                    "$ref": "#/$defs/DesignSubdSymmetry"
+                }
+            },
+            "required": [
+                "points",
+                "faces"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSubdCrease": {
+            "description": "An edge of a subdivision cage held sharp: the edge between the points with ids `a` and `b`, and how\nmany levels of subdivision it stays sharp for, from 0 to 10, 10 keeping it sharp at every level.\nA `subd` feature's faces follow a sharpness of at most 5, or 6 when a face of its cage has other\nthan four sides, and of 10; one between is refused.",
+            "type": "object",
+            "properties": {
+                "a": {
+                    "type": "string"
+                },
+                "b": {
+                    "type": "string"
+                },
+                "sharpness": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "a",
+                "b",
+                "sharpness"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSubdFeature": {
+            "description": "Makes a body of the smooth surface a subdivision cage gives: a solid when the cage closes on\nitself, or a surface body when it has a border. `continuity` is how smoothly its faces meet,\n`tangent` when left out or `position`, and `levels` how many times the cage is subdivided first,\nthe fewest the continuity and the creases need when left out. Bodies and joins as for `extrude`;\na cage with a border only starts a body. Each face is named by the tags holding the cage face it\nfollows, or `surface` when none does, and from that face's id, also from its corner quad's id\n(`\"f3.0\"`) when some face of the cage is not four-sided. Its faces are shaped by moving the\ncage's points, never by a freeform face.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "subd"
+                },
+                "cage": {
+                    "$ref": "#/$defs/DesignSubdCage"
+                },
+                "continuity": {
+                    "type": "string",
+                    "enum": [
+                        "position",
+                        "tangent"
+                    ]
+                },
+                "levels": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "join": {
+                    "$ref": "#/$defs/DesignJoin"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "cage",
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSubdSymmetry": {
+            "description": "The plane a subdivision cage is meant to be mirror symmetric about, through `origin` and facing along\n`normal`.",
+            "type": "object",
+            "properties": {
+                "origin": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "normal": {
+                    "$ref": "#/$defs/DesignPoint"
+                }
+            },
+            "required": [
+                "origin",
+                "normal"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSurfaceContinuity": {
+            "description": "How smoothly a reshaped face meets the faces around it: `position` keeps its edges where they are,\n`tangent` also keeps its slope across them, and `curvature` also its bending.",
+            "type": "string",
+            "enum": [
+                "curvature",
+                "position",
+                "tangent"
+            ]
         },
         "DesignSweepFeature": {
             "description": "Sweeps a sketch's outline along the outline of the sketch `path`, which should start where the\nprofile lies and cross it. Bodies and joins as for `extrude`; its faces are named `start`, `end`\nand `side` (from each profile command).",

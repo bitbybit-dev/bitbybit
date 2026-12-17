@@ -1,15 +1,16 @@
 import { hashOfBytes, hashOfText } from "@bitbybit-dev/base";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type * as Inputs from "../../api/inputs";
+import type * as Models from "../../api/models";
 import type { RebindEntry } from "./hints";
 import type { FaceNames } from "./names";
 import type { SheetState } from "./state";
 import { release } from "../base/release";
 import { recentlyUsed } from "./recent";
 
-/** What one feature made: a body with its face names and, for a sheet body, its record, or a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in. */
+/** What one feature made: a body with its face names, for a sheet body its record, for a freeform face the net it moved and for a subd feature the cage it read, or a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in. */
 export type DesignOutcome = (
-    | { kind: "body"; shape: TopoDS_Shape; names: FaceNames; sheet?: SheetState | undefined }
+    | { kind: "body"; shape: TopoDS_Shape; names: FaceNames; sheet?: SheetState | undefined; net?: Models.OCCT.DesignBuiltNet | undefined; cage?: Models.OCCT.DesignBuiltCage | undefined }
     | { kind: "sketch"; shape: TopoDS_Shape; commands: (string | undefined)[]; normal: [number, number, number]; frame: Inputs.Base.Frame }
 ) & { rebinds?: readonly RebindEntry[]; notes?: readonly string[] };
 

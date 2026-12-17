@@ -108,6 +108,437 @@ export namespace Base {
      */
     export type MeshWindingPieces = { turnOver: boolean[], pieces: number[], count: number };
     /**
+     * A NURBS curve as plain data: control points the curve is pulled towards, optional weights, and
+     * knots that say where along the curve each control point acts. The knots are given as STEP and
+     * IFC write them, distinct and rising, with how many times each repeats. Experimental: the shape
+     * may still change.
+     * @beta
+     */
+    export interface NurbsCurve {
+        /**
+         * The degree, from 1 to 25: 1 is a polyline, 2 a quadratic, 3 a cubic.
+         */
+        degree: number;
+        /**
+         * The control points, at least the degree plus one.
+         */
+        poles: Base.Point3[];
+        /**
+         * One weight above zero per control point, the largest at most 1e12 times the smallest; a
+         * larger weight pulls the curve closer to its point. Left out, every weight is 1.
+         */
+        weights?: number[] | undefined;
+        /**
+         * The distinct knots, rising; the curve runs from the knot at index `degree` of the repeated
+         * list to the one `degree` from its end.
+         */
+        knots: number[];
+        /**
+         * How many times each knot repeats. They add up to the number of control points plus the
+         * degree plus one, or, for a periodic curve, to the number of control points plus the last.
+         */
+        multiplicities: number[];
+        /**
+         * Whether the curve closes on itself as smoothly as it runs elsewhere; its first and last
+         * multiplicities are then equal and its control points wrap around.
+         */
+        periodic?: boolean | undefined;
+    }
+    /**
+     * A NURBS surface as plain data: a net of control points in rows along U, each row running
+     * along V, with optional weights, and its knots in each direction as distinct values with how
+     * many times each repeats. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface NurbsSurface {
+        /**
+         * The degree along U, from 1 to 25.
+         */
+        degreeU: number;
+        /**
+         * The degree along V, from 1 to 25.
+         */
+        degreeV: number;
+        /**
+         * The control net: `poles[i][j]` is the point at row `i` along U and column `j` along V. Every
+         * row holds the same number of points.
+         */
+        poles: Base.Point3[][];
+        /**
+         * One weight above zero per control point, in the same rows and columns as `poles`, the
+         * largest at most 1e12 times the smallest. Left out, every weight is 1.
+         */
+        weights?: number[][] | undefined;
+        /**
+         * The distinct knots along U, rising.
+         */
+        knotsU: number[];
+        /**
+         * How many times each knot along U repeats; they add up to the number of rows plus
+         * `degreeU` plus one, or, when periodic along U, to the number of rows plus the last.
+         */
+        multiplicitiesU: number[];
+        /**
+         * The distinct knots along V, rising.
+         */
+        knotsV: number[];
+        /**
+         * How many times each knot along V repeats; they add up to the number of columns plus
+         * `degreeV` plus one, or, when periodic along V, to the number of columns plus the last.
+         */
+        multiplicitiesV: number[];
+        /**
+         * Whether the surface closes on itself along U as smoothly as it runs elsewhere.
+         */
+        periodicU?: boolean | undefined;
+        /**
+         * Whether the surface closes on itself along V as smoothly as it runs elsewhere.
+         */
+        periodicV?: boolean | undefined;
+    }
+    /**
+     * Two sides of NURBS patches that run along the same curve and are joined into one edge: a patch
+     * by its position in a list of patches, and a side by where it lies, `uStart` where u is at its
+     * start, `uEnd`, `vStart` or `vEnd`. Both sides may belong to one patch, which closes it into a
+     * tube. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface NurbsSeam {
+        /**
+         * The position of the first patch in the list, counted from 0.
+         */
+        patch: number;
+        /**
+         * The side of the first patch that the seam runs along.
+         */
+        side: "uStart" | "uEnd" | "vStart" | "vEnd";
+        /**
+         * The position of the second patch in the list, counted from 0; the same as `patch` for a
+         * seam that joins two sides of one patch.
+         */
+        otherPatch: number;
+        /**
+         * The side of the second patch that the seam runs along.
+         */
+        otherSide: "uStart" | "uEnd" | "vStart" | "vEnd";
+    }
+    /**
+     * A NURBS surface's preview grid compiled for one shape of control net: for each sample, the
+     * control points it depends on and how much each one counts for its position and its two
+     * derivatives. Applied to the net's points it gives positions and normals without evaluating the
+     * surface again, as long as the degrees, knots and weights stay the same. Experimental: the shape
+     * may still change.
+     * @beta
+     */
+    export interface NurbsSurfaceMap {
+        /**
+         * The number of rows of control points along U the map applies to.
+         */
+        poleCountU: number;
+        /**
+         * The number of control points in each row, along V.
+         */
+        poleCountV: number;
+        /**
+         * The number of samples along U, the first on the start of the surface and the last on its
+         * end.
+         */
+        samplesU: number;
+        /**
+         * The number of samples along V, the first on the start of the surface and the last on its
+         * end.
+         */
+        samplesV: number;
+        /**
+         * The parameter of each sample along U, increasing: the even samples and any parameters the
+         * map was compiled to sample as well.
+         */
+        parametersU: number[];
+        /**
+         * The parameter of each sample along V, increasing: the even samples and any parameters the
+         * map was compiled to sample as well.
+         */
+        parametersV: number[];
+        /**
+         * How many control points each sample depends on: the degree along U plus one times the
+         * degree along V plus one.
+         */
+        entriesPerSample: number;
+        /**
+         * For each sample in turn, the control points it depends on, each as its row times
+         * `poleCountV` plus its column. Samples run along V first: sample `i` times `samplesV` plus `j`.
+         */
+        indices: number[];
+        /**
+         * The share of each listed control point in the sample's position, in the order of `indices`.
+         */
+        weights: number[];
+        /**
+         * The share of each listed control point in the sample's derivative along U.
+         */
+        weightsU: number[];
+        /**
+         * The share of each listed control point in the sample's derivative along V.
+         */
+        weightsV: number[];
+        /**
+         * The preview grid's triangles, three sample numbers each, facing the way the surface's
+         * normal points.
+         */
+        triangles: number[];
+    }
+    /**
+     * An edge of a subdivision cage, named by the ids of the two points it joins; either end may come
+     * first. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdEdge {
+        /**
+         * The id of the point at one end of the edge.
+         */
+        a: string;
+        /**
+         * The id of the point at the other end of the edge.
+         */
+        b: string;
+    }
+
+    /**
+     * An edge of a subdivision cage held sharp: the edge between two points, named by their ids, and
+     * how many levels of subdivision it stays sharp for. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdCrease extends SubdEdge {
+        /**
+         * How sharp the edge stays, from 0 to 10. Each level of subdivision takes 1 away, so 2 keeps the
+         * edge sharp for two levels and then lets it relax; a fraction blends the smooth and the sharp
+         * shape, and 10 keeps it sharp at every level.
+         */
+        sharpness: number;
+    }
+
+    /**
+     * A plane a subdivision cage is meant to be mirror symmetric about, as a point on it and its normal.
+     * Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdSymmetry {
+        /**
+         * A point on the plane.
+         */
+        origin: Base.Point3;
+        /**
+         * The plane's normal; it need not be of length 1, but it may not be of length 0.
+         */
+        normal: Base.Vector3;
+    }
+
+    /**
+     * A subdivision cage as plain data: points joined into faces, which a smooth surface follows the way
+     * Catmull-Clark subdivision rounds them, with creases that keep edges sharp and corners held in
+     * place. Every point and face has an id that later steps name it by; ids left out are `p0`, `p1`
+     * and so on for points and `f0`, `f1` and so on for faces. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdCage {
+        /**
+         * The points the faces join, in model units.
+         */
+        points: Base.Point3[];
+        /**
+         * Each face as the positions of its points in `points`, counted from 0, running
+         * counterclockwise seen from outside. A face has at least three points and visits each once.
+         */
+        faces: number[][];
+        /**
+         * One id per point, each used once. Left out, the points are `p0`, `p1` and so on.
+         */
+        pointIds?: string[] | undefined;
+        /**
+         * One id per face, each used once. Left out, the faces are `f0`, `f1` and so on.
+         */
+        faceIds?: string[] | undefined;
+        /**
+         * The edges held sharp, each between two points that share an edge. An edge on the cage's
+         * boundary is sharp without being listed.
+         */
+        creases?: SubdCrease[] | undefined;
+        /**
+         * The ids of points held in place: the surface passes through them. A point on the boundary
+         * with only one face is held without being listed.
+         */
+        corners?: string[] | undefined;
+        /**
+         * Named sets of face ids, such as `neck` or `handle`.
+         */
+        tags?: Record<string, string[]> | undefined;
+        /**
+         * The plane the cage is meant to be mirror symmetric about, carried along unchanged.
+         */
+        symmetry?: SubdSymmetry | undefined;
+    }
+
+    /**
+     * A place on a surface: the id of a face and two parameters from 0 to 1 across it. On a cage face of
+     * four points `u` runs from its first point toward its second and `v` from its first point toward its
+     * last. A face of three, five or more points is addressed by its corner quads: `f3.0` is the quad at
+     * the first point of `f3`, its `u` running toward the middle of the side to the next point and its
+     * `v` toward the middle of the side from the point before. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SurfaceAddress {
+        /**
+         * The face id, or the id of a corner quad of a face that is not four-sided.
+         */
+        face: string;
+        /**
+         * The first parameter across the face, from 0 to 1.
+         */
+        u: number;
+        /**
+         * The second parameter across the face, from 0 to 1.
+         */
+        v: number;
+    }
+
+    /**
+     * NURBS patches that together follow the smooth surface of a subdivision cage, the seams that
+     * join them, and where on the cage each patch lies. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdPatches {
+        /**
+         * One bicubic patch per face of four points, or per corner quad when the cage has faces of
+         * three, five or more points.
+         */
+        patches: NurbsSurface[];
+        /**
+         * The pairs of patch sides that meet along an edge of the cage; a side on the cage's
+         * boundary is in no seam.
+         */
+        seams: NurbsSeam[];
+        /**
+         * The id of the cage face each patch lies in, in the order of `patches`.
+         */
+        faceIds: string[];
+        /**
+         * The face each patch covers as a surface address names it: the face id, or a corner quad id
+         * such as `f3.0`.
+         */
+        quadIds: string[];
+    }
+
+    /**
+     * A subdivision cage's limit mesh compiled for one shape of cage: for each point of the limit mesh,
+     * the cage points it depends on and how much each one counts. Applied to the cage's points it gives
+     * the limit mesh without subdividing again, as long as the faces, creases and corners stay the same.
+     * Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdMap {
+        /**
+         * The topology signature of the cage it was compiled from, as `subd.inspect.signature` gives it;
+         * a cage whose signature differs needs a new map.
+         */
+        signature: string;
+        /**
+         * The level of subdivision it was compiled at.
+         */
+        level: number;
+        /**
+         * The number of cage points it reads.
+         */
+        pointCount: number;
+        /**
+         * The number of points of the limit mesh it gives: the cage's own points first, then the points
+         * each level added.
+         */
+        limitPointCount: number;
+        /**
+         * Where the entries of each limit point start in `column` and `weight`, with the number of
+         * entries last, so it holds one more value than there are limit points.
+         */
+        rowStart: number[];
+        /**
+         * For each entry, the cage point it reads, by its position in the cage's points.
+         */
+        column: number[];
+        /**
+         * For each entry, how much its cage point counts; the weights of each limit point add up to one.
+         */
+        weight: number[];
+        /**
+         * The limit mesh's triangles, three limit point numbers each and two per quad, facing the way the
+         * cage's faces do.
+         */
+        triangles: number[];
+        /**
+         * For each triangle of `triangles`, the position among the cage's faces of the face it lies in,
+         * counted from 0.
+         */
+        triangleFaces: number[];
+        /**
+         * For each cage edge, the limit point numbers along its smooth image, one more than 2 to the
+         * power of `level`, from its lower-numbered cage point to the other.
+         */
+        edgeLines: number[][];
+    }
+
+    /**
+     * What a subdivision cage is made of: its counts, the valence of each point, where it is not a
+     * regular grid of quads, its open boundaries, and the budget its topology sets for irregular points.
+     * Experimental: the shape may still change.
+     * @beta
+     */
+    export interface SubdInfo {
+        /**
+         * The number of points.
+         */
+        pointCount: number;
+        /**
+         * The number of edges, each shared by one or two faces.
+         */
+        edgeCount: number;
+        /**
+         * The number of faces.
+         */
+        faceCount: number;
+        /**
+         * How many edges meet at each point, in the order of the cage's points.
+         */
+        valences: number[];
+        /**
+         * The ids of the points where the cage is not a regular grid of quads: inside, a valence other
+         * than 4; on a boundary, other than 3, a boundary point with one face counting as regular.
+         */
+        extraordinaryPoints: string[];
+        /**
+         * Each open boundary as the ids of its points in order, running the way the faces along it run,
+         * from its first point in the cage's order.
+         */
+        boundaryLoops: string[][];
+        /**
+         * Whether the cage has no open boundary.
+         */
+        closed: boolean;
+        /**
+         * Whether every face has four points.
+         */
+        quadsOnly: boolean;
+        /**
+         * Points minus edges plus faces: 2 for a closed cage shaped like a sphere, 0 for a torus, 1 for a
+         * disc.
+         */
+        eulerCharacteristic: number;
+        /**
+         * The sum of 4 minus the valence over the inside points, 3 minus the valence over the boundary
+         * points, and 4 minus the number of points over the faces. It always equals 4 times
+         * `eulerCharacteristic`, so on a closed cage of quads it says how much the valences must stray
+         * from 4: 8 for a shape like a sphere, such as eight points of valence 3.
+         */
+        budget: number;
+    }
+    /**
      * A coordinate frame: an origin, a normal (its z axis) and a direction (its x axis, square to the
      * normal); its y axis is the normal crossed with the direction, so the frame is right-handed. A
      * frame places things: shapes land on it, profiles are drawn in its plane.
@@ -537,8 +968,8 @@ export namespace Base {
          */
         points: RecipeRange;
         /**
-         * A range in `f64` with one weight above zero per control point; left out for a curve that
-         * is not rational.
+         * A range in `f64` with one weight above zero per control point, the largest at most 1e12
+         * times the smallest; left out for a curve that is not rational.
          */
         weights?: RecipeRange | undefined;
         /**
@@ -661,8 +1092,8 @@ export namespace Base {
          */
         points: RecipeRange;
         /**
-         * A range in `f64` with one weight above zero per control point; left out for a surface
-         * that is not rational.
+         * A range in `f64` with one weight above zero per control point, the largest at most 1e12
+         * times the smallest; left out for a surface that is not rational.
          */
         weights?: RecipeRange | undefined;
         /**
@@ -1046,5 +1477,25 @@ export namespace Base {
     export enum loopFillRuleEnum {
         evenOdd = "evenOdd",
         nonZero = "nonZero",
+    }
+    /**
+     * How smoothly a surface meets its neighbour across one of its sides: `position` only touches
+     * it, `tangent` also meets it without a crease, and `curvature` also bends as it does there. The
+     * values are the ones the occt package's patch filling uses.
+     * @beta
+     */
+    export enum surfaceContinuityEnum {
+        position = "position",
+        tangent = "tangent",
+        curvature = "curvature",
+    }
+    /**
+     * How smoothly the patches made from a subdivision cage meet: `position` only touches, and
+     * `tangent` also meets without a crease across the cage's smooth edges.
+     * @beta
+     */
+    export enum patchContinuityEnum {
+        position = "position",
+        tangent = "tangent",
     }
 }

@@ -5,10 +5,12 @@ import { computeVertexNormals, creasedMesh } from "@bitbybit-dev/base/lib/api/se
 import { CACHE_CONFIG, DEFAULT_COLORS } from "./constants";
 import type { ManifoldMeshAttributes, ManifoldShadingOptions, ManifoldVertexData, MergedMeshBuffers, MeshMerge, MeshPart } from "./draw-helper-types";
 import { mergedMeshBuffers } from "./mesh-buffers";
+import { checkIndexedMesh } from "./mesh-checks";
 import { add3, between3, cross3, length3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { unitOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { radiansOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { linearDeterminant } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
+import * as Inputs from "./inputs";
 
 const POSITION_SIZE = 3;
 
@@ -44,7 +46,34 @@ export interface SurfaceAnalysisMesh {
     faceList?: readonly SurfaceAnalysisFace[] | undefined;
 }
 
-const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[] = [[0, 0, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0], [1, 0, 0]];
+/**
+ * The values the surface analysis colors of a drawn result run over: `min` is drawn blue, `max` red,
+ * and values past them keep those colors.
+ * @beta
+ */
+export interface SurfaceAnalysisRange {
+    /** The value drawn blue. */
+    readonly min: number;
+    /** The value drawn red. */
+    readonly max: number;
+}
+
+/** The drawing options that say which surface analysis was drawn and over which range. */
+export interface SurfaceAnalysisRangeOptions {
+    /** The surface analysis drawn; `none` or left out, none was. */
+    surfaceAnalysis?: Inputs.OCCT.surfaceAnalysisEnum | undefined;
+    /** The value drawn blue. */
+    analysisMin?: number | undefined;
+    /** The value drawn red. */
+    analysisMax?: number | undefined;
+}
+
+/**
+ * The colours a surface analysis shades with, from the lowest value to the highest: blue, cyan,
+ * green, yellow and red, as red, green and blue from 0 to 1, blended evenly between neighbours.
+ * @beta
+ */
+export const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[] = [[0, 0, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0], [1, 0, 0]];
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
@@ -88,6 +117,8 @@ function rampColor(place: number): [number, number, number] {
  * PlayCanvas, ThreeJS, and BabylonJS implementations.
  */
 export class DrawHelperCore {
+
+    private readonly analysisRanges = new WeakMap<object, SurfaceAnalysisRange>();
 
     constructor(public readonly vector: Vector) { }
 
@@ -544,6 +575,36 @@ export class DrawHelperCore {
     }
 
     /**
+     * Turns an indexed mesh into the vertex data a Manifold mesh is drawn from, after checking that it
+     * can be drawn: its positions alone when it has no normals, three numbers per vertex, and its
+     * positions followed by its normals when it has them, six numbers per vertex. The triangles keep
+     * the mesh's winding, counter-clockwise seen from the side they face, as a Manifold mesh's do. The
+     * mesh handed over is left as it is.
+     * @param mesh - The indexed mesh as the caller hands it over
+     * @param name - How an error names the mesh, such as "Indexed mesh 2" for the third of a list
+     * @returns New vertex data
+     * @throws Error when the mesh cannot be drawn, naming what is wrong with it
+     * @beta
+     */
+    protected indexedMeshVertexData(mesh: Base.IndexedMesh, name?: string): ManifoldVertexData {
+        checkIndexedMesh(mesh, name);
+        const count = mesh.positions.length / POSITION_SIZE;
+        const normals = mesh.normals;
+        if (normals === undefined) {
+            return { numProp: POSITION_SIZE, vertProperties: Float32Array.from(mesh.positions), triVerts: Uint32Array.from(mesh.indices) };
+        }
+        const numProp = POSITION_SIZE * 2;
+        const vertProperties = new Float32Array(count * numProp);
+        for (let vertex = 0; vertex < count; vertex++) {
+            for (let axis = 0; axis < POSITION_SIZE; axis++) {
+                vertProperties[vertex * numProp + axis] = mesh.positions[vertex * POSITION_SIZE + axis]!;
+                vertProperties[vertex * numProp + POSITION_SIZE + axis] = normals[vertex * POSITION_SIZE + axis]!;
+            }
+        }
+        return { numProp, vertProperties, triVerts: Uint32Array.from(mesh.indices) };
+    }
+
+    /**
      * Joins the pieces of a surface into the typed buffers an engine uploads, in one pass and with no
      * intermediate lists, so a face of any size draws.
      * @param parts - The pieces, each with its own vertices and triangles
@@ -605,6 +666,36 @@ export class DrawHelperCore {
             analysisMin: isFiniteNumber(options.analysisMin) ? options.analysisMin : found.min,
             analysisMax: isFiniteNumber(options.analysisMax) ? options.analysisMax : found.max,
         };
+    }
+
+    /**
+     * Remembers the range the surface analysis colors of a drawn result run over, so
+     * `surfaceAnalysisRangeOf` gives it back. Drawn without an analysis, or with options that lack a
+     * finite end of the range, the result forgets a range an earlier draw into it left.
+     * @param drawn - What the draw returns
+     * @param options - The options it was drawn with, as `withSurfaceAnalysisRange` gives them
+     * @returns `drawn`
+     */
+    keepSurfaceAnalysisRange<T extends object>(drawn: T, options: SurfaceAnalysisRangeOptions): T {
+        const min = options.analysisMin;
+        const max = options.analysisMax;
+        if (options.surfaceAnalysis !== undefined && options.surfaceAnalysis !== Inputs.OCCT.surfaceAnalysisEnum.none && isFiniteNumber(min) && isFiniteNumber(max)) {
+            this.analysisRanges.set(drawn, { min, max });
+        } else {
+            this.analysisRanges.delete(drawn);
+        }
+        return drawn;
+    }
+
+    /**
+     * The values the surface analysis colors of something this drawer drew run over, in the units of
+     * the analysis: what a legend of the colors shows beside its two ends.
+     * @param drawn - What a draw of shapes or of a design build returned
+     * @returns The range, or undefined when it was drawn without a surface analysis
+     * @beta
+     */
+    surfaceAnalysisRangeOf(drawn: object): SurfaceAnalysisRange | undefined {
+        return this.analysisRanges.get(drawn);
     }
 
     /**

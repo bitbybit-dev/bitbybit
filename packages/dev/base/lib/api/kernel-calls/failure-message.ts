@@ -1,15 +1,17 @@
 import type { KernelFailureDetail, KernelFailureDetails } from "./errors";
 
 /**
- * Writes a list the way English does: `3`, `3 and 7`, `3, 7 and 9`.
+ * Writes a list the way English does: `3`, `3 and 7`, `3, 7 and 9`, or with another word before
+ * the last item, such as `3, 7 or 9`.
  * @param items - The items, already written out
+ * @param conjunction - The word before the last item; `and` when left out
  * @returns The list
  */
-export function englishList(items: readonly string[]): string {
+export function englishList(items: readonly string[], conjunction = "and"): string {
     if (items.length <= 1) {
         return items.join("");
     }
-    return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]!}`;
+    return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]!}`;
 }
 
 function detailText(value: KernelFailureDetail, formatList: (items: readonly string[]) => string): string {

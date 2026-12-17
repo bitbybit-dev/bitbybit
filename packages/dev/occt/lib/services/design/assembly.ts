@@ -536,7 +536,7 @@ export function runAssembly(document: Models.OCCT.DesignAssemblyDocument, choice
         throw new DesignProblem("/components", `the assembly places more than ${MAX_OCCURRENCES} occurrences through its levels`);
     }
     const usedOutcomes = new Set<string>();
-    const gathered: Gathered = { context: { ...context, used: usedOutcomes, digests: new Map(), sketches: false }, library, builds: new Map(), waiting: new Map(), parts: new Map(), components: [], products: new Map(), joints: [], report: [], issues: [] };
+    const gathered: Gathered = { context: { ...context, used: usedOutcomes, digests: new Map(), sketches: false, nets: false, cages: false }, library, builds: new Map(), waiting: new Map(), parts: new Map(), components: [], products: new Map(), joints: [], report: [], issues: [] };
     return cleanedUpOnError(() => assembled(document, choice, parameters, gathered, usedOutcomes), () => gathered.builds.forEach(releaseBuild));
 }
 

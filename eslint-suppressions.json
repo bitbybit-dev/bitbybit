@@ -176,7 +176,7 @@
   },
   "packages/dev/base/lib/api/services/frame.ts": {
     "@typescript-eslint/no-magic-numbers": {
-      "count": 16
+      "count": 15
     },
     "bitbybit/no-inline-object-types": {
       "count": 1
@@ -221,7 +221,7 @@
       "count": 2
     },
     "@typescript-eslint/no-magic-numbers": {
-      "count": 59
+      "count": 2
     }
   },
   "packages/dev/base/lib/api/services/mesh.ts": {

@@ -2,12 +2,30 @@ import { isRecord } from "@bitbybit-dev/base";
 import type * as Models from "../../api/models";
 import { CORNER_EDGES, EDGE_MIDDLE, SHEET_SETTINGS, entriesOf } from "./sheet-features";
 import { isSheetStart } from "./sheet-kinds";
+import { hasOnlyKey } from "./values";
 import type { SheetChangeFeature, SheetCodeWriting, SheetFeature } from "./sheet-types";
 import type { DesignSheetTrace } from "./state";
 import { ROTATIONS_ABOUT, SHEET_ENUMS } from "./typescript-export.constants";
 
 const UNNAMED_METHODS = new Set(["tab", "roundCorners"]);
 const LISTS_OF_ENTRIES = new Set(["bendTable", "profile"]);
+
+function bodiesIn(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.flatMap(bodiesIn);
+    }
+    if (!isRecord(value)) {
+        return [];
+    }
+    return hasOnlyKey(value, "body") && typeof value["body"] === "string" ? [value["body"]] : Object.values(value).flatMap(bodiesIn);
+}
+
+function bodiesRead(feature: Models.OCCT.DesignFeature): string[] {
+    const own = "body" in feature && typeof feature.body === "string" ? [feature.body] : [];
+    const tools = feature.type === "boolean" ? feature.tools : [];
+    const params = feature.type === "operation" ? bodiesIn(feature.params) : [];
+    return [...own, ...tools, ...params];
+}
 
 /**
  * Writes the sheet features of a document as `occt.fabrication.sheetMetal` calls, keeping account of
@@ -30,9 +48,9 @@ export class SheetCodeWriter {
         return this.parts.has(body) ? `${variable}.shape` : variable;
     }
 
-    /** Hands each sheet body among `bodies` on as its shape, for a feature that is not a sheet feature. */
-    unwrapped(bodies: readonly string[]): void {
-        bodies.filter(body => this.parts.has(body)).forEach(body => {
+    /** Hands each sheet body a feature that is not a sheet feature reads on as its shape. */
+    unwrapped(feature: Models.OCCT.DesignFeature): void {
+        bodiesRead(feature).filter(body => this.parts.has(body)).forEach(body => {
             const name = this.writing.fresh(body, "Shape");
             this.writing.line(`let ${name} = ${this.writing.variable(body)}.shape;`);
             this.writing.named(body, name);

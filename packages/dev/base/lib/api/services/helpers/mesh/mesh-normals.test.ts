@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeVertexNormals, creasedMesh } from "./mesh-normals";
+import { computeVertexNormals, creasedMesh, vertexNormalsInto } from "./mesh-normals";
 
 describe("computeVertexNormals", () => {
 
@@ -87,6 +87,50 @@ const CUBE_TRIANGLES = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 2,
 function normalsAt(mesh: ReturnType<typeof creasedMesh>): number[][] {
     return Array.from({ length: mesh.normals.length / 3 }, (_, at) => Array.from(mesh.normals.slice(at * 3, at * 3 + 3)));
 }
+
+describe("vertexNormalsInto", () => {
+
+    const foldAlongTheYAxis = {
+        positions: [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1],
+        indices: [0, 1, 2, 0, 3, 1],
+    };
+
+    it("should write the normals computeVertexNormals gives into the caller's buffer and return it", () => {
+        // Arrange
+        const output = new Float64Array(foldAlongTheYAxis.positions.length);
+
+        // Act
+        const written = vertexNormalsInto(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices, output);
+
+        // Assert
+        expect(written).toBe(output);
+        expect(Array.from(written)).toStrictEqual(computeVertexNormals(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices));
+    });
+
+    it("should overwrite what a reused buffer held before, so a second frame does not add to the first", () => {
+        // Arrange
+        const output = new Float32Array(foldAlongTheYAxis.positions.length).fill(5);
+        vertexNormalsInto(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices, output);
+
+        // Act
+        vertexNormalsInto(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices, output);
+
+        // Assert
+        const expected = computeVertexNormals(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices);
+        Array.from(output).forEach((value, at) => expect(value).toBeCloseTo(expected[at]!, 6));
+    });
+
+    it("should leave the numbers past the normals untouched when the buffer is longer", () => {
+        // Arrange
+        const output = new Float64Array(foldAlongTheYAxis.positions.length + 2).fill(7);
+
+        // Act
+        vertexNormalsInto(foldAlongTheYAxis.positions, foldAlongTheYAxis.indices, output);
+
+        // Assert
+        expect(Array.from(output.subarray(foldAlongTheYAxis.positions.length))).toStrictEqual([7, 7]);
+    });
+});
 
 describe("creasedMesh", () => {
     it("should keep a cube's edges sharp, splitting every shared corner into one vertex per face", () => {

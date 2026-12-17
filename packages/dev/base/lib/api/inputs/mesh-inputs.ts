@@ -393,4 +393,19 @@ export namespace Mesh {
          */
         angle?: number | undefined = 30;
     }
+    /**
+     * A grid of points, row by row, for `mesh.fromPointGrid`.
+     * @beta
+     */
+    export class PointGridDto {
+        constructor(points?: Base.Point3[][]) {
+            if (points !== undefined) { this.points = points; }
+        }
+        /**
+         * The points row by row, at least two rows of at least two points, every row as long as
+         * the first.
+         * @default undefined
+         */
+        points!: Base.Point3[][];
+    }
 }

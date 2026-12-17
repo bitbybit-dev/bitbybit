@@ -1,5 +1,6 @@
 export * from "./document";
 export * from "./sheet-document";
+export * from "./freeform-document";
 export * from "./build";
 export * from "./probe";
 export * from "./reference";

@@ -1,7 +1,7 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { FaceLook, FaceRange, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -25,6 +25,7 @@ function float32ViewOf(locked: ArrayBuffer | ArrayBufferView): Float32Array {
 }
 
 const MIRRORED_AXIS_END = 3;
+const ANALYSIS_COLOR_SIZE = 4;
 const BACK_FACE_DEPTH_OFFSET = 0.1;
 const BACK_FACE_METALNESS = 0.4;
 const BACK_FACE_GLOSS = 0.2;
@@ -43,6 +44,7 @@ interface DesignPartDrawn {
     entity: DesignPartEntity;
     faces: pc.Entity | undefined;
     edges: pc.Entity | undefined;
+    isoCurves: pc.Entity | undefined;
 }
 
 interface DesignDrawState {
@@ -52,6 +54,7 @@ interface DesignDrawState {
     looks: string;
     precision: number;
     meshing: string;
+    analysisRange: string;
     parts: DesignPartDrawn[];
 }
 
@@ -131,6 +134,36 @@ export class DrawHelper extends DrawHelperCore {
         return this.manifoldMeshContainer(meshes.map(mesh => this.handleDecomposedManifold(mesh, resolved)));
     }
 
+    /**
+     * Draws an indexed mesh as a Manifold mesh is drawn: shaded by its normals when it has them, and
+     * otherwise smoothly across edges flatter than the options' sharp angle, with its back faces when
+     * asked. The mesh is checked first and left as it is.
+     * @param mesh - The positions, triangle indices and optional normals
+     * @param options - The face color or material, the shading and the back faces
+     * @returns The entity added to the scene, or undefined when the mesh has no triangles
+     * @throws Error when the mesh cannot be drawn, naming what is wrong with it
+     * @beta
+     */
+    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions): pc.Entity | undefined {
+        const resolved = resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
+        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved);
+    }
+
+    /**
+     * Draws indexed meshes, each as `drawIndexedMesh` draws one, after checking all of them, so a mesh
+     * that cannot be drawn leaves nothing in the scene.
+     * @param meshes - The indexed meshes
+     * @param options - The face color or material, the shading and the back faces, shared by every mesh
+     * @returns An entity holding one entity per indexed mesh with triangles, in order, added to the scene
+     * @throws Error when a mesh cannot be drawn, naming it by its place in the list
+     * @beta
+     */
+    drawIndexedMeshes(meshes: Inputs.Base.IndexedMesh[], options: Inputs.Draw.DrawManifoldOrCrossSectionOptions): pc.Entity {
+        const resolved = resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
+        const adapted = meshes.map((mesh, at) => this.indexedMeshVertexData(mesh, `Indexed mesh ${at}`));
+        return this.manifoldMeshContainer(adapted.map(mesh => this.handleDecomposedManifold(mesh, resolved)));
+    }
+
     drawRecipeMeshes(meshes: Inputs.Manifold.RecipeMeshesDto, options: Inputs.Draw.DrawRecipeMeshesOptions): pc.Entity {
         const resolved = resolveDto(Inputs.Draw.DrawRecipeMeshesOptions, options) as Resolved.Draw.DrawRecipeMeshesOptions;
         return this.recipeDrawer.draw(meshes, resolved);
@@ -173,7 +206,8 @@ export class DrawHelper extends DrawHelperCore {
         try {
             const safeWorkerOptions = this.getMeshingOptions(resolved);
             const decomposedMesh: DrawableShapeMesh = await this.occWorkerManager.genericCallToWorkerPromise("shapeToMeshBuffers", safeWorkerOptions);
-            return this.handleDecomposedMesh(resolved, decomposedMesh, resolved);
+            const analysed = this.withSurfaceAnalysisRange(resolved, [decomposedMesh]);
+            return this.keepSurfaceAnalysisRange(await this.handleDecomposedMesh(analysed, decomposedMesh, analysed), analysed);
         } catch (error) {
             console.error("Error drawing OCCT shape:", error);
             throw new Error(`Failed to draw OCCT shape: ${messageOf(error)}`, { cause: error });
@@ -196,7 +230,7 @@ export class DrawHelper extends DrawHelperCore {
             meshesSolved.forEach(mesh => {
                 shapesMeshContainer.addChild(mesh);
             });
-            return shapesMeshContainer;
+            return this.keepSurfaceAnalysisRange(shapesMeshContainer, pooled);
         } catch (error) {
             console.error("Error drawing OCCT shapes:", error);
             throw new Error(`Failed to draw OCCT shapes: ${messageOf(error)}`, { cause: error });
@@ -858,9 +892,10 @@ export class DrawHelper extends DrawHelperCore {
     async drawShapeWithAppearance(entity: Inputs.Draw.ShapeWithAppearance, options: Inputs.Draw.DrawOcctShapeOptions): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         const [mesh] = await this.meshShapesForLooks([entity.shape], resolved);
-        const shapeGroup = this.lookedShapeEntity(mesh!, entity.appearance, resolved);
+        const analysed = this.withSurfaceAnalysisRange(resolved, [mesh!]);
+        const shapeGroup = this.lookedShapeEntity(mesh!, entity.appearance, analysed);
         this.context.scene.addChild(shapeGroup);
-        return shapeGroup;
+        return this.keepSurfaceAnalysisRange(shapeGroup, analysed);
     }
 
     /**
@@ -925,12 +960,13 @@ export class DrawHelper extends DrawHelperCore {
     async drawShapesWithAppearance(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Inputs.Draw.DrawOcctShapeOptions): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         const meshes = await this.meshShapesForLooks(entities.map(entity => entity.shape), resolved);
+        const pooled = this.withSurfaceAnalysisRange(resolved, meshes);
         const container = new pc.Entity(this.generateEntityId("shapesWithAppearanceContainer"));
         entities.forEach((entity, index) => {
-            container.addChild(this.lookedShapeEntity(meshes[index]!, entity.appearance, resolved));
+            container.addChild(this.lookedShapeEntity(meshes[index]!, entity.appearance, pooled));
         });
         this.context.scene.addChild(container);
-        return container;
+        return this.keepSurfaceAnalysisRange(container, pooled);
     }
 
     /**
@@ -957,16 +993,18 @@ export class DrawHelper extends DrawHelperCore {
         }
         const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts.map(part => part.shape), options));
         const looks = designOptionsKeyOf(options);
-        const kept = new Map(state && state.looks === looks && state.precision === options.precision && state.meshing === meshing
+        const analysed = this.withSurfaceAnalysisRange(options, [...meshes.values()]);
+        const analysisRange = JSON.stringify([analysed.analysisMin ?? null, analysed.analysisMax ?? null]);
+        const kept = new Map(state && state.looks === looks && state.precision === options.precision && state.meshing === meshing && state.analysisRange === analysisRange
             ? state.parts.filter(drawn => plan.parts.has(drawn.part) && plan.placements.has(drawn.part) && drawn.key === designPartKeyOf(plan.parts.get(drawn.part)!)).map(drawn => [drawn.part, drawn])
             : []);
         const target = previous && state ? previous : this.newDesignRoot();
         if (state && target === previous) {
             this.clearDesign(state.parts.filter(drawn => kept.get(drawn.part) !== drawn));
         }
-        const drawnParts = this.fillDesign(target, plan.parts, plan.placements, plan.placed, meshes, options, kept);
-        this.designStates.set(target, { placements: plan.placements, meshes: meshesByKeyOf(plan, meshes), signature: plan.signature, looks, precision: options.precision, meshing, parts: drawnParts });
-        return target;
+        const drawnParts = this.fillDesign(target, plan.parts, plan.placements, plan.placed, meshes, analysed, kept);
+        this.designStates.set(target, { placements: plan.placements, meshes: meshesByKeyOf(plan, meshes), signature: plan.signature, looks, precision: options.precision, meshing, analysisRange, parts: drawnParts });
+        return this.keepSurfaceAnalysisRange(target, analysed);
     }
 
 
@@ -1009,7 +1047,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private meshingForLooks(options: Resolved.Draw.DrawOcctShapeOptions): Omit<Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, "faceMaterial"> {
         const resolved = resolveDto(Inputs.OCCT.DrawShapeDto, options) as Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">;
-        return this.getMeshingOptions({ ...resolved, drawIsoCurves: false, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.none });
+        return this.getMeshingOptions(resolved);
     }
 
     private meshingTextOf(options: Resolved.Draw.DrawOcctShapeOptions): string {
@@ -1032,10 +1070,9 @@ export class DrawHelper extends DrawHelperCore {
 
     private lookedShapeEntity(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions): pc.Entity {
         const shapeGroup = new pc.Entity(this.generateEntityId("brepMeshWithAppearance"));
-        const zOffset = options.drawEdges ? 2 : 0;
+        const zOffset = options.drawEdges || options.drawIsoCurves ? 2 : 0;
         if (options.drawFaces && mesh.faceList.length > 0) {
-            const looks = lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour);
-            shapeGroup.addChild(this.lookedEntity(lookMeshesOf(mesh, looks), options.faceOpacity, zOffset));
+            shapeGroup.addChild(this.partFaces(mesh, appearance, options, zOffset));
             if (options.drawTwoSided) {
                 const meshData = mesh.faceList.map(face => ({ positions: face.vertexCoord, normals: face.normalCoord, indices: face.triIndexes }));
                 shapeGroup.addChild(this.createBackFaceMesh(meshData, options.backFaceColour || DEFAULT_COLORS.BACK_FACE, options.backFaceOpacity, zOffset));
@@ -1047,7 +1084,30 @@ export class DrawHelper extends DrawHelperCore {
                 shapeGroup.addChild(line);
             }
         }
+        const isoCurves = this.partIsoCurves(mesh, options);
+        if (isoCurves) {
+            shapeGroup.addChild(isoCurves);
+        }
         return shapeGroup;
+    }
+
+    private partFaces(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions, zOffset: number): pc.Entity {
+        const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, ANALYSIS_COLOR_SIZE);
+        return analysisColors
+            ? this.analysedEntity(mesh, analysisColors, options.faceOpacity, zOffset)
+            : this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour)), options.faceOpacity, zOffset);
+    }
+
+    private partIsoCurves(mesh: DrawableShapeMesh, options: Resolved.Draw.DrawOcctShapeOptions): pc.Entity | undefined {
+        const isoCurves = mesh.isoCurveList ?? [];
+        if (!options.drawIsoCurves || isoCurves.length === 0) {
+            return undefined;
+        }
+        const line = this.drawPolylines(undefined, isoCurves, false, options.edgeWidth, options.edgeOpacity, options.isoCurvesColour);
+        if (line) {
+            line.name = this.generateEntityId("isoCurves");
+        }
+        return line;
     }
 
     private partEdges(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions): pc.Entity | undefined {
@@ -1070,6 +1130,22 @@ export class DrawHelper extends DrawHelperCore {
             }),
         });
         entity.faceRanges = drawn.map(look => look.faceRanges);
+        return entity;
+    }
+
+    private analysedEntity(source: DrawableShapeMesh, colors: readonly number[][], faceOpacity: number, zOffset: number): pc.Entity {
+        const { positions, normals, indices, colors: vertexColors, faceRanges } = coloredMeshOf(source, colors, { colorSize: ANALYSIS_COLOR_SIZE });
+        const mesh = new pc.Mesh(this.context.app.graphicsDevice);
+        mesh.setPositions(positions);
+        mesh.setNormals(normals);
+        mesh.setIndices(indices);
+        if (vertexColors) {
+            mesh.setColors(vertexColors);
+        }
+        mesh.update(pc.PRIMITIVE_TRIANGLES);
+        const entity: LookedEntity = new pc.Entity(this.generateEntityId("analysedSurface"));
+        entity.addComponent("render", { meshInstances: [new pc.MeshInstance(mesh, this.getOrCreateAnalysisMaterial(faceOpacity, zOffset))] });
+        entity.faceRanges = [faceRanges];
         return entity;
     }
 
@@ -1141,7 +1217,7 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private fillDesign(target: pc.Entity, parts: ReadonlyMap<string, Inputs.Draw.ShapeWithAppearance & { shapeHash?: string }>, placements: Map<string, PartPlacement[]>, placed: readonly string[], meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
-        const zOffset = options.drawEdges ? 2 : 0;
+        const zOffset = options.drawEdges || options.drawIsoCurves ? 2 : 0;
         const device = this.context.app.graphicsDevice;
         return placed.map((id): DesignPartDrawn => {
             const part = parts.get(id)!;
@@ -1160,10 +1236,11 @@ export class DrawHelper extends DrawHelperCore {
             entity.designPart = { part: id, paths: partPlacements.map(placement => placement.path) };
             const mesh = reused ? undefined : meshes.get(id)!;
             const faces = reused ? reused.faces : mesh && options.drawFaces && mesh.faceList.length > 0
-                ? this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(part.appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour)), options.faceOpacity, zOffset)
+                ? this.partFaces(mesh, part.appearance, options, zOffset)
                 : undefined;
             const edges = reused ? reused.edges : mesh && options.drawEdges && mesh.edgeList.length > 0 ? this.partEdges(mesh, part.appearance, options) : undefined;
-            for (const drawn of [faces, edges]) {
+            const isoCurves = reused ? reused.isoCurves : mesh ? this.partIsoCurves(mesh, options) : undefined;
+            for (const drawn of [faces, edges, isoCurves]) {
                 if (drawn) {
                     if (!reused) {
                         entity.addChild(drawn);
@@ -1177,7 +1254,7 @@ export class DrawHelper extends DrawHelperCore {
             if (!reused) {
                 target.addChild(entity);
             }
-            return { part: id, key: designPartKeyOf(part), matrices, buffer, entity, faces, edges };
+            return { part: id, key: designPartKeyOf(part), matrices, buffer, entity, faces, edges, isoCurves };
         });
     }
 
@@ -1205,7 +1282,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private clearDesign(parts: readonly DesignPartDrawn[]): void {
         for (const drawn of parts) {
-            const lineMaterials = (drawn.edges?.render?.meshInstances ?? []).map(meshInstance => meshInstance.material);
+            const lineMaterials = [drawn.edges, drawn.isoCurves].flatMap(line => line?.render?.meshInstances ?? []).map(meshInstance => meshInstance.material);
             drawn.entity.destroy();
             lineMaterials.forEach(material => material?.destroy());
         }

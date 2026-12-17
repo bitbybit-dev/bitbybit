@@ -1,5 +1,6 @@
 import type { KeptDesignMesh } from "./draw-appearance";
 import type { DrawableShapeMesh } from "./draw-helper-types";
+import type * as Inputs from "./inputs";
 
 const POSITION_SIZE = 3;
 
@@ -55,6 +56,58 @@ export function checkDrawableMesh(mesh: DrawableShapeMesh): void {
             throw new Error(`${faceNameOf(face.faceIndex, at)} cannot be drawn: a triangle points at vertex ${stray} of its ${vertexCount} vertices; indexes count the face's own vertices from 0.`);
         }
     });
+}
+
+function notFiniteAt(values: ArrayLike<number>): number | undefined {
+    for (let at = 0; at < values.length; at++) {
+        if (!Number.isFinite(values[at])) {
+            return at;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Refuses an indexed mesh that cannot be drawn: one whose `positions` or `indices` is not a list of
+ * numbers or does not come in threes, whose positions or normals are not all finite numbers, whose
+ * `normals`, when given, do not give one direction per point, or whose triangles point at a point the
+ * mesh does not have, as indices counted from 1 do. A drawer checks every mesh before it adds
+ * anything to the scene, so a refused mesh leaves nothing behind.
+ * @param mesh - The mesh as a caller hands it to a drawer
+ * @param name - How the error names the mesh, such as "Indexed mesh 2" for the third of a list
+ * @throws Error naming the mesh and what cannot be drawn
+ * @beta
+ */
+export function checkIndexedMesh(mesh: Inputs.Base.IndexedMesh, name = "The indexed mesh"): void {
+    const positions: unknown = mesh?.positions;
+    const indices: unknown = mesh?.indices;
+    const normals: unknown = mesh?.normals;
+    const cannotDraw = `${name} cannot be drawn`;
+    if (!isNumberList(positions) || !isNumberList(indices)) {
+        throw new Error(`${cannotDraw}: its positions and its indices must each be a list of numbers.`);
+    }
+    if (!inThrees(positions) || !inThrees(indices)) {
+        throw new Error(`${cannotDraw}: it holds ${positions.length} position values and ${indices.length} indices; both must be whole points and triangles, three values each.`);
+    }
+    const strayPosition = notFiniteAt(positions);
+    if (strayPosition !== undefined) {
+        throw new Error(`${cannotDraw}: position value ${strayPosition} is ${String(positions[strayPosition])}, not a finite number.`);
+    }
+    if (normals !== undefined) {
+        if (!isNumberList(normals) || normals.length !== positions.length) {
+            const given = isNumberList(normals) ? `${normals.length} normal values` : "normals that are not a list of numbers";
+            throw new Error(`${cannotDraw}: it holds ${given} for ${positions.length} position values; give one direction of three values per point, or no normals.`);
+        }
+        const strayNormal = notFiniteAt(normals);
+        if (strayNormal !== undefined) {
+            throw new Error(`${cannotDraw}: normal value ${strayNormal} is ${String(normals[strayNormal])}, not a finite number.`);
+        }
+    }
+    const pointCount = positions.length / POSITION_SIZE;
+    const stray = strayIndexOf(indices, pointCount);
+    if (stray !== undefined) {
+        throw new Error(`${cannotDraw}: a triangle points at point ${String(stray)} of its ${pointCount} points; indices are whole numbers that count the points from 0.`);
+    }
 }
 
 /**

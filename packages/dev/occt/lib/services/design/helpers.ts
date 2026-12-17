@@ -68,6 +68,14 @@ export function bodyOf(name: string, run: DesignRun): BodyState {
     return run.bodies.get(name)!;
 }
 
+export function oneFaceOf(reference: Models.OCCT.DesignFaceReference, body: BodyState, path: string, run: DesignRun): number {
+    const found = resolveFaces(reference, contextOf(body, run), path);
+    if (found.length !== 1) {
+        throw new DesignProblem(path, `one face is needed here, and the reference finds ${found.length}: narrow it with a from, a copy or a filter`);
+    }
+    return found[0]!;
+}
+
 export function ownerOf(feature: string, path: string, run: DesignRun): string {
     const owner = run.owners.get(feature);
     if (owner === undefined) {

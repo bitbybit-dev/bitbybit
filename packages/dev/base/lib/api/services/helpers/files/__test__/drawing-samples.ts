@@ -1,6 +1,7 @@
 import type * as Inputs from "../../../../inputs";
 import { ellipseFramePoint } from "../../curves/conic-arcs";
-import { knotDomain, nurbsCurvePoint } from "../../curves/nurbs";
+import { nurbsCurvePoint } from "../../curves/nurbs";
+import { knotDomain } from "../../nurbs/knots";
 import { distance3 } from "../../geometry/vectors";
 import { circleArcOf, ellipseArcOf } from "../drawing/drawing-geometry";
 import { drawingPathOf } from "../drawing/drawing-model";

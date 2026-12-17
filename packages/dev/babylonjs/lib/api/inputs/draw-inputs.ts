@@ -38,7 +38,8 @@ export namespace Draw {
     }
     /**
      * Everything a draw call will accept: points, lines, segments and polylines; Verb curves and
-     * surfaces; the handles the OCCT, Manifold and JSCAD kernels return; kernel shapes with their
+     * surfaces; the handles the OCCT, Manifold and JSCAD kernels return; indexed meshes of positions
+     * and triangle indices, with or without normals; kernel shapes with their
      * appearance and what `occt.design.build` returns; an assembly document and the annotations
      * `occt.assembly.query.getDocumentAnnotations` reads from one; a hatched section from
      * `occt.operations.hatchedSectionByFrame`; tags; a BabylonJS node, which
@@ -84,6 +85,7 @@ export namespace Draw {
         | Inputs.Manifold.CrossSectionPointer
         | Inputs.Manifold.DecomposedManifoldMeshDto
         | Inputs.Manifold.RecipeMeshesDto
+        | Base.IndexedMesh
         | Inputs.JSCAD.JSCADEntity
         | Inputs.Tag.TagDto
         | CustomGeometryDrawable
@@ -104,6 +106,7 @@ export namespace Draw {
         | Inputs.Manifold.ManifoldPointer[]
         | Inputs.Manifold.CrossSectionPointer[]
         | Inputs.Manifold.DecomposedManifoldMeshDto[]
+        | Base.IndexedMesh[]
         | Inputs.JSCAD.JSCADEntity[]
         | Inputs.Tag.TagDto[]
         | BABYLON.TransformNode[];
@@ -459,9 +462,9 @@ export namespace Draw {
         size?: number | undefined = 2;
     }
     /**
-     * Feeds `draw.optionsManifoldShapeMaterial`: how a Manifold solid or mesh is drawn, by face color
-     * or engine material, with its shading and back faces, and how the outline of a cross-section is
-     * drawn.
+     * Feeds `draw.optionsManifoldShapeMaterial`: how a Manifold solid or mesh, or an indexed mesh, is
+     * drawn, by face color or engine material, with its shading and back faces, and how the outline of
+     * a cross-section is drawn.
      */
     export class DrawManifoldOrCrossSectionOptions {
         /**
@@ -1916,6 +1919,7 @@ export namespace Draw {
         occt = "occt",
         occtShapes = "occtShapes",
         manifold = "manifold",
+        indexedMesh = "indexedMesh",
         recipeMeshes = "recipeMeshes",
         tag = "tag",
         tags = "tags",

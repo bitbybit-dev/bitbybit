@@ -8,7 +8,6 @@ export const FIRST_PRINTABLE_CODE = 32;
 export const DEFAULT_LAYER = "0";
 export const POINT_SIZES = [2, 3];
 export const DEFAULT_SPLINE_DEGREE = 3;
-export const HIGHEST_SPLINE_DEGREE = 25;
 export const LARGEST_NUMBER = 1e100;
 export const LEAST_WEIGHT = 1e-100;
 export const PATTERN_UNIT_SHARE = 1 / 200;

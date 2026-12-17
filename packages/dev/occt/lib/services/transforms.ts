@@ -5,7 +5,8 @@ import type { Base } from "../api/inputs";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../api/resolved-inputs";
 import { numbersOfFrames, WORLD_FRAME } from "./base/frames";
-import { checkedFrame, checkedFrames, checkedPlacements, checkedShape, checkedShapes } from "./base/input-checks";
+import { checkedFrame, checkedFrames, checkedPlacements } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, checkedShapes } from "./base/input-checks";
 import { withKernelRefusals } from "./base/kernel-refusals";
 import { madeFromEach } from "./base/release";
 

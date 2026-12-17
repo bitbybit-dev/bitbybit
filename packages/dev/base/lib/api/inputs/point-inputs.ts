@@ -605,6 +605,47 @@ export namespace Point {
         point!: Base.Point3;
     }
     /**
+     * Points, the targets to search and how near a target must lie, for
+     * `point.closestIndexesWithin`.
+     * @beta
+     */
+    export class ClosestIndexesWithinDto {
+        constructor(points?: Base.Point3[], targets?: Base.Point3[], radius?: number, tolerance?: number) {
+            if (points !== undefined) { this.points = points; }
+            if (targets !== undefined) { this.targets = targets; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+        }
+        /**
+         * The points to search from; the result holds one list for each, in their order.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+        /**
+         * The points to search through, named in the result by their index counted from 0.
+         * @default undefined
+         */
+        targets!: Base.Point3[];
+        /**
+         * How near the nearest target must lie to a point to be found, in model units; others no more
+         * than `tolerance` farther are found even past it.
+         * @default 1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        radius?: number | undefined = 1;
+        /**
+         * How much farther than the nearest target another may lie and still count among the
+         * nearest, in model units.
+         * @default 1e-7
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1e-7
+         */
+        tolerance?: number | undefined = 1e-7;
+    }
+    /**
      * Two points and a tolerance for `point.twoPointsAlmostEqual`.
      */
     export class TwoPointsToleranceDto {

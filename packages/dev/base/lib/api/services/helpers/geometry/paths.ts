@@ -10,6 +10,7 @@ const STRAIGHT_SLACK = 1e-12;
 const STRAIGHT_COSINE = 1 - STRAIGHT_SLACK;
 const CORNERED_POINTS = 3;
 const MAX_MITRE = 8;
+const LEAST_OFFSET_COSINE = 0.25;
 const TINY_LENGTH = 1e-9;
 const TINY_SQUARED = 1e-18;
 const MEETING_SLACK = 1e-9;
@@ -62,6 +63,17 @@ export const transportedAxes = (points: readonly Point3[], tangents: readonly Ve
 };
 
 const mitred = (vector: Vec3, bend: Vec3, stretch: number): Vec3 => add3(vector, scale3(bend, (stretch - 1) * dot3(vector, bend)));
+
+export const miterOffset = (sides: readonly Vec3[], distance: number): Vec3 | undefined => {
+    if (sides.length === 0) {
+        return undefined;
+    }
+    const miter = unitOf(sides.reduce<Vec3>((sum, side) => add3(sum, side), [0, 0, 0]));
+    if (miter === undefined) {
+        return scale3(sides[0]!, distance);
+    }
+    return scale3(miter, distance / Math.max(dot3(miter, sides[0]!), LEAST_OFFSET_COSINE));
+};
 
 export const sweepMatrices = (points: readonly Point3[], tangents: readonly Vec3[], xAxes: readonly Vec3[]): Inputs.Base.TransformMatrix[] =>
     points.map((origin, at) => {

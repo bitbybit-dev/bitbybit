@@ -8,8 +8,8 @@ import type { BaseTypes } from "../base-types";
  * Functions that allow to intersect various geometric entities and get the results
  *
  * @deprecated Verbnurbs is not maintained upstream and this API is removed in the next major
- * version. Use the OpenCascade (occt) NURBS operations instead. Existing scripts keep working
- * until the removal.
+ * version. Use `bitbybit.nurbs` for NURBS curves and surfaces as values, and the OpenCascade
+ * (occt) NURBS operations for shapes. Existing scripts keep working until the removal.
  */
 
 export class VerbIntersect {

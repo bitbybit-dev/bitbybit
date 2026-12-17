@@ -14,7 +14,7 @@ import { LARGEST_KERNEL_COORDINATE, LEAST_SAMPLES_PER_ARC, MAX_BUILT_ELEMENTS, O
 import { svgSubpathPoints } from "@bitbybit-dev/base/lib/api/services/helpers/files/svg/svg-path-data";
 import { WorkBudget } from "@bitbybit-dev/base/lib/api/services/helpers/files/work-budget";
 import { drawingOntoGround } from "./base/file-axes";
-import { checkedChoice, checkedDirection, checkedNumber, checkedPoint, checkedWithin } from "./base/input-checks";
+import { checkedChoice, checkedDirection, checkedNumber, checkedPoint, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { released, releasedOnError } from "./base/release";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import { distance2, scale2 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";

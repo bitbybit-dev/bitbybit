@@ -1,6 +1,6 @@
-import type { BitbybitOcctModule } from "../../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type * as Resolved from "../../../api/resolved-inputs";
 
-export type VoronoiMade = ReturnType<BitbybitOcctModule["VoronoiCells2d"]>;
+export type BeamsDto = Resolved.OCCT.VoronoiBeams2dDto<unknown> | Resolved.OCCT.VoronoiBeams3dDto<unknown>;
 
 export interface SeedsGiven {
     readonly seeds: unknown;
@@ -10,18 +10,6 @@ export interface SeedsGiven {
 export interface SeedNumbers {
     readonly seeds: number[];
     readonly weights: number[];
-}
-
-export interface ShapeAndReport<S, R> {
-    shape: S;
-    report: R;
-}
-
-export interface AffectorEntry {
-    readonly falloff: string;
-    readonly radius: number;
-    readonly strength: number;
-    readonly mode?: string;
 }
 
 export interface SeedsRecord {

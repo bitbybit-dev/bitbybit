@@ -5,7 +5,7 @@ import { InputError, resolveDto } from "../kernel-calls";
 import { signedVolumeOf } from "./helpers/mesh/mesh-measures";
 import { closestOnTriangle, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
 import type { MeshArrays, TriangleTree } from "./helpers/helper-types";
-import { triangulateFace } from "./helpers/geometry/triangulation";
+import { gridTriangles, triangulateFace } from "./helpers/geometry/triangulation";
 import { filledLoopTriangles } from "./helpers/geometry/loop-fill";
 import type { FillRule2 } from "./helpers/geometry/polygon-nesting";
 import { frustum, icosphere } from "./helpers/mesh/mesh-primitives";
@@ -657,6 +657,37 @@ export class MeshBitByBit {
      */
     fromIndexed(inputs: Inputs.Mesh.IndexedMeshDto): Inputs.Base.Mesh3 {
         return trianglesOf(indexedOf(inputs.mesh), position => position);
+    }
+
+    /**
+     * Turns a grid of points, row by row, into an indexed mesh, two triangles to each cell between
+     * four neighbouring points.
+     *
+     * The triangles face along the cross product of the step to the next row and the step along a row.
+     * Example: 3 rows of 4 points -> 12 points and 12 triangles
+     * @param inputs - The points row by row
+     * @returns The indexed mesh
+     * @group indexed
+     * @shortname from point grid
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const grid = [0, 1, 2].map(i => [0, 1, 2, 3].map(j => [i, j, (i * j) / 4] as [number, number, number]));
+     * const mesh = bitbybit.mesh.fromPointGrid({ points: grid });
+     * ```
+     */
+    fromPointGrid(inputs: Inputs.Mesh.PointGridDto): Inputs.Base.IndexedMesh {
+        const { points } = inputs;
+        const columns = Array.isArray(points) && Array.isArray(points[0]) ? points[0].length : 0;
+        if (!Array.isArray(points) || points.length < 2 || columns < 2 || points.some(row => !Array.isArray(row) || row.length !== columns)) {
+            throw new InputError("`points` is not a grid of at least two rows of at least two points, every row as long as the first.", "points");
+        }
+        const notPoint = points.findIndex(row => !row.every(isTriple));
+        if (notPoint >= 0) {
+            throw new InputError(`\`points[${notPoint}]\` holds something other than points of three finite numbers.`, "points");
+        }
+        return { positions: points.flat(2), indices: gridTriangles(points.length, columns) };
     }
 
     /**

@@ -8423,6 +8423,16 @@ export interface OperationParams {
          * drawn in and the command that drew each edge, for editors that draw and edit sketches.
          */
         sketches?: boolean | PipelineRef;
+        /**
+         * Whether a part document's build also lists its `nets`: each freeform face feature's control
+         * points and which its sides hold; a feature refused for its moves still lists one.
+         */
+        nets?: boolean | PipelineRef;
+        /**
+         * Whether a part document's build also lists `cages`: each subd feature's cage as read, every
+         * value a number, even for a feature refused after reading it.
+         */
+        cages?: boolean | PipelineRef;
     };
     /**
      * Finds the placed parts of a design build that overlap, touch or come within `clearance` of each

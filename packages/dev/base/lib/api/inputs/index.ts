@@ -15,3 +15,5 @@ export * from "./io-inputs";
 export * from "./frame-inputs";
 export * from "./engineering-inputs";
 export * from "./recipes-inputs";
+export * from "./nurbs-inputs";
+export * from "./subd-inputs";

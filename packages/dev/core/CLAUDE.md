@@ -114,7 +114,8 @@ alone it hands out a material built for the opposite convention, which draws bla
 ## verb
 
 `bitbybit.verb` is deprecated and comes out in the next major; `packages/dev/CLAUDE.md` explains why.
-Do not invest in it.
+Do not invest in it: NURBS curves and surfaces as values are base's `bitbybit.nurbs`, and modelling
+with them is OCCT's.
 
 ## Settings
 

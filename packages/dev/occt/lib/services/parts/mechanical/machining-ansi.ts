@@ -3,7 +3,8 @@ import { resolveDto } from "@bitbybit-dev/base";
 import type { InvoluteSplineSizes } from "@bitbybit-dev/base";
 import * as Inputs from "../../../api/inputs";
 import type * as Resolved from "../../../api/resolved-inputs";
-import { checkedFlag, checkedShape, checkedWithin } from "../../base/input-checks";
+import { checkedFlag, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape } from "../../base/input-checks";
 import type { MachiningShapes } from "./machining-shapes";
 
 /**

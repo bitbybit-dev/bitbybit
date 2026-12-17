@@ -262,6 +262,16 @@ export interface DesignBuildResult<T> {
     up: "y" | "z";
     pending?: DesignPendingScript<T>[];
     sketches?: DesignBuiltSketch<T>[];
+    /**
+     * The control nets of the freeform face features, when the build is asked for them.
+     * @beta
+     */
+    nets?: DesignBuiltNet[];
+    /**
+     * The cages of the subd features, when the build is asked for them.
+     * @beta
+     */
+    cages?: DesignBuiltCage[];
 }
 
 /**
@@ -276,4 +286,33 @@ export interface DesignBuiltSketch<T> {
     face: boolean;
     frame: Base.Frame;
     commands: (string | null)[];
+}
+
+/**
+ * The control net of a freeform face feature, listed when the build is asked for its nets: the
+ * feature's `id`, the `surface` whose poles the feature's `moves` name, raised to the feature's
+ * degree and refined to its counts before any move, `held`, row by row, true where the
+ * continuity of a side holds that control point in place, and `reversed`, true when the face's
+ * outer side is against the surface's normal. A feature the build refuses for its moves still
+ * lists its net, so they can be corrected, and every build hands out nets of its own to change.
+ * @beta
+ */
+export interface DesignBuiltNet {
+    id: string;
+    surface: Base.NurbsSurface;
+    held: boolean[][];
+    reversed: boolean;
+}
+
+/**
+ * The cage of a subd feature, listed when the build is asked for its cages: the feature's `id` and
+ * its `cage` as the build read it, every point, crease sharpness and symmetry value a number, with
+ * `pointIds` and `faceIds` filled in, `p0` and `f0` onward where the document leaves them out. A
+ * feature refused once its cage is read still lists it, and every build hands out cages of its own
+ * to change.
+ * @beta
+ */
+export interface DesignBuiltCage {
+    id: string;
+    cage: Base.SubdCage;
 }

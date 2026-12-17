@@ -1,9 +1,10 @@
 import * as Inputs from "../inputs";
 import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
-import { degreesOf, fractionOf, fractionText, interpolated, niceStep, radiansOf, roundedTo, shortestAngle, smoothstep } from "./helpers/geometry/scalars";
+import { binomial, clamped, degreesOf, fractionOf, fractionText, interpolated, niceStep, radiansOf, roundedTo, shortestAngle, smoothstep, wrapped } from "./helpers/geometry/scalars";
 import { InputError } from "../kernel-calls/errors";
 import { checkedUnitOfLength, lengthConverted, millimetresPerUnitOf } from "./helpers/geometry/lengths";
+import { eased } from "./helpers/geometry/easing";
 
 /**
  * Arithmetic, rounding, ranges, random numbers and the trigonometric functions on plain numbers.
@@ -785,7 +786,7 @@ export class MathBitByBit {
         const min = resolved.min;
         const max = resolved.max;
 
-        const y = this[resolved.ease](x);
+        const y = eased(resolved.ease, x);
         const res = this.remap({ number: y, fromLow: 0, fromHigh: 1, toLow: min, toHigh: max });
         return res;
     }
@@ -806,7 +807,7 @@ export class MathBitByBit {
      */
     clamp(inputs: Inputs.Math.ClampDto): number {
         const resolved = resolveDto(Inputs.Math.ClampDto, inputs) as Resolved.Math.ClampDto;
-        return Math.max(resolved.min, Math.min(resolved.max, resolved.number));
+        return clamped(resolved.number, resolved.min, resolved.max);
     }
 
     /**
@@ -918,12 +919,33 @@ export class MathBitByBit {
      */
     wrap(inputs: Inputs.Math.WrapDto): number {
         const resolved = resolveDto(Inputs.Math.WrapDto, inputs) as Resolved.Math.WrapDto;
-        const range = resolved.max - resolved.min;
-        if (range === 0) {
-            return resolved.min;
+        return wrapped(resolved.number, resolved.min, resolved.max);
+    }
+
+    /**
+     * Counts the ways to choose `k` items from `n` when the order does not matter, the binomial
+     * coefficient "n choose k".
+     *
+     * Exact while the count stays below 2 to the power 53.
+     * Example: 5 choose 2 -> 10, 10 choose 0 -> 1, 3 choose 5 -> 0
+     * @param inputs - How many items there are and how many are chosen
+     * @returns The number of ways to choose them
+     * @group operations
+     * @shortname binomial
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const pairs = bitbybit.math.binomial({ n: 5, k: 2 });
+     * ```
+     */
+    binomial(inputs: Inputs.Math.BinomialDto): number {
+        const resolved = resolveDto(Inputs.Math.BinomialDto, inputs) as Resolved.Math.BinomialDto;
+        const notWhole = (["n", "k"] as const).find(name => !Number.isSafeInteger(resolved[name]) || resolved[name] < 0);
+        if (notWhole !== undefined) {
+            throw new InputError(`\`${notWhole}\` is ${String(resolved[notWhole])}, not a whole number of 0 or more.`, notWhole);
         }
-        const normalized = (resolved.number - resolved.min) % range;
-        return normalized < 0 ? normalized + resolved.max : normalized + resolved.min;
+        return binomial(resolved.n, resolved.k);
     }
 
     /**
@@ -1119,170 +1141,4 @@ export class MathBitByBit {
         if (output.length !== 1) { throw new Error("Invalid expression"); }
         return output[0]!;
     }
-
-    private easeInSine(x: number): number {
-        return 1 - Math.cos((x * Math.PI) / 2);
-    }
-
-    private easeOutSine(x: number): number {
-        return Math.sin((x * Math.PI) / 2);
-    }
-
-    private easeInOutSine(x: number): number {
-        return -(Math.cos(Math.PI * x) - 1) / 2;
-    }
-
-    private easeInQuad(x: number): number {
-        return x * x;
-    }
-
-    private easeOutQuad(x: number): number {
-        return 1 - (1 - x) * (1 - x);
-    }
-
-    private easeInOutQuad(x: number): number {
-        return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    }
-
-    private easeInCubic(x: number): number {
-        return x * x * x;
-    }
-
-    private easeOutCubic(x: number): number {
-        return 1 - Math.pow(1 - x, 3);
-    }
-
-    private easeInOutCubic(x: number): number {
-        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    }
-
-    private easeInQuart(x: number): number {
-        return x * x * x * x;
-    }
-
-    private easeOutQuart(x: number): number {
-        return 1 - Math.pow(1 - x, 4);
-    }
-
-    private easeInOutQuart(x: number): number {
-        return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
-    }
-
-    private easeInQuint(x: number): number {
-        return x * x * x * x * x;
-    }
-
-    private easeOutQuint(x: number): number {
-        return 1 - Math.pow(1 - x, 5);
-    }
-
-    private easeInOutQuint(x: number): number {
-        return x < 0.5 ? 16 * x * x * x * x * x : 1 - Math.pow(-2 * x + 2, 5) / 2;
-    }
-
-    private easeInExpo(x: number): number {
-        return x === 0 ? 0 : Math.pow(2, 10 * x - 10);
-    }
-
-    private easeOutExpo(x: number): number {
-        return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
-    }
-
-    private easeInOutExpo(x: number): number {
-        return x === 0
-            ? 0
-            : x === 1
-                ? 1
-                : x < 0.5
-                    ? Math.pow(2, 20 * x - 10) / 2
-                    : (2 - Math.pow(2, -20 * x + 10)) / 2;
-    }
-
-    private easeInCirc(x: number): number {
-        return 1 - Math.sqrt(1 - x * x);
-    }
-
-    private easeOutCirc(x: number): number {
-        return Math.sqrt(1 - Math.pow(x - 1, 2));
-    }
-
-    private easeInOutCirc(x: number): number {
-        return x < 0.5
-            ? (1 - Math.sqrt(1 - Math.pow(2 * x, 2))) / 2
-            : (Math.sqrt(1 - Math.pow(-2 * x + 2, 2)) + 1) / 2;
-    }
-
-    private easeInBack(x: number): number {
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        return c3 * x * x * x - c1 * x * x;
-    }
-
-    private easeOutBack(x: number): number {
-        const c1 = 1.70158;
-        const c3 = c1 + 1;
-        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-    }
-
-    private easeInOutBack(x: number): number {
-        const c1 = 1.70158;
-        const c2 = c1 * 1.525;
-        return x < 0.5
-            ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2
-            : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2;
-    }
-
-    private easeInElastic(x: number): number {
-        const c4 = (2 * Math.PI) / 3;
-        return x === 0
-            ? 0
-            : x === 1
-                ? 1
-                : -Math.pow(2, 10 * x - 10) * Math.sin((x * 10 - 10.75) * c4);
-    }
-
-    private easeOutElastic(x: number): number {
-        const c4 = (2 * Math.PI) / 3;
-        return x === 0
-            ? 0
-            : x === 1
-                ? 1
-                : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * c4) + 1;
-    }
-
-    private easeInOutElastic(x: number): number {
-        const c5 = (2 * Math.PI) / 4.5;
-        return x === 0
-            ? 0
-            : x === 1
-                ? 1
-                : x < 0.5
-                    ? -(Math.pow(2, 20 * x - 10) * Math.sin((20 * x - 11.125) * c5)) / 2
-                    : (Math.pow(2, -20 * x + 10) * Math.sin((20 * x - 11.125) * c5)) / 2 + 1;
-    }
-
-    private easeInBounce(x: number): number {
-        return 1 - this.easeOutBounce(1 - x);
-    }
-
-    private easeOutBounce(x: number): number {
-        const n1 = 7.5625;
-        const d1 = 2.75;
-        if (x < 1 / d1) {
-            return n1 * x * x;
-        } else if (x < 2 / d1) {
-            return n1 * (x -= 1.5 / d1) * x + 0.75;
-        } else if (x < 2.5 / d1) {
-            return n1 * (x -= 2.25 / d1) * x + 0.9375;
-        } else {
-            return n1 * (x -= 2.625 / d1) * x + 0.984375;
-        }
-    }
-
-    private easeInOutBounce(x: number): number {
-        return x < 0.5
-            ? (1 - this.easeOutBounce(1 - 2 * x)) / 2
-            : (1 + this.easeOutBounce(2 * x - 1)) / 2;
-    }
-
 }

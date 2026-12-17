@@ -14,12 +14,13 @@ export interface SheetState {
     record: string;
 }
 
-/** A body as the build holds it: its face names, the hash of the feature that made it as it is, the parameters what made it read, and its record when it is a sheet body. */
+/** A body as the build holds it: its face names, the hash of the feature that made it as it is, the parameters what made it read, the features whose faces in it follow a subd cage, and its record when it is a sheet body. */
 export interface BodyState {
     shape: TopoDS_Shape;
     names: FaceNames;
     hash: string;
     reads: Set<string>;
+    cages?: ReadonlySet<string> | undefined;
     sheet?: SheetState | undefined;
 }
 
@@ -34,10 +35,11 @@ export interface SketchState {
     face?: Models.OCCT.DesignFaceReference | undefined;
 }
 
-/** A body or sketch the build did not make, because only what it feeds was needed and that was at hand: the hash and the parameters it was made from, without a shape. */
+/** A body or sketch the build did not make, because only what it feeds was needed and that was at hand: the hash, the parameters it was made from and the features whose faces in it follow a subd cage, without a shape. */
 export interface HollowState {
     hash: string;
     reads: Set<string>;
+    cages?: ReadonlySet<string> | undefined;
 }
 
 /** What a feature resolved while it was made, kept for code that has to repeat it without the names. */
@@ -53,6 +55,8 @@ export interface DesignTrace {
     lids?: DesignShellLid[];
     machining?: DesignMachiningTrace;
     sheet?: DesignSheetTrace;
+    periodic?: [boolean, boolean];
+    closed?: boolean;
 }
 
 /** The `occt.fabrication.sheetMetal` call a sheet feature made: the method, its inputs as values, the faces and edges it took by index, and the position among the materials of the gauge a start feature named. */
@@ -91,6 +95,8 @@ export interface DesignRun {
     derived: ReadonlyMap<string, readonly string[]>;
     bodies: Map<string, BodyState>;
     sketches: Map<string, SketchState>;
+    nets?: Map<string, Models.OCCT.DesignBuiltNet> | undefined;
+    cages?: Map<string, Models.OCCT.DesignBuiltCage> | undefined;
     hollow: Map<string, HollowState>;
     failed: Map<string, "failed" | "suppressed" | "pending" | "unread">;
     suppressed: Set<string>;
@@ -99,6 +105,7 @@ export interface DesignRun {
     materials: readonly Models.OCCT.DesignMaterial[];
     sheetDefaults?: Models.OCCT.DesignSheetSettings | undefined;
     sheetOutcomes: ReadonlySet<string>;
+    subdFeatures: ReadonlySet<string>;
     assets?: DesignAssetData | undefined;
     order: string[];
     used: Set<string>;
@@ -137,6 +144,10 @@ export interface DesignRunContext {
     outcomes?: readonly Models.OCCT.DesignSuppliedOutcome<TopoDS_Shape>[] | undefined;
     /** Whether the result lists the sketches the run drew. */
     sketches?: boolean | undefined;
+    /** Whether the result lists the nets the run's freeform face features moved. */
+    nets?: boolean | undefined;
+    /** Whether the result lists the cages the run's subd features read. */
+    cages?: boolean | undefined;
     /** When given, counts each feature run so the build's progress can be reported. */
     progress?: DesignProgress | undefined;
 }

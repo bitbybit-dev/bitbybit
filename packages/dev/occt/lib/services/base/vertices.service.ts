@@ -4,7 +4,8 @@ import type { ConverterService } from "./converter.service";
 import type { EntitiesService } from "./entities.service";
 import type { ShapeGettersService } from "./shape-getters";
 import type * as Resolved from "../../api/resolved-inputs";
-import { checkedPoints, checkedShapes } from "./input-checks";
+import { checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShapes } from "./input-checks";
 import { released, releasedOnError } from "./release";
 
 export class VerticesService {

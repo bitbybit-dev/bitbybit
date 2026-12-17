@@ -6,6 +6,7 @@ import type { ConicArc } from "../../curves/conic-arcs";
 import { clampedUniformKnots } from "../../curves/nurbs-forms";
 import { millimetresPerUnitOf } from "../../geometry/lengths";
 import { distance2, distance3, length3, scale3 } from "../../geometry/vectors";
+import { plural } from "../../text/wording";
 import { drawingBounds, patternUnitOf } from "../drawing/drawing-geometry";
 import { writerBudgetOf } from "../drawing/drawing-budget";
 import { drawingPartsOf } from "../drawing/drawing-model";
@@ -46,8 +47,6 @@ interface ReadElement {
 }
 
 const MIRROR_Y = affineScaling2(1, -1);
-
-const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 const pointOf = (point: Point2): Point3 => [point[0], point[1], 0];
 

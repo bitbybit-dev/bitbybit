@@ -3,10 +3,12 @@ import type { BitbybitOcctModule, TopoDS_Shape, TopoDS_Shell, TopoDS_Solid } fro
 import * as Inputs from "../../api/inputs";
 import type { Base } from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { resolveDto } from "@bitbybit-dev/base";
+import { InputError, resolveDto } from "@bitbybit-dev/base";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type * as Resolved from "../../api/resolved-inputs";
 import { scale3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { released } from "../base/release";
+import { closesOnItself, shellOfCheckedPatches } from "../base/nurbs-nets";
 
 /**
  * Solids in OpenCascade: closed shapes that enclose a volume. Build one from a primitive
@@ -70,6 +72,36 @@ export class OCCTSolid {
      */
     fromClosedShell(inputs: Inputs.OCCT.ShapeDto<TopoDS_Shell>): TopoDS_Solid {
         return this.och.solidsService.fromClosedShell(inputs);
+    }
+
+    /**
+     * Makes a solid bounded by NURBS faces following the smooth surface of a closed subdivision cage,
+     * the patches `subd.limit.toNurbsPatches` gives, joined along shared edges.
+     *
+     * A cage with a border bounds no volume and is refused; `shapes.shell.fromSubd` makes an open
+     * shell of it. Experimental: the inputs may still change.
+     * @param inputs - The cage, the continuity, the levels and the tolerance
+     * @returns The solid
+     * @group from
+     * @shortname solid from subd
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const cage = bitbybit.subd.create.box({ width: 4, height: 2, length: 2 });
+     * const pebble = await bitbybit.occt.shapes.solid.fromSubd({ cage });
+     * const volume = await bitbybit.occt.shapes.solid.getSolidVolume({ shape: pebble });
+     * ```
+     */
+    fromSubd(inputs: Inputs.OCCT.SubdToShapeDto): TopoDS_Solid {
+        const resolved = resolveDto(Inputs.OCCT.SubdToShapeDto, inputs) as Resolved.OCCT.SubdToShapeDto;
+        const tolerance = checkedWithin(resolved.tolerance, "tolerance", { above: 0 });
+        const network = this.och.base.subd.limit.toNurbsPatches({ cage: resolved.cage, continuity: resolved.continuity, levels: resolved.levels });
+        if (!closesOnItself(network)) {
+            throw new InputError("`cage` has a border, so it bounds no volume; `shapes.shell.fromSubd` makes an open shell of it.", "cage");
+        }
+        const shell: TopoDS_Shell = this.och.converterService.castAndRelease(shellOfCheckedPatches(this.occ, network, tolerance, "shapes.solid.fromSubd"));
+        return released([shell], () => this.och.solidsService.fromClosedShell({ shape: shell }));
     }
 
     /**

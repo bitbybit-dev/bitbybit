@@ -1,16 +1,11 @@
-import { markedReadFromKernel } from "../../../kernel-exception-reads";
-import { withAllowedRange } from "../../base/allowed-ranges";
+import { bindingsOfFamily, inPathWords, refusalNamingWithRange } from "../../base/kernel-refusals";
 
-const BINDING_PREFIX = /^(?:[A-Za-z_][A-Za-z0-9_]*: )?Sheet[A-Z][A-Za-z]*: /;
+const SHEET_BINDINGS = bindingsOfFamily("Sheet");
 
 export function inMethodWords(message: string, method: string): string | undefined {
-    const renamed = message.replace(BINDING_PREFIX, `fabrication.sheetMetal.${method}: `);
-    return renamed === message ? undefined : renamed;
+    return inPathWords(message, SHEET_BINDINGS, `fabrication.sheetMetal.${method}`);
 }
 
 export function refusalNaming(method: string, inputs: unknown): (message: string) => Error | undefined {
-    return message => {
-        const renamed = inMethodWords(message, method);
-        return renamed === undefined ? undefined : markedReadFromKernel(new Error(withAllowedRange(renamed, `fabrication.sheetMetal.${method}`, inputs)));
-    };
+    return refusalNamingWithRange(SHEET_BINDINGS, `fabrication.sheetMetal.${method}`, inputs);
 }

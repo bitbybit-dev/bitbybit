@@ -11,6 +11,14 @@ describe("englishList", () => {
     ])("should write %j as %s", (items, written) => {
         expect(englishList(items)).toBe(written);
     });
+
+    it("should put the word it is given before the last item", () => {
+        // Act
+        const listed = [["solid", "sheet", "freeform"], ["solid", "sheet"], ["solid"], []].map((items) => englishList(items, "or"));
+
+        // Assert
+        expect(listed).toEqual(["solid, sheet or freeform", "solid or sheet", "solid", ""]);
+    });
 });
 
 describe("fillFailureMessage", () => {

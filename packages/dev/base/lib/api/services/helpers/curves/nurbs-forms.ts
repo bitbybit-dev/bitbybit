@@ -1,6 +1,12 @@
 import type * as Inputs from "../../../inputs";
-import { blendedPoint, knotDomain, liftedPoint, projectedPoint } from "./nurbs";
-import type { Homogeneous } from "./nurbs";
+import { bezierSegments } from "../nurbs/decompose";
+import { homogeneousPoints, projectedPoles, uniformKnots, weightsOf } from "../nurbs/forms";
+import { fullKnots } from "../nurbs/knots";
+import { HOMOGENEOUS_STRIDE_3D } from "../nurbs/nurbs.constants";
+import type { CurveForm } from "../nurbs/nurbs-types";
+import { periodicWindow } from "../nurbs/periodic";
+import { clampedCurve } from "../nurbs/refine";
+import { vectorAt } from "../geometry/vectors";
 import type { WorkBudget } from "../files/work-budget";
 
 type Point3 = Inputs.Base.Point3;
@@ -17,124 +23,43 @@ export interface BezierPiece {
     readonly weights: readonly number[];
 }
 
-const homogeneousOf = (form: NurbsCurveForm): Homogeneous[] => form.points.map((point, at) => liftedPoint(point, form.weights[at] ?? 1));
+const homogeneousFormOf = (form: NurbsCurveForm): CurveForm => ({ degree: form.degree, knots: Float64Array.from(form.knots), points: homogeneousPoints(form.points, form.weights), stride: HOMOGENEOUS_STRIDE_3D });
 
-const pieceOf = (homogeneous: readonly Homogeneous[]): BezierPiece => ({ points: homogeneous.map(projectedPoint), weights: homogeneous.map(point => point[3]) });
+const listedFormOf = (form: CurveForm): NurbsCurveForm => ({
+    degree: form.degree,
+    points: projectedPoles(form.points, form.stride),
+    weights: weightsOf(form.points, form.stride),
+    knots: Array.from(form.knots),
+});
+
+const pieceOf = (form: CurveForm): BezierPiece => ({ points: projectedPoles(form.points, form.stride), weights: weightsOf(form.points, form.stride) });
 
 export const clampedUniformKnots = (pointCount: number, degree: number): number[] => {
-    const spans = pointCount - degree;
-    return Array.from({ length: pointCount + degree + 1 }, (_, at) => Math.min(Math.max(at - degree, 0), spans));
+    const uniform = uniformKnots(pointCount, degree, false);
+    return Array.from(fullKnots(uniform.knots, uniform.multiplicities));
 };
 
 export const periodicUniformForm = (points: readonly Point3[], weights: readonly number[], degree: number): NurbsCurveForm => {
-    const wrapped = [...points, ...points.slice(0, degree)];
-    const wrappedWeights = [...weights, ...weights.slice(0, degree)];
-    return { degree, points: wrapped, weights: wrappedWeights, knots: Array.from({ length: wrapped.length + degree + 1 }, (_, at) => at) };
-};
-
-const insertionSpan = (degree: number, pointCount: number, knots: readonly number[], parameter: number): number => {
-    let span = degree;
-    while (span < pointCount - 1 && knots[span + 1]! <= parameter) {
-        span++;
-    }
-    return span;
-};
-
-const knotAfterRounds = (knots: readonly number[], span: number, parameter: number, rounds: number, at: number): number => {
-    if (at <= span) {
-        return knots[at]!;
-    }
-    return at <= span + rounds ? parameter : knots[at - rounds]!;
-};
-
-export const insertKnot = (form: NurbsCurveForm, parameter: number, times = 1): NurbsCurveForm => {
-    const { degree, knots, points, weights } = form;
-    const span = insertionSpan(degree, points.length, knots, parameter);
-    const base = span - degree;
-    const window = points.slice(base, span + 1).map((point, at) => liftedPoint(point, weights[base + at] ?? 1));
-    for (let round = 0; round < times; round++) {
-        window.push(window[degree + round]!);
-        for (let at = degree + round; at > round; at--) {
-            const left = knotAfterRounds(knots, span, parameter, round, base + at);
-            const reach = knotAfterRounds(knots, span, parameter, round, base + at + degree) - left;
-            window[at] = blendedPoint(window[at - 1]!, window[at]!, reach > 0 ? (parameter - left) / reach : 0);
-        }
-    }
-    const inserted = Array.from({ length: Math.max(times, 0) }, () => parameter);
+    const uniform = uniformKnots(points.length, degree, true);
+    const listed = Float64Array.from(points.flatMap((point, at) => [...point, weights[at]!]));
+    const window = periodicWindow(degree, uniform.knots, uniform.multiplicities, listed, HOMOGENEOUS_STRIDE_3D, 0);
     return {
         degree,
-        points: [...points.slice(0, base), ...window.map(projectedPoint), ...points.slice(span + 1)],
-        weights: [...weights.slice(0, base), ...window.map(point => point[3]), ...weights.slice(span + 1)],
-        knots: [...knots.slice(0, span + 1), ...inserted, ...knots.slice(span + 1)],
+        points: Array.from({ length: window.points.length / window.stride }, (_, at) => vectorAt(window.points.subarray(at * window.stride), 0)),
+        weights: weightsOf(window.points, window.stride),
+        knots: Array.from(window.knots, (knot) => knot + degree),
     };
 };
 
-const multiplicityOf = (knots: readonly number[], value: number): number => knots.filter(knot => knot === value).length;
-
-export const clampedForm = (form: NurbsCurveForm): NurbsCurveForm => {
-    const [first, last] = knotDomain(form.degree, form.knots);
-    let clamped = form;
-    for (const end of [first, last]) {
-        const missing = form.degree - multiplicityOf(clamped.knots, end);
-        if (missing > 0) {
-            clamped = insertKnot(clamped, end, missing);
-        }
-    }
-    const lastAtStart = clamped.knots.lastIndexOf(first);
-    const firstAtEnd = clamped.knots.indexOf(last);
-    const from = lastAtStart - form.degree;
-    const interior = clamped.knots.slice(lastAtStart + 1, firstAtEnd);
-    const ends = Array.from({ length: form.degree + 1 });
-    return {
-        degree: form.degree,
-        points: clamped.points.slice(from, firstAtEnd),
-        weights: clamped.weights.slice(from, firstAtEnd),
-        knots: [...ends.map(() => first), ...interior, ...ends.map(() => last)],
-    };
-};
+export const clampedForm = (form: NurbsCurveForm): NurbsCurveForm => listedFormOf(clampedCurve(homogeneousFormOf(form)));
 
 export const bezierPiecesOf = (form: NurbsCurveForm, budget?: WorkBudget): BezierPiece[] => {
-    const clamped = clampedForm(form);
-    const { degree, knots } = clamped;
-    if (budget !== undefined && !budget.spend(((clamped.points.length - degree) * (degree + 1) * (degree + 2)) / 2)) {
+    const clamped = clampedCurve(homogeneousFormOf(form));
+    const { degree, points, stride } = clamped;
+    if (budget !== undefined && !budget.spend(((points.length / stride - degree) * (degree + 1) * (degree + 2)) / 2)) {
         return [];
     }
-    const lastKnot = knots.length - 1;
-    const control = homogeneousOf(clamped);
-    const pieces: BezierPiece[] = [];
-    let piece = control.slice(0, degree + 1);
-    let spanStart = degree;
-    let spanEnd = degree + 1;
-    while (spanEnd < lastKnot) {
-        const groupStart = spanEnd;
-        while (spanEnd < lastKnot && knots[spanEnd + 1] === knots[spanEnd]) {
-            spanEnd++;
-        }
-        const multiplicity = spanEnd - groupStart + 1;
-        const next: Homogeneous[] = [];
-        if (multiplicity < degree) {
-            const reach = knots[spanEnd]! - knots[spanStart]!;
-            const shares = Array.from({ length: degree - multiplicity }, (_, at) => reach / (knots[spanStart + multiplicity + 1 + at]! - knots[spanStart]!));
-            const insertions = degree - multiplicity;
-            for (let round = 1; round <= insertions; round++) {
-                const from = multiplicity + round;
-                for (let at = degree; at >= from; at--) {
-                    piece[at] = blendedPoint(piece[at - 1]!, piece[at]!, shares[at - from]!);
-                }
-                next[insertions - round] = piece[degree]!;
-            }
-        }
-        pieces.push(pieceOf(piece));
-        if (spanEnd < lastKnot) {
-            for (let at = degree - multiplicity; at <= degree; at++) {
-                next[at] = control[spanEnd - degree + at]!;
-            }
-            piece = next;
-            spanStart = spanEnd;
-            spanEnd++;
-        }
-    }
-    return pieces;
+    return bezierSegments(clamped).map((segment) => pieceOf(segment.form));
 };
 
 export const isRationalPiece = (piece: BezierPiece): boolean => piece.weights.some(weight => weight !== piece.weights[0]);

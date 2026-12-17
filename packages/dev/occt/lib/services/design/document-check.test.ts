@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { occtDtoRegistry } from "../../api/dto-registry";
 import { DOCUMENT_KEYS, FEATURE_KEYS, PATTERNS, SELECTORS, documentIssues } from "./document-check";
 import { SHEET_OBJECT_KEYS } from "./sheet-check";
+import { SUBD_KEYS } from "./subd-check";
 
 const OPERATIONS = occtDtoRegistry;
 
@@ -85,7 +86,49 @@ describe("design document check", () => {
 
         // Assert
         expect(paths).toEqual(["/features/2", "/features/3/id", "/features/4/id", "/features/5/type"]);
-        expect(message).toBe("\"melt\" is not a feature type: sketch, extrude, revolve, boolean, fillet, chamfer, linearPattern, polarPattern, mirror, transform, pushPull, removeFaces, sweep, loft, shell, hole, boss, pocket, keyway, flat, ringGroove, knurl, spline, thread, import, operation, script, sheetPlate, sheetContour, sheetLoft, sheetSweep, sheetFlange, sheetHem, sheetBend, sheetLance, sheetJoin, sheetCloseCorner, sheetRip, sheetTab, sheetCut, sheetRoundCorners, sheetForm, sheetGusset");
+        expect(message).toBe("\"melt\" is not a feature type: sketch, extrude, revolve, boolean, fillet, chamfer, linearPattern, polarPattern, mirror, transform, pushPull, removeFaces, freeformFace, subd, sweep, loft, shell, hole, boss, pocket, keyway, flat, ringGroove, knurl, spline, thread, import, operation, script, sheetPlate, sheetContour, sheetLoft, sheetSweep, sheetFlange, sheetHem, sheetBend, sheetLance, sheetJoin, sheetCloseCorner, sheetRip, sheetTab, sheetCut, sheetRoundCorners, sheetForm, sheetGusset");
+    });
+
+    it("should accept a freeform face whose fields are all well formed, and refuse each malformed field at its own path", () => {
+        // Arrange
+        const freeform = (fields: Record<string, unknown>): Record<string, unknown> => ({ id: "bulge", type: "freeformFace", body: "block", face: endOfBlock, ...fields });
+
+        // Act
+        const valid = pathsOf(freeform({ continuity: "tangent", sides: { uStart: "position", vEnd: "curvature" }, degree: [3, "size + 1"], counts: [6, 7], refinedThrough: [{ degree: [3, 3], counts: [5, 5] }, { counts: [6, "size"] }, {}], moves: [{ at: [3, 3], by: [0, 0, "size"] }] }));
+        const through = issuesOf(freeform({ refinedThrough: { counts: [5, 5] } }));
+        const step = issuesOf(freeform({ refinedThrough: [{ counts: [5, 5] }, { counts: [5] }] }));
+        const strayStep = issuesOf(freeform({ refinedThrough: [{ counts: [5, 5], moves: [] }] }));
+        const continuity = issuesOf(freeform({ continuity: "smooth" }));
+        const sides = issuesOf(freeform({ sides: { uStart: "smooth", across: "tangent" } }));
+        const degree = issuesOf(freeform({ degree: [3] }));
+        const counts = issuesOf(freeform({ counts: [6, "width"] }));
+        const moves = issuesOf(freeform({ moves: { at: [1, 1], by: [0, 0, 1] } }));
+        const move = issuesOf(freeform({ moves: [{ at: [1, 1] }] }));
+        const stray = issuesOf(freeform({ moves: [{ at: [1, 1], by: [0, 0, 1], scale: 2 }] }));
+
+        // Assert
+        expect(valid).toEqual([]);
+        expect(through).toEqual([{ path: "/features/2/refinedThrough", message: "refinedThrough is a list of { degree?, counts? }" }]);
+        expect(step).toEqual([{ path: "/features/2/refinedThrough/1/counts", message: "two numbers or expressions are expected, one along each direction of the face's surface" }]);
+        expect(strayStep.map(issue => issue.path)).toEqual(["/features/2/refinedThrough/0/moves"]);
+        expect(continuity.map(issue => issue.path)).toEqual(["/features/2/continuity"]);
+        expect(sides.map(issue => issue.path)).toEqual(["/features/2/sides/across"]);
+        expect(degree).toEqual([{ path: "/features/2/degree", message: "two numbers or expressions are expected, one along each direction of the face's surface" }]);
+        expect(counts.map(issue => issue.path)).toEqual(["/features/2/counts/1"]);
+        expect(moves).toEqual([{ path: "/features/2/moves", message: "moves is a list of { at, by }" }]);
+        expect(move.map(issue => issue.path)).toEqual(["/features/2/moves/0/by"]);
+        expect(stray.map(issue => issue.path)).toEqual(["/features/2/moves/0/scale"]);
+    });
+
+    it("should refuse a freeform face on a sheet body, whose faces stay flat or bent", () => {
+        // Arrange
+        const plate = { id: "plate", type: "sheetPlate", profile: "base" };
+
+        // Act
+        const issues = issuesOf(plate, { id: "bulge", type: "freeformFace", body: "plate", face: { of: "plate", role: "inside" } });
+
+        // Assert
+        expect(issues).toEqual([{ path: "/features/3/body", message: "\"plate\" is a sheet body, whose faces stay flat or bent: a freeform face reshapes a face of a body that is not a sheet body" }]);
     });
 
     it("should check a machining feature's fields: its keys, its pattern and a size that is text", () => {
@@ -510,7 +553,7 @@ describe("design document check", () => {
         const schema = JSON.parse(readFileSync(new URL("../../../schemas/design-document/experimental.json", import.meta.url), "utf8")) as { $defs: Record<string, { properties: Record<string, unknown> }> };
         const keysOf = (name: string): string[] => Object.keys(schema.$defs[name]!.properties).sort();
         const extensible = (keys: readonly string[]): string[] => [...keys, "extras", "extensions"].sort();
-        const featureNames: Record<string, string> = { sketch: "DesignSketchFeature", extrude: "DesignExtrudeFeature", revolve: "DesignRevolveFeature", boolean: "DesignBooleanFeature", fillet: "DesignFilletFeature", chamfer: "DesignChamferFeature", linearPattern: "DesignLinearPatternFeature", polarPattern: "DesignPolarPatternFeature", mirror: "DesignMirrorFeature", transform: "DesignTransformFeature", pushPull: "DesignPushPullFeature", removeFaces: "DesignRemoveFacesFeature", operation: "DesignOperationFeature", sweep: "DesignSweepFeature", loft: "DesignLoftFeature", shell: "DesignShellFeature", hole: "DesignHoleFeature", boss: "DesignBossFeature", pocket: "DesignPocketFeature", keyway: "DesignKeywayFeature", flat: "DesignFlatFeature", ringGroove: "DesignRingGrooveFeature", knurl: "DesignKnurlFeature", spline: "DesignSplineFeature", thread: "DesignThreadFeature", import: "DesignImportFeature", script: "DesignScriptFeature",
+        const featureNames: Record<string, string> = { sketch: "DesignSketchFeature", extrude: "DesignExtrudeFeature", revolve: "DesignRevolveFeature", boolean: "DesignBooleanFeature", fillet: "DesignFilletFeature", chamfer: "DesignChamferFeature", linearPattern: "DesignLinearPatternFeature", polarPattern: "DesignPolarPatternFeature", mirror: "DesignMirrorFeature", transform: "DesignTransformFeature", pushPull: "DesignPushPullFeature", removeFaces: "DesignRemoveFacesFeature", freeformFace: "DesignFreeformFaceFeature", subd: "DesignSubdFeature", operation: "DesignOperationFeature", sweep: "DesignSweepFeature", loft: "DesignLoftFeature", shell: "DesignShellFeature", hole: "DesignHoleFeature", boss: "DesignBossFeature", pocket: "DesignPocketFeature", keyway: "DesignKeywayFeature", flat: "DesignFlatFeature", ringGroove: "DesignRingGrooveFeature", knurl: "DesignKnurlFeature", spline: "DesignSplineFeature", thread: "DesignThreadFeature", import: "DesignImportFeature", script: "DesignScriptFeature",
             sheetPlate: "DesignSheetPlateFeature", sheetContour: "DesignSheetContourFeature", sheetLoft: "DesignSheetLoftFeature", sheetSweep: "DesignSheetSweepFeature", sheetFlange: "DesignSheetFlangeFeature", sheetHem: "DesignSheetHemFeature",
             sheetBend: "DesignSheetBendFeature", sheetLance: "DesignSheetLanceFeature", sheetJoin: "DesignSheetJoinFeature", sheetCloseCorner: "DesignSheetCloseCornerFeature", sheetRip: "DesignSheetRipFeature", sheetTab: "DesignSheetTabFeature",
             sheetCut: "DesignSheetCutFeature", sheetRoundCorners: "DesignSheetRoundCornersFeature", sheetForm: "DesignSheetFormFeature", sheetGusset: "DesignSheetGussetFeature" };
@@ -547,6 +590,12 @@ describe("design document check", () => {
         expect(keysOf("DesignPolarComponentPattern")).toEqual([...DOCUMENT_KEYS.polarComponentPattern].sort());
         expect(keysOf("DesignAxis")).toEqual([...DOCUMENT_KEYS.axis].sort());
         expect(keysOf("DesignLinearComponentPattern")).toEqual([...DOCUMENT_KEYS.linearComponentPattern].sort());
+        expect(keysOf("DesignFreeformSides")).toEqual([...DOCUMENT_KEYS.freeformSides].sort());
+        expect(keysOf("DesignFreeformMove")).toEqual([...DOCUMENT_KEYS.freeformMove].sort());
+        expect(keysOf("DesignFreeformRefinement")).toEqual([...DOCUMENT_KEYS.freeformRefinement].sort());
+        expect(keysOf("DesignSubdCage")).toEqual([...SUBD_KEYS.cage].sort());
+        expect(keysOf("DesignSubdCrease")).toEqual([...SUBD_KEYS.crease].sort());
+        expect(keysOf("DesignSubdSymmetry")).toEqual([...SUBD_KEYS.symmetry].sort());
         features.forEach(([fromSchema, fromCheck]) => expect(fromSchema).toEqual(fromCheck));
     });
 

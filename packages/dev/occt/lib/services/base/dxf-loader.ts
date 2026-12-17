@@ -15,7 +15,7 @@ import { drawingGroupsOf, drawingNumbersOf, kernelEdgeBudgetFor, leftOutWarnings
 import { dxfTextOf } from "@bitbybit-dev/base/lib/api/services/helpers/files/dxf/dxf-file-text";
 import { FACE_STEPS_PER_HEIGHT_CHECK, JOIN_TOLERANCE_ALWAYS_ALLOWED, JOIN_TOLERANCE_EXTENT_SHARE } from "./dxf-loader.constants";
 import { shapeInModelAxes } from "./file-axes";
-import { checkedNumber } from "./input-checks";
+import { checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { withKernelErrorsRead } from "./kernel-refusals";
 import { release } from "./release";
 

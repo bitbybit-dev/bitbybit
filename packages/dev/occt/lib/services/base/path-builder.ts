@@ -5,7 +5,7 @@ import type * as Resolved from "../../api/resolved-inputs";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import { readKernelException } from "../../kernel-exception";
 import { wasReadFromKernel } from "../../kernel-exception-reads";
-import { checkedNumber, checkedPoint, checkedWithin } from "./input-checks";
+import { checkedNumber, checkedPoint, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { LARGEST_KERNEL_COORDINATE } from "../svg-import.constants";
 
 export interface Deletable {

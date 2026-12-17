@@ -1046,7 +1046,19 @@ describe("OCCT sheet metal", () => {
 
             // Assert
             expect(act).toThrow(InputError);
-            expect(act).toThrow("`transformation` is not a transformation: it needs a matrix of sixteen finite numbers, or a list of them.");
+            expect(act).toThrow("`transformation` is not a matrix of 16 finite numbers, or a list of them.");
+        });
+
+        it("should refuse an empty list of matrices as an input error that names transformation", () => {
+            // Arrange
+            const part = plate();
+
+            // Act
+            const act = (): Part => sheetMetal.transform({ part, transformation: [] });
+
+            // Assert
+            expect(act).toThrow(InputError);
+            expect(act).toThrow("`transformation` holds no matrix: it needs a matrix of 16 finite numbers, or a list of them.");
         });
     });
 

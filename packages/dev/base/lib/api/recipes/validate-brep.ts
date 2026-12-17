@@ -1,9 +1,10 @@
 import { isRecord } from "../kernel-calls/unknown-values";
 import type { Base } from "../inputs/base-inputs";
 import { cross3, length3 } from "../services/helpers/geometry/vectors";
+import { degreeIssue, knotVectorIssue, weightsIssue } from "../services/helpers/nurbs/checks";
 import type { Checker, Kind } from "./checker-types";
 import { COORDINATE_RANGE, coordinates, extent, isCount, range, reference, report, vector } from "./checks";
-import { MAX_BREP_DEGREE, MAX_BREP_ITEMS, PARALLEL_SINE, POINT3_SIZE, QUARTER_TURN } from "./limits.constants";
+import { MAX_BREP_ITEMS, PARALLEL_SINE, POINT3_SIZE, QUARTER_TURN } from "./limits.constants";
 
 const SOLID: readonly Kind[] = ["solid"];
 
@@ -58,34 +59,19 @@ function checkPlacement(checker: Checker, value: Record<string, unknown>, path: 
     }
 }
 
-function isMultiplicity(value: unknown, highest: number): value is number {
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= highest;
-}
-
 function checkKnots(checker: Checker, knots: unknown, multiplicities: unknown, degree: number, count: number, path: string, names: readonly [string, string]): void {
     const [knotsName, multiplicitiesName] = names;
     const knotRange = range(checker, knots, checker.buffers.f64.length, 1, 2, `${path}.${knotsName}`);
-    if (!Array.isArray(multiplicities) || multiplicities.length > MAX_BREP_ITEMS || !multiplicities.every((value, at) => isMultiplicity(value, at === 0 || at === multiplicities.length - 1 ? degree + 1 : degree))) {
-        report(checker.issues, `${path}.${multiplicitiesName}`, `must be a list of whole numbers, one per knot: from 1 to ${degree + 1} at the ends and at most ${degree} between them`);
-        return;
-    }
-    if (knotRange === undefined) {
-        return;
-    }
-    const [start, length] = knotRange;
-    if (multiplicities.length !== length) {
-        report(checker.issues, `${path}.${multiplicitiesName}`, `must hold one multiplicity per knot, ${length}`);
-        return;
-    }
-    for (let at = start + 1; at < start + length; at++) {
-        if (!(checker.buffers.f64[at]! > checker.buffers.f64[at - 1]!)) {
-            report(checker.issues, `${path}.${knotsName}`, "must rise from one knot to the next");
-            return;
-        }
-    }
-    const total = multiplicities.reduce((sum: number, value: number) => sum + value, 0);
-    if (total !== count + degree + 1) {
-        report(checker.issues, `${path}.${multiplicitiesName}`, `must add up to ${count + degree + 1}, the ${count} control points plus the degree plus one, not ${total}`);
+    const issue = knotVectorIssue({
+        degree,
+        poleCount: count,
+        knots: knotRange === undefined ? undefined : checker.buffers.f64.subarray(knotRange[0], knotRange[0] + knotRange[1]),
+        multiplicities,
+        periodic: false,
+        mostKnots: MAX_BREP_ITEMS,
+    });
+    if (issue !== undefined) {
+        report(checker.issues, `${path}.${issue.property === "knots" ? knotsName : multiplicitiesName}`, issue.message);
     }
 }
 
@@ -98,24 +84,19 @@ function checkWeights(checker: Checker, weights: unknown, count: number, path: s
         return;
     }
     const [start, length] = weightRange;
-    if (length !== count) {
-        report(checker.issues, path, `must hold one weight per control point, ${count}`);
-        return;
-    }
-    for (let at = start; at < start + length; at++) {
-        if (!(checker.buffers.f64[at]! > 0)) {
-            report(checker.issues, path, "must hold weights above zero");
-            return;
-        }
+    const issue = weightsIssue(checker.buffers.f64.subarray(start, start + length), count);
+    if (issue !== undefined) {
+        report(checker.issues, path, issue);
     }
 }
 
 function degreeOf(checker: Checker, value: unknown, path: string): number {
-    if (!isMultiplicity(value, MAX_BREP_DEGREE)) {
-        report(checker.issues, path, `must be a whole number from 1 to ${MAX_BREP_DEGREE}`);
+    const issue = degreeIssue(value);
+    if (issue !== undefined) {
+        report(checker.issues, path, issue);
         return 0;
     }
-    return value;
+    return value as number;
 }
 
 function checkSplineCurve(checker: Checker, curve: Record<string, unknown>, path: string): void {

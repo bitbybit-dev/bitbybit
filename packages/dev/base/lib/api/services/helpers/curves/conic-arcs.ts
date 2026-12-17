@@ -2,6 +2,7 @@ import type * as Inputs from "../../../inputs";
 import type { NurbsCurveForm } from "./nurbs-forms";
 import type { EllipseArc2 } from "../geometry/ellipse-arcs";
 import type { WorkBudget } from "../files/work-budget";
+import { wrappedIndex } from "../geometry/scalars";
 import { add3, distance2, dot3, length3, scale3 } from "../geometry/vectors";
 import { BULGE_TURN_SHARE, FRAME_AXES, LEAST_RELATIVE_TOLERANCE, PIECE_SLACK, QUARTER_TURN } from "./conic-arcs.constants";
 
@@ -20,7 +21,7 @@ export interface ConicArc {
     readonly sweep: number;
 }
 
-export const angleWithinTurn = (angle: number, turn: number): number => ((angle % turn) + turn) % turn;
+export const angleWithinTurn = (angle: number, turn: number): number => wrappedIndex(angle, turn);
 
 export const ellipseFramePoint = (frame: EllipseFrame, angle: number): Point3 =>
     add3(frame.center, add3(scale3(frame.xAxis, Math.cos(angle)), scale3(frame.yAxis, Math.sin(angle))));

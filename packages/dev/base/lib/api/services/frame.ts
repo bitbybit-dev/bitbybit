@@ -5,8 +5,9 @@ import type { GeometryHelper } from "./geometry-helper";
 import type { MathBitByBit } from "./math";
 import type { Vector } from "./vector";
 import type { FrameAxes } from "./helpers/geometry/frame-axes";
-import { axesToMatrix, composeAxes, isFrameShaped, isTriple, PARALLEL_SINE, pointToLocal, pointToWorld, relativeAxes, squareFrame, unitOf, vectorToLocal, vectorToWorld, WORLD_AXES } from "./helpers/geometry/frame-axes";
+import { axesToMatrix, composeAxes, isFrameShaped, PARALLEL_SINE, pointToLocal, pointToWorld, relativeAxes, squareFrame, unitOf, vectorToLocal, vectorToWorld, WORLD_AXES } from "./helpers/geometry/frame-axes";
 import { composed, symmetricEigen } from "./helpers/geometry/matrices";
+import { checkedNumber, checkedPoint, checkedPoints, checkedTransformation, checkedVector, checkedWhole } from "./helpers/geometry/input-checks";
 
 type Vec3 = Inputs.Base.Vector3;
 type Axes = FrameAxes;
@@ -29,7 +30,7 @@ const reachOf = (vectors: readonly Vec3[]): number => {
  */
 export class Frame {
 
-    constructor(private readonly vector: Vector, private readonly math: MathBitByBit, private readonly geometryHelper: GeometryHelper) { }
+    constructor(private readonly vector: Vector, private readonly math: MathBitByBit, _geometryHelper: GeometryHelper) { }
 
     /**
      * Builds a frame from where it sits, where its Z axis points and roughly where its X axis
@@ -345,7 +346,7 @@ export class Frame {
     offset(inputs: Inputs.Frame.OffsetDto): Inputs.Base.Frame {
         const resolved = resolveDto(Inputs.Frame.OffsetDto, inputs) as Resolved.Frame.OffsetDto;
         const axes = this.axesOf(resolved.frame, "frame");
-        return this.offsetBy(axes, this.numberOf(resolved.distance, "distance"));
+        return this.offsetBy(axes, checkedNumber(resolved.distance, "distance"));
     }
 
     /**
@@ -368,7 +369,7 @@ export class Frame {
     offsetFrames(inputs: Inputs.Frame.OffsetFramesDto): Inputs.Base.Frame[] {
         const resolved = resolveDto(Inputs.Frame.OffsetFramesDto, inputs) as Resolved.Frame.OffsetFramesDto;
         const frames = this.axesOfEach(resolved.frames, "frames");
-        const distance = this.numberOf(resolved.distance, "distance");
+        const distance = checkedNumber(resolved.distance, "distance");
         return frames.map(axes => this.offsetBy(axes, distance));
     }
 
@@ -389,7 +390,7 @@ export class Frame {
     rotate(inputs: Inputs.Frame.RotateDto): Inputs.Base.Frame {
         const resolved = resolveDto(Inputs.Frame.RotateDto, inputs) as Resolved.Frame.RotateDto;
         const axes = this.axesOf(resolved.frame, "frame");
-        return this.turned(axes, this.axisOf(resolved.axis), this.math.degToRad({ number: this.numberOf(resolved.angle, "angle") }));
+        return this.turned(axes, this.axisOf(resolved.axis), this.math.degToRad({ number: checkedNumber(resolved.angle, "angle") }));
     }
 
     /**
@@ -411,7 +412,7 @@ export class Frame {
         const resolved = resolveDto(Inputs.Frame.RotateFramesDto, inputs) as Resolved.Frame.RotateFramesDto;
         const frames = this.axesOfEach(resolved.frames, "frames");
         const axis = this.axisOf(resolved.axis);
-        const angle = this.math.degToRad({ number: this.numberOf(resolved.angle, "angle") });
+        const angle = this.math.degToRad({ number: checkedNumber(resolved.angle, "angle") });
         return frames.map(axes => this.turned(axes, axis, angle));
     }
 
@@ -680,17 +681,7 @@ export class Frame {
      * ```
      */
     fromMatrix(inputs: Inputs.Frame.TransformationDto): Inputs.Base.Frame {
-        const transformation = inputs.transformation as unknown;
-        if (!Array.isArray(transformation) || transformation.length === 0) {
-            throw new InputError("`transformation` is not a transformation: it needs a matrix of sixteen numbers, or a list of them.", "transformation");
-        }
-        const matrices = transformation.every(entry => typeof entry === "number")
-            ? [transformation as Inputs.Base.TransformMatrix]
-            : transformation as Inputs.Base.TransformMatrixes;
-        const flat = this.geometryHelper.getFlatTransformations(matrices);
-        if (!flat.every(matrix => Array.isArray(matrix) && matrix.length === 16 && matrix.every(n => typeof n === "number" && Number.isFinite(n)))) {
-            throw new InputError("`transformation` is not a transformation: every matrix needs sixteen finite numbers.", "transformation");
-        }
+        const flat = checkedTransformation(inputs.transformation, "transformation", true);
         const projective = flat.findIndex(matrix => Math.abs(matrix[3]) > 1e-9 || Math.abs(matrix[7]) > 1e-9 || Math.abs(matrix[11]) > 1e-9 || Math.abs(matrix[15] - 1) > 1e-9);
         if (projective !== -1) {
             throw new InputError(`\`transformation\` has a perspective part: the bottom row of matrix ${projective} is not 0, 0, 0, 1, so no frame follows from it.`, "transformation");
@@ -746,10 +737,10 @@ export class Frame {
     grid(inputs: Inputs.Frame.GridDto): Inputs.Base.Frame[] {
         const resolved = resolveDto(Inputs.Frame.GridDto, inputs) as Resolved.Frame.GridDto;
         const axes = resolved.frame === undefined ? WORLD_AXES : this.axesOf(resolved.frame, "frame");
-        const countX = this.countOf(resolved.countX, "countX");
-        const countY = this.countOf(resolved.countY, "countY");
-        const spacingX = this.numberOf(resolved.spacingX, "spacingX");
-        const spacingY = this.numberOf(resolved.spacingY, "spacingY");
+        const countX = checkedWhole(resolved.countX, "countX", 1);
+        const countY = checkedWhole(resolved.countY, "countY", 1);
+        const spacingX = checkedNumber(resolved.spacingX, "spacingX");
+        const spacingY = checkedNumber(resolved.spacingY, "spacingY");
         const shiftX = resolved.centered ? (countX - 1) * spacingX / 2 : 0;
         const shiftY = resolved.centered ? (countY - 1) * spacingY / 2 : 0;
         const frames: Inputs.Base.Frame[] = [];
@@ -780,16 +771,16 @@ export class Frame {
     polar(inputs: Inputs.Frame.PolarDto): Inputs.Base.Frame[] {
         const resolved = resolveDto(Inputs.Frame.PolarDto, inputs) as Resolved.Frame.PolarDto;
         const axes = resolved.frame === undefined ? WORLD_AXES : this.axesOf(resolved.frame, "frame");
-        const count = this.countOf(resolved.count, "count");
-        const radius = this.numberOf(resolved.radius, "radius");
+        const count = checkedWhole(resolved.count, "count", 1);
+        const radius = checkedNumber(resolved.radius, "radius");
         if (radius < 0) {
             throw new InputError("`radius` is negative; a ring needs a radius of zero or more.", "radius");
         }
-        const sweep = this.numberOf(resolved.angle, "angle");
+        const sweep = checkedNumber(resolved.angle, "angle");
         if (Math.abs(sweep) > 360) {
             throw new InputError(`\`angle\` is ${sweep}, beyond a full turn, where frames would land on each other; it must lie within -360 and 360.`, "angle");
         }
-        const start = this.numberOf(resolved.startAngle, "startAngle");
+        const start = checkedNumber(resolved.startAngle, "startAngle");
         const step = Math.abs(sweep) === 360 ? sweep / count : count > 1 ? sweep / (count - 1) : 0;
         const frames: Inputs.Base.Frame[] = [];
         for (let i = 0; i < count; i++) {
@@ -823,9 +814,9 @@ export class Frame {
     hexGrid(inputs: Inputs.Frame.HexGridDto): Inputs.Base.Frame[] {
         const resolved = resolveDto(Inputs.Frame.HexGridDto, inputs) as Resolved.Frame.HexGridDto;
         const axes = resolved.frame === undefined ? WORLD_AXES : this.axesOf(resolved.frame, "frame");
-        const countX = this.countOf(resolved.countX, "countX");
-        const countY = this.countOf(resolved.countY, "countY");
-        const radius = this.numberOf(resolved.radius, "radius");
+        const countX = checkedWhole(resolved.countX, "countX", 1);
+        const countY = checkedWhole(resolved.countY, "countY", 1);
+        const radius = checkedNumber(resolved.radius, "radius");
         if (!(radius > 0)) {
             throw new InputError("`radius` must be more than zero for the hexagons to have a size.", "radius");
         }
@@ -952,41 +943,14 @@ export class Frame {
     }
 
     private pointOf(value: unknown, property: string): Vec3 {
-        if (!isTriple(value)) {
-            throw new InputError(`\`${property}\` is not a point: it needs three finite numbers.`, property);
-        }
-        return [...value];
+        return [...checkedPoint(value, property)];
     }
 
     private vectorOf(value: unknown, property: string): Vec3 {
-        if (!isTriple(value)) {
-            throw new InputError(`\`${property}\` is not a vector: it needs three finite numbers.`, property);
-        }
-        return [...value];
+        return [...checkedVector(value, property)];
     }
 
     private pointsOf(value: unknown, property: string): Vec3[] {
-        if (!Array.isArray(value)) {
-            throw new InputError(`\`${property}\` is not a list of points.`, property);
-        }
-        const faulty = value.findIndex(point => !isTriple(point));
-        if (faulty !== -1) {
-            throw new InputError(`\`${property}\` holds something other than a point at position ${faulty}; each point needs three finite numbers.`, property);
-        }
-        return value.map(point => [...point as Vec3]);
-    }
-
-    private numberOf(value: unknown, property: string): number {
-        if (typeof value !== "number" || !Number.isFinite(value)) {
-            throw new InputError(`\`${property}\` is not a finite number.`, property);
-        }
-        return value;
-    }
-
-    private countOf(value: unknown, property: string): number {
-        if (typeof value !== "number" || !Number.isInteger(value) || value < 1) {
-            throw new InputError(`\`${property}\` must be a whole number of at least 1.`, property);
-        }
-        return value;
+        return checkedPoints(value, property).map(point => [...point]);
     }
 }

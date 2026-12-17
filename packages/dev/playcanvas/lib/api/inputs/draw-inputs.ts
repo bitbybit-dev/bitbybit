@@ -32,7 +32,8 @@ export namespace Draw {
     }
     /**
      * Everything a draw call will accept: points, lines, segments and polylines; Verb curves and
-     * surfaces; the handles the OCCT, Manifold and JSCAD kernels return; kernel shapes with their
+     * surfaces; the handles the OCCT, Manifold and JSCAD kernels return; indexed meshes of positions
+     * and triangle indices, with or without normals; kernel shapes with their
      * appearance and what `occt.design.build` returns; an assembly document and the annotations
      * `occt.assembly.query.getDocumentAnnotations` reads from one; a hatched section from
      * `occt.operations.hatchedSectionByFrame`; tags; whatever a layer above
@@ -78,6 +79,7 @@ export namespace Draw {
         | Inputs.Manifold.CrossSectionPointer
         | Inputs.Manifold.DecomposedManifoldMeshDto
         | Inputs.Manifold.RecipeMeshesDto
+        | Base.IndexedMesh
         | Inputs.JSCAD.JSCADEntity
         | Inputs.Tag.TagDto
         | CustomGeometryDrawable
@@ -96,6 +98,7 @@ export namespace Draw {
         | Inputs.Manifold.ManifoldPointer[]
         | Inputs.Manifold.CrossSectionPointer[]
         | Inputs.Manifold.DecomposedManifoldMeshDto[]
+        | Base.IndexedMesh[]
         | Inputs.JSCAD.JSCADEntity[]
         | Inputs.Tag.TagDto[];
        
@@ -218,8 +221,9 @@ export namespace Draw {
         group?: U | undefined;
     }
     /**
-     * Taken by `draw.drawAnyAsync` for Manifold solids, meshes and cross-sections: the face color or
-     * engine material, the shading and back faces of solids, and the outline of cross-sections.
+     * Taken by `draw.drawAnyAsync` for Manifold solids, meshes and cross-sections, and for indexed
+     * meshes: the face color or engine material, the shading and back faces of solids and meshes, and
+     * the outline of cross-sections.
      */
     export class DrawManifoldOrCrossSectionOptions {
         /**
@@ -1657,6 +1661,7 @@ export namespace Draw {
         occt = "occt",
         occtShapes = "occtShapes",
         manifold = "manifold",
+        indexedMesh = "indexedMesh",
         recipeMeshes = "recipeMeshes",
         tag = "tag",
         tags = "tags",

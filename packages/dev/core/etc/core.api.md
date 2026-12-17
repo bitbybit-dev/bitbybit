@@ -167,6 +167,8 @@ export namespace Base {
     // (undocumented)
     export type horizontalAlignEnum = Base_2.horizontalAlignEnum;
     // (undocumented)
+    export type IndexedMesh = Base_2.IndexedMesh;
+    // (undocumented)
     export type Line2 = Base_2.Line2;
     // (undocumented)
     export type Line3 = Base_2.Line3;
@@ -285,6 +287,9 @@ export type CacheConfig = typeof CACHE_CONFIG;
 
 // @public
 export function checkDrawableMesh(mesh: DrawableShapeMesh): void;
+
+// @beta
+export function checkIndexedMesh(mesh: Inputs_7.Base.IndexedMesh, name?: string): void;
 
 // @public
 export function checkKeptDesignMesh(kept: KeptDesignMesh<DrawableShapeMesh>): void;
@@ -422,6 +427,22 @@ namespace Color_2 {
     // (undocumented)
     type RGBObjectMaxDto = WithDefaults<Inputs_6.Color.RGBObjectMaxDto, "min" | "max">;
 }
+
+// @beta
+export interface ColoredMesh {
+    colors?: Float32Array | undefined;
+    // (undocumented)
+    faceRanges: FaceRange[];
+    // (undocumented)
+    indices: Uint32Array;
+    // (undocumented)
+    normals: Float32Array;
+    // (undocumented)
+    positions: Float32Array;
+}
+
+// @beta
+export function coloredMeshOf(mesh: LookMeshSource, colors: readonly ArrayLike<number>[], merge?: MeshMerge): ColoredMesh;
 
 // @public (undocumented)
 export class ContextBase {
@@ -807,10 +828,13 @@ export function designDrawPlanOf<P extends DesignDrawnPart & {
 
 // @public
 export interface DesignLookOptions {
+    analysisMax?: number | undefined;
+    analysisMin?: number | undefined;
     // (undocumented)
     drawEdges: boolean;
     // (undocumented)
     drawFaces: boolean;
+    drawIsoCurves?: boolean | undefined;
     // (undocumented)
     edgeColour: string;
     // (undocumented)
@@ -823,12 +847,13 @@ export interface DesignLookOptions {
     faceColour: string;
     // (undocumented)
     faceOpacity: number;
+    isoCurvesColour?: string | undefined;
     // (undocumented)
     wireColour?: string | undefined;
 }
 
 // @public
-export type DesignMesh = LookMeshSource & EdgeSource;
+export type DesignMesh = LookMeshSource & EdgeSource & IsoCurveSource;
 
 // @public
 export class DesignMeshCache<T extends DesignMesh> {
@@ -854,14 +879,20 @@ export interface DesignMeshingOptions {
     allowQualityDecrease: boolean;
     // (undocumented)
     angularDeflection: number;
+    draftDirection?: readonly number[] | undefined;
+    drawFaces?: boolean | undefined;
+    drawIsoCurves?: boolean | undefined;
     // (undocumented)
     forceFaceDeflection: boolean;
+    isoCurvesU?: number | undefined;
+    isoCurvesV?: number | undefined;
     // (undocumented)
     precision: number;
     // (undocumented)
     precisionShare?: number | undefined;
     // (undocumented)
     relativeDeflection: boolean;
+    surfaceAnalysis?: string | undefined;
 }
 
 // @public
@@ -1045,6 +1076,10 @@ export class DrawCore {
     detectFrames(entity: unknown): entity is Inputs_7.Base.Frame[];
     // @beta
     detectHatchedSection(entity: unknown): entity is Models_3.OCCT.HatchedSection<Inputs_7.OCCT.TopoDSShapePointer>;
+    // @beta
+    detectIndexedMesh(entity: unknown): entity is Inputs_7.Base.IndexedMesh;
+    // @beta
+    detectIndexedMeshes(entity: unknown): entity is Inputs_7.Base.IndexedMesh[];
     // (undocumented)
     detectJscadMesh(entity: unknown): entity is Inputs_7.JSCAD.JSCADGeom2 | Inputs_7.JSCAD.JSCADGeom3;
     // (undocumented)
@@ -1179,6 +1214,9 @@ export class DrawHelperCore {
         g: number;
         b: number;
     } | null;
+    // @beta
+    protected indexedMeshVertexData(mesh: Base.IndexedMesh, name?: string): ManifoldVertexData;
+    keepSurfaceAnalysisRange<T extends object>(drawn: T, options: SurfaceAnalysisRangeOptions): T;
     protected manifoldMeshAttributes(mesh: ManifoldVertexData, minSharpAngle: number): ManifoldMeshAttributes;
     protected manifoldSharpAngle(options: ManifoldShadingOptions): number;
     protected mergeMeshParts(parts: readonly MeshPart[], merge?: MeshMerge): MergedMeshBuffers;
@@ -1190,6 +1228,8 @@ export class DrawHelperCore {
     protected resolveAllColors(colors: string | string[], totalEntities: number, strategy?: Base.colorMapStrategyEnum): string[];
     protected resolveColorForEntity(colors: string | string[], entityIndex: number, totalEntities: number, strategy?: Base.colorMapStrategyEnum): string;
     protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: 3 | 4): number[][] | undefined;
+    // @beta
+    surfaceAnalysisRangeOf(drawn: object): SurfaceAnalysisRange | undefined;
     // Warning: (ae-forgotten-export) The symbol "Vector_3" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -3639,6 +3679,12 @@ export function isConventionSensitive(path: string, more?: readonly string[]): b
 // @beta
 export function isDrawableSheetPart(value: unknown): value is DrawableSheetPart;
 
+// @public
+export interface IsoCurveSource {
+    // (undocumented)
+    isoCurveList?: readonly (readonly (readonly number[])[])[] | undefined;
+}
+
 // @beta
 export function isShapeReferences(value: unknown): value is Inputs_7.OCCT.TopoDSShapePointer[];
 
@@ -5647,6 +5693,12 @@ namespace Math_2 {
         operation?: mathTwoNrOperatorEnum | undefined;
         second?: number | undefined;
     }
+    // @beta
+    class BinomialDto {
+        constructor(n?: number, k?: number);
+        k?: number | undefined;
+        n?: number | undefined;
+    }
     class ClampDto {
         constructor(number?: number, min?: number, max?: number);
         max?: number | undefined;
@@ -5895,6 +5947,8 @@ namespace Math_3 {
     // (undocumented)
     type ActionOnTwoNumbersDto = WithDefaults<Inputs_6.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
     // (undocumented)
+    type BinomialDto = WithDefaults<Inputs_6.Math.BinomialDto, "n" | "k">;
+    // (undocumented)
     type ClampDto = WithDefaults<Inputs_6.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
     type ConvertLengthDto = WithDefaults<Inputs_6.Math.ConvertLengthDto, "value" | "from" | "to">;
@@ -6004,6 +6058,11 @@ namespace Mesh {
         mesh: Base_2.Mesh3;
         tolerance?: number | undefined;
     }
+    // @beta
+    class PointGridDto {
+        constructor(points?: Base_2.Point3[][]);
+        points: Base_2.Point3[][];
+    }
     class PointTriangleDto {
         constructor(point?: Base_2.Point3, triangle?: Base_2.Triangle3);
         point: Base_2.Point3;
@@ -6061,6 +6120,8 @@ namespace Mesh_2 {
     type MeshPointDto = Inputs_6.Mesh.MeshPointDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_6.Mesh.MeshToIndexedDto, "tolerance">;
+    // (undocumented)
+    type PointGridDto = Inputs_6.Mesh.PointGridDto;
     // (undocumented)
     type PointTriangleDto = Inputs_6.Mesh.PointTriangleDto;
     // (undocumented)
@@ -7082,11 +7143,13 @@ namespace OCCT {
         shape: T;
     }
     class DesignBuildDto<T> {
-        constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean);
+        constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean, nets?: boolean, cages?: boolean);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
+        cages?: boolean | undefined;
         configuration?: string | undefined;
         document: Models.OCCT.DesignDocument;
         documents?: Models.OCCT.DesignDocument[] | undefined;
+        nets?: boolean | undefined;
         outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[] | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
         rebind?: designRebindEnum | undefined;
@@ -7506,6 +7569,11 @@ namespace OCCT {
         combination?: combinationCirclesForFaceEnum | undefined;
         tolerance?: number | undefined;
         unify?: boolean | undefined;
+    }
+    // @beta
+    class FaceFromNurbsSurfaceDto {
+        constructor(surface?: Base_2.NurbsSurface);
+        surface: Base_2.NurbsSurface;
     }
     class FaceFromPointGridDto {
         constructor(points?: Base_2.Point3[][], interpolate?: boolean, periodic?: boolean, degreeMin?: number, degreeMax?: number, tolerance?: number);
@@ -8513,6 +8581,12 @@ namespace OCCT {
         shape: T;
         tolerance?: number | undefined;
     }
+    // @beta
+    class NurbsSurfaceOfFaceDto<T> {
+        constructor(shape?: T, convert?: boolean);
+        convert?: boolean | undefined;
+        shape: T;
+    }
     class Offset3DWireDto<T> {
         constructor(shape?: T, offset?: number, direction?: Base_2.Vector3);
         direction?: Base_2.Vector3 | undefined;
@@ -8955,6 +9029,17 @@ namespace OCCT {
         width?: number | undefined;
     }
     // @beta
+    class RefitNurbsDto<T> {
+        constructor(shape?: T, samplesU?: number, samplesV?: number, interpolate?: boolean, degreeMin?: number, degreeMax?: number, tolerance?: number);
+        degreeMax?: number | undefined;
+        degreeMin?: number | undefined;
+        interpolate?: boolean | undefined;
+        samplesU?: number | undefined;
+        samplesV?: number | undefined;
+        shape: T;
+        tolerance?: number | undefined;
+    }
+    // @beta
     class RemoveDocumentPmiDto<T> {
         constructor(document?: T);
         document: T;
@@ -8963,6 +9048,14 @@ namespace OCCT {
         constructor(shape?: T, indexes?: number[]);
         indexes: number[];
         shape: T;
+    }
+    // @beta
+    class ReplaceFaceSurfaceDto<T> {
+        constructor(shape?: T, index?: number, surface?: Base_2.NurbsSurface, tolerance?: number);
+        index?: number | undefined;
+        shape: T;
+        surface: Base_2.NurbsSurface;
+        tolerance?: number | undefined;
     }
     class RevolvedFeatureDto<T, U> {
         constructor(shape?: T, profile?: U, sketchFaceIndex?: number, axisOrigin?: Base_2.Point3, axisDirection?: Base_2.Vector3, angle?: number);
@@ -9949,6 +10042,13 @@ namespace OCCT {
         part: Models.OCCT.SheetPart<T>;
         transformation: Base_2.TransformMatrix | Base_2.TransformMatrixes;
     }
+    // @beta
+    class ShellFromNurbsPatchesDto {
+        constructor(patches?: Base_2.NurbsSurface[], seams?: Base_2.NurbsSeam[], tolerance?: number);
+        patches: Base_2.NurbsSurface[];
+        seams: Base_2.NurbsSeam[];
+        tolerance?: number | undefined;
+    }
     class SimpleAngularDimensionDto {
         constructor(direction1?: Base_2.Point3, direction2?: Base_2.Point3, center?: Base_2.Point3, radius?: number, offsetFromCenter?: number, extraSize?: number, radians?: boolean, labelSuffix?: string, labelSize?: number, labelOffset?: number, endType?: dimensionEndTypeEnum, arrowSize?: number, arrowAngle?: number, arrowsFlipped?: boolean, labelRotation?: number, labelFlipHorizontal?: boolean, labelFlipVertical?: boolean, labelOverwrite?: string, removeTrailingZeros?: boolean);
         arrowAngle?: number | undefined;
@@ -10198,6 +10298,14 @@ namespace OCCT {
         round = "round",
         // (undocumented)
         square = "square"
+    }
+    // @beta
+    class SubdToShapeDto {
+        constructor(cage?: Base_2.SubdCage, continuity?: Base_2.patchContinuityEnum, levels?: number, tolerance?: number);
+        cage: Base_2.SubdCage;
+        continuity?: Base_2.patchContinuityEnum | undefined;
+        levels?: number | undefined;
+        tolerance?: number | undefined;
     }
     enum surfaceAnalysisEnum {
         // (undocumented)
@@ -11236,6 +11344,8 @@ namespace OCCT_3 {
     // (undocumented)
     type FaceFromMultipleCircleTanWiresDto<T> = WithDefaults<Inputs_2.OCCT.FaceFromMultipleCircleTanWiresDto<T>, "combination" | "unify" | "tolerance">;
     // (undocumented)
+    type FaceFromNurbsSurfaceDto = Inputs_2.OCCT.FaceFromNurbsSurfaceDto;
+    // (undocumented)
     type FaceFromPointGridDto = WithDefaults<Inputs_2.OCCT.FaceFromPointGridDto, "interpolate" | "periodic" | "degreeMin" | "degreeMax" | "tolerance">;
     // (undocumented)
     type FaceFromSurfaceAndWireDto<T, U> = WithDefaults<Inputs_2.OCCT.FaceFromSurfaceAndWireDto<T, U>, "inside">;
@@ -11488,6 +11598,8 @@ namespace OCCT_3 {
     // (undocumented)
     type NormalizeFaceParametrizationDto<T> = WithDefaults<Inputs_2.OCCT.NormalizeFaceParametrizationDto<T>, "normalizeU" | "normalizeV" | "samples" | "tolerance">;
     // (undocumented)
+    type NurbsSurfaceOfFaceDto<T> = WithDefaults<Inputs_2.OCCT.NurbsSurfaceOfFaceDto<T>, "convert">;
+    // (undocumented)
     type Offset3DWireDto<T> = WithDefaults<Inputs_2.OCCT.Offset3DWireDto<T>, "offset" | "direction">;
     // (undocumented)
     type OffsetAdvancedDto<T, U> = WithDefaults<Inputs_2.OCCT.OffsetAdvancedDto<T, U>, "distance" | "tolerance" | "joinType" | "removeIntEdges">;
@@ -11592,9 +11704,13 @@ namespace OCCT_3 {
     // (undocumented)
     type RectangleDto = WithDefaults<Inputs_2.OCCT.RectangleDto, "width" | "length" | "center" | "direction">;
     // (undocumented)
+    type RefitNurbsDto<T> = WithDefaults<Inputs_2.OCCT.RefitNurbsDto<T>, "samplesU" | "samplesV" | "interpolate" | "degreeMin" | "degreeMax" | "tolerance">;
+    // (undocumented)
     type RemoveDocumentPmiDto<T> = Inputs_2.OCCT.RemoveDocumentPmiDto<T>;
     // (undocumented)
     type RemoveFacesDto<T> = Inputs_2.OCCT.RemoveFacesDto<T>;
+    // (undocumented)
+    type ReplaceFaceSurfaceDto<T> = WithDefaults<Inputs_2.OCCT.ReplaceFaceSurfaceDto<T>, "index" | "tolerance">;
     // (undocumented)
     type RevolvedFeatureDto<T, U> = WithDefaults<Inputs_2.OCCT.RevolvedFeatureDto<T, U>, "sketchFaceIndex" | "axisOrigin" | "axisDirection" | "angle">;
     // (undocumented)
@@ -11792,6 +11908,8 @@ namespace OCCT_3 {
     // (undocumented)
     type SheetMetalTransformDto<T> = Inputs_2.OCCT.SheetMetalTransformDto<T>;
     // (undocumented)
+    type ShellFromNurbsPatchesDto = WithDefaults<Inputs_2.OCCT.ShellFromNurbsPatchesDto, "tolerance">;
+    // (undocumented)
     type SimpleAngularDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleAngularDimensionDto, "direction1" | "direction2" | "center" | "radius" | "offsetFromCenter" | "extraSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "radians" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
     // (undocumented)
     type SimpleLinearLengthDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleLinearLengthDimensionDto, "offsetFromPoints" | "crossingSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "labelRotation" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
@@ -11857,6 +11975,8 @@ namespace OCCT_3 {
     type StarDto = WithDefaults<Inputs_2.OCCT.StarDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half">;
     // (undocumented)
     type StarSolidDto = WithDefaults<Inputs_2.OCCT.StarSolidDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half" | "extrusionLengthFront" | "extrusionLengthBack">;
+    // (undocumented)
+    type SubdToShapeDto = WithDefaults<Inputs_2.OCCT.SubdToShapeDto, "continuity" | "tolerance">;
     // (undocumented)
     type SvgLayerDto<T> = WithDefaults<Inputs_2.OCCT.SvgLayerDto<T>, "layer" | "color" | "lineType">;
     // (undocumented)
@@ -12020,6 +12140,14 @@ namespace Point {
         middle: Base_2.Point3;
         segments?: number | undefined;
         start: Base_2.Point3;
+    }
+    // @beta
+    class ClosestIndexesWithinDto {
+        constructor(points?: Base_2.Point3[], targets?: Base_2.Point3[], radius?: number, tolerance?: number);
+        points: Base_2.Point3[];
+        radius?: number | undefined;
+        targets: Base_2.Point3[];
+        tolerance?: number | undefined;
     }
     class ClosestPointFromPointsDto {
         constructor(points?: Base_2.Point3[], point?: Base_2.Point3);
@@ -12203,6 +12331,8 @@ namespace Point {
 namespace Point_3 {
     // (undocumented)
     type ArcThroughThreePointsDto = WithDefaults<Inputs_6.Point.ArcThroughThreePointsDto, "segments">;
+    // (undocumented)
+    type ClosestIndexesWithinDto = WithDefaults<Inputs_6.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
     // (undocumented)
     type ClosestPointFromPointsDto = Inputs_6.Point.ClosestPointFromPointsDto;
     // (undocumented)
@@ -12643,6 +12773,9 @@ export interface SheetPieces {
 // @beta
 export function sheetPlainOptionsOf<S extends DrawSheetPieces>(options: S): S & SheetFaceColour;
 
+// @beta
+export const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[];
+
 // @public
 export interface SurfaceAnalysisFace {
     // (undocumented)
@@ -12655,6 +12788,19 @@ export interface SurfaceAnalysisFace {
 export interface SurfaceAnalysisMesh {
     // (undocumented)
     faceList?: readonly SurfaceAnalysisFace[] | undefined;
+}
+
+// @beta
+export interface SurfaceAnalysisRange {
+    readonly max: number;
+    readonly min: number;
+}
+
+// @public
+export interface SurfaceAnalysisRangeOptions {
+    analysisMax?: number | undefined;
+    analysisMin?: number | undefined;
+    surfaceAnalysis?: Inputs_7.OCCT.surfaceAnalysisEnum | undefined;
 }
 
 // @public

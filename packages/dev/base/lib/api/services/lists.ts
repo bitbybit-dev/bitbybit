@@ -1,6 +1,7 @@
 import * as Inputs from "../inputs";
 import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
+import { transposed } from "./helpers/geometry/matrices";
 
 /**
  * Reading, building and reshaping plain arrays of any kind of item. Positions are 0-based: index 0
@@ -371,15 +372,7 @@ export class Lists {
                 }
             });
             if (allListsSameLength) {
-                const result: T[][] = [];
-                for (let i = 0; i < lengthOfFirstList; i++) {
-                    const newList: T[] = [];
-                    resolved.list.forEach(l => {
-                        newList.push(l[i]!);
-                    });
-                    result.push(newList);
-                }
-                return result;
+                return transposed(resolved.list);
             } else {
                 throw new Error("Lists are not of the same length");
             }

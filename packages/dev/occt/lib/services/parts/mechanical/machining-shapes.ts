@@ -3,7 +3,7 @@ import { InputError } from "@bitbybit-dev/base";
 import type { InvoluteSplineSizes, KnurlSizes, ParallelKeySizes, RetainingRingSizes, SpurGearSpec } from "@bitbybit-dev/base";
 import { spurGearOutline } from "@bitbybit-dev/base/lib/api/gears/gears";
 import * as Inputs from "../../../api/inputs";
-import { checkedWithin } from "../../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type { OCCTSketch } from "../../sketch/sketch";
 import { gearPen } from "./gear-pen";
 import { diamondKnurlMesh } from "./knurl-mesh";

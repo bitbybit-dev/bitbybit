@@ -1,6 +1,7 @@
 import type { Base } from "@bitbybit-dev/base";
 import { WORLD_AXES, pointToLocal, pointToWorld, vectorToWorld, type FrameAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
-import { expandedKnots, knotDomain, nurbsSurfacePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { expandedKnots, nurbsSurfacePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { knotDomain } from "@bitbybit-dev/base/lib/api/services/helpers/nurbs/knots";
 import { add3, cross3, distance3, dot3, length2, length3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { axisPlacementFrame, directionOf, pointOf } from "../build/placement";
 import type { ModelSnapshot } from "../model/snapshot";

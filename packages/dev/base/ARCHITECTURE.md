@@ -132,12 +132,14 @@ package that needs it on a hot path, in one folder per domain:
 
 | Folder | What it holds |
 |---|---|
-| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its centre, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, a polygon cut by a line, rounded corners), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths), `triangulation` and `vector-grid` (duplicates under a tolerance) |
-| `mesh/` | measures (signed volume), normals (smooth and creased), orientation and winding repair, primitives (icosphere, frustum) and proximity trees; the normals and the winding work on indexed meshes, `Base.IndexedMesh` in public |
-| `curves/` | `nurbs` (B-spline curve and surface evaluation), `nurbs-forms` (knot insertion, clamping, Bezier pieces), `bezier-pieces` (rational Bezier evaluation, cubic fitting and sampling within a tolerance), `conic-arcs` (circle and ellipse arcs: points, exact bounds, sampling, rational quadratic form, bulges) and `surface-triangulation` (adaptive meshing of a curved face) |
+| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid and affine inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its center, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, a polygon cut by a line, rounded corners), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths, and the mitred offset that keeps a point a distance from the sides beside it), `triangulation`, `vector-grid` (duplicates under a tolerance), `nearest` (each point's nearest member within a radius, with the members no more than a tolerance farther), `sparse-rows` (rows of weights applied to flat points and composed by product, which the compiled NURBS and subdivision maps share), `easing` (the easing curves behind `math.ease` and `subd.edit.softMove`) and `input-checks` (the checks of numbers, whole numbers, points, vectors, directions, frames and transformations that the services and the kernels run on what they are given, each refusal naming the property) |
+| `mesh/` | measures (signed volume), normals (smooth, also into a buffer the caller keeps, and creased), orientation and winding repair, primitives (icosphere, frustum) and proximity trees; the normals and the winding work on indexed meshes, `Base.IndexedMesh` in public |
+| `nurbs/` | the NURBS core behind `bitbybit.nurbs`, one theme per file: `knots` (knot vectors, spans and multiplicities, even knot placement), `basis` (basis functions and their derivatives), `evaluate` (curve and surface points and derivatives), `refine` (knot insertion, reversal, clamping), `elevate` (degree elevation), `decompose` (Bezier pieces), `periodic` (periodic knots), `frames` (tangents and normals), `maps` (a surface sampled once and evaluated again as its control points move), `checks` (the knot, weight and degree rules, as issues the nurbs service's guards and the recipe format check each word for themselves), `forms` (the input guards and the conversion of the public values), and `curve-operations` and `surface-operations`, which the service methods call |
+| `subd/` | the subdivision core behind `bitbybit.subd`: `cage` and `ids` (the input guards, and the ids points and faces are named by), `topology` (faces, edges and the faces around each point, from plain index arrays, with the manifold and orientation checks), `rules` and `subdivide` (Catmull-Clark levels with creases and held corners, directly or composed as sparse rows), `limit` (limit positions and the limit mesh), `compile` (a cage's limit mesh compiled once and evaluated again as its points move), `address` (points and frames at a face and two parameters), `info` and `create` (what a cage is made of, and the primitives); and the choosing and editing behind `subd.select` and `subd.edit`: `selection` (faces, points and edges by direction, box, tag, loop, ring and growth), `guards` (the cage inputs of an edit: ids, edges, tags and boxes), `draft` (an edit's working copy and the checks every edited cage passes), `regions` (chosen faces grouped by shared edges, and the points copied along their outlines), `extrude`, `edge-extrude` (strips grown from boundary edges), `loops`, `cuts` (points put on edges, and faces cut between their points), `dissolve` (edges taken out and their faces joined), `bridging`, `welding` (welding, merging, collapsing and deleting), `joined-groups` (members joined in pairs gathered into groups), `symmetry`, `marks` (creases, held points and tags), `moves` and `subdivided-cage` |
+| `curves/` | `nurbs` (B-spline curve and surface evaluation in the point lists the IFC builder carries), `nurbs-forms` (knot insertion, clamping and Bezier pieces in the drawing model's point lists), `bezier-pieces` (rational Bezier evaluation, cubic fitting and sampling within a tolerance), `conic-arcs` (circle and ellipse arcs: points, exact bounds, sampling, rational quadratic form, bulges) and `surface-triangulation` (adaptive meshing of a curved face) |
 | `color/` | the sRGB conversions |
-| `text/` | the single-line stroke font: its glyphs, the Latin letters it composes from a base letter and a mark, and the advances and ink reach a line of text is measured by, behind `text.vectorChar`, `text.vectorText` and the drawing texts |
-| `files/` | the zip and gzip readers over one inflater, the stored zip writer, crc32, and the drawing writers: `drawing/` (the model both read, and a dimension's picture), `dxf/` and `svg/`, which also holds the one SVG path data reader (numbers, commands, arcs to centre form, sampling) |
+| `text/` | the single-line stroke font: its glyphs, the Latin letters it composes from a base letter and a mark, and the advances and ink reach a line of text is measured by, behind `text.vectorChar`, `text.vectorText` and the drawing texts; and `wording`, the one singular or plural of a counted noun in base's messages |
+| `files/` | the zip and gzip readers over one inflater, the stored zip writer, crc32, and the drawing writers: `drawing/` (the model both read, and a dimension's picture), `dxf/` and `svg/`, which also holds the one SVG path data reader (numbers, commands, arcs to center form, sampling) |
 
 **The readers take untrusted files, so they bound what a file can cost.** An archive's sizes are
 claims, and deflate can legitimately expand about a thousand times, so `inflateRaw` refuses a claimed
@@ -187,7 +189,7 @@ deprecated).
 - **`triangulateFace` never drops a vertex.** It cuts a planar face with holes in the plane of its
   Newell normal: a triangle as it is, a convex loop as a fan, anything else by ear clipping with each
   hole bridged to the outline from its leftmost point, as earcut does. A point on an edge is where a
-  neighbouring face meets this one, and leaving it out would open the shell there, so when no proper
+  neighboring face meets this one, and leaving it out would open the shell there, so when no proper
   ear is left it clips a flat one, and then any one, which keeps every edge of every loop in the
   result. A face with no area becomes a fan of flat triangles for the same reason. The triangles face
   the way the outline turns; holes may be given either way round.
@@ -222,15 +224,17 @@ deprecated).
   a mesh of one piece costs one point test as before. A ray counts as parallel to a triangle when it
   lies within a millionth of a radian of the triangle's plane: the test scales by the ray's length and
   the triangle's area rather than its edges, so a sliver still stops a ray that crosses it.
-- **`nurbs` evaluates B-spline curves and surfaces** by de Boor's algorithm in homogeneous coordinates,
-  so rational and plain splines share one path; a parameter outside the knot domain is held at its
-  end.
+- **`curves/nurbs` and `curves/nurbs-forms` run on the `nurbs/` core.** They keep the point lists
+  the IFC builder and the drawing model carry, and hand the evaluation, knot insertion, clamping and
+  Bezier pieces to the same code `bitbybit.nurbs` calls, so each is written once; the Bezier pieces
+  the drawing writers flatten are split and evaluated on the core's flat homogeneous form too. A
+  parameter outside the knot domain is held at its end.
 - **`surface-triangulation` meshes a face of a curved surface from its boundary in parameter space.**
   The boundary's points and their positions are given; the face is cut by `triangulateFace`, the flat
   triangles a straight parameter line leaves are flipped away, and then, until nothing changes,
   interior edges are flipped to Delaunay and those whose surface bends more than a 32nd of a turn,
   and leaves the chord by more than an arc of that turn would, are split at their middle. Boundary
-  edges are never split, so a neighbouring face that shares an edge shares its points and the shell
+  edges are never split, so a neighboring face that shares an edge shares its points and the shell
   stays closed. Delaunay is judged in a metric of how fast the normal turns along each parameter, plus
   a little of the surface's own length so flat directions still shape the triangles: along a cylinder
   the normal does not turn, so a pipe's face becomes straight strips with no points inside. Each pass
@@ -240,22 +244,72 @@ deprecated).
   on a cone whose parameters ran 0.92 along it the rounding made edges flip back and forth until the
   round limit, twenty times slower (the ifc package's bench holds that cone to a budget).
 
+## Editing subdivision cages
+
+`bitbybit.subd.select` chooses parts of a cage and `bitbybit.subd.edit` changes it. Both speak ids,
+never indexes: a selection is a list of face or point ids in the cage's order, or edges as `{ a, b }`,
+the ids of the two points an edge joins, so it still names the same parts after an edit that added or
+removed something elsewhere. A loop runs on through points of four edges inside the cage and three on
+its boundary, a ring across four-sided faces, each in the order it walks, and growing adds the faces
+that share an edge with the set.
+
+Every edit starts from `draftOfCage`, a checked copy, builds new lists and ends in `finishedCage`, so
+the cage it was given never changes. `finishedCage` drops points no face uses, and refuses, as an
+`InputError` that names the edit and the property, a cage with no face, more points than a cage holds,
+a face of fewer than three points or visiting one point twice, two faces running the same way along an
+edge, and a point whose faces meet it in more than one fan. It keeps the first crease on each edge
+that still exists, the corners still present and the tags with their faces that are left, and carries
+`symmetry` across.
+
+**Ids.** A point or face an edit does not remove keeps its id. A new one is named after its parent,
+`<parent>.<mark>`, and a point on an edge after the edge's two ends in text order, `a-b`. When that id
+is taken, by an id kept or one handed out earlier in the same edit, it gets `#1`, then `#2`; an id the
+edit removes is free again. The marks per edit:
+
+| Edit | New points | New faces |
+|---|---|---|
+| `extrudeFaces` | `p3.x`, a copy of each outline point; points inside a group of faces move and keep their ids | `f3.s0`, `f3.s1`, the sides along each outline edge of `f3` |
+| `insetFaces` | `p3.i`, the inset copy of each outline point | `f3.i0`, `f3.i1`, the border faces of `f3` |
+| `insertEdgeLoop` | `p0-p1`, on each edge the loop crosses | `f3.l`, the half of `f3` away from the side of the edge's `a`; the other half keeps `f3` |
+| `bridgeFaces` | none | `f6.b0`, `f6.b1`, named after `first`; both faces go |
+| `fillHole` | none | `p0.h`, after the rim point that comes first in the cage |
+| `mirror`, `symmetrize` | `p3.m`; points on the plane are shared | `f3.m`, wound the other way |
+| `subdivide` | `p0-p1` on each edge, `f3.c` in each face | `f3.0` to `f3.3`, the corner quads, named as a surface address names them |
+| `weldPoints` | none; a merged point takes the id of the first in the cage | none; a face left with fewer than three points goes |
+| `mergePoints`, `collapseEdges` | none; the merged point takes the id of the first named, or of the first point a run names | none; a face left with fewer than three points goes |
+| `splitEdges` | `p0-p1`, on each edge split | none |
+| `connectPoints` | none | `f3.k`, the part of `f3` from a step's second point round to its first; the other part keeps `f3` |
+| `extrudeEdges` | `p3.x`, a copy of each point of the edges | `f2.e1`, the strip face on the edge at place 1 of `f2` |
+| `dissolveEdges` | none; a point left inside with two edges goes | none; the joined face keeps the id of the earliest face in it |
+
+A face split by a loop or a cut, a face's children after subdividing and a mirror image join their
+parent's tags, and a face joined by dissolving is in every tag of the faces joined into it; the faces
+an extrusion, inset, bridge or fill makes join only the tag the call names. A point merged or collapsed
+is held when any point merged into it was, and creases that ended at one of them end at it. A loop
+splits a crease it crosses into two of the same sharpness. Subdividing splits each crease into two one
+lower, an infinite one (10) staying infinite and one reaching 0 dropped, and moves the points to where
+one level of Catmull-Clark puts them, so the limit surface of the subdivided cage at level `n` is the
+cage's own at `n + 1`, point for point.
+
+**Soft transforms under symmetries.** `softTransformPoints` moves the chosen points by a transformation
+and drags the points within `radius` of them part of the way, as the easing curve says. The symmetries
+it is given are closed into the group they make together, at most 1024 transformations besides staying
+put, and each member moves the chosen points' images the way the chosen points move, seen through that
+symmetry. An image is the point within `tolerance` of where a symmetry takes a chosen point, the nearest
+counting. A point reached by several of these moves, or lying equally near several chosen points within
+`tolerance`, takes the middle of where they put it. Fixed points stay where they are and pull nothing
+along.
+
 ## What could leave base
 
 Base takes code on the three conditions `CLAUDE.md` gives ("What belongs in base"), so it stays the
-3D maths core rather than the place shared code goes when no other place fits. Three bodies of code
+3D maths core rather than the place shared code goes when no other place fits. Two bodies of code
 sit here because base is the one package everything may depend on, not because they are that core,
 and each is marked as a package it could become. None of them leaves while it is small: a package
 costs a manifest, a build, a release tier and an API report, and today each is reached by one or two
 consumers. Each is reached only through its service, or by its own folder's deep import, so a move
 is a new dependency for those few packages and a re-export, never a change to what a user calls.
 
-- **Curves** (`services/helpers/curves/`): NURBS evaluation and the adaptive surface mesher. Only the
-  `ifc` package calls them, to draw an IFC file's exact geometry without a kernel, which is why they
-  are not in the OCCT package. They have no public method yet: NURBS deserves an API designed as a
-  whole (curves and surfaces as values, evaluation, derivatives, meshing), not one method per helper,
-  and the deprecated verb API shows what a half-kept one costs. When that API is wanted, or a second
-  package needs the code, it becomes `@bitbybit-dev/curves` on base, and `ifc` depends on it.
 - **The engineering tables** (`threads/`, `fasteners/`, `bearings/`, `keys/`, `retaining-rings/`,
   `splines/`, `knurls/`, `gears/`, `springs/`, `sheet-metal/` and `services/engineering/`): sizes
   from standards and the arithmetic of formed sheet, public as `bitbybit.engineering`, which the
@@ -268,7 +322,12 @@ is a new dependency for those few packages and a re-export, never a change to wh
   `@bitbybit-dev/recipes`, which every kernel would depend on as they depend on base now.
 
 The file plumbing (`files/`) stays: it is small, it has no surface of its own, and the IO service
-and the `ifc` reader both open archives through it.
+and the `ifc` reader both open archives through it. The NURBS core (`nurbs/`), the subdivision core
+(`subd/`) and the curves helpers (`curves/`) stay too: NURBS curves and surfaces and subdivision cages
+as values are shared 3D vocabulary, public as `bitbybit.nurbs` and `bitbybit.subd`, and the curves
+helpers are called by the `ifc` package (an IFC file's exact
+geometry without a kernel), by the OCCT package's `services/base/dxf-drawing-numbers.ts`, and by
+base's own DXF, SVG and drawing helpers.
 
 ## How engineering grows
 
@@ -342,7 +401,7 @@ numbers were taken:
   and never deeper than a long one's.
 - **Hex cap screws, hex nuts and plain washers**: AFT Fasteners, American Fastener and fasten.it
   for B18.2.1 and B18.2.2, the SparkFun-hosted B18.6.3 datasheet for machine screw nuts (whose
-  #3 and #5 thicknesses are inferred from their neighbours), Engineers Edge and Global Fastener for
+  #3 and #5 thicknesses are inferred from their neighbors), Engineers Edge and Global Fastener for
   B18.22.1 type A washers.
 - **Clearance holes** (B18.2.8): AmesWeb, Omni, isocnc and PI Fabricators.
 - **R-series bearings**: the NSK and NHBB catalogues, which agree on every size, and Applied, Bailey
@@ -456,7 +515,7 @@ even-odd rule over every loop, the rule the SVG writer fills a hatch by: an edge
 one of its ends lies above the line and the other on or below it, so a line through a vertex is
 crossed once or not at all and the crossings along each line pair up. The lines
 stand at the offsets `hatchFamiliesOf` gives every writer, measured from the drawing's origin, so a
-pattern runs on unbroken across neighbouring regions of one angle and spacing. The tests hold the
+pattern runs on unbroken across neighboring regions of one angle and spacing. The tests hold the
 result to an area oracle: the pieces' summed length times the spacing is the region's area, holes
 taken out, within the spacing times the boundary's length (the chord length along the lines varies
 by at most the boundary's length, so a sample every spacing errs by at most that) plus the
@@ -484,7 +543,7 @@ property test (`drawing-dimension-properties.test.ts`, fast-check, seeded) holds
 contract over random points, sizes and tolerances: every point inside the extent `dimensionExtent`
 gives, the text point inside what is drawn, the text upright and along its line or across its arc's
 middle, every arrow tip on its extension line or on the measured circle, the two arrowheads apart,
-and no line with two neighbouring points in one place, which the OCCT kernel refuses in a
+and no line with two neighboring points in one place, which the OCCT kernel refuses in a
 presentation.
 
 ### DXF
@@ -501,7 +560,7 @@ above every handle. Entities: LINE, ARC and CIRCLE (in their object coordinate s
 extrusion when the normal is not +Z), LWPOLYLINE (planar, elevation 38), POLYLINE with VERTEX and
 SEQEND for 3D, SPLINE (degree, the full knot vector, control points, a weight 41 after each when
 rational, planar and rational flags; the closed flag is left off, as a clamped curve that ends where
-it starts is not periodic) and ELLIPSE (centre, major axis end, normal, ratio, parameters).
+it starts is not periodic) and ELLIPSE (center, major axis end, normal, ratio, parameters).
 `AC1009` (R12) defines no LWPOLYLINE, SPLINE or ELLIPSE, so polylines become POLYLINE, VERTEX and
 SEQEND and splines and ellipses polylines within `curveTolerance`; R12 has no handles and no place
 for a unit, so a unit given with it is refused.
@@ -710,7 +769,7 @@ builds the scene into shapes (`occt/ARCHITECTURE.md`, "SVG import").
   writer's tests read their output with too), not by one split into numbers: an arc's
   large-arc and sweep flags are single digits that may be written without separators (`016` in an
   arc is `0, 1, 6`), and a general number reader misreads nearly every arc drawing tools write. An
-  incomplete argument group ends the command. Arcs are converted once from endpoint to centre
+  incomplete argument group ends the command. Arcs are converted once from endpoint to center
   parametrisation, after the SVG 1.1 implementation notes (`packages/dev/base/lib/api/services/helpers/geometry/ellipse-arcs.ts`); an arc
   that ends where it starts is left out, and a full ellipse is two 180-degree arcs, because one
   360-degree arc is degenerate.
@@ -734,7 +793,7 @@ in time linear in the scene:
   keeps the points it draws. Each subpath is one path, and a closed subpath whose end is not its start
   gets its closing line. Lines stay lines; quadratic and cubic Beziers become splines of degree 2 and
   3 with clamped Bezier knots, exactly. Consecutive arcs on one conic turning the same way are joined
-  into one, since the writer splits arcs into quarter turns: one conic means centres, radii and axes
+  into one, since the writer splits arcs into quarter turns: one conic means centers, radii and axes
   within a millionth of the major radius or a hundred-thousandth of a user unit, what numbers written
   to six decimals hold. A run that returns to its start past half a turn is a whole circle or ellipse.
   Each run is turned counterclockwise about +Z over the same points and handed to the DXF reader's own
@@ -851,7 +910,7 @@ the Manifold kernel builds one is in `packages/dev/manifold/ARCHITECTURE.md`.
   size of what it is given: indices in range and backwards, ranges inside their buffers, and the whole
   `f64` buffer checked once for finite coordinates within `MAX_RECIPE_COORDINATE` (a billion units:
   past about twenty billion, Manifold's cross sections fail inside the WASM). Depths, radii, circle
-  centres and directions keep to the same bound. Placements - matrix entries and half-space origins -
+  centers and directions keep to the same bound. Placements - matrix entries and half-space origins -
   may reach `MAX_RECIPE_PLACEMENT` (ten trillion), so a model placed in survey coordinates, millions of
   metres out and given in millimetres, passes while its profiles stay small. A matrix must be affine
   (0, 0, 0, 1 as its bottom row) and must not flatten what it transforms; it may mirror. Triangle

@@ -10,7 +10,8 @@ import { decodeMeshArrays, decodeMeshBuffers, decodePolylines, meshBuffersFromLi
 import { meshTurnedBy } from "./mesh-z-up";
 import { documentTurnOf, EVERY_UP_AXIS, shapeTurnedToZUp, turnedToZUp, TURNED_TO_Z_UP } from "./file-axes";
 import type { WithIsoCurves } from "./mesh-arrays-types";
-import { checkedChoice, checkedDirection, checkedNumber, checkedShapes, checkedWhole } from "./input-checks";
+import { checkedChoice, checkedDirection, checkedNumber, checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShapes } from "./input-checks";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { turnedVector } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";

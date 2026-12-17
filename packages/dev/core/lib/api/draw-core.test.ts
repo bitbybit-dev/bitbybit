@@ -60,6 +60,7 @@ describe("DrawCore entity detection", () => {
             ["detectManifoldShapes", e => core.detectManifoldShapes(e)],
             ["detectDecomposedMeshes", e => core.detectDecomposedMeshes(e)],
             ["detectManifoldMeshes", e => core.detectManifoldMeshes(e)],
+            ["detectIndexedMeshes", e => core.detectIndexedMeshes(e)],
             ["detectTags", e => core.detectTags(e)],
             ["detectNodes", e => core.detectNodes(e)],
             ["detectVerbCurves", e => core.detectVerbCurves(e)],
@@ -118,6 +119,95 @@ describe("DrawCore entity detection", () => {
             expect(core.detectManifoldMesh({ vertProperties: mesh.vertProperties, triVerts: mesh.triVerts })).toBe(false);
             expect(core.detectManifoldMesh({ hash: 1, type: "manifold-shape" })).toBe(false);
             expect(core.detectManifoldMeshes([mesh, { hash: 1, type: "manifold-shape" }])).toBe(false);
+        });
+    });
+
+    describe("an indexed mesh is told by its lists of positions and indices", () => {
+        const triangle: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+        const withNormals: Inputs.Base.IndexedMesh = { ...triangle, normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
+        const identity: Inputs.JSCAD.JSCADMat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+        const frame = { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] };
+        const everyOtherKind: [string, unknown][] = [
+            ["jscadMesh", { polygons: [], transforms: identity }],
+            ["occtShape", { hash: 1, type: "occ-shape" }],
+            ["occtShapeWithAppearance", { shape: { hash: 1, type: "occ-shape" } }],
+            ["designBuild", { report: [], parts: [] }],
+            ["occtDocument", { hash: 1, type: "occ-document" }],
+            ["documentAnnotations", { views: [], annotations: [] }],
+            ["hatchedSection", { frame, shapes: [] }],
+            ["manifoldShape", { hash: 1, type: "manifold-shape" }],
+            ["decomposedMesh", { faceList: [], edgeList: [], pointsList: [] }],
+            ["manifoldMesh", { numProp: 3, vertProperties: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), triVerts: new Uint32Array([0, 1, 2]) }],
+            ["recipeMeshes", { meshes: [], placements: [] }],
+            ["line", { start: [0, 0, 0], end: [1, 1, 1] }],
+            ["point", [0, 0, 0]],
+            ["jscadPath", { points: [[0, 0], [1, 0]], isClosed: false, transforms: identity }],
+            ["polyline", { points: [[0, 0, 0], [1, 1, 1]] }],
+            ["frame", frame],
+            ["node", { id: "node-1" }],
+            ["verbCurve", { _data: { controlPoints: [], knots: [], degree: 1 } }],
+            ["verbSurface", { _data: { controlPoints: [], knotsU: [], knotsV: [], degreeU: 1, degreeV: 1 } }],
+            ["tag", { text: "a" }],
+            ["points", [[0, 0, 0], [1, 0, 0], [0, 1, 0]]],
+            ["a flat list of numbers", [0, 0, 0, 1, 0, 0, 0, 1, 0]],
+        ];
+
+        it("should detect one with or without normals, and a list of them", () => {
+            expect([core.detectIndexedMesh(triangle), core.detectIndexedMesh(withNormals)]).toEqual([true, true]);
+            expect(core.detectIndexedMeshes([triangle, withNormals])).toBe(true);
+        });
+
+        it("should recognise the shape alone and leave numbers that cannot be drawn to the drawer, which refuses them", () => {
+            expect(core.detectIndexedMesh({ positions: [0, 0], indices: [7, 8, 9], normals: "up" })).toBe(true);
+        });
+
+        it("should not read typed arrays, a missing list or a list holding anything else as indexed meshes", () => {
+            const refused = [
+                { positions: new Float32Array([0, 0, 0]), indices: [0, 0, 0] },
+                { positions: [0, 0, 0], indices: new Uint32Array([0, 0, 0]) },
+                { positions: [0, 0, 0] },
+                { indices: [0, 0, 0] },
+                [triangle.positions, triangle.indices],
+            ];
+            expect(refused.map(entity => core.detectIndexedMesh(entity))).toEqual(refused.map(() => false));
+            expect(core.detectIndexedMeshes([triangle, { positions: [0, 0, 0] }])).toBe(false);
+        });
+
+        it("should be matched by no kind but its own, for one mesh and for a list", () => {
+            // Arrange
+            const probe = new ProbeCore();
+
+            // Act
+            const matchingOne = probe.kinds().filter(k => k.matches(withNormals)).map(k => k.kind);
+            const matchingList = probe.kinds().filter(k => k.matches([triangle, triangle])).map(k => k.kind);
+
+            // Assert
+            expect(matchingOne).toEqual(["indexedMesh"]);
+            expect(matchingList).toEqual(["indexedMeshes"]);
+        });
+
+        it("should read no other kind's entity, alone or in a list, as an indexed mesh", () => {
+            // Act
+            const asOne = everyOtherKind.map(([kind, entity]) => [kind, core.detectIndexedMesh(entity)]);
+            const asList = everyOtherKind.map(([kind, entity]) => [kind, core.detectIndexedMeshes([entity, entity])]);
+
+            // Assert
+            expect(asOne).toEqual(everyOtherKind.map(([kind]) => [kind, false]));
+            expect(asList).toEqual(everyOtherKind.map(([kind]) => [kind, false]));
+        });
+
+        it("should resolve to its own kind from the asynchronous call, before the recipe meshes and every synchronous kind", () => {
+            // Arrange
+            const probe = new ProbeCore();
+            const every = probe.kinds().map(k => k.kind);
+
+            // Act
+            const one = probe.resolve(triangle, "async", every);
+            const list = probe.resolve([triangle, withNormals], "async", every);
+            const synchronously = probe.resolve(triangle, "sync", every);
+
+            // Assert
+            expect([one, list, synchronously]).toEqual(["indexedMesh", "indexedMeshes", undefined]);
         });
     });
 
@@ -643,7 +733,7 @@ describe("the order a draw call tries kinds in", () => {
         expect(probe.kinds().map(k => k.kind)).toEqual([
             "jscadMesh", "occtShape", "occtShapes",
             "occtShapeWithAppearance", "occtShapesWithAppearance", "occtMixedShapes", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
-            "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "recipeMeshes",
+            "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "indexedMesh", "indexedMeshes", "recipeMeshes",
             "line", "point", "jscadPath", "polyline", "frame", "node", "verbCurve", "verbSurface",
             "jscadPaths", "polylines", "frames", "lines", "points", "nodes",
             "verbCurves", "verbSurfaces", "tag", "tags",
@@ -654,7 +744,7 @@ describe("the order a draw call tries kinds in", () => {
         const async = probe.kinds().filter(k => k.phase === "async").map(k => k.kind);
         expect(async).toEqual(["jscadMesh", "occtShape", "occtShapes",
             "occtShapeWithAppearance", "occtShapesWithAppearance", "occtMixedShapes", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
-            "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "recipeMeshes"]);
+            "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "indexedMesh", "indexedMeshes", "recipeMeshes"]);
     });
 
     it("should read a pair of points as a segment, because line is tried before points", () => {

@@ -1,5 +1,5 @@
 import type * as Inputs from "../../../inputs";
-import { NICE_MANTISSAS } from "./scalars.constants";
+import { BINOMIAL_ROWS, NICE_MANTISSAS } from "./scalars.constants";
 
 const MILLIONTH_PLACES = 6;
 const DECIMAL_BASE = 10;
@@ -29,6 +29,47 @@ export const degreesOf = (radians: number): number => radians * HALF_TURN_DEGREE
 export const angleOfCosine = (cosine: number): number => Math.acos(Math.min(1, Math.max(-1, cosine)));
 
 export const interpolated = (start: number, end: number, share: number): number => start + (end - start) * share;
+
+export const clamped = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
+
+export const wrapped = (value: number, start: number, end: number): number => {
+    const range = end - start;
+    if (range === 0) {
+        return start;
+    }
+    const normalized = (value - start) % range;
+    return normalized < 0 ? normalized + end : normalized + start;
+};
+
+export const wrappedIndex = (index: number, count: number): number => ((index % count) + count) % count;
+
+const pascalTriangle = (): Float64Array => {
+    const table = new Float64Array(BINOMIAL_ROWS * BINOMIAL_ROWS);
+    for (let n = 0; n < BINOMIAL_ROWS; n++) {
+        table[n * BINOMIAL_ROWS] = 1;
+        for (let k = 1; k <= n; k++) {
+            table[n * BINOMIAL_ROWS + k] = table[(n - 1) * BINOMIAL_ROWS + k - 1]! + table[(n - 1) * BINOMIAL_ROWS + k]!;
+        }
+    }
+    return table;
+};
+
+const BINOMIALS = pascalTriangle();
+
+export const binomial = (n: number, k: number): number => {
+    if (k < 0 || k > n) {
+        return 0;
+    }
+    if (n < BINOMIAL_ROWS) {
+        return BINOMIALS[n * BINOMIAL_ROWS + k]!;
+    }
+    const fewer = Math.min(k, n - k);
+    let product = 1;
+    for (let factor = 1; factor <= fewer; factor++) {
+        product = (product * (n - fewer + factor)) / factor;
+    }
+    return product;
+};
 
 export function shortestAngle(from: number, to: number, fullTurn: number): number {
     const half = fullTurn / 2;

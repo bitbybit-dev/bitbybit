@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { createSurfaceMock, createSurfaceMock2, mockOCCTBoxDecomposedMesh, mockOCCTBoxMeshBuffers, mockJSCADBoxDecomposedMesh } from "../__mocks__/test-data";
 import { Tag } from "@bitbybit-dev/core";
 import { JSCADText } from "@bitbybit-dev/jscad-worker";
@@ -1061,6 +1061,101 @@ describe("Draw unit tests", () => {
             // Assert
             expect(res.children).toHaveLength(2);
             expect(res.userData["type"]).toBe(Inputs.Draw.drawingTypes.manifold);
+        });
+    });
+
+    describe("Draw indexed meshes", () => {
+        let scene: Scene;
+        let indexedDraw: Draw;
+
+        beforeEach(() => {
+            const context = new Context();
+            scene = new Scene();
+            context.scene = scene;
+            const jscad = new JSCADWorkerManager();
+            const helper = new DrawHelper(context, new JSCADText(jscad), new Vector(new MathBitByBit(), new GeometryHelper()), jscad, new ManifoldWorkerManager(), new OCCTWorkerManager());
+            indexedDraw = new Draw(helper, context, new Tag(context));
+        });
+
+        const surfaceOf = (group: THREE.Object3D): THREE.Mesh => group.children[0] as THREE.Mesh;
+        const numbersOf = (attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | null | undefined): number[] => Array.from(attribute?.array ?? [], value => value + 0);
+
+        it("should draw an indexed mesh with normals as a Manifold mesh is drawn, shaded by its normals, tagged as an indexed mesh", async () => {
+            // Arrange
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [1, 0, 0, 0, 1, 0, 0, 0, 1] };
+            const options = { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), faceColour: "#00ff00", drawTwoSided: true };
+
+            // Act
+            const res = await indexedDraw.drawAnyAsync({ entity: mesh, options });
+
+            // Assert
+            const surface = surfaceOf(res);
+            expect(res.userData["type"]).toBe(Inputs.Draw.drawingTypes.indexedMesh);
+            expect(res.userData["options"]).toEqual(expect.objectContaining({ faceColour: "#00ff00" }));
+            expect(numbersOf(surface.geometry.getAttribute("position"))).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+            expect(numbersOf(surface.geometry.getAttribute("normal"))).toEqual([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+            expect(numbersOf(surface.geometry.getIndex())).toEqual([0, 1, 2]);
+            expect((surface.material as THREE.MeshPhysicalMaterial).color.getHexString()).toBe("00ff00");
+            expect(res.children).toHaveLength(2);
+        });
+
+        it("should shade an indexed mesh without normals by normals worked out from its counter-clockwise triangles", async () => {
+            // Arrange
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+
+            // Act
+            const res = await indexedDraw.drawAnyAsync({ entity: mesh, options: { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), drawTwoSided: false } });
+
+            // Assert
+            const surface = surfaceOf(res);
+            expect(numbersOf(surface.geometry.getAttribute("normal"))).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+            expect(numbersOf(surface.geometry.getIndex())).toEqual([0, 1, 2]);
+            expect(res.children).toHaveLength(1);
+        });
+
+        it("should draw a list of indexed meshes into one container, leaving every mesh it was given as it was", async () => {
+            // Arrange
+            const meshes: Inputs.Base.IndexedMesh[] = [
+                { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] },
+                { positions: [2, 0, 0, 3, 0, 0, 2, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] },
+            ];
+            const given = structuredClone(meshes);
+
+            // Act
+            const res = await indexedDraw.drawAnyAsync({ entity: meshes, options: { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), drawTwoSided: false } });
+
+            // Assert
+            expect(res.children).toHaveLength(2);
+            expect(res.userData["type"]).toBe(Inputs.Draw.drawingTypes.indexedMesh);
+            expect(meshes).toEqual(given);
+        });
+
+        it("should redraw an indexed mesh with the options the group it drew before kept", async () => {
+            // Arrange
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+            const first = await indexedDraw.drawAnyAsync({ entity: mesh, options: { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), faceColour: "#123456", drawTwoSided: false } });
+
+            // Act
+            const res = await indexedDraw.drawAnyAsync({ entity: mesh, group: first });
+
+            // Assert
+            expect((surfaceOf(res).material as THREE.MeshPhysicalMaterial).color.getHexString()).toBe("123456");
+        });
+
+        it("should refuse a list with a mesh it cannot draw, naming it by its place, before adding anything to the scene", async () => {
+            // Arrange
+            const before = scene.children.length;
+            const meshes: Inputs.Base.IndexedMesh[] = [
+                { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] },
+                { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1] },
+            ];
+
+            // Act
+            const drawList = indexedDraw.drawAnyAsync({ entity: meshes });
+
+            // Assert
+            await expect(drawList).rejects.toThrow("Indexed mesh 1 cannot be drawn: it holds 3 normal values for 9 position values");
+            expect(scene.children).toHaveLength(before);
         });
     });
 

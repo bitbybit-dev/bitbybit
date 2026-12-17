@@ -9,7 +9,8 @@ import { withKernelErrorsRead, withKernelRefusals } from "../../base/kernel-refu
 import { kernelObjects, madeFromEach, release, released, releasedOnError } from "../../base/release";
 import { flatProfileOf, profilePointsOf } from "../../base/flat-profile";
 import type { FlatProfile } from "../../base/flat-profile-types";
-import { checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedTransformation } from "../../base/input-checks";
+import { checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedTransformation } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { composed } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
 import { massesAndCentres } from "../../base/kernel-arrays";
 import { handedPart, handedShape, handedShapes } from "./sheet-inputs";
 import type { FacePlane, HandedPart, LineEnds, PlacedOnPlane, SheetFaceSide, SheetMade } from "./sheet-inputs-types";
@@ -542,7 +543,7 @@ export class OCCTSheetMetal {
      */
     transform(inputs: Inputs.OCCT.SheetMetalTransformDto<TopoDS_Shape>): Models.OCCT.SheetPart<TopoDS_Shape> {
         const part = handedPart(inputs.part, "part");
-        const matrix = checkedTransformation(inputs.transformation, "transformation");
+        const matrix = composed(checkedTransformation(inputs.transformation, "transformation", true));
         return this.made("transform", inputs, () => this.occ.SheetTransform(part.shape, part.record, matrix));
     }
 

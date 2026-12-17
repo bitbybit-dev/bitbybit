@@ -113,7 +113,7 @@ const OCCT_DataOnGeometryesAtParamDto: DtoConstraints = { shapes: k.required(k.l
 const OCCT_DataOnUVDto: DtoConstraints = { shape: k.required(k.opaque), paramU: k.between(k.number, { min: 0, max: 1 }), paramV: k.between(k.number, { min: 0, max: 1 }) };
 const OCCT_DataOnUVsDto: DtoConstraints = { shape: k.required(k.opaque), paramsUV: k.list(k.opaque) };
 const OCCT_DescribeRecipeDto: DtoConstraints = { shape: k.required(k.opaque), millimetresPerUnit: k.between(k.number, { min: 0 }), ifcSurfaces: k.boolean };
-const OCCT_DesignBuildDto: DtoConstraints = { document: k.required(k.opaque), configuration: k.string, parameters: k.opaque, assets: k.opaque, documents: k.list(k.opaque), rebind: k.oneOf(["never", "report"]), outcomes: k.list(k.opaque), sketches: k.boolean };
+const OCCT_DesignBuildDto: DtoConstraints = { document: k.required(k.opaque), configuration: k.string, parameters: k.opaque, assets: k.opaque, documents: k.list(k.opaque), rebind: k.oneOf(["never", "report"]), outcomes: k.list(k.opaque), sketches: k.boolean, nets: k.boolean, cages: k.boolean };
 const OCCT_DesignClashesDto: DtoConstraints = { document: k.required(k.opaque), documents: k.list(k.opaque), configuration: k.string, parameters: k.opaque, assets: k.opaque, clearance: k.between(k.number, { min: 0 }), minimumVolume: k.between(k.number, { min: 0 }), allowed: k.list(k.opaque) };
 const OCCT_DesignDocumentDto: DtoConstraints = { document: k.required(k.opaque), documents: k.list(k.opaque) };
 const OCCT_DesignFromStepDto: DtoConstraints = { step: k.required(k.opaque), name: k.string, seed: k.string, folder: k.string, unit: k.oneOf(["mm", "cm", "m", "in"]) };
@@ -157,6 +157,7 @@ const OCCT_ExtrudeShapesDto: DtoConstraints = { shapes: k.required(k.list(k.opaq
 const OCCT_FaceBoundedByWiresOnFaceDto: DtoConstraints = { wires: k.required(k.list(k.opaque)), face: k.required(k.opaque) };
 const OCCT_FaceFromMultipleCircleTanWireCollectionsDto: DtoConstraints = { listsOfCircles: k.required(k.list(k.list(k.opaque))), combination: k.oneOf(["allWithAll", "inOrder", "inOrderClosed"]), unify: k.boolean, tolerance: k.between(k.number, { min: 0 }) };
 const OCCT_FaceFromMultipleCircleTanWiresDto: DtoConstraints = { circles: k.required(k.list(k.opaque)), combination: k.oneOf(["allWithAll", "inOrder", "inOrderClosed"]), unify: k.boolean, tolerance: k.between(k.number, { min: 0 }) };
+const OCCT_FaceFromNurbsSurfaceDto: DtoConstraints = { surface: k.required(k.opaque) };
 const OCCT_FaceFromPointGridDto: DtoConstraints = { points: k.required(k.list(k.list(k.point3))), interpolate: k.boolean, periodic: k.boolean, degreeMin: k.between(k.number, { min: 1, max: 25 }), degreeMax: k.between(k.number, { min: 1, max: 25 }), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_FaceFromSurfaceAndWireDto: DtoConstraints = { surface: k.required(k.opaque), wire: k.required(k.opaque), inside: k.boolean };
 const OCCT_FaceFromWireDto: DtoConstraints = { shape: k.required(k.opaque), planar: k.boolean };
@@ -276,6 +277,7 @@ const OCCT_MultiplyTransformsDto: DtoConstraints = { transformation: k.required(
 const OCCT_NGonSolidDto: DtoConstraints = { center: k.point3, direction: k.vector3, nrCorners: k.between(k.number, { min: 3 }), radius: k.between(k.number, { min: 0, exclusiveMin: true }), extrusionLengthFront: k.between(k.number, { min: 0 }), extrusionLengthBack: k.between(k.number, { min: 0 }) };
 const OCCT_NGonWireDto: DtoConstraints = { center: k.point3, direction: k.vector3, nrCorners: k.between(k.number, { min: 3 }), radius: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_NormalizeFaceParametrizationDto: DtoConstraints = { shape: k.required(k.opaque), normalizeU: k.boolean, normalizeV: k.boolean, samples: k.between(k.number, { min: 4 }), tolerance: k.between(k.number, { min: 0 }) };
+const OCCT_NurbsSurfaceOfFaceDto: DtoConstraints = { shape: k.required(k.opaque), convert: k.boolean };
 const OCCT_Offset3DWireDto: DtoConstraints = { shape: k.required(k.opaque), offset: k.number, direction: k.vector3 };
 const OCCT_OffsetAdvancedDto: DtoConstraints = { shape: k.required(k.opaque), face: k.opaque, distance: k.number, tolerance: k.between(k.number, { min: 0 }), joinType: k.oneOf(["arc", "intersection", "tangent"]), removeIntEdges: k.boolean };
 const OCCT_OffsetDto: DtoConstraints = { shape: k.required(k.opaque), face: k.opaque, distance: k.number, tolerance: k.between(k.number, { min: 0 }) };
@@ -317,8 +319,10 @@ const OCCT_RackProfileDto: DtoConstraints = { makeFace: k.boolean, module: k.bet
 const OCCT_RebuildCurveDegreeDto: DtoConstraints = { shape: k.required(k.opaque), degree: k.between(k.number, { min: 1 }), tolerance: k.between(k.number, { min: 0 }) };
 const OCCT_RebuildFaceDegreeDto: DtoConstraints = { shape: k.required(k.opaque), uDegree: k.between(k.number, { min: 1 }), vDegree: k.between(k.number, { min: 1 }), tolerance: k.between(k.number, { min: 0 }), keepTrim: k.boolean };
 const OCCT_RectangleDto: DtoConstraints = { width: k.between(k.number, { min: 0, exclusiveMin: true }), length: k.between(k.number, { min: 0, exclusiveMin: true }), center: k.point3, direction: k.vector3 };
+const OCCT_RefitNurbsDto: DtoConstraints = { shape: k.required(k.opaque), samplesU: k.between(k.number, { min: 2, max: 100 }), samplesV: k.between(k.number, { min: 2, max: 100 }), interpolate: k.boolean, degreeMin: k.between(k.number, { min: 1, max: 25 }), degreeMax: k.between(k.number, { min: 1, max: 25 }), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_RemoveDocumentPmiDto: DtoConstraints = { document: k.required(k.opaque) };
 const OCCT_RemoveFacesDto: DtoConstraints = { shape: k.required(k.opaque), indexes: k.required(k.list(k.number)) };
+const OCCT_ReplaceFaceSurfaceDto: DtoConstraints = { shape: k.required(k.opaque), index: k.between(k.number, { min: 0 }), surface: k.required(k.opaque), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_RevolvedFeatureDto: DtoConstraints = { shape: k.required(k.opaque), profile: k.required(k.opaque), sketchFaceIndex: k.between(k.number, { min: 0 }), axisOrigin: k.point3, axisDirection: k.vector3, angle: k.between(k.number, { min: 0, max: 360, exclusiveMin: true }) };
 const OCCT_RevolveDto: DtoConstraints = { shape: k.required(k.opaque), angle: k.number, direction: k.vector3, copy: k.boolean };
 const OCCT_RibFeatureDto: DtoConstraints = { shape: k.required(k.opaque), wire: k.required(k.opaque), frame: k.required(k.opaque), thickness: k.between(k.number, { min: 0 }), otherSideThickness: k.between(k.number, { min: 0 }) };
@@ -413,6 +417,7 @@ const OCCT_SheetMetalRoundCornersDto: DtoConstraints = { part: k.required(k.opaq
 const OCCT_SheetMetalSweepDto: DtoConstraints = { profile: k.required(k.opaque), path: k.required(k.opaque), thickness: k.between(k.number, { min: 0, exclusiveMin: true }), side: k.oneOf(["left", "right", "centered"]), gap: k.between(k.number, { min: 0 }), bendRadius: k.between(k.number, { min: 0 }), kFactor: k.between(k.number, { min: 0, max: 1 }), bendTable: k.list(k.opaque), relief: k.oneOf(["rectangular", "obround", "tear", "none"]), reliefWidth: k.between(k.number, { min: 0 }), reliefDepth: k.between(k.number, { min: 0 }), cornerRelief: k.oneOf(["bendRegion", "circular", "square"]), cornerReliefSize: k.between(k.number, { min: 0 }), minimumFlange: k.between(k.number, { min: 0 }), minimumRadius: k.between(k.number, { min: 0 }), name: k.string };
 const OCCT_SheetMetalTabDto: DtoConstraints = { part: k.required(k.opaque), insideFace: k.required(k.opaque), tab: k.required(k.opaque) };
 const OCCT_SheetMetalTransformDto: DtoConstraints = { part: k.required(k.opaque), transformation: k.required(k.opaque) };
+const OCCT_ShellFromNurbsPatchesDto: DtoConstraints = { patches: k.required(k.list(k.opaque)), seams: k.required(k.list(k.opaque)), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_SimpleAngularDimensionDto: DtoConstraints = { direction1: k.point3, direction2: k.point3, center: k.point3, radius: k.between(k.number, { min: 0 }), offsetFromCenter: k.number, extraSize: k.between(k.number, { min: 0 }), decimalPlaces: k.between(k.number, { min: 0 }), labelSuffix: k.string, labelSize: k.between(k.number, { min: 0, exclusiveMin: true }), labelOffset: k.number, radians: k.boolean, endType: k.oneOf(["none", "arrow"]), arrowSize: k.between(k.number, { min: 0 }), arrowAngle: k.between(k.number, { min: 0, max: 90 }), arrowsFlipped: k.boolean, labelRotation: k.number, labelFlipHorizontal: k.boolean, labelFlipVertical: k.boolean, labelOverwrite: k.string, removeTrailingZeros: k.boolean };
 const OCCT_SimpleLinearLengthDimensionDto: DtoConstraints = { start: k.required(k.point3), end: k.required(k.point3), direction: k.required(k.vector3), offsetFromPoints: k.number, crossingSize: k.between(k.number, { min: 0 }), decimalPlaces: k.between(k.number, { min: 0 }), labelSuffix: k.string, labelSize: k.between(k.number, { min: 0, exclusiveMin: true }), labelOffset: k.number, labelRotation: k.number, endType: k.oneOf(["none", "arrow"]), arrowSize: k.between(k.number, { min: 0 }), arrowAngle: k.between(k.number, { min: 0, max: 90 }), arrowsFlipped: k.boolean, labelFlipHorizontal: k.boolean, labelFlipVertical: k.boolean, labelOverwrite: k.string, removeTrailingZeros: k.boolean };
 const OCCT_SketchBulgeArcDto: DtoConstraints = { to: k.point2, bulge: k.number, relative: k.boolean, id: k.string };
@@ -445,6 +450,7 @@ const OCCT_SpurGearProfileDto: DtoConstraints = { makeFace: k.boolean, module: k
 const OCCT_SquareDto: DtoConstraints = { size: k.between(k.number, { min: 0, exclusiveMin: true }), center: k.point3, direction: k.vector3 };
 const OCCT_StarDto: DtoConstraints = { center: k.point3, direction: k.vector3, numRays: k.between(k.number, { min: 3 }), outerRadius: k.between(k.number, { min: 0 }), innerRadius: k.between(k.number, { min: 0 }), offsetOuterEdges: k.number, half: k.boolean };
 const OCCT_StarSolidDto: DtoConstraints = { center: k.point3, direction: k.vector3, numRays: k.between(k.number, { min: 3 }), outerRadius: k.between(k.number, { min: 0 }), innerRadius: k.between(k.number, { min: 0 }), offsetOuterEdges: k.number, half: k.boolean, extrusionLengthFront: k.between(k.number, { min: 0 }), extrusionLengthBack: k.between(k.number, { min: 0 }) };
+const OCCT_SubdToShapeDto: DtoConstraints = { cage: k.required(k.opaque), continuity: k.oneOf(["position", "tangent"]), levels: k.between(k.number, { min: 1, max: 5 }), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }) };
 const OCCT_SvgLayerDto: DtoConstraints = { shapes: k.required(k.list(k.opaque)), layer: k.string, color: k.color, lineType: k.oneOf(["continuous", "dashed", "hidden", "center", "dotted"]) };
 const OCCT_SvgLayersDto: DtoConstraints = { layers: k.required(k.list(k.opaque)), unit: k.oneOf(["mm", "cm", "m", "in"]), strokeWidth: k.between(k.number, { min: 0, exclusiveMin: true }), margin: k.between(k.number, { min: 0 }), tolerance: k.between(k.number, { min: 0, exclusiveMin: true }), fileName: k.string, tryDownload: k.boolean };
 const OCCT_SweepEvolvedDto: DtoConstraints = { spine: k.required(k.opaque), profile: k.required(k.opaque), makeSolid: k.boolean };
@@ -1059,6 +1065,7 @@ export const occtDtoRegistry: DtoRegistry = {
     "shapes.face.framesOnUVs": { dto: Inputs.OCCT.DataOnUVsDto, constraints: OCCT_DataOnUVsDto },
     "shapes.face.fromBaseMesh": { dto: Inputs.OCCT.MeshBaseDto, constraints: OCCT_MeshBaseDto },
     "shapes.face.fromBaseTriangle": { dto: Inputs.OCCT.TriangleBaseDto, constraints: OCCT_TriangleBaseDto },
+    "shapes.face.fromNurbsSurface": { dto: Inputs.OCCT.FaceFromNurbsSurfaceDto, constraints: OCCT_FaceFromNurbsSurfaceDto },
     "shapes.face.fromPointGrid": { dto: Inputs.OCCT.FaceFromPointGridDto, constraints: OCCT_FaceFromPointGridDto },
     "shapes.face.getFace": { dto: Inputs.OCCT.ShapeIndexDto, constraints: OCCT_ShapeIndexDto },
     "shapes.face.getFaceArea": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
@@ -1075,9 +1082,13 @@ export const occtDtoRegistry: DtoRegistry = {
     "shapes.face.normalizeFaceParametrization": { dto: Inputs.OCCT.NormalizeFaceParametrizationDto, constraints: OCCT_NormalizeFaceParametrizationDto },
     "shapes.face.normalOnUV": { dto: Inputs.OCCT.DataOnUVDto, constraints: OCCT_DataOnUVDto },
     "shapes.face.normalsOnUVs": { dto: Inputs.OCCT.DataOnUVsDto, constraints: OCCT_DataOnUVsDto },
+    "shapes.face.nurbsSurfaceOf": { dto: Inputs.OCCT.NurbsSurfaceOfFaceDto, constraints: OCCT_NurbsSurfaceOfFaceDto },
     "shapes.face.pointOnUV": { dto: Inputs.OCCT.DataOnUVDto, constraints: OCCT_DataOnUVDto },
     "shapes.face.pointsOnUVs": { dto: Inputs.OCCT.DataOnUVsDto, constraints: OCCT_DataOnUVsDto },
     "shapes.face.rebuildFaceDegree": { dto: Inputs.OCCT.RebuildFaceDegreeDto, constraints: OCCT_RebuildFaceDegreeDto },
+    "shapes.face.refitNurbs": { dto: Inputs.OCCT.RefitNurbsDto, constraints: OCCT_RefitNurbsDto },
+    "shapes.face.replaceSurface": { dto: Inputs.OCCT.ReplaceFaceSurfaceDto, constraints: OCCT_ReplaceFaceSurfaceDto },
+    "shapes.face.replaceSurfaceWithHistory": { dto: Inputs.OCCT.ReplaceFaceSurfaceDto, constraints: OCCT_ReplaceFaceSurfaceDto },
     "shapes.face.reversedFace": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.face.ruledBetween": { dto: Inputs.OCCT.TwoShapesDto, constraints: OCCT_TwoShapesDto },
     "shapes.face.subdivideToFrames": { dto: Inputs.OCCT.FaceSubdivisionDto, constraints: OCCT_FaceSubdivisionDto },
@@ -1114,6 +1125,8 @@ export const occtDtoRegistry: DtoRegistry = {
     "shapes.shape.unifySameDomain": { dto: Inputs.OCCT.UnifySameDomainDto, constraints: OCCT_UnifySameDomainDto },
     "shapes.shape.unifySameDomainWithHistory": { dto: Inputs.OCCT.UnifySameDomainDto, constraints: OCCT_UnifySameDomainDto },
     "shapes.shell.debugInfo": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
+    "shapes.shell.fromNurbsPatches": { dto: Inputs.OCCT.ShellFromNurbsPatchesDto, constraints: OCCT_ShellFromNurbsPatchesDto },
+    "shapes.shell.fromSubd": { dto: Inputs.OCCT.SubdToShapeDto, constraints: OCCT_SubdToShapeDto },
     "shapes.shell.getShellSurfaceArea": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.shell.isClosed": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.shell.sewFaces": { dto: Inputs.OCCT.SewDto, constraints: OCCT_SewDto },
@@ -1141,6 +1154,7 @@ export const occtDtoRegistry: DtoRegistry = {
     "shapes.solid.fromClosedShell": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.solid.fromFaces": { dto: Inputs.OCCT.SewDto, constraints: OCCT_SewDto },
     "shapes.solid.fromFacesWithHistory": { dto: Inputs.OCCT.SewDto, constraints: OCCT_SewDto },
+    "shapes.solid.fromSubd": { dto: Inputs.OCCT.SubdToShapeDto, constraints: OCCT_SubdToShapeDto },
     "shapes.solid.getSolidCenterOfMass": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.solid.getSolids": { dto: Inputs.OCCT.ShapeDto, constraints: OCCT_ShapeDto },
     "shapes.solid.getSolidsCentersOfMass": { dto: Inputs.OCCT.ShapesDto, constraints: OCCT_ShapesDto },

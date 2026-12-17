@@ -25,19 +25,19 @@
     },
     "curves/bezier-pieces.ts": {
         "bezierPiecesBounds": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "bezierPoint": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "bezierPointAndTangent": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "cubicsOfPiece": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "samplesOfPiece": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         }
     },
     "curves/conic-arcs.ts": {
@@ -45,76 +45,61 @@
             "internal": "angle bookkeeping that brings the drawing model's and the DXF reader's arcs into their first turn where they arrive"
         },
         "bulgeArcOf": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "bulgeOfSweep": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "conicArcAsNurbs": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "conicArcExtremes": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "conicArcOfEllipseArc": {
-            "internal": "curve forms behind the SVG reader: an SVG arc as the conic arc the drawing model's curves are read from; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the SVG reader: an SVG arc as the conic arc the drawing model's curves are read from"
         },
         "conicArcSamples": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "ellipseFramePoint": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "principalArcOf": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         }
     },
     "curves/nurbs-forms.ts": {
         "bezierPiecesOf": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers, in the point lists the drawing model carries; they run the knot refinement, clamping and Bezier extraction behind the nurbs service"
         },
         "clampedForm": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers, in the point lists the drawing model carries; they run the knot refinement, clamping and Bezier extraction behind the nurbs service"
         },
         "clampedUniformKnots": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
-        },
-        "insertKnot": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "isRationalPiece": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         },
         "periodicUniformForm": {
-            "internal": "curve forms behind the DXF and SVG writers; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "curve forms behind the DXF and SVG writers"
         }
     },
     "curves/nurbs.ts": {
-        "blendedPoint": {
-            "internal": "tuple forms of a weighted control point under the NURBS evaluators and the curve forms; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
-        },
         "expandedKnots": {
-            "internal": "knot bookkeeping under the NURBS point evaluators"
-        },
-        "knotDomain": {
-            "internal": "NURBS evaluation for readers that cannot use a kernel, such as the IFC builder; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
-        },
-        "liftedPoint": {
-            "internal": "tuple forms of a weighted control point under the NURBS evaluators and the curve forms; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "knots written out by multiplicity, for the IFC builder's B-spline curves and surfaces"
         },
         "nurbsCurvePoint": {
-            "internal": "NURBS evaluation for readers that cannot use a kernel, such as the IFC builder; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "NURBS curve evaluation in the point lists that readers which cannot use a kernel carry, such as the IFC builder; it runs the evaluation behind nurbs.curve.pointAt"
         },
         "nurbsSurfacePoint": {
-            "internal": "NURBS evaluation for readers that cannot use a kernel, such as the IFC builder; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
-        },
-        "projectedPoint": {
-            "internal": "tuple forms of a weighted control point under the NURBS evaluators and the curve forms; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "NURBS surface evaluation in the point lists that readers which cannot use a kernel carry, such as the IFC builder; it runs the evaluation behind nurbs.surface.pointAt"
         }
     },
     "curves/surface-triangulation.ts": {
         "refinedSurfaceMesh": {
-            "internal": "NURBS evaluation for readers that cannot use a kernel, such as the IFC builder; a public NURBS API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "the adaptive surface mesher behind nurbs.surface.toMesh and the IFC builder's NURBS faces"
         }
     },
     "files/crc32.ts": {
@@ -684,21 +669,29 @@
             "exposedAs": "point.arcThroughThreePoints"
         },
         "pointOnCubic2": {
-            "internal": "Bezier evaluation for the gear outlines; public curve evaluation is decided with the curves package"
+            "internal": "Bezier evaluation for the gear outlines"
         },
         "pointOnCubic3": {
-            "internal": "Bezier evaluation for the gear outlines; public curve evaluation is decided with the curves package"
+            "internal": "Bezier evaluation for the gear outlines"
         },
         "pointsOnArc": {
             "exposedAs": "point.arcThroughThreePoints"
         }
     },
+    "geometry/easing.ts": {
+        "eased": {
+            "exposedAs": "math.ease"
+        },
+        "isEaseCurve": {
+            "internal": "input guard for the name of an easing curve, where subd.edit.softMove takes one"
+        }
+    },
     "geometry/ellipse-arcs.ts": {
         "affineEllipseArc2": {
-            "internal": "an elliptical arc's exact image under the SVG reader's transforms, kept in centre form; a public curve API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "an elliptical arc's exact image under the SVG reader's transforms, kept in centre form"
         },
         "ellipseArcOfEndpoints2": {
-            "internal": "the SVG path reader's conversion of an arc from its end points to its centre (SVG 1.1, F.6.5); a public curve API is decided with the curves package (ARCHITECTURE.md, \"What could leave base\")"
+            "internal": "the SVG path reader's conversion of an arc from its end points to its centre (SVG 1.1, F.6.5)"
         }
     },
     "geometry/frame-axes.ts": {
@@ -745,6 +738,65 @@
             "exposedAs": "frame.vectorToWorld"
         }
     },
+    "geometry/input-checks.ts": {
+        "isWholeNumberWithin": {
+            "internal": "the whole-number rule the guards share, and the NURBS and subdivision checks that word their own refusals"
+        },
+        "wholeNumberIssue": {
+            "internal": "the whole-number rule the guards share, and the NURBS and subdivision checks that word their own refusals"
+        },
+        "checkedWithin": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedNumber": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedNumberList": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedWhole": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedCount": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedIndexes": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedFlag": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedChoice": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedPoint": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedVector": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedPoints": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedDirection": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedUnitDirection": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedFrame": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedFrames": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedPlacements": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "checkedTransformation": {
+            "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        }
+    },
     "geometry/lengths.ts": {
         "checkedUnitOfLength": {
             "internal": "the input guard every unit-aware method runs on its `unit`, before `math.millimetresPerUnit` would see a value outside the enum"
@@ -771,6 +823,9 @@
         }
     },
     "geometry/matrices.ts": {
+        "affineInverse": {
+            "exposedAs": "transforms.inverse"
+        },
         "composed": {
             "exposedAs": "transforms.combine"
         },
@@ -801,8 +856,16 @@
         "symmetricEigen": {
             "internal": "the solve behind `frame.bestFit`; a general linear-algebra API is outside base"
         },
+        "transposed": {
+            "internal": "rows turned into columns, the step behind `lists.flipLists`, which also refuses rows of different lengths; for grids and tuple matrices on hot paths"
+        },
         "turnedVector": {
             "internal": "the affine tuple and buffer forms of `point.transformPoint` for hot paths; `point.transformPoint` also divides by w"
+        }
+    },
+    "geometry/nearest.ts": {
+        "nearestWithin": {
+            "exposedAs": "point.closestIndexesWithin"
         }
     },
     "geometry/paths.ts": {
@@ -820,6 +883,9 @@
         },
         "transportedAxes": {
             "exposedAs": "polyline.sweepFrames"
+        },
+        "miterOffset": {
+            "internal": "how far and which way a point moves to keep two sides a distance apart, its corner reaching at most four times the distance, behind subd.edit.insetFaces and subd.edit.extrudeEdges"
         }
     },
     "geometry/polygon-nesting.ts": {
@@ -933,9 +999,44 @@
         },
         "smoothstep": {
             "exposedAs": "math.smoothstep"
+        },
+        "binomial": {
+            "exposedAs": "math.binomial"
+        },
+        "clamped": {
+            "exposedAs": "math.clamp"
+        },
+        "wrapped": {
+            "exposedAs": "math.wrap"
+        },
+        "wrappedIndex": {
+            "internal": "the whole-number form of `math.wrap` for hot paths: an index wrapped into a count from either side"
+        }
+    },
+    "geometry/sparse-rows.ts": {
+        "rowCountOf": {
+            "internal": "row count of the sparse rows behind subd.limit.compile"
+        },
+        "weightedPointInto": {
+            "internal": "one weighted point, the product shared by the compiled subd and NURBS maps"
+        },
+        "sparseRowsInto": {
+            "internal": "applies sparse rows to flat points, behind subd.limit.evaluate"
+        },
+        "sparseRowsBuilder": {
+            "internal": "assembles the sparse rows of the subdivision rules"
+        },
+        "identityRows": {
+            "internal": "the start of composing subdivision levels"
+        },
+        "sparseRowsProduct": {
+            "internal": "composes subdivision levels behind subd.limit.compile"
         }
     },
     "geometry/triangulation.ts": {
+        "gridTriangles": {
+            "exposedAs": "mesh.fromPointGrid"
+        },
         "newellNormal": {
             "exposedAs": "polyline.polygonNormal"
         },
@@ -949,6 +1050,9 @@
         }
     },
     "geometry/vectors.ts": {
+        "average3": {
+            "exposedAs": "point.averagePoint"
+        },
         "add2": {
             "internal": "the fixed-size tuple form of `vector.add` for hot paths; `vector.add` takes vectors of any length"
         },
@@ -1014,6 +1118,9 @@
         },
         "distanceToSegment3": {
             "exposedAs": "line.distanceToPoint"
+        },
+        "vectorAt": {
+            "internal": "a vector read out of a flat list of x, y and z at an index, for hot paths over buffers"
         }
     },
     "mesh/mesh-measures.ts": {
@@ -1030,6 +1137,9 @@
         },
         "creasedVertices": {
             "exposedAs": "mesh.creasedNormals"
+        },
+        "vertexNormalsInto": {
+            "internal": "the buffer form of mesh.smoothNormals, behind subd.limit.evaluate and the limit mesh"
         }
     },
     "mesh/mesh-orientation.ts": {
@@ -1077,6 +1187,894 @@
             "internal": "the acceleration structure the mesh queries build; users ask the query, not for the tree"
         }
     },
+    "nurbs/basis.ts": {
+        "basisDerivatives": {
+            "internal": "B-spline basis functions and their derivatives under every evaluation of the nurbs service"
+        },
+        "basisScratch": {
+            "internal": "reusable buffers, so that NURBS evaluation allocates nothing per sample"
+        },
+        "heldRows": {
+            "internal": "how many control point rows next to a surface side fix its position, tangent or curvature there, under nurbs.surface.lockedPoles"
+        }
+    },
+    "nurbs/checks.ts": {
+        "degreeIssue": {
+            "internal": "the NURBS input rules the nurbs service's guards and the recipe format check share, as issues each words for its own caller"
+        },
+        "knotVectorIssue": {
+            "internal": "the NURBS input rules the nurbs service's guards and the recipe format check share, as issues each words for its own caller"
+        },
+        "weightsIssue": {
+            "internal": "the NURBS input rules the nurbs service's guards and the recipe format check share, as issues each words for its own caller"
+        }
+    },
+    "nurbs/curve-operations.ts": {
+        "curveBezierSegments": {
+            "exposedAs": "nurbs.curve.bezierSegments"
+        },
+        "curveClamped": {
+            "exposedAs": "nurbs.curve.clamp"
+        },
+        "curveControlPolyline": {
+            "exposedAs": "nurbs.curve.controlPolyline"
+        },
+        "curveDerivativesAt": {
+            "exposedAs": "nurbs.curve.derivativesAt"
+        },
+        "curveElevated": {
+            "exposedAs": "nurbs.curve.elevateDegree"
+        },
+        "curvePointAt": {
+            "exposedAs": "nurbs.curve.pointAt"
+        },
+        "curvePoleParameters": {
+            "exposedAs": "nurbs.curve.poleParameters"
+        },
+        "curveRefined": {
+            "exposedAs": "nurbs.curve.refine"
+        },
+        "curveReversed": {
+            "exposedAs": "nurbs.curve.reverse"
+        },
+        "curveTangentAt": {
+            "exposedAs": "nurbs.curve.tangentAt"
+        },
+        "curveToPolyline": {
+            "exposedAs": "nurbs.curve.toPolyline"
+        },
+        "curveWithKnots": {
+            "exposedAs": "nurbs.curve.insertKnots"
+        },
+        "nurbsCurve": {
+            "exposedAs": "nurbs.curve.create"
+        },
+        "refinedAlong": {
+            "internal": "knots added evenly to a curve on the homogeneous form, under nurbs.curve.refine and each direction of nurbs.surface.refine"
+        },
+        "reversedNurbsCurve": {
+            "internal": "a NURBS curve traversed the other way without the input guards, for the closed loop nurbs.surface.boundaryCurves gives; nurbs.curve.reverse is the checked form"
+        }
+    },
+    "nurbs/decompose.ts": {
+        "bezierSegments": {
+            "internal": "Bezier extraction on the homogeneous form, under nurbs.surface.bezierPatches and the drawing writers' curve pieces"
+        }
+    },
+    "nurbs/elevate.ts": {
+        "elevatedCurve": {
+            "internal": "degree elevation on the homogeneous form, under nurbs.curve.elevateDegree and nurbs.surface.elevateDegree"
+        }
+    },
+    "nurbs/evaluate.ts": {
+        "curveDerivativesInto": {
+            "internal": "curve evaluation on the homogeneous form into a buffer the caller keeps, under nurbs.curve.pointAt and nurbs.curve.derivativesAt"
+        },
+        "curveScratch": {
+            "internal": "reusable buffers, so that NURBS evaluation allocates nothing per sample"
+        },
+        "homogeneousDerivativesInto": {
+            "internal": "the weighted sum before the rational quotient, under curve evaluation and nurbs.surface.isoCurve"
+        },
+        "surfaceDerivativesInto": {
+            "internal": "surface evaluation on the homogeneous form into a buffer the caller keeps, under nurbs.surface.pointAt and nurbs.surface.derivativesAt"
+        },
+        "surfaceScratch": {
+            "internal": "reusable buffers, so that NURBS evaluation allocates nothing per sample"
+        }
+    },
+    "nurbs/forms.ts": {
+        "alongU": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "appliedAlongU": {
+            "internal": "a curve operation applied along a surface's U direction, each V row one point, under the nurbs service's surface operations"
+        },
+        "appliedAlongV": {
+            "internal": "a curve operation applied along a surface's V direction, under the nurbs service's surface operations"
+        },
+        "checkedCurve": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedCurvePoles": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedDegree": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedKnots": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedPoleCount": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedSurface": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "checkedSurfacePoles": {
+            "internal": "input guards of the nurbs service, worded for the property that was refused"
+        },
+        "copiedCurve": {
+            "internal": "a NURBS curve copied so that a result never shares an array with the caller's input"
+        },
+        "copiedSurface": {
+            "internal": "a NURBS surface copied so that a result never shares an array with the caller's input"
+        },
+        "curveFormOf": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "curveOf": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "fromAlongU": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "givenOrUniformKnots": {
+            "internal": "the knots given, or knots spaced evenly when both are left out, under nurbs.curve.create and nurbs.surface.create"
+        },
+        "homogeneousNet": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "homogeneousPoints": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "parameterOn": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "poleParameters": {
+            "internal": "the tuple form behind nurbs.curve.poleParameters and nurbs.surface.poleParameters, one direction of knots at a time"
+        },
+        "projectedPoles": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "spanKnots": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "surfaceFormOf": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "surfaceOf": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "transposedPoints": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "transposedSurface": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        },
+        "uniformKnots": {
+            "internal": "the evenly spaced knots nurbs.curve.create and nurbs.surface.create give when none are passed"
+        },
+        "weightsOf": {
+            "internal": "conversion between the public NURBS values and the homogeneous flat form the nurbs service computes on"
+        }
+    },
+    "nurbs/frames.ts": {
+        "curveTangent": {
+            "internal": "the unit tangent of nurbs.curve.tangentAt, from the first derivative that does not vanish"
+        },
+        "surfaceAxes": {
+            "internal": "the normal and first axis behind nurbs.surface.normalAt and nurbs.surface.frameAt"
+        }
+    },
+    "nurbs/knots.ts": {
+        "distinctKnots": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "evenlyPlacedKnots": {
+            "internal": "the knots nurbs.curve.refine and nurbs.surface.refine add, evenly inside the existing spans, the widest spans first"
+        },
+        "fullKnots": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "heldInDomain": {
+            "internal": "a parameter held inside a NURBS domain, under every evaluation of the nurbs service"
+        },
+        "knotAverages": {
+            "internal": "the averages of the knots each control point spans, on full knot arrays, under nurbs.curve.poleParameters and nurbs.surface.poleParameters"
+        },
+        "knotDomain": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "knotScale": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "multiplicityOf": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "sameKnot": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "snappedKnots": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "spanOf": {
+            "internal": "knot bookkeeping under the nurbs service, with knots compared within one relative tolerance"
+        },
+        "spanSteps": {
+            "internal": "parameters stepped evenly through each knot span, for the nurbs service's sampling, meshing, preview maps and the knots refinement adds"
+        }
+    },
+    "nurbs/maps.ts": {
+        "compiledSurfaceMap": {
+            "internal": "the sample weights behind nurbs.surface.compile"
+        },
+        "evaluatedSurfaceMap": {
+            "internal": "the evaluation behind nurbs.surface.evaluate, which allocates nothing when it is given an output array"
+        }
+    },
+    "nurbs/periodic.ts": {
+        "periodOf": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "periodicCopies": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "periodicMarginFor": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "periodicWindow": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "periodicWindowKnots": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        },
+        "rewrapped": {
+            "internal": "periodic knot bookkeeping that keeps a periodic NURBS direction periodic through the nurbs service's operations"
+        }
+    },
+    "nurbs/refine.ts": {
+        "blendInto": {
+            "internal": "one control point blended toward another in place on the homogeneous flat form, under knot refinement, degree elevation and the Bezier pieces of the drawing writers"
+        },
+        "clampedCurve": {
+            "internal": "a NURBS curve clamped over its domain without changing its shape, under the nurbs service and the drawing writers' curve forms"
+        },
+        "copyPoint": {
+            "internal": "one control point copied in place on the homogeneous flat form, under knot refinement, periodic windows and transposed surfaces"
+        },
+        "refinedCurve": {
+            "internal": "knot refinement under nurbs.curve.insertKnots, nurbs.surface.refine and the drawing writers' curve forms"
+        },
+        "reversedCurve": {
+            "internal": "a curve on the homogeneous form traversed the other way, for clamping and the boundary loop"
+        },
+        "reversedKnots": {
+            "internal": "knots mirrored over their domain, for a curve traversed the other way"
+        }
+    },
+    "nurbs/surface-operations.ts": {
+        "nurbsSurface": {
+            "exposedAs": "nurbs.surface.create"
+        },
+        "surfaceBezierPatches": {
+            "exposedAs": "nurbs.surface.bezierPatches"
+        },
+        "surfaceBoundaryCurves": {
+            "exposedAs": "nurbs.surface.boundaryCurves"
+        },
+        "surfaceControlNet": {
+            "exposedAs": "nurbs.surface.controlNet"
+        },
+        "surfaceDerivativesAt": {
+            "exposedAs": "nurbs.surface.derivativesAt"
+        },
+        "surfaceElevated": {
+            "exposedAs": "nurbs.surface.elevateDegree"
+        },
+        "surfaceFrameAt": {
+            "exposedAs": "nurbs.surface.frameAt"
+        },
+        "surfaceIsoCurve": {
+            "exposedAs": "nurbs.surface.isoCurve"
+        },
+        "surfaceLockedPoles": {
+            "exposedAs": "nurbs.surface.lockedPoles"
+        },
+        "surfaceMap": {
+            "exposedAs": "nurbs.surface.compile"
+        },
+        "surfaceMapEvaluated": {
+            "exposedAs": "nurbs.surface.evaluate"
+        },
+        "surfaceNormalAt": {
+            "exposedAs": "nurbs.surface.normalAt"
+        },
+        "surfacePointAt": {
+            "exposedAs": "nurbs.surface.pointAt"
+        },
+        "surfacePoleParameters": {
+            "exposedAs": "nurbs.surface.poleParameters"
+        },
+        "surfaceRefined": {
+            "exposedAs": "nurbs.surface.refine"
+        },
+        "surfaceToMesh": {
+            "exposedAs": "nurbs.surface.toMesh"
+        },
+        "surfaceWithMovedPoles": {
+            "exposedAs": "nurbs.surface.movePoles"
+        }
+    },
+    "subd/address.ts": {
+        "subdPointAt": {
+            "exposedAs": "subd.limit.pointAt"
+        },
+        "subdFrameAt": {
+            "exposedAs": "subd.limit.frameAt"
+        },
+        "subdPointsAt": {
+            "exposedAs": "subd.limit.pointsAt"
+        },
+        "subdFramesAt": {
+            "exposedAs": "subd.limit.framesAt"
+        },
+        "subdFramesAtPoints": {
+            "exposedAs": "subd.limit.framesAtPoints"
+        },
+        "subdAddressesOnGrid": {
+            "exposedAs": "subd.limit.addressesOnGrid"
+        }
+    },
+    "subd/bridging.ts": {
+        "subdBridgeFaces": {
+            "exposedAs": "subd.edit.bridgeFaces"
+        },
+        "subdFillHole": {
+            "exposedAs": "subd.edit.fillHole"
+        }
+    },
+    "subd/cage.ts": {
+        "checkedCage": {
+            "internal": "input guard: checks a caller's cage and indexes it"
+        },
+        "copiedCage": {
+            "internal": "the copy behind subd.create.cage"
+        },
+        "cageOfParts": {
+            "internal": "assembles the cages the create helpers build"
+        },
+        "isRecord": {
+            "internal": "input guard: a plain object"
+        },
+        "checkedSymmetry": {
+            "internal": "input guard for a symmetry plane"
+        }
+    },
+    "subd/compile.ts": {
+        "subdSignature": {
+            "exposedAs": "subd.inspect.signature"
+        },
+        "subdMap": {
+            "exposedAs": "subd.limit.compile"
+        },
+        "subdMapEvaluated": {
+            "exposedAs": "subd.limit.evaluate"
+        },
+        "subdMapInto": {
+            "internal": "the unchecked typed-array form of subd.limit.evaluate for a redraw loop that keeps its buffers"
+        }
+    },
+    "subd/corner-smoothing.ts": {
+        "smoothCornerInto": {
+            "internal": "makes the patches round one point meet tangent-continuous, behind subd.limit.toNurbsPatches"
+        }
+    },
+    "subd/create.ts": {
+        "subdCage": {
+            "exposedAs": "subd.create.cage"
+        },
+        "subdBox": {
+            "exposedAs": "subd.create.box"
+        },
+        "subdPlane": {
+            "exposedAs": "subd.create.plane"
+        },
+        "subdFromRings": {
+            "exposedAs": "subd.create.fromRings"
+        },
+        "subdFromGrid": {
+            "exposedAs": "subd.create.fromGrid"
+        },
+        "subdCylinder": {
+            "exposedAs": "subd.create.cylinder"
+        },
+        "subdSphere": {
+            "exposedAs": "subd.create.sphere"
+        },
+        "subdTorus": {
+            "exposedAs": "subd.create.torus"
+        },
+        "subdFromIndexedMesh": {
+            "exposedAs": "subd.create.fromIndexedMesh"
+        },
+        "subdFromPolygons": {
+            "exposedAs": "subd.create.fromPolygons"
+        }
+    },
+    "subd/cuts.ts": {
+        "edgePointsOf": {
+            "internal": "the new points on split edges, shared by subd.edit.splitEdges and subd.edit.insertEdgeLoop"
+        },
+        "withInserted": {
+            "internal": "puts new points into the faces round split edges, behind subd.edit.splitEdges and subd.edit.insertEdgeLoop"
+        },
+        "splitCreases": {
+            "internal": "carries creases onto both halves of split edges, behind subd.edit.splitEdges and subd.edit.insertEdgeLoop"
+        },
+        "subdSplitEdges": {
+            "exposedAs": "subd.edit.splitEdges"
+        },
+        "subdConnectPoints": {
+            "exposedAs": "subd.edit.connectPoints"
+        }
+    },
+    "subd/dissolve.ts": {
+        "subdDissolveEdges": {
+            "exposedAs": "subd.edit.dissolveEdges"
+        }
+    },
+    "subd/draft.ts": {
+        "draftOfCage": {
+            "internal": "the checked copy of a cage an edit starts from"
+        },
+        "refusal": {
+            "internal": "the wording of an edit's refusals"
+        },
+        "withTagged": {
+            "internal": "adds the faces an edit makes to the tag it was given"
+        },
+        "tagLike": {
+            "internal": "puts a face into every tag that holds another, behind subd.edit.connectPoints, subd.edit.insertEdgeLoop and subd.edit.dissolveEdges"
+        },
+        "finishedCage": {
+            "internal": "checks and assembles the cage an edit gives"
+        }
+    },
+    "subd/edge-extrude.ts": {
+        "subdExtrudeEdges": {
+            "exposedAs": "subd.edit.extrudeEdges"
+        }
+    },
+    "subd/extrude.ts": {
+        "subdExtrudeFaces": {
+            "exposedAs": "subd.edit.extrudeFaces"
+        },
+        "subdInsetFaces": {
+            "exposedAs": "subd.edit.insetFaces"
+        }
+    },
+    "subd/guards.ts": {
+        "checkedTagName": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedTagIds": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedOptionalTag": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedFaceList": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedPointList": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedFaceId": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedPointId": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedEdge": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedEdgeList": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "checkedBox": {
+            "internal": "input guard for what an edit or a selection of a cage is given"
+        }
+    },
+    "subd/ids.ts": {
+        "generatedIds": {
+            "internal": "the ids filled in when a cage has none"
+        },
+        "indexOfIds": {
+            "internal": "id lookup for the cage checks"
+        },
+        "shownId": {
+            "internal": "the wording of an id in a refusal"
+        },
+        "tagIdsOf": {
+            "internal": "reads a tag's own face ids, never an inherited name"
+        },
+        "checkedIds": {
+            "internal": "input guard for point and face ids"
+        },
+        "checkedIdList": {
+            "internal": "input guard for lists of ids"
+        },
+        "checkedTags": {
+            "internal": "input guard for tags"
+        },
+        "cornerQuadId": {
+            "internal": "the corner quad ids surface addresses use"
+        },
+        "cornerQuadOf": {
+            "internal": "reads a corner quad id back"
+        },
+        "derivedId": {
+            "internal": "the ids an edit gives the points and faces it makes"
+        },
+        "edgePointId": {
+            "internal": "the ids an edit gives the points and faces it makes"
+        },
+        "idAllocator": {
+            "internal": "keeps the ids an edit makes from colliding with the ones it keeps"
+        }
+    },
+    "subd/info.ts": {
+        "infoOf": {
+            "internal": "subd.inspect.info for a cage already checked"
+        },
+        "subdInfo": {
+            "exposedAs": "subd.inspect.info"
+        },
+        "subdControlNet": {
+            "exposedAs": "subd.inspect.controlNet"
+        },
+        "subdPointIds": {
+            "exposedAs": "subd.inspect.pointIds"
+        },
+        "subdFaceIds": {
+            "exposedAs": "subd.inspect.faceIds"
+        },
+        "subdPointsOf": {
+            "exposedAs": "subd.inspect.pointsOf"
+        }
+    },
+    "subd/joined-groups.ts": {
+        "separateRoots": {
+            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
+        },
+        "rootOf": {
+            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
+        },
+        "joinRoots": {
+            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
+        },
+        "groupsOf": {
+            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
+        }
+    },
+    "subd/limit.ts": {
+        "quadTriangles": {
+            "internal": "the triangles of the limit mesh"
+        },
+        "limitRules": {
+            "internal": "the limit masks behind subd.limit"
+        },
+        "limitMeshOf": {
+            "internal": "the limit mesh of a checked cage, shared by the addresses"
+        },
+        "subdToMesh": {
+            "exposedAs": "subd.limit.toMesh"
+        },
+        "subdLimitPoints": {
+            "exposedAs": "subd.limit.limitPoints"
+        },
+        "subdLimitNormals": {
+            "exposedAs": "subd.limit.limitNormals"
+        }
+    },
+    "subd/loops.ts": {
+        "ringWalk": {
+            "internal": "the walk behind subd.select.edgeRing and subd.edit.insertEdgeLoop"
+        },
+        "loopWalk": {
+            "internal": "the walk behind subd.select.edgeLoop"
+        },
+        "subdInsertEdgeLoop": {
+            "exposedAs": "subd.edit.insertEdgeLoop"
+        }
+    },
+    "subd/marks.ts": {
+        "subdCrease": {
+            "exposedAs": "subd.edit.crease"
+        },
+        "subdUncrease": {
+            "exposedAs": "subd.edit.uncrease"
+        },
+        "subdTagFaces": {
+            "exposedAs": "subd.edit.tagFaces"
+        },
+        "subdUntag": {
+            "exposedAs": "subd.edit.untag"
+        },
+        "subdHoldPoints": {
+            "exposedAs": "subd.edit.holdPoints"
+        },
+        "subdReleasePoints": {
+            "exposedAs": "subd.edit.releasePoints"
+        }
+    },
+    "subd/moves.ts": {
+        "subdMovePoints": {
+            "exposedAs": "subd.edit.movePoints"
+        },
+        "subdPlacePoints": {
+            "exposedAs": "subd.edit.placePoints"
+        },
+        "subdTransformPoints": {
+            "exposedAs": "subd.edit.transformPoints"
+        },
+        "subdSoftMove": {
+            "exposedAs": "subd.edit.softMove"
+        },
+        "subdSoftTransformPoints": {
+            "exposedAs": "subd.edit.softTransformPoints"
+        }
+    },
+    "subd/patch-grids.ts": {
+        "quadLevelOf": {
+            "internal": "how many times subd.limit.toNurbsPatches subdivides a cage before its faces are all quads, also read by the design document check"
+        },
+        "coarseQuadIdsOf": {
+            "internal": "which cage face each patch of subd.limit.toNurbsPatches comes from, also read by the design document check"
+        },
+        "coarseQuadsOf": {
+            "internal": "the faces of four points subd.limit.toNurbsPatches makes one patch each from"
+        },
+        "finerLevels": {
+            "internal": "keeps every level's connectivity on the way to the patches of subd.limit.toNurbsPatches"
+        },
+        "fineGridOf": {
+            "internal": "the subdivided points covering one patch of subd.limit.toNurbsPatches"
+        },
+        "controlGridOf": {
+            "internal": "one patch's control points with the row around it, behind subd.limit.toNurbsPatches"
+        },
+        "sectorsAround": {
+            "internal": "the faces round a point in turn, for the patch corners of subd.limit.toNurbsPatches"
+        }
+    },
+    "subd/patches.ts": {
+        "subdNurbsPatches": {
+            "exposedAs": "subd.limit.toNurbsPatches"
+        },
+        "checkedPatchLevels": {
+            "internal": "the levels rule of subd.limit.toNurbsPatches, also read by the design document check"
+        }
+    },
+    "subd/regions.ts": {
+        "selectionMask": {
+            "internal": "chosen faces as a mask on the internal topology"
+        },
+        "faceNormalOf": {
+            "internal": "the Newell normal of a cage face on the internal topology; polyline.polygonNormal is its public form"
+        },
+        "otherFaceOf": {
+            "internal": "internal topology"
+        },
+        "isSelectedFace": {
+            "internal": "chosen faces as a mask on the internal topology"
+        },
+        "regionShellOf": {
+            "internal": "the groups of chosen faces, their copied points and their outline, behind the extrude and inset edits"
+        },
+        "cornerOfShell": {
+            "internal": "the groups of chosen faces, their copied points and their outline, behind the extrude and inset edits"
+        }
+    },
+    "subd/rules.ts": {
+        "childSharpness": {
+            "internal": "subdivision rules on the internal topology"
+        },
+        "creasedEdgesAt": {
+            "internal": "subdivision rules on the internal topology"
+        },
+        "pointSharpness": {
+            "internal": "subdivision rules on the internal topology"
+        },
+        "subdivisionRules": {
+            "internal": "subdivision rules on the internal topology"
+        }
+    },
+    "subd/selection.ts": {
+        "subdFacesFacing": {
+            "exposedAs": "subd.select.facesFacing"
+        },
+        "subdFacesInBox": {
+            "exposedAs": "subd.select.facesInBox"
+        },
+        "subdFacesOfPoints": {
+            "exposedAs": "subd.select.facesOfPoints"
+        },
+        "subdFacesTagged": {
+            "exposedAs": "subd.select.facesTagged"
+        },
+        "subdFacesByIds": {
+            "exposedAs": "subd.select.facesByIds"
+        },
+        "subdPointsInBox": {
+            "exposedAs": "subd.select.pointsInBox"
+        },
+        "subdPointsOfFaces": {
+            "exposedAs": "subd.select.pointsOfFaces"
+        },
+        "subdEdgesOfFaces": {
+            "exposedAs": "subd.select.edgesOfFaces"
+        },
+        "subdEdgesInBox": {
+            "exposedAs": "subd.select.edgesInBox"
+        },
+        "subdEdgesOfPoints": {
+            "exposedAs": "subd.select.edgesOfPoints"
+        },
+        "subdEdgeLoop": {
+            "exposedAs": "subd.select.edgeLoop"
+        },
+        "subdEdgeRing": {
+            "exposedAs": "subd.select.edgeRing"
+        },
+        "subdGrow": {
+            "exposedAs": "subd.select.grow"
+        },
+        "subdShrink": {
+            "exposedAs": "subd.select.shrink"
+        },
+        "subdGrowPoints": {
+            "exposedAs": "subd.select.growPoints"
+        },
+        "subdShrinkPoints": {
+            "exposedAs": "subd.select.shrinkPoints"
+        },
+        "subdBoundaryOf": {
+            "exposedAs": "subd.select.boundaryOf"
+        }
+    },
+    "subd/subdivide.ts": {
+        "childLevel": {
+            "internal": "one level on the internal topology"
+        },
+        "pointCountAt": {
+            "internal": "the size guard for a level"
+        },
+        "checkedLevels": {
+            "internal": "input guard for level"
+        },
+        "subdividedPositions": {
+            "internal": "direct subdivision behind subd.limit"
+        },
+        "composedSubdivision": {
+            "internal": "composed levels behind subd.limit.compile"
+        }
+    },
+    "subd/subdivided-cage.ts": {
+        "subdSubdivideCage": {
+            "exposedAs": "subd.edit.subdivide"
+        }
+    },
+    "subd/symmetry.ts": {
+        "subdMirror": {
+            "exposedAs": "subd.edit.mirror"
+        },
+        "subdSymmetrize": {
+            "exposedAs": "subd.edit.symmetrize"
+        }
+    },
+    "subd/topology.ts": {
+        "faceLoopsOf": {
+            "internal": "internal topology"
+        },
+        "checkedFaceLoops": {
+            "internal": "input guard for faces"
+        },
+        "topologyOf": {
+            "internal": "internal topology, with the manifold and orientation checks"
+        },
+        "slotFacesOf": {
+            "internal": "internal topology"
+        },
+        "edgeCountOf": {
+            "internal": "internal topology"
+        },
+        "faceCountOf": {
+            "internal": "internal topology"
+        },
+        "cornerCountOf": {
+            "internal": "internal topology"
+        },
+        "isEveryFaceQuad": {
+            "internal": "internal topology"
+        },
+        "isBoundaryEdge": {
+            "internal": "internal topology"
+        },
+        "otherEnd": {
+            "internal": "internal topology"
+        },
+        "valenceOf": {
+            "internal": "internal topology"
+        },
+        "faceCountAt": {
+            "internal": "internal topology"
+        },
+        "isBoundaryPoint": {
+            "internal": "internal topology"
+        },
+        "edgeBetween": {
+            "internal": "internal topology"
+        },
+        "fansAt": {
+            "internal": "groups the faces around a point into fans for the cage checks and the edits"
+        },
+        "checkedFans": {
+            "internal": "input guard: one surface around each point"
+        },
+        "heldPoints": {
+            "internal": "internal topology"
+        },
+        "sharpnessOf": {
+            "internal": "maps 10 to infinitely sharp"
+        },
+        "levelOf": {
+            "internal": "internal topology"
+        },
+        "cornersOf": {
+            "internal": "internal topology"
+        },
+        "cornerIndexOf": {
+            "internal": "internal topology"
+        },
+        "slotOf": {
+            "internal": "internal topology"
+        },
+        "fanCount": {
+            "internal": "internal topology"
+        },
+        "boundaryNextOf": {
+            "internal": "the next point along each open boundary, for the cage summary and hole filling"
+        },
+        "boundaryLoopAt": {
+            "internal": "walks one open boundary from a point on it"
+        }
+    },
+    "subd/welding.ts": {
+        "subdWeldPoints": {
+            "exposedAs": "subd.edit.weldPoints"
+        },
+        "subdMergePoints": {
+            "exposedAs": "subd.edit.mergePoints"
+        },
+        "subdCollapseEdges": {
+            "exposedAs": "subd.edit.collapseEdges"
+        },
+        "subdDeleteFaces": {
+            "exposedAs": "subd.edit.deleteFaces"
+        }
+    },
     "text/stroke-font.ts": {
         "strokeFontInk": {
             "internal": "file-format plumbing: a line of drawing text measured and drawn in font units, behind io.drawing.textSize and io.drawing.textStrokes"
@@ -1089,6 +2087,14 @@
         },
         "strokeTextStrokes": {
             "internal": "file-format plumbing: a line of drawing text measured and drawn in font units, behind io.drawing.textSize and io.drawing.textStrokes"
+        }
+    },
+    "text/wording.ts": {
+        "counted": {
+            "internal": "a count and its noun, singular or plural, in base's refusals and file readers' messages"
+        },
+        "plural": {
+            "internal": "the singular or plural of a word for a count, in base's refusals and file readers' messages"
         }
     }
 }

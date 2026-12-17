@@ -117,6 +117,28 @@ export interface EdgeSource {
     }[];
 }
 
+/**
+ * The iso curves a mesh may carry, as `shapeToMesh` returns them with iso curves asked for: each a
+ * list of points.
+ */
+export interface IsoCurveSource {
+    isoCurveList?: readonly (readonly (readonly number[])[])[] | undefined;
+}
+
+/**
+ * The faces of a mesh in one set of flat arrays a renderer uploads, with a color for every vertex,
+ * and where each face's triangles are.
+ * @beta
+ */
+export interface ColoredMesh {
+    positions: Float32Array;
+    normals: Float32Array;
+    indices: Uint32Array;
+    /** Three or four numbers per vertex, as the merge asked; left out when the colors given do not fit the faces. */
+    colors?: Float32Array | undefined;
+    faceRanges: FaceRange[];
+}
+
 /** The drawing options that decide how a design build looks, as a renderer resolves them. */
 export interface DesignLookOptions {
     drawFaces: boolean;
@@ -128,6 +150,14 @@ export interface DesignLookOptions {
     wireColour?: string | undefined;
     edgeWidth: number;
     edgeOpacity: number;
+    /** The surface analysis value drawn blue; left out, the lowest the parts carry. */
+    analysisMin?: number | undefined;
+    /** The surface analysis value drawn red; left out, the highest the parts carry. */
+    analysisMax?: number | undefined;
+    /** Whether each face's iso curves are drawn. */
+    drawIsoCurves?: boolean | undefined;
+    /** The color of the iso curves, read only when they are drawn. */
+    isoCurvesColour?: string | undefined;
 }
 
 /** Parts by id and the components that place them; a build without components places each part once, where it was made. */
@@ -386,6 +416,25 @@ export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[],
 }
 
 /**
+ * The faces of a mesh merged in one pass into one set of flat arrays with a color for every vertex,
+ * in the mesh's order, with where each face's triangles are: how a renderer draws a surface
+ * analysis, whose colors replace the looks. `colors` holds one list per face, in the order of
+ * `faceList`, of `colorSize` numbers per vertex, four unless the merge asks for three; when a list
+ * does not fit its face no colors come back. With `reverseWinding` every triangle is wound the other way and with `flipNormals` the
+ * normals are turned round, as `lookedMeshOf` does.
+ * @param mesh - The mesh whose faces are merged
+ * @param colors - The colors of each face's vertices
+ * @param merge - The number of color components per vertex, 4 or 3, and the winding
+ * @returns The merged mesh and the range of each face
+ * @beta
+ */
+export function coloredMeshOf(mesh: LookMeshSource, colors: readonly ArrayLike<number>[], merge: MeshMerge = {}): ColoredMesh {
+    const parts = mesh.faceList.map((face, at): MeshPart => ({ ...meshPartOf(face), colors: colors[at] }));
+    const { positions, normals, indices, colors: merged } = mergedMeshBuffers(parts, merge);
+    return { positions, normals, indices, colors: merged, faceRanges: faceRangesOf(mesh.faceList) };
+}
+
+/**
  * The edges of a mesh as segments between consecutive points of each edge, with where each edge's
  * segments are. A missing point is skipped.
  * @param mesh - The mesh whose edges are cut into segments
@@ -457,7 +506,7 @@ export function designMeshKeyOf(part: DesignDrawnPart): string {
 }
 
 /** A mesh the worker made for a design part, as much of it as a cache counts. */
-export type DesignMesh = LookMeshSource & EdgeSource;
+export type DesignMesh = LookMeshSource & EdgeSource & IsoCurveSource;
 
 /** A mesh a drawer keeps for a design part under the part's `shapeHash`, as it hands it out, or as a caller hands it back before the drawer checks it. */
 export interface KeptDesignMesh<T = DesignMesh> {
@@ -467,14 +516,15 @@ export interface KeptDesignMesh<T = DesignMesh> {
 
 /**
  * How many numbers a mesh holds: its vertex, normal, index, texture coordinate and surface analysis
- * data and its edge points, which is what a cache of meshes weighs it by.
+ * data, its edge points and its iso curve points, which is what a cache of meshes weighs it by.
  * @param mesh - The mesh
  * @returns The count of numbers it holds
  */
 export function meshNumbersOf(mesh: DesignMesh): number {
     const faces = mesh.faceList.reduce((sum, face) => sum + face.vertexCoord.length + face.normalCoord.length + face.triIndexes.length + (face.uvs?.length ?? 0) + (face.analysisValues?.length ?? 0), 0);
     const edges = mesh.edgeList.reduce((sum, edge) => sum + edge.vertexCoord.length * 3, 0);
-    return faces + edges;
+    const isoCurves = (mesh.isoCurveList ?? []).reduce((sum, curve) => sum + curve.length * POSITION_SIZE, 0);
+    return faces + edges + isoCurves;
 }
 
 /**
@@ -607,6 +657,9 @@ export function designOptionsKeyOf(options: DesignLookOptions): string {
         edgeOpacity: options.edgeOpacity,
         faceColour: options.faceColour,
         faceOpacity: options.faceOpacity,
+        analysisMin: options.analysisMin ?? null,
+        analysisMax: options.analysisMax ?? null,
+        isoCurvesColour: options.drawIsoCurves ? options.isoCurvesColour ?? null : null,
     });
 }
 
@@ -651,7 +704,11 @@ export function samePlacements(first: ReadonlyMap<string, readonly PartPlacement
     return true;
 }
 
-/** The drawing options that change the mesh the worker makes of a kernel shape: how finely its faces are cut into triangles. */
+/**
+ * The drawing options that change the mesh the worker makes of a kernel shape: how finely its faces
+ * are cut into triangles, and what else the mesh carries: the values of a surface analysis and the
+ * iso curves of each face.
+ */
 export interface DesignMeshingOptions {
     precision: number;
     angularDeflection: number;
@@ -659,17 +716,45 @@ export interface DesignMeshingOptions {
     allowQualityDecrease: boolean;
     forceFaceDeflection: boolean;
     precisionShare?: number | undefined;
+    /** When false, no surface analysis is made, whatever `surfaceAnalysis` asks. */
+    drawFaces?: boolean | undefined;
+    /** The surface analysis whose values the faces carry; `none` or left out, they carry none. */
+    surfaceAnalysis?: string | undefined;
+    /** The pull direction of a `draftAngle` analysis, read only for it. */
+    draftDirection?: readonly number[] | undefined;
+    /** Whether the mesh carries the iso curves of each face. */
+    drawIsoCurves?: boolean | undefined;
+    /** How many iso curves of constant u each face gets, read only when they are drawn. */
+    isoCurvesU?: number | undefined;
+    /** How many iso curves of constant v each face gets, read only when they are drawn. */
+    isoCurvesV?: number | undefined;
+}
+
+const NO_SURFACE_ANALYSIS = "none";
+const DRAFT_ANGLE_ANALYSIS = "draftAngle";
+
+function analysisMeshingOf(options: DesignMeshingOptions): unknown[] {
+    const analysis = options.surfaceAnalysis;
+    if (options.drawFaces === false || analysis === undefined || analysis === NO_SURFACE_ANALYSIS) {
+        return [];
+    }
+    return [{ analysis, ...(analysis === DRAFT_ANGLE_ANALYSIS ? { draftDirection: options.draftDirection ?? null } : {}) }];
+}
+
+function isoMeshingOf(options: DesignMeshingOptions): unknown[] {
+    return options.drawIsoCurves ? [{ isoCurves: [options.isoCurvesU ?? null, options.isoCurvesV ?? null] }] : [];
 }
 
 /**
  * The drawing options that change a part's mesh, written out as text: what a drawer keeps the meshes
  * of design parts under, and what tells a redraw whether its parts must be meshed again. Colours,
- * opacities and the other look options are left out, so changing them never meshes a part again.
+ * opacities and the other look options are left out, so changing them never meshes a part again,
+ * while asking for a surface analysis or for iso curves does.
  * @param options - The resolved drawing options
  * @returns The text, the same for every set of options that meshes a shape the same way
  */
 export function designMeshingTextOf(options: DesignMeshingOptions): string {
-    return JSON.stringify([options.precision, options.angularDeflection, options.relativeDeflection, options.allowQualityDecrease, options.forceFaceDeflection, options.precisionShare ?? 0]);
+    return JSON.stringify([options.precision, options.angularDeflection, options.relativeDeflection, options.allowQualityDecrease, options.forceFaceDeflection, options.precisionShare ?? 0, ...analysisMeshingOf(options), ...isoMeshingOf(options)]);
 }
 
 /** The drawing options a design build's plan reads: the look, and the precision and the meshing options its parts are meshed with. */

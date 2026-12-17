@@ -1,5 +1,7 @@
 import type { Base } from "@bitbybit-dev/base";
-import { knotDomain, nurbsCurvePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { nurbsCurvePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { uniformKnots } from "@bitbybit-dev/base/lib/api/services/helpers/nurbs/forms";
+import { knotDomain } from "@bitbybit-dev/base/lib/api/services/helpers/nurbs/knots";
 import { WORLD_AXES, pointToWorld, vectorToWorld, type FrameAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { cross3, length3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { axisPlacementFrame, directionOf, pointOf } from "../build/placement";
@@ -222,8 +224,8 @@ class BrepDescription {
                 if (points.length < 2) {
                     throw new UnsupportedGeometryError(`#${curve} has fewer than two points`);
                 }
-                const knots = points.map((_, at) => at);
-                return { kind: "bspline", degree: 1, points: this.range(points.flat()), knots: this.range(knots), multiplicities: knots.map((_, at) => (at === 0 || at === knots.length - 1 ? 2 : 1)) };
+                const { knots, multiplicities } = uniformKnots(points.length, 1, false);
+                return { kind: "bspline", degree: 1, points: this.range(points.flat()), knots: this.range(knots), multiplicities };
             }
             default:
                 if (SPLINE_CURVES.has(type)) {

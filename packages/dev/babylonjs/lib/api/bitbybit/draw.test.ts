@@ -172,6 +172,7 @@ const privateMethodsOf = (value: unknown): DrawPrivateMethods => {
 
 const passThroughRange: DrawHelper["withSurfaceAnalysisRange"] = options => options;
 const passThroughWidth: DrawHelper["withEdgeWidthSized"] = options => options;
+const passThroughKept: DrawHelper["keepSurfaceAnalysisRange"] = drawn => drawn;
 
 const createDrawHelperDouble = () => ({
     drawPoints: vi.fn(),
@@ -192,6 +193,8 @@ const createDrawHelperDouble = () => ({
     drawSolidOrPolygonMeshes: vi.fn(),
     drawManifoldMesh: vi.fn(),
     drawManifoldMeshes: vi.fn(),
+    drawIndexedMesh: vi.fn(),
+    drawIndexedMeshes: vi.fn(),
     drawManifoldOrCrossSection: vi.fn(),
     drawManifoldsOrCrossSections: vi.fn(),
     drawOcctShapesAsync: vi.fn(),
@@ -201,6 +204,7 @@ const createDrawHelperDouble = () => ({
     handleDecomposedMesh: vi.fn(),
     withSurfaceAnalysisRange: passThroughRange,
     withEdgeWidthSized: passThroughWidth,
+    keepSurfaceAnalysisRange: passThroughKept,
     dispose: vi.fn(),
 });
 
@@ -2109,6 +2113,47 @@ describe("Draw unit tests", () => {
             // Assert
             expect(single).toBe(one);
             expect(list).toBe(many);
+        });
+
+        it("should draw an indexed mesh and a list of them from drawAnyAsync with the Manifold options, tagged as indexed meshes", async () => {
+            // Arrange
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+            const withNormals: Inputs.Base.IndexedMesh = { ...mesh, normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
+            const one = createMockMesh("indexed-mesh");
+            const many = createMockMesh("indexed-meshes");
+            mockDrawHelper.drawIndexedMesh = vi.fn().mockReturnValue(one);
+            mockDrawHelper.drawIndexedMeshes = vi.fn().mockReturnValue(many);
+            mockDrawHelper.drawManifoldMesh = vi.fn();
+
+            // Act
+            const single = await draw.drawAnyAsync({ entity: mesh, options: { faceColour: "#00ff00" } });
+            const list = await draw.drawAnyAsync({ entity: [mesh, withNormals] });
+
+            // Assert
+            expect(single).toBe(one);
+            expect(list).toBe(many);
+            expect(mockDrawHelper.drawIndexedMesh).toHaveBeenCalledWith(mesh, expect.objectContaining({ faceColour: "#00ff00", minSharpAngle: 40, computeNormals: true }));
+            expect(mockDrawHelper.drawIndexedMeshes).toHaveBeenCalledWith([mesh, withNormals], expect.objectContaining({ minSharpAngle: 40 }));
+            expect(mockDrawHelper.drawManifoldMesh).not.toHaveBeenCalled();
+            expect([one.metadata.type, many.metadata.type]).toEqual([Inputs.Draw.drawingTypes.indexedMesh, Inputs.Draw.drawingTypes.indexedMesh]);
+        });
+
+        it("should redraw an indexed mesh and a list of them with the options the earlier mesh kept", async () => {
+            // Arrange
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+            const drawn = createMockMesh("indexed-mesh");
+            mockDrawHelper.drawIndexedMesh = vi.fn().mockReturnValue(drawn);
+            mockDrawHelper.drawIndexedMeshes = vi.fn().mockReturnValue(drawn);
+            const previous = createMockMesh("previous");
+            previous.metadata = { options: { faceColour: "#654321" } };
+
+            // Act
+            await draw.drawAnyAsync({ entity: mesh, babylonMesh: previous });
+            await draw.drawAnyAsync({ entity: [mesh], babylonMesh: previous });
+
+            // Assert
+            expect(mockDrawHelper.drawIndexedMesh).toHaveBeenCalledWith(mesh, expect.objectContaining({ faceColour: "#654321" }));
+            expect(mockDrawHelper.drawIndexedMeshes).toHaveBeenCalledWith([mesh], expect.objectContaining({ faceColour: "#654321" }));
         });
 
         it("handleJscadMesh should use options from babylonMesh metadata", async () => {

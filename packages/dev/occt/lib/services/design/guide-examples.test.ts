@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
+import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
 import { BaseBitByBit } from "@bitbybit-dev/base";
@@ -24,6 +25,8 @@ const SMALLEST_PORT = 2;
 const LARGEST_PORT = 5;
 const CLOSED_CORNER_THICKNESS = 2;
 const VOLUME_SHARE = 1e-6;
+const PLAIN_LID_VOLUME = 19_200;
+const HIGHEST_RISE = 15;
 const PORTS_APART = Math.PI * (LARGEST_PORT * LARGEST_PORT - SMALLEST_PORT * SMALLEST_PORT) * CLOSED_CORNER_THICKNESS;
 
 interface GuideRecord {
@@ -59,9 +62,9 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document, five sheet metal documents and an assembly document", () => {
+    it("should show a part document, a domed lid, a soap bar, five sheet metal documents and an assembly document", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {
@@ -88,6 +91,50 @@ describe("the design documents guide", () => {
         expect(result.issues).toEqual([]);
         expect([part.id, part.properties["partNumber"], part.connectors.map(connector => connector.id)]).toEqual(["bracket", "BRK-60x40", ["pivotTop", "pivotBottom"]]);
         expect(part.mass).toBeGreaterThan(0);
+    });
+
+    it("should show a lid whose top domes by its rise, and is the plain block at a rise of 0", () => {
+        // Arrange
+        const document = documents.get("domed-lid.design.json")!;
+        const volumeAt = (rise: number): number => {
+            const result = occt.design.build({ document, parameters: { rise } });
+            expect(result.report.map(entry => [entry.id, entry.status])).toEqual([["outline", "ok"], ["lid", "ok"], ["dome", "ok"]]);
+            return occt.shapes.solid.getSolidVolume({ shape: result.parts[0]!.shape });
+        };
+
+        // Act
+        const issues = occt.design.validate({ document });
+        const volumes = [0, 1, HIGHEST_RISE].map(volumeAt);
+
+        // Assert
+        expect(issues).toEqual([]);
+        expect(volumes[0]).toBeCloseTo(PLAIN_LID_VOLUME, DEGREE_PLACES);
+        expect(volumes[1]).toBeGreaterThan(PLAIN_LID_VOLUME);
+        expect(volumes[2]).toBeGreaterThan(volumes[1]!);
+    });
+
+    it("should show a soap bar that sits flatter the sharper its base's edges, its top and base named by their tags", () => {
+        // Arrange
+        const document = documents.get("soap-bar.design.json")!;
+        const builtAt = (flat: number): Models.OCCT.DesignBuiltPart<TopoDS_Shape> => {
+            const result = occt.design.build({ document, parameters: { flat } });
+            expect(result.report.map(entry => [entry.id, entry.status])).toEqual([["bar", "ok"]]);
+            return result.parts[0]!;
+        };
+
+        // Act
+        const issues = occt.design.validate({ document });
+        const [rounded, sitting, flattest] = [0, 2, 4].map(builtAt);
+
+        // Assert
+        expect(issues).toEqual([]);
+        [rounded, sitting, flattest].forEach(part => {
+            expect(occt.shapeFix.isValid({ shape: part!.shape })).toBe(true);
+            expect(part!.faceNames.map(names => names.filter(name => !name.includes(":f")))).toEqual([["bar:base"], ["bar:top"], ["bar:surface"], ["bar:surface"], ["bar:surface"], ["bar:surface"]]);
+        });
+        const [low, middle, high] = [rounded, sitting, flattest].map(part => occt.shapes.solid.getSolidVolume({ shape: part!.shape }));
+        expect(middle).toBeGreaterThan(low!);
+        expect(high).toBeGreaterThan(middle!);
     });
 
     it("should show an assembly that builds from the part document beside it, turned by its joint", () => {

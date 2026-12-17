@@ -3,7 +3,7 @@ import { InputError } from "@bitbybit-dev/base";
 import type { FlangeBoltSizes, FlangeNutSizes, FlatHeadScrewSizes, HexBoltSizes, HexNutSizes, SetScrewSizes, SocketHeadCapScrewSizes, ThreadSizes, WasherSizes } from "@bitbybit-dev/base";
 import type * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
-import { checkedWithin } from "../../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kernelObjects, releasedOnError } from "../../base/release";
 import { dowelPinRule, flatScrewRule, hexBoltRule, hexNutRule, setScrewRule, socketScrewRule, washerRule } from "./fastener-faces";
 import type { PartBuilder } from "../part-builder";

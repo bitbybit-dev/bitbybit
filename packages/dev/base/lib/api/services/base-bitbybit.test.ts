@@ -11,9 +11,11 @@ import { Lists } from "./lists";
 import { Logic } from "./logic";
 import { MathBitByBit } from "./math";
 import { MeshBitByBit } from "./mesh";
+import { Nurbs } from "./nurbs";
 import { Point } from "./point";
 import { Polyline } from "./polyline";
 import { Recipes } from "./recipes";
+import { Subd } from "./subd";
 import { TextBitByBit } from "./text";
 import { Transforms } from "./transforms";
 import { Vector } from "./vector";
@@ -28,10 +30,12 @@ describe("BaseBitByBit", () => {
         // Assert
         expect([
             base.geometryHelper, base.math, base.vector, base.transforms, base.lists, base.point, base.line, base.polyline, base.mesh,
-            base.textService, base.io, base.frame, base.color, base.logic, base.dates, base.engineering, base.recipes,
+            base.textService, base.io, base.frame, base.color, base.logic, base.dates, base.engineering, base.recipes, base.nurbs,
+            base.subd,
         ].map(service => service.constructor)).toEqual([
             GeometryHelper, MathBitByBit, Vector, Transforms, Lists, Point, Line, Polyline, MeshBitByBit,
-            TextBitByBit, IoBitByBit, Frame, Color, Logic, Dates, Engineering, Recipes,
+            TextBitByBit, IoBitByBit, Frame, Color, Logic, Dates, Engineering, Recipes, Nurbs,
+            Subd,
         ]);
     });
 

@@ -3,7 +3,7 @@ import type { OccHelper } from "../../occ-helper";
 import * as Inputs from "../../api/inputs";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
-import { checkedDirection, checkedWithin } from "../base/input-checks";
+import { checkedDirection, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { released } from "../base/release";
 
 /**

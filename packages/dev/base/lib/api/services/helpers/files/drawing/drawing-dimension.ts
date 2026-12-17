@@ -3,6 +3,7 @@ import type * as Resolved from "../../../../resolved-inputs";
 import { InputError } from "../../../../kernel-calls";
 import { simplex } from "../../../../models/simplex";
 import { conicArcSamples } from "../../curves/conic-arcs";
+import { checkedWhole } from "../../geometry/input-checks";
 import { degreesOf, radiansOf, roundedTo } from "../../geometry/scalars";
 import { add2, between2, distance2, dot2, leftOf2, polar2, scale2, subtract2, unit2Of } from "../../geometry/vectors";
 import { strokeTextAdvance, strokeTextStrokes } from "../../text/stroke-font";
@@ -41,11 +42,7 @@ const amountOf = (value: unknown, property: string): number | undefined => {
 };
 
 const decimalPlacesOf = (value: unknown): number => {
-    const places = finiteNumber(value, "decimalPlaces");
-    if (!Number.isInteger(places) || places < 0 || places > MOST_DECIMAL_PLACES) {
-        throw new InputError(`\`decimalPlaces\` must be a whole number from 0 to ${MOST_DECIMAL_PLACES}; it is ${places}.`, "decimalPlaces");
-    }
-    return places;
+    return checkedWhole(finiteNumber(value, "decimalPlaces"), "decimalPlaces", 0, MOST_DECIMAL_PLACES);
 };
 
 const writtenNumber = (value: number, places: number): string => {

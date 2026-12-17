@@ -57,6 +57,29 @@ export class OCCTSolid {
     }
 
     /**
+     * Makes a solid bounded by NURBS faces following the smooth surface of a closed subdivision cage,
+     * the patches `subd.limit.toNurbsPatches` gives, joined along shared edges.
+     *
+     * A cage with a border bounds no volume and is refused; `shapes.shell.fromSubd` makes an open
+     * shell of it. Experimental: the inputs may still change.
+     * @param inputs - The cage, the continuity, the levels and the tolerance
+     * @returns The solid
+     * @group from
+     * @shortname solid from subd
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const cage = bitbybit.subd.create.box({ width: 4, height: 2, length: 2 });
+     * const pebble = await bitbybit.occt.shapes.solid.fromSubd({ cage });
+     * const volume = await bitbybit.occt.shapes.solid.getSolidVolume({ shape: pebble });
+     * ```
+     */
+    fromSubd(inputs: Inputs.OCCT.SubdToShapeDto): Promise<Inputs.OCCT.TopoDSSolidPointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.solid.fromSubd", inputs);
+    }
+
+    /**
      * Sews faces and shells that close a volume into one solid, turned so its material is inside,
      * which builds a body face by face without a boolean.
      *

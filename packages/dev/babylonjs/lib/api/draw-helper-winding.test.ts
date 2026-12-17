@@ -179,4 +179,68 @@ describe("how the faces and back faces BabylonJS draws are wound", () => {
             expect(windingOf(backOf(drawn))).toEqual({ indices: [0, 2, 1], normals: BACK_NORMALS });
         });
     });
+
+    describe("an indexed mesh", () => {
+        const triangle = (): Inputs.Base.IndexedMesh => ({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] });
+
+        it("should draw its triangle as a Manifold mesh's is drawn, wound the other way in front and once more behind, shaded by the normals it gives", () => {
+            // Arrange
+            const mesh = { ...triangle(), normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
+
+            // Act
+            const drawn = drawHelper.drawIndexedMesh(mesh, { drawTwoSided: true })!;
+
+            // Assert
+            expect(windingOf(drawn)).toEqual({ indices: [2, 1, 0], normals: FRONT_NORMALS });
+            expect(windingOf(backOf(drawn))).toEqual({ indices: [0, 2, 1], normals: BACK_NORMALS });
+        });
+
+        it("should shade a mesh without normals by normals worked out from its counter-clockwise triangles, facing the side they face", () => {
+            // Act
+            const drawn = drawHelper.drawIndexedMesh(triangle(), { drawTwoSided: false })!;
+
+            // Assert
+            expect(windingOf(drawn)).toEqual({ indices: [2, 1, 0], normals: FRONT_NORMALS });
+            expect(surfacesOf(drawn).filter(mesh => mesh.name.includes("backFace"))).toHaveLength(0);
+        });
+
+        it("should keep the normals it gives rather than work them out, however they point", () => {
+            // Arrange
+            const mesh = { ...triangle(), normals: [1, 0, 0, 0, 1, 0, 0, 0, -1] };
+
+            // Act
+            const drawn = drawHelper.drawIndexedMesh(mesh, { drawTwoSided: false, computeNormals: false })!;
+
+            // Assert
+            expect(windingOf(drawn).normals).toEqual([1, 0, 0, 0, 1, 0, 0, 0, -1]);
+        });
+
+        it("should draw a list as one mesh holding one mesh per indexed mesh, and leave every mesh it was given as it was", () => {
+            // Arrange
+            const meshes = [triangle(), { ...triangle(), normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] }];
+            const given = structuredClone(meshes);
+
+            // Act
+            const drawn = drawHelper.drawIndexedMeshes(meshes, { drawTwoSided: false });
+
+            // Assert
+            expect(drawn.getChildMeshes(true).map(child => windingOf(child as BABYLON.Mesh))).toEqual([
+                { indices: [2, 1, 0], normals: FRONT_NORMALS },
+                { indices: [2, 1, 0], normals: FRONT_NORMALS },
+            ]);
+            expect(meshes).toEqual(given);
+        });
+
+        it("should refuse a list with a mesh it cannot draw, naming it by its place, before adding anything to the scene", () => {
+            // Arrange
+            const before = scene.meshes.length;
+
+            // Act
+            const drawList = (): BABYLON.Mesh => drawHelper.drawIndexedMeshes([triangle(), { ...triangle(), indices: [0, 1, 3] }], { drawTwoSided: true });
+
+            // Assert
+            expect(drawList).toThrow("Indexed mesh 1 cannot be drawn: a triangle points at point 3 of its 3 points");
+            expect(scene.meshes).toHaveLength(before);
+        });
+    });
 });

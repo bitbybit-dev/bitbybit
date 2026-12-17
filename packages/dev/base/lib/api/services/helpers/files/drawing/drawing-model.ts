@@ -6,12 +6,13 @@ import { clampedForm, clampedUniformKnots, periodicUniformForm } from "../../cur
 import type { NurbsCurveForm } from "../../curves/nurbs-forms";
 import { unitOf } from "../../geometry/frame-axes";
 import { radiansOf } from "../../geometry/scalars";
+import { degreeIssue } from "../../nurbs/checks";
 import { distance3, dot3 } from "../../geometry/vectors";
 import { simplex } from "../../../../models/simplex";
 import { strokeTextAdvance } from "../../text/stroke-font";
 import type { DrawingArc, DrawingCircle, DrawingEllipse, DrawingHatch, DrawingLine, DrawingPart, DrawingPath, DrawingPolyline, DrawingSegment, DrawingSpline, DrawingText, DrawingTextAnchor } from "./drawing-types";
 import {
-    CONTROL_CHARACTER, DEFAULT_LAYER, DEFAULT_SPLINE_DEGREE, FIRST_PRINTABLE_CODE, FORBIDDEN_LAYER_CHARACTERS, FULL_TURN_DEGREES, HIGHEST_SPLINE_DEGREE, LARGEST_NUMBER,
+    CONTROL_CHARACTER, DEFAULT_LAYER, DEFAULT_SPLINE_DEGREE, FIRST_PRINTABLE_CODE, FORBIDDEN_LAYER_CHARACTERS, FULL_TURN_DEGREES, LARGEST_NUMBER,
     LEAST_WEIGHT, LONGEST_TEXT, PERPENDICULAR_COSINE, POINT_SIZES, SAME_POINT, TEXT_ANCHORS,
 } from "./drawing.constants";
 import { DXF_MAX_NAME_LENGTH } from "../dxf/dxf.constants";
@@ -146,8 +147,9 @@ const checkedKnots = (knots: number[], pointCount: number, degree: number, prope
 const splineOf = (segment: Record<string, unknown>, property: string): DrawingSpline => {
     const points = (segment["controlPoints"] as unknown[]).map((point, at) => pointOf(point, `${property}.controlPoints[${at}]`));
     const degree = segment["degree"] === undefined ? DEFAULT_SPLINE_DEGREE : finiteNumber(segment["degree"], `${property}.degree`);
-    if (!Number.isInteger(degree) || degree < 1 || degree > HIGHEST_SPLINE_DEGREE) {
-        throw new InputError(`\`${property}.degree\` must be a whole number from 1 to ${HIGHEST_SPLINE_DEGREE}; it is ${degree}.`, `${property}.degree`);
+    const degreeProblem = degreeIssue(degree);
+    if (degreeProblem !== undefined) {
+        throw new InputError(`\`${property}.degree\` ${degreeProblem}; it is ${degree}.`, `${property}.degree`);
     }
     if (points.length <= degree) {
         throw new InputError(`\`${property}.controlPoints\` must hold more points than the degree (${degree}); it holds ${points.length}.`, `${property}.controlPoints`);

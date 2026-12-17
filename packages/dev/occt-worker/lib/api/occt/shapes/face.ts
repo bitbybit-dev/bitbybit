@@ -81,6 +81,30 @@ export class OCCTFace {
     }
 
     /**
+     * Rebuilds a face as a NURBS surface through a grid of points sampled on it, and measures how
+     * far the result strays.
+     *
+     * The grid spans the face's parameter rectangle, so a trimmed face is rebuilt over all of it.
+     * `deviation` is the largest gap on a grid twice as fine. Experimental: the inputs and the result
+     * may still change.
+     * @param inputs - The face, the sample counts and the fit settings, as `fromPointGrid` takes them
+     * @returns The new face and how far it strays from the original
+     * @group rebuild
+     * @shortname refit nurbs
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const cylinder = await bitbybit.occt.shapes.solid.createCylinder({ radius: 5, height: 10 });
+     * const wall = await bitbybit.occt.shapes.face.getFace({ shape: cylinder, index: 0 });
+     * const { face, deviation } = await bitbybit.occt.shapes.face.refitNurbs({ shape: wall, samplesU: 16, samplesV: 4 });
+     * ```
+     */
+    refitNurbs(inputs: Inputs.OCCT.RefitNurbsDto<Inputs.OCCT.TopoDSFacePointer>): Promise<Models.OCCT.RefittedFace<Inputs.OCCT.TopoDSFacePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.refitNurbs", inputs);
+    }
+
+    /**
      * Collects diagnostic facts about a face: its surface type, U and V degrees, control point and
      * knot counts, whether U or V are closed, periodic or rational, the UV bounds, area, planarity,
      * orientation and the number of wires and edges.
@@ -399,6 +423,103 @@ export class OCCTFace {
      */
     fromPointGrid(inputs: Inputs.OCCT.FaceFromPointGridDto): Promise<Inputs.OCCT.TopoDSFacePointer> {
         return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.fromPointGrid", inputs);
+    }
+
+    /**
+     * Creates the face that covers the whole of a NURBS surface.
+     *
+     * The surface comes as the `nurbs.surface` methods make and edit it, so a net shaped there
+     * becomes a face to sew, thicken or cut. A surface that closes on itself gets a seam edge.
+     * Experimental: the inputs may still change.
+     * @param inputs - The NURBS surface
+     * @returns The face
+     * @group from
+     * @shortname face from nurbs surface
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const poles = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => [i * 3, j * 3, (i - 1.5) * (j - 1.5)] as Bit.Inputs.Base.Point3));
+     * const surface = bitbybit.nurbs.surface.create({ degreeU: 3, degreeV: 3, poles });
+     * const face = await bitbybit.occt.shapes.face.fromNurbsSurface({ surface });
+     * ```
+     */
+    fromNurbsSurface(inputs: Inputs.OCCT.FaceFromNurbsSurfaceDto): Promise<Inputs.OCCT.TopoDSFacePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.fromNurbsSurface", inputs);
+    }
+
+    /**
+     * Reads the surface of a face as a NURBS surface, to shape with the `nurbs.surface` methods.
+     *
+     * A face on another kind of surface is converted over the part it covers when `convert` is set,
+     * and refused otherwise. `untrimmed` tells whether the face covers the whole surface, which
+     * `replaceSurface` needs. Experimental: the result may still change.
+     * @param inputs - The face and whether to convert a surface of another kind
+     * @returns The surface, the kind it was read from and whether the face covers all of it
+     * @group nurbs
+     * @shortname nurbs surface of
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const top = await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 });
+     * const { surface, kind, untrimmed } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: top, convert: true });
+     * ```
+     */
+    nurbsSurfaceOf(inputs: Inputs.OCCT.NurbsSurfaceOfFaceDto<Inputs.OCCT.TopoDSFacePointer>): Promise<Models.OCCT.FaceNurbsSurface> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.nurbsSurfaceOf", inputs);
+    }
+
+    /**
+     * Moves one face of a shape onto a new NURBS surface, keeping its edges and every other face.
+     *
+     * The face must cover its whole surface, and the new surface's sides must keep to its edges
+     * within `tolerance`: move the inner control points of the net `nurbsSurfaceOf` reads. The shape
+     * given is left unchanged. Experimental: the inputs may still change.
+     * @param inputs - The shape, the face's index, the new surface and the tolerance
+     * @returns A new shape with the face on the new surface
+     * @group nurbs
+     * @shortname replace surface
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const { surface } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 }), convert: true });
+     * const finer = bitbybit.nurbs.surface.refine({ surface: bitbybit.nurbs.surface.elevateDegree({ surface, degreeU: 3, degreeV: 3 }), poleCountU: 6, poleCountV: 6 });
+     * const domed = bitbybit.nurbs.surface.movePoles({ surface: finer, poleIndexes: [[2, 2], [2, 3], [3, 2], [3, 3]], translations: [[0, 3, 0], [0, 3, 0], [0, 3, 0], [0, 3, 0]] });
+     * const shape = await bitbybit.occt.shapes.face.replaceSurface({ shape: box, index: 5, surface: domed });
+     * ```
+     */
+    replaceSurface(inputs: Inputs.OCCT.ReplaceFaceSurfaceDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.replaceSurface", inputs);
+    }
+
+    /**
+     * Moves one face of a shape onto a new NURBS surface as `replaceSurface` does, and reports one
+     * history, the shape's.
+     *
+     * Every face, edge and vertex lists the one it became; the face on the new surface lists its
+     * new face. Experimental: the inputs and the history may still change.
+     * @param inputs - The shape, the face's index, the new surface and the tolerance
+     * @returns A new shape with the face on the new surface, and the history of the shape as the one entry of `histories`
+     * @group nurbs
+     * @shortname replace surface with history
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const { surface } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 }), convert: true });
+     * const finer = bitbybit.nurbs.surface.refine({ surface: bitbybit.nurbs.surface.elevateDegree({ surface, degreeU: 3, degreeV: 3 }), poleCountU: 6, poleCountV: 6 });
+     * const domed = bitbybit.nurbs.surface.movePoles({ surface: finer, poleIndexes: [[2, 2], [2, 3], [3, 2], [3, 3]], translations: [[0, 3, 0], [0, 3, 0], [0, 3, 0], [0, 3, 0]] });
+     * const { shape, histories: [history] } = await bitbybit.occt.shapes.face.replaceSurfaceWithHistory({ shape: box, index: 5, surface: domed });
+     * const domedFace = history.faces[5];
+     * ```
+     */
+    replaceSurfaceWithHistory(inputs: Inputs.OCCT.ReplaceFaceSurfaceDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Models.OCCT.ShapeWithHistories<Inputs.OCCT.TopoDSShapePointer>> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.face.replaceSurfaceWithHistory", inputs);
     }
 
     /**

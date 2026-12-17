@@ -4,7 +4,8 @@ import * as Inputs from "../api/inputs";
 import type * as Models from "../api/models";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../api/resolved-inputs";
-import { checkedNumber, checkedShape, checkedShapes } from "./base/input-checks";
+import { checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, checkedShapes } from "./base/input-checks";
 
 const FAULT_TYPES: Readonly<Record<string, Inputs.OCCT.shapeTypeEnum>> = {
     vertex: Inputs.OCCT.shapeTypeEnum.vertex,

@@ -64,6 +64,8 @@ export function createSharedServices(context: ContextBase): SharedServices {
         text: base.textService,
         dates: base.dates,
         mesh: base.mesh,
+        nurbs: base.nurbs,
+        subd: base.subd,
         setSettings,
         setConventions,
     };

@@ -3,7 +3,7 @@ import * as Inputs from "../../api/inputs";
 import type { Base } from "../../api/inputs";
 import { released, releasedOnError } from "./release";
 import { withKernelErrorsRead } from "./kernel-refusals";
-import { checkedWithin } from "./input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { InputError } from "@bitbybit-dev/base";
 import { length3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 

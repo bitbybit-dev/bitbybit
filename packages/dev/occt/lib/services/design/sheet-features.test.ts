@@ -567,7 +567,7 @@ describe("OCCT design: sheet metal features", () => {
             // Assert
             expect(failures).toEqual([
                 ["fold", "/features/2/face: the face is not a region's inside face: name one by its role inside, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }"],
-                ["fold", "/features/2/face: one face is needed here, and the reference finds 4: give it a count of 1, a from or a filter"],
+                ["fold", "/features/2/face: one face is needed here, and the reference finds 4: narrow it with a from, a copy or a filter"],
             ]);
         });
 

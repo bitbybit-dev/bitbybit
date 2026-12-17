@@ -274,9 +274,11 @@ export function combined(join: Join, shape: TopoDS_Shape, tools: TopoDS_Shape[],
 
 type Sweeping = Models.OCCT.DesignExtrudeFeature | Models.OCCT.DesignRevolveFeature | Models.OCCT.DesignSweepFeature | Models.OCCT.DesignLoftFeature;
 
-function joined(feature: Sweeping, tool: TopoDS_Shape, toolNames: FaceNames, path: string, run: DesignRun): DesignOutcome {
+/** Starts a body of `tool` when the feature names no body, or joins `tool` to the one it names as its `join` says, carrying both shapes' names and the cage a subd feature read. */
+export function joined(feature: Pick<Sweeping, "body" | "join">, tool: TopoDS_Shape, toolNames: FaceNames, path: string, run: DesignRun, cage?: Models.OCCT.DesignBuiltCage): DesignOutcome {
+    const listed = cage === undefined ? {} : { cage };
     if (feature.body === undefined) {
-        return { kind: "body", shape: tool, names: toolNames };
+        return { kind: "body", shape: tool, names: toolNames, ...listed };
     }
     const body = bodyOf(feature.body, run);
     try {
@@ -286,7 +288,7 @@ function joined(feature: Sweeping, tool: TopoDS_Shape, toolNames: FaceNames, pat
             : notedBoolean(checkedJoin(join, body.shape, tool, () => combinedQuietly(join, body.shape, [tool], run), path, run), run);
         noteIdleTools(join, result, body.shape, [tool], [undefined], run);
         const sources: NamedSource[] = [{ names: body.names, history: result.histories[0]! }, { names: toolNames, history: result.histories[1]! }];
-        return releasedOnError([result.shape], () => ({ kind: "body", shape: result.shape, names: carryNames(faceCount(result.shape, run), sources, new Map()) }));
+        return releasedOnError([result.shape], () => ({ kind: "body", shape: result.shape, names: carryNames(faceCount(result.shape, run), sources, new Map()), ...listed }));
     } finally {
         release(tool);
     }

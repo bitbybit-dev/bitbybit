@@ -6,6 +6,26 @@ export const FULL_TURN = 360;
 
 export const DIMENSIONS = 3;
 
+export const FREEFORM_DEGREE = 3;
+
+export const FREEFORM_CONTINUITY = "tangent";
+
+export const FREEFORM_CONTINUITIES = ["position", "tangent", "curvature"] as const;
+
+export const FREEFORM_SIDES = ["uStart", "uEnd", "vStart", "vEnd"] as const;
+
+export const SUBD_CONTINUITIES = ["position", "tangent"] as const;
+
+export const SUBD_SURFACE_ROLE = "surface";
+
+export const SUBD_BORDER_REFUSAL = "the cage has a border, so its surface bounds no volume to join to a body: close the cage, or leave body out to start a surface body";
+
+export const SUBD_CAGE_ID_KEYS: ReadonlySet<string> = new Set(["pointIds", "faceIds", "a", "b", "corners", "tags"]);
+
+export const FACE_RENAMING_FEATURES: ReadonlySet<string> = new Set(["operation", "script"]);
+
+export const RESHAPING_OPERATIONS: ReadonlySet<string> = new Set(["shapes.face.replaceSurface", "shapes.face.replaceSurfaceWithHistory"]);
+
 export const QUARTER_SINES: ReadonlyMap<number, number> = new Map<number, number>([[0, 0], [30, 0.5], [45, Math.SQRT1_2], [60, Math.sqrt(3) / 2], [RIGHT_ANGLE, 1]]);
 
 

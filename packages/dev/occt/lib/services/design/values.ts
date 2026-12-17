@@ -4,7 +4,7 @@ import type { DocumentFunction, DocumentFunctions, ExpressionNode, ExpressionVal
 import { BUILT_IN_FUNCTIONS, ExpressionError, RESERVED_PARAMETER_NAMES, callsIn, evaluateExpression, namesIn, nestingOf, parseExpression } from "./expressions";
 import { DesignProblem, pointer } from "./problems";
 import { checkKeys, checkLabel, checkText } from "./structure";
-import { DIMENSIONS } from "./constants";
+import { DIMENSIONS, SUBD_CAGE_ID_KEYS } from "./constants";
 import type { ConfigurationValues, DesignValueMap, DesignValues, ParameterChoice, ParameterSpec, ParameterType, ParsedExpression, ReadMode, TemplatePiece, ValuedDocument } from "./values-types";
 
 export type { DesignValues, ParameterChoice, TemplatePiece } from "./values-types";
@@ -578,7 +578,8 @@ const WORD_OR_VECTOR_KEYS = new Set(["direction"]);
  * a string under a key that names something (`type`, ids, `of`, `role`, a material, a colour, a unit,
  * a sheet feature's words such as `side`) is a name, and so is a `direction` that is one string, such
  * as a flange's `up`, where a list under it is a vector of expressions; in `properties` a string is a
- * template; in an operation's `params` a string is a literal and only `{ "expr" }` computes; elsewhere
+ * template; in an operation's `params` a string is a literal and only `{ "expr" }` computes; in a subd
+ * cage its point, face and crease-end ids, corners and tags are names; elsewhere
  * a string is an expression, a reference's `filter` included, where a text input's word reads as a
  * name only if a parameter has it. Only names `parameters` declares are
  * returned; a set of names or a map of values both serve.
@@ -586,7 +587,7 @@ const WORD_OR_VECTOR_KEYS = new Set(["direction"]);
 export function parametersIn(value: unknown, parameters: Pick<ReadonlySet<string>, "has">): Set<string> {
     const names = new Set<string>();
     const add = (found: string[]): void => found.forEach(name => names.add(name));
-    const visit = (inner: unknown, mode: ReadMode, key: string | undefined, listed = false): void => {
+    const visit = (inner: unknown, mode: ReadMode, key: string | undefined, listed = false, inCage = false): void => {
         if (typeof inner === "string") {
             if (key !== undefined && ((TEXT_KEYS.has(key) && key !== "expr") || (WORD_OR_VECTOR_KEYS.has(key) && !listed))) {
                 return;
@@ -597,11 +598,15 @@ export function parametersIn(value: unknown, parameters: Pick<ReadonlySet<string
                 add(quietNames(() => templatePieces(inner, "").flatMap(piece => "expression" in piece ? namesIn(parseExpression(piece.expression)) : [])));
             }
         } else if (Array.isArray(inner)) {
-            inner.forEach(item => visit(item, mode, key, true));
+            inner.forEach(item => visit(item, mode, key, true, inCage));
         } else if (typeof inner === "object" && inner !== null) {
+            const cage = inCage || key === "cage";
             for (const [innerKey, item] of Object.entries(inner)) {
+                if (cage && SUBD_CAGE_ID_KEYS.has(innerKey)) {
+                    continue;
+                }
                 const innerMode: ReadMode = innerKey === "properties" ? "template" : innerKey === "params" ? "literal" : mode;
-                visit(item, innerMode, innerKey);
+                visit(item, innerMode, innerKey, false, cage);
             }
         }
     };

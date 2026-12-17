@@ -356,6 +356,46 @@ describe("Point unit tests", () => {
             });
         });
 
+        describe("closestIndexesWithin", () => {
+            it("should list for each point the nearest targets within the radius, with ties within the tolerance, and nothing beyond it", () => {
+                // Act
+                const found = point.closestIndexesWithin({ points: [[1, 0, 0], [9, 0, 0], [3.9, 0, 0]], targets: [[0, 0, 0], [2, 0, 0], [4, 0, 0]], radius: 2 });
+
+                // Assert
+                expect(found).toEqual([[0, 1], [], [2]]);
+            });
+
+            it("should agree with measuring every target, and leave its inputs as they were", () => {
+                // Arrange
+                const points = Array.from({ length: 60 }, (_, at): Inputs.Base.Point3 => [Math.sin(at * 1.7) * 3, Math.cos(at * 0.9) * 3, Math.sin(at * 0.4) * 3]);
+                const targets = points.filter((_, at) => at % 4 === 0).map((target): Inputs.Base.Point3 => [target[0] + 0.1, target[1], target[2]]);
+                const before = JSON.stringify([points, targets]);
+
+                // Act
+                const found = point.closestIndexesWithin({ points, targets, radius: 1.2, tolerance: 0 });
+
+                // Assert
+                found.forEach((indexes, at) => {
+                    const distances = targets.map((target) => Math.hypot(target[0] - points[at]![0], target[1] - points[at]![1], target[2] - points[at]![2]));
+                    const least = Math.min(...distances);
+                    expect(indexes).toEqual(least < 1.2 ? distances.flatMap((distance, target) => (distance <= least ? [target] : [])) : []);
+                });
+                expect(JSON.stringify([points, targets])).toBe(before);
+            });
+
+            it("should find nothing with a radius of 0, and refuse points that are not points and a radius below 0", () => {
+                // Act
+                const none = point.closestIndexesWithin({ points: [[0, 0, 0]], targets: [[0, 0, 0]], radius: 0 });
+                const notPoints = () => point.closestIndexesWithin({ points: [[0, 0, 0]], targets: loose<Inputs.Base.Point3[]>([[0, 0]]) });
+                const below = () => point.closestIndexesWithin({ points: [[0, 0, 0]], targets: [[0, 0, 0]], radius: -1 });
+
+                // Assert
+                expect(none).toEqual([[]]);
+                expect(notPoints).toThrow("`targets` holds something other than a point at position 0; each is three finite numbers.");
+                expect(below).toThrow(expect.objectContaining({ property: "radius" }));
+            });
+        });
+
         describe("distance", () => {
             it("should calculate the distance between two points", () => {
                 const p1: Inputs.Base.Point3 = [1, 2, 3];
@@ -2099,7 +2139,7 @@ describe("Point unit tests", () => {
         it("should refuse a count of steps that is not a whole number of at least one", () => {
             // Act & Assert
             for (const segments of [0, 2.5, -1, Number.NaN]) {
-                expect(() => point.arcThroughThreePoints({ start: [1, 0, 0], middle: [0, 1, 0], end: [-1, 0, 0], segments })).toThrow("`segments` must be a whole number of at least 1");
+                expect(() => point.arcThroughThreePoints({ start: [1, 0, 0], middle: [0, 1, 0], end: [-1, 0, 0], segments })).toThrow(`\`segments\` must be a whole number 1 or more; it is ${String(segments)}.`);
             }
         });
     });

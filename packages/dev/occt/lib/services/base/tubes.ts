@@ -3,7 +3,7 @@ import type * as Resolved from "../../api/resolved-inputs";
 import { occtFailure } from "../../kernel-failures";
 import { withKernelRefusals } from "./kernel-refusals";
 import type { EnumService } from "./enum.service";
-import { checkedWithin } from "./input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 
 const TUBE_BEND_MISFIT = /PipeCircular(?:WithHistory)?: the bend radius does not fit the path at corners ([\d, ]+) \(counted from 1\)/;
 const TUBE_TOO_TIGHT = /PipeCircular(?:WithHistory)?: the path bends tighter/;

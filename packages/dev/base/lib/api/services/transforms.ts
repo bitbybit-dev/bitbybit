@@ -4,7 +4,8 @@ import * as Inputs from "../inputs";
 import type { MathBitByBit } from "./math";
 import type { Vector } from "./vector";
 import { InputError, resolveDto } from "../kernel-calls";
-import { composed, isRigidMatrix, isTransformMatrix, linearDeterminant, rigidInverse } from "./helpers/geometry/matrices";
+import { checkedTransformation } from "./helpers/geometry/input-checks";
+import { affineInverse, composed, isRigidMatrix, linearDeterminant, rigidInverse } from "./helpers/geometry/matrices";
 import { degreesOfQuaternion, isQuaternion, quaternionAbout, quaternionMatrix, quaternionOfAxes, quaternionOfDegrees, quaternionProduct, quaternionTurned, unitQuaternion } from "./helpers/geometry/quaternions";
 import { isTriple, squareFrame, unitOf } from "./helpers/geometry/frame-axes";
 import type * as Resolved from "../resolved-inputs";
@@ -39,14 +40,14 @@ export class Transforms {
      * ```
      */
     combine(inputs: Inputs.Transforms.TransformationDto): Base.TransformMatrixes {
-        return [composed(this.matricesOf(inputs.transformation))];
+        return [composed(checkedTransformation(inputs.transformation, "transformation"))];
     }
 
     /**
      * Builds the transformation that undoes one that only moves and turns.
      *
-     * The transformation is combined first. One that scales, stretches or mirrors is refused, since
-     * undoing it exactly takes a general inverse; `isRigid` tells the two apart.
+     * The transformation is combined first. One that scales, stretches or mirrors is refused;
+     * `inverse` undoes those, and `isRigid` tells the two apart.
      * Example: a quarter turn about Z, then a move by [10,0,0] -> the move back, then the turn back
      * @param inputs - The transformation: a matrix, or a list applied in order
      * @returns A list holding the one matrix that undoes it
@@ -60,11 +61,39 @@ export class Transforms {
      * ```
      */
     rigidInverse(inputs: Inputs.Transforms.TransformationDto): Base.TransformMatrixes {
-        const matrix = composed(this.matricesOf(inputs.transformation));
+        const matrix = composed(checkedTransformation(inputs.transformation, "transformation"));
         if (!isRigidMatrix(matrix)) {
             throw new InputError("`transformation` scales, stretches or mirrors; only one that moves and turns is undone here.", "transformation");
         }
         return [rigidInverse(matrix)];
+    }
+
+    /**
+     * Builds the transformation that undoes any one that keeps space three-dimensional.
+     *
+     * The transformation is combined first. Moves, turns, scales, stretches and mirrors are all
+     * undone; one that flattens space onto a plane, a line or a point is refused, since nothing
+     * undoes it.
+     * Example: a scale by [2,2,2] about [1,0,0] -> a scale by [0.5,0.5,0.5] about [1,0,0]
+     * @param inputs - The transformation: a matrix, or a list applied in order
+     * @returns A list holding the one matrix that undoes it
+     * @group combine
+     * @shortname inverse
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const stretch = bitbybit.transforms.scaleCenterXYZ({ center: [1, 0, 0], scaleXyz: [2, 1, -1] });
+     * const back = bitbybit.transforms.inverse({ transformation: stretch });
+     * ```
+     */
+    inverse(inputs: Inputs.Transforms.TransformationDto): Base.TransformMatrixes {
+        const matrix = composed(checkedTransformation(inputs.transformation, "transformation"));
+        const undone = affineInverse(matrix);
+        if (undone === undefined) {
+            throw new InputError("`transformation` flattens space onto a plane, a line or a point, so nothing undoes it.", "transformation");
+        }
+        return [undone];
     }
 
     /**
@@ -84,7 +113,7 @@ export class Transforms {
      * ```
      */
     determinant(inputs: Inputs.Transforms.TransformationDto): number {
-        return linearDeterminant(composed(this.matricesOf(inputs.transformation)));
+        return linearDeterminant(composed(checkedTransformation(inputs.transformation, "transformation")));
     }
 
     /**
@@ -108,7 +137,7 @@ export class Transforms {
         if (!(resolved.tolerance >= 0)) {
             throw new InputError("`tolerance` is not a number of 0 or more.", "tolerance");
         }
-        return isRigidMatrix(composed(this.matricesOf(resolved.transformation)), resolved.tolerance);
+        return isRigidMatrix(composed(checkedTransformation(resolved.transformation, "transformation")), resolved.tolerance);
     }
 
     /**
@@ -695,16 +724,5 @@ export class Transforms {
         ];
 
         return m;
-    }
-
-
-    private matricesOf(transformation: unknown): Base.TransformMatrix[] {
-        const given: unknown = isTransformMatrix(transformation) ? [transformation] : transformation;
-        const nested = Array.isArray(given) && given.length > 0 && given.every(entry => Array.isArray(entry) && !isTransformMatrix(entry));
-        const list: unknown = nested ? (given as unknown[][]).flat() : given;
-        if (!Array.isArray(list) || !list.every(isTransformMatrix)) {
-            throw new InputError("`transformation` is not a matrix of 16 finite numbers, or a list of them.", "transformation");
-        }
-        return list;
     }
 }

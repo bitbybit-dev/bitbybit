@@ -700,6 +700,156 @@ export class NormalizeFaceParametrizationDto<T> {
     tolerance?: number | undefined = 1e-4;
 }
 /**
+ * A face and the settings for `shapes.face.refitNurbs`, which rebuilds the face through a grid of
+ * points sampled on it and measures how far the result strays.
+ * @beta
+ */
+export class RefitNurbsDto<T> {
+    constructor(shape?: T, samplesU?: number, samplesV?: number, interpolate?: boolean, degreeMin?: number, degreeMax?: number, tolerance?: number) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (samplesU !== undefined) { this.samplesU = samplesU; }
+        if (samplesV !== undefined) { this.samplesV = samplesV; }
+        if (interpolate !== undefined) { this.interpolate = interpolate; }
+        if (degreeMin !== undefined) { this.degreeMin = degreeMin; }
+        if (degreeMax !== undefined) { this.degreeMax = degreeMax; }
+        if (tolerance !== undefined) { this.tolerance = tolerance; }
+    }
+    /**
+     * The face to rebuild.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * How many points are sampled along U, the face's edges included; more follow the face more
+     * closely and take longer.
+     * @default 10
+     * @minimum 2
+     * @maximum 100
+     * @step 1
+     */
+    samplesU?: number | undefined = 10;
+    /**
+     * How many points are sampled along V, the face's edges included.
+     * @default 10
+     * @minimum 2
+     * @maximum 100
+     * @step 1
+     */
+    samplesV?: number | undefined = 10;
+    /**
+     * True passes the new face through every sampled point at degree 3; false approximates them
+     * within `tolerance`, smoothing what the tolerance allows.
+     * @default true
+     */
+    interpolate?: boolean | undefined = true;
+    /**
+     * The lowest degree an approximation may use; read only when approximating.
+     * @default 3
+     * @minimum 1
+     * @maximum 25
+     * @step 1
+     */
+    degreeMin?: number | undefined = 3;
+    /**
+     * The highest degree an approximation may use, at least `degreeMin`; read only when
+     * approximating.
+     * @default 8
+     * @minimum 1
+     * @maximum 25
+     * @step 1
+     */
+    degreeMax?: number | undefined = 8;
+    /**
+     * How far an approximation may pass from the sampled points, in model units; read only when
+     * approximating.
+     * @default 1e-3
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.001
+     */
+    tolerance?: number | undefined = 1e-3;
+}
+/**
+ * A NURBS surface for `shapes.face.fromNurbsSurface`, which makes the face that covers the whole of
+ * it.
+ * @beta
+ */
+export class FaceFromNurbsSurfaceDto {
+    constructor(surface?: Base.NurbsSurface) {
+        if (surface !== undefined) { this.surface = surface; }
+    }
+    /**
+     * The surface, as the `nurbs.surface` methods make and edit it.
+     * @default undefined
+     */
+    surface!: Base.NurbsSurface;
+}
+/**
+ * A face for `shapes.face.nurbsSurfaceOf`, which reads its surface as a NURBS surface, and whether
+ * a surface of another kind is converted.
+ * @beta
+ */
+export class NurbsSurfaceOfFaceDto<T> {
+    constructor(shape?: T, convert?: boolean) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (convert !== undefined) { this.convert = convert; }
+    }
+    /**
+     * The face whose surface is read.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * When true, a surface of another kind, such as a plane or a cylinder, is converted over the
+     * part the face covers; when false such a face is refused.
+     * @default false
+     */
+    convert?: boolean | undefined = false;
+}
+/**
+ * A shape, one of its faces and the NURBS surface the face is moved onto, for
+ * `shapes.face.replaceSurface` and its twin with history.
+ * @beta
+ */
+export class ReplaceFaceSurfaceDto<T> {
+    constructor(shape?: T, index?: number, surface?: Base.NurbsSurface, tolerance?: number) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (index !== undefined) { this.index = index; }
+        if (surface !== undefined) { this.surface = surface; }
+        if (tolerance !== undefined) { this.tolerance = tolerance; }
+    }
+    /**
+     * The shape that holds the face; it is left unchanged.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * The face's position among the shape's faces, as `shapes.face.getFaces` lists them, from 0. It
+     * must cover its whole surface, which `shapes.face.nurbsSurfaceOf` reports as `untrimmed`.
+     * @default 0
+     * @minimum 0
+     * @maximum Infinity
+     * @step 1
+     */
+    index?: number | undefined = 0;
+    /**
+     * The new surface, running in U and V as the face's own does. Its sides must keep to the face's
+     * edges, which moving only inner control points ensures.
+     * @default undefined
+     */
+    surface!: Base.NurbsSurface;
+    /**
+     * How far the new surface may leave the face's edges and corners, in model units.
+     * @default 1e-4
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.0001
+     */
+    tolerance?: number | undefined = 1e-4;
+}
+/**
  * Several Bezier definitions for `shapes.wire.createBezierWires`, which builds one wire per
  * definition.
  */

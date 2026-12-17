@@ -891,6 +891,20 @@ describe("Math unit tests", () => {
         expect(result).toEqual(1);
     });
 
+    it("should count the ways to choose k of n", () => {
+        // Act
+        const counts = [math.binomial({ n: 5, k: 2 }), math.binomial({ n: 10, k: 0 }), math.binomial({ n: 3, k: 5 }), math.binomial({ n: 40, k: 20 }), math.binomial({})];
+
+        // Assert
+        expect(counts).toEqual([10, 1, 0, 137846528820, 10]);
+    });
+
+    it("should refuse a binomial of numbers that are not whole or below zero", () => {
+        // Act & Assert
+        expect(() => math.binomial({ n: 2.5, k: 1 })).toThrow(new InputError("`n` is 2.5, not a whole number of 0 or more.", "n"));
+        expect(() => math.binomial({ n: 5, k: -1 })).toThrow(new InputError("`k` is -1, not a whole number of 0 or more.", "k"));
+    });
+
     it("should ping pong at 0.5", () => {
         const result = math.pingPong({ t: 0.5, length: 1 });
         expect(result).toEqual(0.5);

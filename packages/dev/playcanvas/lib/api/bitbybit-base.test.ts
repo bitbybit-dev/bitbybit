@@ -11,7 +11,7 @@ import { ManifoldBitByBit, ManifoldWorkerManager } from "@bitbybit-dev/manifold-
 import { IFCBitByBit, IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
 import {
     Vector, Point, Frame, Line, Polyline, IoBitByBit, TextBitByBit, Color, MathBitByBit,
-    Lists, Logic, Transforms, Dates, MeshBitByBit
+    Lists, Logic, Transforms, Dates, MeshBitByBit, Nurbs, Subd
 } from "@bitbybit-dev/base";
 import { Context } from "./context";
 import { Draw } from "./bitbybit/draw";
@@ -64,6 +64,8 @@ describe("BitByBitBase unit tests", () => {
             ["tag", Tag],
             ["time", Time],
             ["mesh", MeshBitByBit],
+            ["nurbs", Nurbs],
+            ["subd", Subd],
             ["occt", OCCTW],
             ["asset", Asset],
             ["color", Color],

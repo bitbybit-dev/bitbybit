@@ -1,18 +1,11 @@
-import { InputError } from "../../../kernel-calls/errors";
+import { checkedChoice } from "./input-checks";
 import type { UnitOfLength } from "../helper-types";
 import { roundedTo } from "./scalars";
 import { CONVERTED_PLACES, MILLIMETRES_PER_UNIT, TABLE_PLACES } from "./lengths.constants";
 
 const UNITS: readonly string[] = Object.keys(MILLIMETRES_PER_UNIT);
 
-const isUnitOfLength = (unit: unknown): unit is UnitOfLength => typeof unit === "string" && UNITS.includes(unit);
-
-export const checkedUnitOfLength = (unit: unknown, property: string): UnitOfLength => {
-    if (!isUnitOfLength(unit)) {
-        throw new InputError(`\`${property}\` is ${String(unit)}, which is none of ${UNITS.join(", ")}.`, property);
-    }
-    return unit;
-};
+export const checkedUnitOfLength = (unit: unknown, property: string): UnitOfLength => checkedChoice(unit, UNITS, property) as UnitOfLength;
 
 export const millimetresPerUnitOf = (unit: UnitOfLength): number => MILLIMETRES_PER_UNIT[unit];
 

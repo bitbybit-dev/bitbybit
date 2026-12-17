@@ -1,4 +1,4 @@
-import type { Color, Dates, Engineering, Frame, GeometryHelper, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Point, Polyline, Recipes, TextBitByBit, Transforms, Vector, BitbybitSettings } from "@bitbybit-dev/base";
+import type { Color, Dates, Engineering, Frame, GeometryHelper, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Nurbs, Point, Polyline, Recipes, Subd, TextBitByBit, Transforms, Vector, BitbybitSettings } from "@bitbybit-dev/base";
 import type { JSCAD, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldBitByBit, ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
@@ -43,6 +43,8 @@ export interface SharedServices {
     text: TextBitByBit;
     dates: Dates;
     mesh: MeshBitByBit;
+    nurbs: Nurbs;
+    subd: Subd;
     geometryHelper: GeometryHelper;
     setSettings: (settings: BitbybitSettings) => Promise<BitbybitSettings>;
     setConventions: (level: number, engineSettings: BitbybitSettings) => Promise<BitbybitSettings>;

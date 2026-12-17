@@ -7,7 +7,7 @@ import { framesOf, parsedRecord } from "../fabrication/sheet-metal/sheet-records
 import type { SheetRecord } from "../../api/models/sheet-metal/sheet-record";
 import { release } from "../base/release";
 import type { DesignOutcome } from "./cache";
-import { bodyOf, contextOf, faceCount, faceSignatures, oneOutline } from "./helpers";
+import { bodyOf, contextOf, faceCount, faceSignatures, oneFaceOf, oneOutline } from "./helpers";
 import type { NamedSource } from "./names";
 import { carryNames } from "./names";
 import { cleanedUp, cleanedUpOnError, DesignProblem, pointer } from "./problems";
@@ -137,16 +137,8 @@ function insideFaces(record: SheetRecord): Set<number> {
     return new Set(record.regions.flatMap(region => region.faces.inside));
 }
 
-function oneFace(reference: Models.OCCT.DesignFaceReference, body: BodyState, path: string, run: DesignRun): number {
-    const found = resolveFaces(reference, contextOf(body, run), path);
-    if (found.length !== 1) {
-        throw new DesignProblem(path, `one face is needed here, and the reference finds ${found.length}: give it a count of 1, a from or a filter`);
-    }
-    return found[0]!;
-}
-
 function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyState, record: SheetRecord, path: string, run: DesignRun): number {
-    const face = oneFace(reference, body, path, run);
+    const face = oneFaceOf(reference, body, path, run);
     if (!insideFaces(record).has(face)) {
         throw new DesignProblem(path, "the face is not a region's inside face: name one by its role inside, as { \"of\": \"<feature>\", \"role\": \"inside\", \"from\": \"<region>\" }");
     }
@@ -155,7 +147,7 @@ function insideFaceNamed(reference: Models.OCCT.DesignFaceReference, body: BodyS
 
 function tabSide(feature: Models.OCCT.DesignSheetTabFeature, sheet: SheetBody, path: string, run: DesignRun): TabSide {
     const at = pointer(path, "face");
-    const face = oneFace(feature.face, sheet.body, at, run);
+    const face = oneFaceOf(feature.face, sheet.body, at, run);
     if (insideFaces(sheet.record).has(face)) {
         return { face };
     }
@@ -370,7 +362,7 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
         case "sheetJoin":
             return joinPrepared(feature, path, run, picks, { body, record, part }, own);
         case "sheetCloseCorner": {
-            const ends = feature.ends.map((reference, index) => oneFace(reference, body, pointer(path, "ends", index), run));
+            const ends = feature.ends.map((reference, index) => oneFaceOf(reference, body, pointer(path, "ends", index), run));
             const insides = ends.map((end, index) => insideFaceBeside(end, body, record, pointer(path, "ends", index), run));
             return {
                 method: "closeCorner",
@@ -395,7 +387,7 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
             return { method: "tab", inputs: { part, insideFace: inside(face), tab }, faces: { insideFace: face }, edges: {}, sources, ...(shift === undefined ? {} : { profileShift: shift }) };
         }
         case "sheetCut": {
-            const face = oneFace(feature.face, body, pointer(path, "face"), run);
+            const face = oneFaceOf(feature.face, body, pointer(path, "face"), run);
             return { method: "cut", inputs: { part, face: picks.face(body.shape, face), profiles: picks.wires(sketchOf(feature.profile, run).shape), ...own }, faces: { face }, edges: {}, sources };
         }
         case "sheetRoundCorners": {
@@ -405,7 +397,7 @@ function changePrepared(feature: Exclude<SheetFeature, SheetStartFeature>, path:
             return { method: "roundCorners", inputs: { part, insideFace: inside(face), ...own, ...corners }, faces: { insideFace: face }, edges: chosen === undefined ? {} : { [CORNER_EDGES]: [...chosen.edges] }, sources };
         }
         case "sheetForm": {
-            const face = oneFace(feature.face, body, pointer(path, "face"), run);
+            const face = oneFaceOf(feature.face, body, pointer(path, "face"), run);
             const points = feature.points === undefined ? {} : { points: feature.points.map((point, index) => pointOf(point, run.parameters, pointer(path, "points", index))) };
             const curves = feature.profile === undefined ? {} : { curves: picks.wires(sketchOf(feature.profile, run).shape) };
             return { method: "form", inputs: { part, face: picks.face(body.shape, face), ...own, ...points, ...curves }, faces: { face }, edges: {}, sources };

@@ -6,7 +6,8 @@ import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { occtFailure } from "../../kernel-failures";
 import { framesFromNumbers, framesOnCurve } from "../base/frames";
-import { checkedChoice, checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedShape, checkedShapes, checkedWithin, withCurveAlongWire } from "../base/input-checks";
+import { checkedChoice, checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedWhole, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedFace, checkedShape, checkedShapes, withCurveAlongWire } from "../base/input-checks";
 import { checkedCurve, fromGroundToKernelPlane } from "../base/curve-analysis";
 import { dot3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { kernelObjects, release, released, releasedOnError } from "../base/release";
@@ -583,10 +584,7 @@ export class OCCTWire {
     offsetOpen(inputs: Inputs.OCCT.OffsetOpenDto<TopoDS_Wire | TopoDS_Edge, TopoDS_Face>): TopoDS_Wire {
         const resolved = resolveDto(Inputs.OCCT.OffsetOpenDto, inputs) as Resolved.OCCT.OffsetOpenDto<TopoDS_Wire | TopoDS_Edge, TopoDS_Face>;
         const shape = checkedCurve(this.occ, checkedShape(resolved.shape), "shape");
-        const face = resolved.face;
-        if (face !== undefined && checkedShape(face, "face").ShapeType() !== this.occ.TopAbs_ShapeEnum.FACE) {
-            throw new InputError("`face` is not a face.", "face");
-        }
+        const face = resolved.face === undefined ? undefined : checkedFace(this.occ, resolved.face);
         const distance = checkedNumber(resolved.distance, "distance");
         const joinType = kernelJoinType(this.occ, checkedChoice(resolved.joinType, JOIN_TYPES, "joinType"));
         const wire = wireOf(this.occ, this.och, shape);
@@ -1396,9 +1394,7 @@ export class OCCTWire {
     framesAlongWire(inputs: Inputs.OCCT.FramesAlongWireDto<TopoDS_Wire>): Inputs.Base.Frame[] {
         const resolved = resolveDto(Inputs.OCCT.FramesAlongWireDto, inputs) as Resolved.OCCT.FramesAlongWireDto<TopoDS_Wire>;
         checkedShape(resolved.shape);
-        if (!Number.isInteger(resolved.count) || resolved.count < 2) {
-            throw new InputError(`\`count\` must be a whole number of 2 or more; it is ${resolved.count}.`, "count");
-        }
+        checkedWhole(resolved.count, "count", 2);
         const length = this.och.wiresService.getWireLength({ shape: resolved.shape });
         const aroundTheLoop = resolved.skipEndOnClosed && this.och.wiresService.isWireClosed({ shape: resolved.shape });
         const steps = aroundTheLoop ? resolved.count : resolved.count - 1;

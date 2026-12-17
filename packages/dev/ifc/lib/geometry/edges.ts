@@ -1,5 +1,6 @@
 import type { Base } from "@bitbybit-dev/base";
-import { knotDomain, nurbsCurvePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { nurbsCurvePoint } from "@bitbybit-dev/base/lib/api/services/helpers/curves/nurbs";
+import { knotDomain } from "@bitbybit-dev/base/lib/api/services/helpers/nurbs/knots";
 import { add3, distance3, dot3, length3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { numbersOf } from "../build/placement";
 import type { ModelSnapshot } from "../model/snapshot";

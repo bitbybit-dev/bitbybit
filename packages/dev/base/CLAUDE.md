@@ -5,22 +5,32 @@ packages that cannot import each other can share code. Shared package convention
 `packages/dev/CLAUDE.md`.
 
 **What belongs in base.** Base is the 3D maths core every other package shares, and it takes code on
-three conditions together: the code is stateless arithmetic on plain numbers and tuples (no topology,
-no kernel objects, no iterative solving beyond small closed forms such as a 3x3 eigen solve); it is
+three conditions together: the code is stateless arithmetic on plain numbers and tuples (no B-rep
+topology, no kernel objects, no iterative solving beyond small closed forms such as a 3x3 eigen solve); it is
 shared 3D vocabulary rather than a feature (vectors, matrices, frames, polygons, triangle meshes,
-curve and surface evaluation, path framing); and two packages need it, or the one that does may not
-depend on a kernel (`ifc` sits on base alone). Modelling stays out - booleans, offsets, fillets,
+curve and surface evaluation, NURBS curves and surfaces and subdivision cages as values, path framing); and two packages
+need it, or the one that does may not depend on a kernel (`ifc` sits on base alone). Modelling stays out - booleans, offsets, fillets,
 NURBS fitting or intersection, B-rep topology are the kernels' work. Base also hosts two bodies of
 kernel-agnostic knowledge beside the maths core, the engineering tables and the recipe format;
-`ARCHITECTURE.md` ("What could leave base") names them and the curves helpers as the parts that could
-become packages of their own, which their service-only surface keeps cheap.
+`ARCHITECTURE.md` ("What could leave base") names them as the parts that could become packages of
+their own, which their service-only surface keeps cheap. NURBS curves and surfaces as values are
+public as `bitbybit.nurbs` (`services/nurbs/`): creation, evaluation and derivatives, knot insertion
+and refinement, degree elevation, reversal and clamping, Bezier pieces, sampling, and the control
+points that hold a surface side. Subdivision cages are public as `bitbybit.subd` (`services/subd/`):
+making cages, reading what they are made of, choosing their parts by id, editing them into new cages,
+and the Catmull-Clark limit surface as meshes, points, frames and compiled maps. A cage's faces and
+edges are connectivity of the kind an indexed mesh carries, worked out from plain index arrays; B-rep
+topology (shells, wires, shared edges with curves on surfaces) stays in the kernels.
 
 `lib/api/services/helpers/` is internal: not exported from the services barrel, and reached by direct
 import from the few places that need it, grouped by domain - `geometry/` (vectors, scalars, matrices,
-frame axes, arcs, polygons, paths, triangulation), `mesh/`, `curves/` (NURBS evaluation, adaptive
-surface meshing), `color/`, `text/` (the stroke font: glyphs, composed accents, advances and ink) and
-`files/` (zip, gzip, inflate, crc32, glb, stl, and the drawing model with its
-DXF and SVG writers and readers, whose public classes are the `io` service). A helper never sits loose beside
+frame axes, arcs, polygons, paths, triangulation, sparse rows, input checks), `mesh/`, `nurbs/` (the NURBS core behind
+`bitbybit.nurbs`, one theme per file), `subd/` (the cage connectivity, subdivision rules and limit
+masks behind `bitbybit.subd`), `curves/` (NURBS evaluation and curve forms in the point lists
+the IFC builder and the drawing model carry, run on `nurbs/`; adaptive surface meshing), `color/`,
+`text/` (the stroke font: glyphs, composed accents, advances and ink; the wording of counts) and `files/` (zip, gzip,
+inflate, crc32, glb, stl, and the drawing model with its DXF and SVG writers and readers, whose
+public classes are the `io` service). A helper never sits loose beside
 them. The helper itself is not public API, the service method that wraps it is: base is the toolbox
 people building 3D apps reach for, so a generic helper is exposed (DTO, JSDoc, example) and a service
 never keeps a second copy of the arithmetic. `lib/api/services/helpers/exposure.json` records for

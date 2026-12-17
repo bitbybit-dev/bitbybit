@@ -121,6 +121,8 @@ namespace Base_3 {
     // (undocumented)
     type horizontalAlignEnum = Base_2.horizontalAlignEnum;
     // (undocumented)
+    type IndexedMesh = Base_2.IndexedMesh;
+    // (undocumented)
     type Line2 = Base_2.Line2;
     // (undocumented)
     type Line3 = Base_2.Line3;
@@ -280,6 +282,10 @@ export class BitByBitBase {
     //
     // (undocumented)
     mesh: MeshBitByBit;
+    // Warning: (ae-forgotten-export) The symbol "Nurbs_2" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    nurbs: Nurbs_2;
     // Warning: (ae-forgotten-export) The symbol "OCCTW" needs to be exported by the entry point index.d.ts
     // Warning: (ae-forgotten-export) The symbol "OCCT_4" needs to be exported by the entry point index.d.ts
     //
@@ -306,6 +312,10 @@ export class BitByBitBase {
     setConventions(level: number): Promise<BitbybitSettings>;
     // Warning: (ae-forgotten-export) The symbol "BitbybitSettings" needs to be exported by the entry point index.d.ts
     setSettings(settings: BitbybitSettings): Promise<BitbybitSettings>;
+    // Warning: (ae-forgotten-export) The symbol "Subd_2" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    subd: Subd_2;
     // Warning: (ae-forgotten-export) The symbol "Tag_3" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -827,6 +837,8 @@ namespace Draw_2 {
         // (undocumented)
         frames = "frames",
         // (undocumented)
+        indexedMesh = "indexedMesh",
+        // (undocumented)
         jscadMesh = "jscadMesh",
         // (undocumented)
         jscadMeshes = "jscadMeshes",
@@ -998,7 +1010,7 @@ namespace Draw_2 {
         minInstances?: number | undefined;
         roughness?: number | undefined;
     }
-    type Entity = number[] | Base_3.Point3 | Base_3.Line3 | Base_3.Segment3 | Base_3.Polyline3 | Base_3.Frame | Base_3.VerbCurve | Base_3.VerbSurface | Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance | Models_2.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.TDocStdDocumentPointer | Models_2.OCCT.DocumentAnnotations | Models_2.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.DecomposedMeshDto | Inputs_3.Manifold.ManifoldPointer | Inputs_3.Manifold.CrossSectionPointer | Inputs_3.Manifold.DecomposedManifoldMeshDto | Inputs_3.Manifold.RecipeMeshesDto | Inputs_3.JSCAD.JSCADEntity | Inputs_3.Tag.TagDto | CustomGeometryDrawable | number[][] | Base_3.Point3[] | Base_3.Line3[] | Base_3.Segment3[] | Base_3.Polyline3[] | Base_3.Frame[] | Base_3.VerbCurve[] | Base_3.VerbSurface[] | Inputs_3.OCCT.TopoDSShapePointer[] | ShapeWithAppearance[] | (Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance)[] | Inputs_3.OCCT.DecomposedMeshDto[] | Inputs_3.Manifold.ManifoldPointer[] | Inputs_3.Manifold.CrossSectionPointer[] | Inputs_3.Manifold.DecomposedManifoldMeshDto[] | Inputs_3.JSCAD.JSCADEntity[] | Inputs_3.Tag.TagDto[];
+    type Entity = number[] | Base_3.Point3 | Base_3.Line3 | Base_3.Segment3 | Base_3.Polyline3 | Base_3.Frame | Base_3.VerbCurve | Base_3.VerbSurface | Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance | Models_2.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.TDocStdDocumentPointer | Models_2.OCCT.DocumentAnnotations | Models_2.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.DecomposedMeshDto | Inputs_3.Manifold.ManifoldPointer | Inputs_3.Manifold.CrossSectionPointer | Inputs_3.Manifold.DecomposedManifoldMeshDto | Inputs_3.Manifold.RecipeMeshesDto | Base_3.IndexedMesh | Inputs_3.JSCAD.JSCADEntity | Inputs_3.Tag.TagDto | CustomGeometryDrawable | number[][] | Base_3.Point3[] | Base_3.Line3[] | Base_3.Segment3[] | Base_3.Polyline3[] | Base_3.Frame[] | Base_3.VerbCurve[] | Base_3.VerbSurface[] | Inputs_3.OCCT.TopoDSShapePointer[] | ShapeWithAppearance[] | (Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance)[] | Inputs_3.OCCT.DecomposedMeshDto[] | Inputs_3.Manifold.ManifoldPointer[] | Inputs_3.Manifold.CrossSectionPointer[] | Inputs_3.Manifold.DecomposedManifoldMeshDto[] | Base_3.IndexedMesh[] | Inputs_3.JSCAD.JSCADEntity[] | Inputs_3.Tag.TagDto[];
     class GenericPBRMaterialDto {
         constructor(name?: string, baseColor?: Base_3.Color, metallic?: number, roughness?: number, alpha?: number, emissiveColor?: Base_3.Color, emissiveIntensity?: number, zOffset?: number, zOffsetUnits?: number, baseColorTexture?: Base_3.Texture, metallicRoughnessTexture?: Base_3.Texture, normalTexture?: Base_3.Texture, emissiveTexture?: Base_3.Texture, occlusionTexture?: Base_3.Texture, alphaMode?: alphaModeEnum, alphaCutoff?: number, doubleSided?: boolean, wireframe?: boolean, unlit?: boolean);
         alpha?: number | undefined;
@@ -1150,6 +1162,10 @@ export class DrawHelper extends DrawHelperCore {
     //
     // @beta
     drawHatchedSection(section: Models_2.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer>, options: Resolved_2.Draw.DrawOcctShapeOptions & HatchedSectionDrawing): pc_2.Entity;
+    // @beta
+    drawIndexedMesh(mesh: Inputs_3.Base.IndexedMesh, options: Inputs_3.Draw.DrawManifoldOrCrossSectionOptions): pc_2.Entity | undefined;
+    // @beta
+    drawIndexedMeshes(meshes: Inputs_3.Base.IndexedMesh[], options: Inputs_3.Draw.DrawManifoldOrCrossSectionOptions): pc_2.Entity;
     // (undocumented)
     drawManifoldMesh(mesh: Inputs_3.Manifold.DecomposedManifoldMeshDto, options: Inputs_3.Draw.DrawManifoldOrCrossSectionOptions): pc_2.Entity | undefined;
     // (undocumented)
@@ -5215,6 +5231,12 @@ namespace Math_2 {
         operation?: mathTwoNrOperatorEnum | undefined;
         second?: number | undefined;
     }
+    // @beta
+    class BinomialDto {
+        constructor(n?: number, k?: number);
+        k?: number | undefined;
+        n?: number | undefined;
+    }
     class ClampDto {
         constructor(number?: number, min?: number, max?: number);
         max?: number | undefined;
@@ -5463,6 +5485,8 @@ namespace Math_3 {
     // (undocumented)
     type ActionOnTwoNumbersDto = WithDefaults<Inputs_8.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
     // (undocumented)
+    type BinomialDto = WithDefaults<Inputs_8.Math.BinomialDto, "n" | "k">;
+    // (undocumented)
     type ClampDto = WithDefaults<Inputs_8.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
     type ConvertLengthDto = WithDefaults<Inputs_8.Math.ConvertLengthDto, "value" | "from" | "to">;
@@ -5558,6 +5582,11 @@ namespace Mesh {
         mesh: Base.Mesh3;
         tolerance?: number | undefined;
     }
+    // @beta
+    class PointGridDto {
+        constructor(points?: Base.Point3[][]);
+        points: Base.Point3[][];
+    }
     class PointTriangleDto {
         constructor(point?: Base.Point3, triangle?: Base.Triangle3);
         point: Base.Point3;
@@ -5615,6 +5644,8 @@ namespace Mesh_2 {
     type MeshPointDto = Inputs_8.Mesh.MeshPointDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_8.Mesh.MeshToIndexedDto, "tolerance">;
+    // (undocumented)
+    type PointGridDto = Inputs_8.Mesh.PointGridDto;
     // (undocumented)
     type PointTriangleDto = Inputs_8.Mesh.PointTriangleDto;
     // (undocumented)
@@ -6593,11 +6624,13 @@ namespace OCCT {
         shape: T;
     }
     class DesignBuildDto<T> {
-        constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean);
+        constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean, nets?: boolean, cages?: boolean);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
+        cages?: boolean | undefined;
         configuration?: string | undefined;
         document: Models.OCCT.DesignDocument;
         documents?: Models.OCCT.DesignDocument[] | undefined;
+        nets?: boolean | undefined;
         outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[] | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
         rebind?: designRebindEnum | undefined;
@@ -7017,6 +7050,11 @@ namespace OCCT {
         combination?: combinationCirclesForFaceEnum | undefined;
         tolerance?: number | undefined;
         unify?: boolean | undefined;
+    }
+    // @beta
+    class FaceFromNurbsSurfaceDto {
+        constructor(surface?: Base.NurbsSurface);
+        surface: Base.NurbsSurface;
     }
     class FaceFromPointGridDto {
         constructor(points?: Base.Point3[][], interpolate?: boolean, periodic?: boolean, degreeMin?: number, degreeMax?: number, tolerance?: number);
@@ -8024,6 +8062,12 @@ namespace OCCT {
         shape: T;
         tolerance?: number | undefined;
     }
+    // @beta
+    class NurbsSurfaceOfFaceDto<T> {
+        constructor(shape?: T, convert?: boolean);
+        convert?: boolean | undefined;
+        shape: T;
+    }
     class Offset3DWireDto<T> {
         constructor(shape?: T, offset?: number, direction?: Base.Vector3);
         direction?: Base.Vector3 | undefined;
@@ -8466,6 +8510,17 @@ namespace OCCT {
         width?: number | undefined;
     }
     // @beta
+    class RefitNurbsDto<T> {
+        constructor(shape?: T, samplesU?: number, samplesV?: number, interpolate?: boolean, degreeMin?: number, degreeMax?: number, tolerance?: number);
+        degreeMax?: number | undefined;
+        degreeMin?: number | undefined;
+        interpolate?: boolean | undefined;
+        samplesU?: number | undefined;
+        samplesV?: number | undefined;
+        shape: T;
+        tolerance?: number | undefined;
+    }
+    // @beta
     class RemoveDocumentPmiDto<T> {
         constructor(document?: T);
         document: T;
@@ -8474,6 +8529,14 @@ namespace OCCT {
         constructor(shape?: T, indexes?: number[]);
         indexes: number[];
         shape: T;
+    }
+    // @beta
+    class ReplaceFaceSurfaceDto<T> {
+        constructor(shape?: T, index?: number, surface?: Base.NurbsSurface, tolerance?: number);
+        index?: number | undefined;
+        shape: T;
+        surface: Base.NurbsSurface;
+        tolerance?: number | undefined;
     }
     class RevolvedFeatureDto<T, U> {
         constructor(shape?: T, profile?: U, sketchFaceIndex?: number, axisOrigin?: Base.Point3, axisDirection?: Base.Vector3, angle?: number);
@@ -9460,6 +9523,13 @@ namespace OCCT {
         part: Models.OCCT.SheetPart<T>;
         transformation: Base.TransformMatrix | Base.TransformMatrixes;
     }
+    // @beta
+    class ShellFromNurbsPatchesDto {
+        constructor(patches?: Base.NurbsSurface[], seams?: Base.NurbsSeam[], tolerance?: number);
+        patches: Base.NurbsSurface[];
+        seams: Base.NurbsSeam[];
+        tolerance?: number | undefined;
+    }
     class SimpleAngularDimensionDto {
         constructor(direction1?: Base.Point3, direction2?: Base.Point3, center?: Base.Point3, radius?: number, offsetFromCenter?: number, extraSize?: number, radians?: boolean, labelSuffix?: string, labelSize?: number, labelOffset?: number, endType?: dimensionEndTypeEnum, arrowSize?: number, arrowAngle?: number, arrowsFlipped?: boolean, labelRotation?: number, labelFlipHorizontal?: boolean, labelFlipVertical?: boolean, labelOverwrite?: string, removeTrailingZeros?: boolean);
         arrowAngle?: number | undefined;
@@ -9709,6 +9779,14 @@ namespace OCCT {
         round = "round",
         // (undocumented)
         square = "square"
+    }
+    // @beta
+    class SubdToShapeDto {
+        constructor(cage?: Base.SubdCage, continuity?: Base.patchContinuityEnum, levels?: number, tolerance?: number);
+        cage: Base.SubdCage;
+        continuity?: Base.patchContinuityEnum | undefined;
+        levels?: number | undefined;
+        tolerance?: number | undefined;
     }
     enum surfaceAnalysisEnum {
         // (undocumented)
@@ -10747,6 +10825,8 @@ namespace OCCT_3 {
     // (undocumented)
     type FaceFromMultipleCircleTanWiresDto<T> = WithDefaults<Inputs_2.OCCT.FaceFromMultipleCircleTanWiresDto<T>, "combination" | "unify" | "tolerance">;
     // (undocumented)
+    type FaceFromNurbsSurfaceDto = Inputs_2.OCCT.FaceFromNurbsSurfaceDto;
+    // (undocumented)
     type FaceFromPointGridDto = WithDefaults<Inputs_2.OCCT.FaceFromPointGridDto, "interpolate" | "periodic" | "degreeMin" | "degreeMax" | "tolerance">;
     // (undocumented)
     type FaceFromSurfaceAndWireDto<T, U> = WithDefaults<Inputs_2.OCCT.FaceFromSurfaceAndWireDto<T, U>, "inside">;
@@ -10999,6 +11079,8 @@ namespace OCCT_3 {
     // (undocumented)
     type NormalizeFaceParametrizationDto<T> = WithDefaults<Inputs_2.OCCT.NormalizeFaceParametrizationDto<T>, "normalizeU" | "normalizeV" | "samples" | "tolerance">;
     // (undocumented)
+    type NurbsSurfaceOfFaceDto<T> = WithDefaults<Inputs_2.OCCT.NurbsSurfaceOfFaceDto<T>, "convert">;
+    // (undocumented)
     type Offset3DWireDto<T> = WithDefaults<Inputs_2.OCCT.Offset3DWireDto<T>, "offset" | "direction">;
     // (undocumented)
     type OffsetAdvancedDto<T, U> = WithDefaults<Inputs_2.OCCT.OffsetAdvancedDto<T, U>, "distance" | "tolerance" | "joinType" | "removeIntEdges">;
@@ -11103,9 +11185,13 @@ namespace OCCT_3 {
     // (undocumented)
     type RectangleDto = WithDefaults<Inputs_2.OCCT.RectangleDto, "width" | "length" | "center" | "direction">;
     // (undocumented)
+    type RefitNurbsDto<T> = WithDefaults<Inputs_2.OCCT.RefitNurbsDto<T>, "samplesU" | "samplesV" | "interpolate" | "degreeMin" | "degreeMax" | "tolerance">;
+    // (undocumented)
     type RemoveDocumentPmiDto<T> = Inputs_2.OCCT.RemoveDocumentPmiDto<T>;
     // (undocumented)
     type RemoveFacesDto<T> = Inputs_2.OCCT.RemoveFacesDto<T>;
+    // (undocumented)
+    type ReplaceFaceSurfaceDto<T> = WithDefaults<Inputs_2.OCCT.ReplaceFaceSurfaceDto<T>, "index" | "tolerance">;
     // (undocumented)
     type RevolvedFeatureDto<T, U> = WithDefaults<Inputs_2.OCCT.RevolvedFeatureDto<T, U>, "sketchFaceIndex" | "axisOrigin" | "axisDirection" | "angle">;
     // (undocumented)
@@ -11303,6 +11389,8 @@ namespace OCCT_3 {
     // (undocumented)
     type SheetMetalTransformDto<T> = Inputs_2.OCCT.SheetMetalTransformDto<T>;
     // (undocumented)
+    type ShellFromNurbsPatchesDto = WithDefaults<Inputs_2.OCCT.ShellFromNurbsPatchesDto, "tolerance">;
+    // (undocumented)
     type SimpleAngularDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleAngularDimensionDto, "direction1" | "direction2" | "center" | "radius" | "offsetFromCenter" | "extraSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "radians" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
     // (undocumented)
     type SimpleLinearLengthDimensionDto = WithDefaults<Inputs_2.OCCT.SimpleLinearLengthDimensionDto, "offsetFromPoints" | "crossingSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "labelRotation" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
@@ -11368,6 +11456,8 @@ namespace OCCT_3 {
     type StarDto = WithDefaults<Inputs_2.OCCT.StarDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half">;
     // (undocumented)
     type StarSolidDto = WithDefaults<Inputs_2.OCCT.StarSolidDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half" | "extrusionLengthFront" | "extrusionLengthBack">;
+    // (undocumented)
+    type SubdToShapeDto = WithDefaults<Inputs_2.OCCT.SubdToShapeDto, "continuity" | "tolerance">;
     // (undocumented)
     type SvgLayerDto<T> = WithDefaults<Inputs_2.OCCT.SvgLayerDto<T>, "layer" | "color" | "lineType">;
     // (undocumented)
@@ -11662,6 +11752,14 @@ namespace Point {
         segments?: number | undefined;
         start: Base.Point3;
     }
+    // @beta
+    class ClosestIndexesWithinDto {
+        constructor(points?: Base.Point3[], targets?: Base.Point3[], radius?: number, tolerance?: number);
+        points: Base.Point3[];
+        radius?: number | undefined;
+        targets: Base.Point3[];
+        tolerance?: number | undefined;
+    }
     class ClosestPointFromPointsDto {
         constructor(points?: Base.Point3[], point?: Base.Point3);
         point: Base.Point3;
@@ -11844,6 +11942,8 @@ namespace Point {
 namespace Point_3 {
     // (undocumented)
     type ArcThroughThreePointsDto = WithDefaults<Inputs_8.Point.ArcThroughThreePointsDto, "segments">;
+    // (undocumented)
+    type ClosestIndexesWithinDto = WithDefaults<Inputs_8.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
     // (undocumented)
     type ClosestPointFromPointsDto = Inputs_8.Point.ClosestPointFromPointsDto;
     // (undocumented)

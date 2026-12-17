@@ -1,7 +1,8 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { DrawHelperCore, type SurfaceAnalysisMesh } from "./draw-helper-core";
-import type { ManifoldMeshAttributes, MeshPart } from "./draw-helper-types";
+import type { ManifoldMeshAttributes, ManifoldVertexData, MeshPart } from "./draw-helper-types";
+import * as Inputs from "./inputs";
 
 class ColourReader extends DrawHelperCore {
     readColour(colour: number[] | string | undefined, fallback: string): string {
@@ -27,6 +28,15 @@ class ManifoldShader extends DrawHelperCore {
         return this.manifoldMeshAttributes({ numProp, vertProperties: new Float32Array(vertProperties), triVerts: new Uint32Array(triVerts) }, minSharpAngle);
     }
 }
+
+class IndexedAdapter extends DrawHelperCore {
+    vertexData(mesh: Inputs.Base.IndexedMesh, name?: string): ManifoldVertexData {
+        return this.indexedMeshVertexData(mesh, name);
+    }
+}
+
+const adapter = (): IndexedAdapter =>
+    new IndexedAdapter(new Vector(new MathBitByBit(), new GeometryHelper()));
 
 class PartSorter extends DrawHelperCore {
     drawable(parts: readonly MeshPart[]): MeshPart[] {
@@ -276,6 +286,49 @@ describe("DrawHelperCore surface analysis colors", () => {
         // Assert
         expect(pooled).toBe(options);
     });
+
+    it("should give back the range a drawn result was colored over, and hand the result back", () => {
+        // Arrange
+        const helper = painter();
+        const drawn = {};
+
+        // Act
+        const kept = helper.keepSurfaceAnalysisRange(drawn, { surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.mean, analysisMin: -0.5, analysisMax: 2 });
+
+        // Assert
+        expect(kept).toBe(drawn);
+        expect(helper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: -0.5, max: 2 });
+        expect(helper.surfaceAnalysisRangeOf({})).toBeUndefined();
+    });
+
+    it("should forget the range when the same result is drawn again without an analysis or without a finite end", () => {
+        // Arrange
+        const helper = painter();
+        const plain = {};
+        const unbounded = {};
+        helper.keepSurfaceAnalysisRange(plain, { surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian, analysisMin: 0, analysisMax: 1 });
+        helper.keepSurfaceAnalysisRange(unbounded, { surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian, analysisMin: 0, analysisMax: 1 });
+
+        // Act
+        helper.keepSurfaceAnalysisRange(plain, { surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.none, analysisMin: 0, analysisMax: 1 });
+        helper.keepSurfaceAnalysisRange(unbounded, { surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian, analysisMin: 0, analysisMax: Infinity });
+
+        // Assert
+        expect(helper.surfaceAnalysisRangeOf(plain)).toBeUndefined();
+        expect(helper.surfaceAnalysisRangeOf(unbounded)).toBeUndefined();
+    });
+
+    it("should keep no range for options that name no analysis", () => {
+        // Arrange
+        const helper = painter();
+        const drawn = {};
+
+        // Act
+        helper.keepSurfaceAnalysisRange(drawn, { analysisMin: 0, analysisMax: 1 });
+
+        // Assert
+        expect(helper.surfaceAnalysisRangeOf(drawn)).toBeUndefined();
+    });
 });
 
 describe("DrawHelperCore Manifold shading", () => {
@@ -325,6 +378,90 @@ describe("DrawHelperCore Manifold shading", () => {
 
         // Assert
         expect(Array.from(mesh.positions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+    });
+});
+
+describe("DrawHelperCore indexed meshes", () => {
+    it("should hand an indexed mesh without normals over as positions only, three numbers per vertex", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+
+        // Act
+        const data = adapter().vertexData(mesh);
+
+        // Assert
+        expect(data.numProp).toBe(3);
+        expect(data.vertProperties).toBeInstanceOf(Float32Array);
+        expect(Array.from(data.vertProperties)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+        expect(data.triVerts).toBeInstanceOf(Uint32Array);
+        expect(Array.from(data.triVerts)).toEqual([0, 1, 2]);
+    });
+
+    it("should put each vertex's normal after its position when the mesh has normals, six numbers per vertex", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1, 0, 1, 0, 1, 0, 0] };
+
+        // Act
+        const data = adapter().vertexData(mesh);
+
+        // Assert
+        expect(data.numProp).toBe(6);
+        expect(Array.from(data.vertProperties)).toEqual([0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0]);
+        expect(Array.from(data.triVerts)).toEqual([0, 1, 2]);
+    });
+
+    it("should keep the mesh's normals and winding when they are read back as a Manifold mesh is", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
+        const probe = new (class extends IndexedAdapter {
+            readBack(): ManifoldMeshAttributes {
+                return this.manifoldMeshAttributes(this.vertexData(mesh), 40);
+            }
+        })(new Vector(new MathBitByBit(), new GeometryHelper()));
+
+        // Act
+        const attributes = probe.readBack();
+
+        // Assert
+        expect(Array.from(attributes.positions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+        expect(Array.from(attributes.normals)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+        expect(Array.from(attributes.indices)).toEqual([0, 1, 2]);
+    });
+
+    it("should leave the caller's lists as they were, and hand out lists of its own", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+        const before = structuredClone(mesh);
+
+        // Act
+        const data = adapter().vertexData(mesh);
+        data.vertProperties[0] = 9;
+        data.triVerts[0] = 2;
+
+        // Assert
+        expect(mesh).toEqual(before);
+    });
+
+    it("should refuse a mesh that cannot be drawn before handing anything out, naming it as asked", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 3] };
+
+        // Act
+        const adapt = (): ManifoldVertexData => adapter().vertexData(mesh, "Indexed mesh 1");
+
+        // Assert
+        expect(adapt).toThrow("Indexed mesh 1 cannot be drawn: a triangle points at point 3 of its 3 points");
+    });
+
+    it("should refuse normals that do not give one direction per point", () => {
+        // Arrange
+        const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1] };
+
+        // Act
+        const adapt = (): ManifoldVertexData => adapter().vertexData(mesh);
+
+        // Assert
+        expect(adapt).toThrow("The indexed mesh cannot be drawn: it holds 6 normal values for 9 position values");
     });
 });
 

@@ -267,6 +267,7 @@ export namespace Logic {
 export namespace Math {
     export type ActionOnOneNumberDto = WithDefaults<Inputs.Math.ActionOnOneNumberDto, "number" | "operation">;
     export type ActionOnTwoNumbersDto = WithDefaults<Inputs.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
+    export type BinomialDto = WithDefaults<Inputs.Math.BinomialDto, "n" | "k">;
     export type ClampDto = WithDefaults<Inputs.Math.ClampDto, "number" | "min" | "max">;
     export type ConvertLengthDto = WithDefaults<Inputs.Math.ConvertLengthDto, "value" | "from" | "to">;
     export type EaseDto = WithDefaults<Inputs.Math.EaseDto, "x" | "min" | "max" | "ease">;
@@ -304,6 +305,7 @@ export namespace Mesh {
     export type MeshMeshToleranceDto = WithDefaults<Inputs.Mesh.MeshMeshToleranceDto, "tolerance">;
     export type MeshPointDto = Inputs.Mesh.MeshPointDto;
     export type MeshToIndexedDto = WithDefaults<Inputs.Mesh.MeshToIndexedDto, "tolerance">;
+    export type PointGridDto = Inputs.Mesh.PointGridDto;
     export type PointTriangleDto = Inputs.Mesh.PointTriangleDto;
     export type PolygonWithHolesDto = Inputs.Mesh.PolygonWithHolesDto;
     export type SignedDistanceFromPlaneToPointDto = Inputs.Mesh.SignedDistanceFromPlaneToPointDto;
@@ -314,11 +316,39 @@ export namespace Mesh {
 }
 
 /**
+ * The Nurbs inputs DTOs as their defaults leave them: every property with a default is present,
+ * the way `resolveDto` hands a DTO to the code that reads it.
+ */
+export namespace Nurbs {
+    export type NurbsCurveCreateDto = WithDefaults<Inputs.Nurbs.NurbsCurveCreateDto, "degree" | "periodic">;
+    export type NurbsCurveDegreeDto = WithDefaults<Inputs.Nurbs.NurbsCurveDegreeDto, "degree">;
+    export type NurbsCurveDerivativesDto = WithDefaults<Inputs.Nurbs.NurbsCurveDerivativesDto, "parameter" | "order">;
+    export type NurbsCurveDto = Inputs.Nurbs.NurbsCurveDto;
+    export type NurbsCurveKnotsDto = Inputs.Nurbs.NurbsCurveKnotsDto;
+    export type NurbsCurveParameterDto = WithDefaults<Inputs.Nurbs.NurbsCurveParameterDto, "parameter">;
+    export type NurbsCurveRefineDto = Inputs.Nurbs.NurbsCurveRefineDto;
+    export type NurbsCurveSegmentsDto = WithDefaults<Inputs.Nurbs.NurbsCurveSegmentsDto, "segmentsPerSpan">;
+    export type NurbsSurfaceCompileDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceCompileDto, "samplesU" | "samplesV">;
+    export type NurbsSurfaceContinuityDto = Inputs.Nurbs.NurbsSurfaceContinuityDto;
+    export type NurbsSurfaceCreateDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceCreateDto, "degreeU" | "degreeV" | "periodicU" | "periodicV">;
+    export type NurbsSurfaceDegreeDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceDegreeDto, "degreeU" | "degreeV">;
+    export type NurbsSurfaceDerivativesDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceDerivativesDto, "u" | "v" | "order">;
+    export type NurbsSurfaceDto = Inputs.Nurbs.NurbsSurfaceDto;
+    export type NurbsSurfaceEvaluateDto = Inputs.Nurbs.NurbsSurfaceEvaluateDto;
+    export type NurbsSurfaceIsoCurveDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceIsoCurveDto, "parameter" | "isoU">;
+    export type NurbsSurfaceMovePolesDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceMovePolesDto, "refuseLocked">;
+    export type NurbsSurfaceParameterDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceParameterDto, "u" | "v">;
+    export type NurbsSurfaceRefineDto = Inputs.Nurbs.NurbsSurfaceRefineDto;
+    export type NurbsSurfaceSegmentsDto = WithDefaults<Inputs.Nurbs.NurbsSurfaceSegmentsDto, "segmentsPerSpan">;
+}
+
+/**
  * The Point inputs DTOs as their defaults leave them: every property with a default is present,
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Point {
     export type ArcThroughThreePointsDto = WithDefaults<Inputs.Point.ArcThroughThreePointsDto, "segments">;
+    export type ClosestIndexesWithinDto = WithDefaults<Inputs.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
     export type ClosestPointFromPointsDto = Inputs.Point.ClosestPointFromPointsDto;
     export type DrawPointDto<T> = WithDefaults<Inputs.Point.DrawPointDto<T>, "opacity" | "size" | "colours" | "updatable">;
     export type DrawPointsDto<T> = WithDefaults<Inputs.Point.DrawPointsDto<T>, "opacity" | "size" | "colours" | "updatable">;
@@ -382,6 +412,63 @@ export namespace Recipes {
     export type RecipeDto = Inputs.Recipes.RecipeDto;
     export type RecipeSourceDto = WithDefaults<Inputs.Recipes.RecipeSourceDto, "node">;
     export type RecipeSurfaceMeshesDto = WithDefaults<Inputs.Recipes.RecipeSurfaceMeshesDto, "upAxis">;
+}
+
+/**
+ * The Subd inputs DTOs as their defaults leave them: every property with a default is present,
+ * the way `resolveDto` hands a DTO to the code that reads it.
+ */
+export namespace Subd {
+    export type SubdAddressDto = WithDefaults<Inputs.Subd.SubdAddressDto, "level">;
+    export type SubdAddressesDto = WithDefaults<Inputs.Subd.SubdAddressesDto, "level">;
+    export type SubdAddressSharedDto = WithDefaults<Inputs.Subd.SubdAddressSharedDto, "level">;
+    export type SubdBoxDto = WithDefaults<Inputs.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans">;
+    export type SubdBridgeDto = Inputs.Subd.SubdBridgeDto;
+    export type SubdCageCreateDto = Inputs.Subd.SubdCageCreateDto;
+    export type SubdCageDto = Inputs.Subd.SubdCageDto;
+    export type SubdConnectDto = Inputs.Subd.SubdConnectDto;
+    export type SubdCreaseDto = WithDefaults<Inputs.Subd.SubdCreaseDto, "sharpness">;
+    export type SubdCylinderDto = WithDefaults<Inputs.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped">;
+    export type SubdEdgeDto = Inputs.Subd.SubdEdgeDto;
+    export type SubdEdgesDto = Inputs.Subd.SubdEdgesDto;
+    export type SubdEvaluateDto = Inputs.Subd.SubdEvaluateDto;
+    export type SubdExtrudeDto = WithDefaults<Inputs.Subd.SubdExtrudeDto, "distance" | "scale">;
+    export type SubdExtrudeEdgesDto = WithDefaults<Inputs.Subd.SubdExtrudeEdgesDto, "distance">;
+    export type SubdFacesDto = Inputs.Subd.SubdFacesDto;
+    export type SubdFaceStepsDto = WithDefaults<Inputs.Subd.SubdFaceStepsDto, "steps">;
+    export type SubdFacingDto = WithDefaults<Inputs.Subd.SubdFacingDto, "direction" | "angle">;
+    export type SubdFillHoleDto = Inputs.Subd.SubdFillHoleDto;
+    export type SubdGridDto = WithDefaults<Inputs.Subd.SubdGridDto, "count">;
+    export type SubdInBoxDto = WithDefaults<Inputs.Subd.SubdInBoxDto, "min" | "max">;
+    export type SubdIndexedMeshDto = Inputs.Subd.SubdIndexedMeshDto;
+    export type SubdInsertLoopDto = WithDefaults<Inputs.Subd.SubdInsertLoopDto, "ratio">;
+    export type SubdInsetDto = WithDefaults<Inputs.Subd.SubdInsetDto, "distance">;
+    export type SubdLevelDto = WithDefaults<Inputs.Subd.SubdLevelDto, "level">;
+    export type SubdMirrorDto = WithDefaults<Inputs.Subd.SubdMirrorDto, "tolerance">;
+    export type SubdMovePointsDto = WithDefaults<Inputs.Subd.SubdMovePointsDto, "offset">;
+    export type SubdNurbsPatchesDto = WithDefaults<Inputs.Subd.SubdNurbsPatchesDto, "continuity">;
+    export type SubdPlacePointsDto = Inputs.Subd.SubdPlacePointsDto;
+    export type SubdPlaneDto = WithDefaults<Inputs.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans">;
+    export type SubdPointFramesDto = WithDefaults<Inputs.Subd.SubdPointFramesDto, "level">;
+    export type SubdPointGridDto = WithDefaults<Inputs.Subd.SubdPointGridDto, "closedU" | "closedV">;
+    export type SubdPointIdsDto = Inputs.Subd.SubdPointIdsDto;
+    export type SubdPointsDto = Inputs.Subd.SubdPointsDto;
+    export type SubdPointStepsDto = WithDefaults<Inputs.Subd.SubdPointStepsDto, "steps">;
+    export type SubdPolygonsDto = WithDefaults<Inputs.Subd.SubdPolygonsDto, "tolerance">;
+    export type SubdReleaseDto = Inputs.Subd.SubdReleaseDto;
+    export type SubdRingsDto = WithDefaults<Inputs.Subd.SubdRingsDto, "capStart" | "capEnd">;
+    export type SubdSoftMoveDto = WithDefaults<Inputs.Subd.SubdSoftMoveDto, "center" | "radius" | "offset" | "ease">;
+    export type SubdSoftTransformDto = WithDefaults<Inputs.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
+    export type SubdSphereDto = WithDefaults<Inputs.Subd.SubdSphereDto, "center" | "radius" | "spans">;
+    export type SubdSplitEdgesDto = WithDefaults<Inputs.Subd.SubdSplitEdgesDto, "ratio">;
+    export type SubdSubdivideDto = WithDefaults<Inputs.Subd.SubdSubdivideDto, "levels">;
+    export type SubdTagDto = Inputs.Subd.SubdTagDto;
+    export type SubdTagFacesDto = Inputs.Subd.SubdTagFacesDto;
+    export type SubdTorusDto = WithDefaults<Inputs.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
+    export type SubdTransformPointsDto = Inputs.Subd.SubdTransformPointsDto;
+    export type SubdUncreaseDto = Inputs.Subd.SubdUncreaseDto;
+    export type SubdUntagDto = Inputs.Subd.SubdUntagDto;
+    export type SubdWeldDto = WithDefaults<Inputs.Subd.SubdWeldDto, "tolerance">;
 }
 
 /**

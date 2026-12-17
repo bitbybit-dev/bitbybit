@@ -4,6 +4,7 @@ import type {
     DesignSheetHemFeature, DesignSheetBendFeature, DesignSheetLanceFeature, DesignSheetJoinFeature, DesignSheetCloseCornerFeature, DesignSheetRipFeature,
     DesignSheetTabFeature, DesignSheetCutFeature, DesignSheetRoundCornersFeature, DesignSheetFormFeature, DesignSheetGussetFeature,
 } from "./sheet-document";
+import type { DesignFreeformFaceFeature, DesignSubdFeature } from "./freeform-document";
 
 /**
  * A number in a design document: a number, or an expression over the document's parameters such as
@@ -757,6 +758,8 @@ export type DesignFeature =
     | DesignTransformFeature
     | DesignPushPullFeature
     | DesignRemoveFacesFeature
+    | DesignFreeformFaceFeature
+    | DesignSubdFeature
     | DesignSweepFeature
     | DesignLoftFeature
     | DesignShellFeature

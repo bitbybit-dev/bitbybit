@@ -138,6 +138,16 @@
             "types": "./dist/lib/api/services/io/index.d.ts",
             "default": "./dist/lib/api/services/io/index.js"
         },
+        "./lib/api/services/nurbs": {
+            "@bitbybit-dev/source": "./lib/api/services/nurbs/index.ts",
+            "types": "./dist/lib/api/services/nurbs/index.d.ts",
+            "default": "./dist/lib/api/services/nurbs/index.js"
+        },
+        "./lib/api/services/subd": {
+            "@bitbybit-dev/source": "./lib/api/services/subd/index.ts",
+            "types": "./dist/lib/api/services/subd/index.d.ts",
+            "default": "./dist/lib/api/services/subd/index.js"
+        },
         "./package.json": "./package.json",
         "./*.js": {
             "@bitbybit-dev/source": "./*.js",

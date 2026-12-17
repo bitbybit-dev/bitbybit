@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { triangulateFace } from "./triangulation";
+import { gridTriangles, triangulateFace } from "./triangulation";
 
 function corner(positions: readonly number[], vertex: number): [number, number, number] {
     return [positions[vertex * 3]!, positions[vertex * 3 + 1]!, positions[vertex * 3 + 2]!];
@@ -345,5 +345,17 @@ describe("triangulateFace", () => {
             expect(area(face.positions, triangles)).toBeCloseTo(face.area, 9);
             expect(boundaryOf(triangles)).toEqual([...loopEdges(face.outer), ...loopEdges(face.hole)].sort());
         });
+    });
+});
+
+describe("grid triangles", () => {
+    it("should cut each cell of a grid into two triangles turning the same way", () => {
+        // Act
+        const triangles = gridTriangles(2, 3);
+        const single = gridTriangles(1, 3);
+
+        // Assert
+        expect(triangles).toEqual([0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2]);
+        expect(single).toEqual([]);
     });
 });

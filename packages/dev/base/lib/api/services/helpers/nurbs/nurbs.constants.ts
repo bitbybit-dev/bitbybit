@@ -1,0 +1,13 @@
+export const KNOT_TOLERANCE = 1e-12;
+export const MAX_NURBS_DEGREE = 25;
+export const MAX_WEIGHT_RATIO = 1e12;
+export const HOMOGENEOUS_STRIDE_3D = 4;
+export const NORMAL_NUDGE = 1e-6;
+export const PERIODIC_MARGIN_PERIODS = 1;
+export const NEGLIGIBLE_SHARE = 1e-12;
+export const MAX_NURBS_POLES = 1_000_000;
+export const MAX_NURBS_SAMPLES = 4_000_000;
+export const MAX_DERIVATIVE_ORDER = 3;
+export const MAX_SEGMENTS_PER_SPAN = 1000;
+export const MAX_MAP_SAMPLES = 4096;
+export const COORDINATES_3D = 3;

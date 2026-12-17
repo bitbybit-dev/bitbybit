@@ -1,24 +1,23 @@
-import * as Inputs from "../../../api/inputs";
-import type * as Models from "../../../api/models";
 import type * as Resolved from "../../../api/resolved-inputs";
-import type { AffectorEntry } from "./voronoi-types";
-
-type BeamsDto = Resolved.OCCT.VoronoiBeams2dDto<unknown> | Resolved.OCCT.VoronoiBeams3dDto<unknown>;
+import { settingsJson } from "../../base/kernel-settings";
+import { affectorEntries } from "../pattern-settings";
+import type { PatternAffectors } from "../pattern-types";
+import type { BeamsDto } from "./voronoi-types";
 
 export function cells2dSettings(resolved: Resolved.OCCT.VoronoiCells2dDto<unknown>): string {
-    return JSON.stringify({ output: resolved.output, walls: resolved.walls, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
+    return settingsJson({ output: resolved.output, walls: resolved.walls, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
 }
 
 export function cells3dSettings(resolved: Resolved.OCCT.VoronoiCells3dDto<unknown>): string {
-    return JSON.stringify({ output: resolved.output, walls: resolved.walls, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
+    return settingsJson({ output: resolved.output, walls: resolved.walls, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
 }
 
 export function delaunay2dSettings(resolved: Resolved.OCCT.VoronoiDelaunay2dDto<unknown>): string {
-    return JSON.stringify({ output: resolved.output, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
+    return settingsJson({ output: resolved.output, outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
 }
 
 export function perforateSettings(resolved: Resolved.OCCT.VoronoiPerforateDto<unknown>): string {
-    return JSON.stringify({
+    return settingsJson({
         shrink: resolved.shrink,
         scale: resolved.scale,
         inset: resolved.inset,
@@ -30,7 +29,7 @@ export function perforateSettings(resolved: Resolved.OCCT.VoronoiPerforateDto<un
 }
 
 export function frames3dSettings(resolved: Resolved.OCCT.VoronoiFrames3dDto<unknown>): string {
-    return JSON.stringify({
+    return settingsJson({
         shrink: resolved.shrink,
         scale: resolved.scale,
         inset: resolved.inset,
@@ -45,7 +44,7 @@ export function frames3dSettings(resolved: Resolved.OCCT.VoronoiFrames3dDto<unkn
 }
 
 export function beamsSettings(resolved: BeamsDto): string {
-    return JSON.stringify({
+    return settingsJson({
         radius: resolved.radius,
         sides: resolved.sides,
         ...(resolved.nodeRadius === undefined ? {} : { nodeRadius: resolved.nodeRadius }),
@@ -57,7 +56,7 @@ export function beamsSettings(resolved: BeamsDto): string {
 }
 
 export function foamSettings(resolved: Resolved.OCCT.VoronoiFoamDto<unknown>): string {
-    return JSON.stringify({
+    return settingsJson({
         shrink: resolved.shrink,
         scale: resolved.scale,
         inset: resolved.inset,
@@ -72,24 +71,15 @@ export function foamSettings(resolved: Resolved.OCCT.VoronoiFoamDto<unknown>): s
 }
 
 export function compSolidSettings(resolved: Resolved.OCCT.VoronoiCompSolidDto<unknown>): string {
-    return JSON.stringify({ outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
+    return settingsJson({ outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
 }
 
-export function affectorEntries(affectors: readonly Models.OCCT.VoronoiAffector<unknown>[]): AffectorEntry[] {
-    return affectors.map(affector => ({
-        falloff: affector.falloff,
-        radius: affector.radius,
-        strength: affector.strength,
-        ...(affector.mode === Inputs.OCCT.voronoiAffectorModeEnum.auto ? {} : { mode: affector.mode }),
-    }));
+export function fieldSettings(resolved: Resolved.OCCT.VoronoiFieldDto<unknown>, affectors: PatternAffectors): string {
+    return settingsJson({ affectors: affectorEntries(affectors), combine: resolved.combine, from: resolved.from, to: resolved.to });
 }
 
-export function fieldSettings(resolved: Resolved.OCCT.VoronoiFieldDto<unknown>, affectors: readonly Models.OCCT.VoronoiAffector<unknown>[]): string {
-    return JSON.stringify({ affectors: affectorEntries(affectors), combine: resolved.combine, from: resolved.from, to: resolved.to });
-}
-
-export function seedsSettings(resolved: Resolved.OCCT.VoronoiSeedsSharedDto<unknown>, affectors: readonly Models.OCCT.VoronoiAffector<unknown>[]): string {
-    return JSON.stringify({
+export function seedsSettings(resolved: Resolved.OCCT.VoronoiSeedsSharedDto<unknown>, affectors: PatternAffectors): string {
+    return settingsJson({
         method: resolved.method,
         count: resolved.count,
         spacing: resolved.spacing,

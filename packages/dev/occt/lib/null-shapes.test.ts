@@ -75,6 +75,9 @@ describe("kernel functions given a null shape", () => {
         ["BooleanCommonEachWithHistory", (k: BitbybitOcctModule): unknown => k.BooleanCommonEachWithHistory(new k.TopoDS_Shape(), [planarFace(k)], true, 0), "BooleanCommonEachWithHistory: the object is null"],
         ["FeatureBossWithHistory", (k: BitbybitOcctModule): unknown => k.FeatureBossWithHistory(new k.TopoDS_Shape(), planarFace(k), 0, [0, 0, 1], 1, -1, false), "FeatureBossWithHistory: the base is null"],
         ["DrillHolesWithHistory", (k: BitbybitOcctModule): unknown => k.DrillHolesWithHistory(new k.TopoDS_Shape(), [0, 0, 0, 0, 0, 1, 1, 0, 0], 1, 0, 0, 0, 0, 0, 0), "DrillHoles: the shape is null"],
+        ["FaceNetJson", (k: BitbybitOcctModule): unknown => k.FaceNetJson(new k.TopoDS_Face(), true), "FaceNetJson: the face is null"],
+        ["ReplaceSurface", (k: BitbybitOcctModule): unknown => k.ReplaceSurface(new k.TopoDS_Shape(), 0, 1, 1, 2, 2, [0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0], [], [0, 1], [2, 2], [0, 1], [2, 2], false, false, 1e-4), "ReplaceSurface: the shape is null"],
+        ["ReplaceSurfaceWithHistory", (k: BitbybitOcctModule): unknown => k.ReplaceSurfaceWithHistory(new k.TopoDS_Shape(), 0, 1, 1, 2, 2, [0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0], [], [0, 1], [2, 2], [0, 1], [2, 2], false, false, 1e-4), "ReplaceSurfaceWithHistory: the shape is null"],
     ])("%s names the null shape instead of crashing", (_name, run, message) => {
         // Act
         const read = messageOf(run);

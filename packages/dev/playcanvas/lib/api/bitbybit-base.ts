@@ -4,7 +4,7 @@ import type { Verb, Tag, Time, OCCTW, IFCW, Asset, JSONBitByBit, CSVBitByBit } f
 import type { JSCAD } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldBitByBit } from "@bitbybit-dev/manifold-worker";
 import type { IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
-import type { Color, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Point, Polyline, Recipes, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
+import type { Color, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Nurbs, Point, Polyline, Recipes, Subd, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
 import { createSharedServices } from "@bitbybit-dev/core/lib/api/shared-services";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { Inputs } from "@bitbybit-dev/base";
@@ -20,11 +20,12 @@ import type * as pc from "playcanvas";
 /**
  * The whole library behind one object for a PlayCanvas application: `occt`, `jscad` and `manifold`
  * for the CAD kernels, `ifc` for IFC building models, `recipes` for geometry as data, `engineering`
- * for the sizes and outlines of standard parts, `io` for DXF and SVG drawings, `draw` to put anything
- * into the scene, `playcanvas` for the camera, and the plain data helpers `math`, `vector`, `point`,
- * `frame`, `line`, `polyline`, `transforms`, `lists`, `logic`, `json`, `csv`, `text`, `dates`,
- * `color`, `asset`, `tag` and `time`. Call `init` with the application, the scene root and the
- * kernel workers first. The `bitbybit` object in these docs' examples is one.
+ * for the sizes and outlines of standard parts, `io` for DXF and SVG drawings, `draw` to put
+ * anything into the scene, `playcanvas` for the camera, and the plain data helpers `math`,
+ * `vector`, `point`, `frame`, `line`, `polyline`, `transforms`, `lists`, `logic`, `json`, `csv`,
+ * `text`, `dates`, `color`, `nurbs`, `subd`, `asset`, `tag` and `time`. Call `init` with the
+ * application, the scene root and the kernel workers first. These docs' examples call it
+ * `bitbybit`.
  */
 export class BitByBitBase {
 
@@ -60,8 +61,8 @@ export class BitByBitBase {
      * NURBS curves and surfaces.
      *
      * @deprecated Verbnurbs is not maintained upstream and this API is removed in the next major
-     * version. Use the OpenCascade (occt) NURBS operations instead. Existing scripts keep working
-     * until the removal.
+     * version. Use `bitbybit.nurbs` for NURBS curves and surfaces as values, and the OpenCascade
+     * (occt) NURBS operations for shapes. Existing scripts keep working until the removal.
      */
     public verb: Verb;
     public jscad: JSCAD;
@@ -78,6 +79,8 @@ export class BitByBitBase {
     public time: Time;
     public occt: OCCTW & BaseOCCT;
     public mesh: MeshBitByBit;
+    public nurbs: Nurbs;
+    public subd: Subd;
     public asset: Asset;
     public color: Color;
 
@@ -116,6 +119,8 @@ export class BitByBitBase {
         this.text = shared.text;
         this.dates = shared.dates;
         this.mesh = shared.mesh;
+        this.nurbs = shared.nurbs;
+        this.subd = shared.subd;
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.playcanvas = new PlayCanvas(this.context, drawHelper);
         this.draw = new Draw(drawHelper, this.context, this.tag);

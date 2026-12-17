@@ -2,14 +2,18 @@ import type { BitbybitOcctModule, TopoDS_CompSolid, TopoDS_Compound, TopoDS_Face
 import * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
 import type * as Resolved from "../../../api/resolved-inputs";
-import { InputError, isRecord, resolveDto } from "@bitbybit-dev/base";
+import { resolveDto } from "@bitbybit-dev/base";
 import { withKernelRefusals } from "../../base/kernel-refusals";
-import { released, releasedOnError } from "../../base/release";
-import { checkedNumberList, checkedPoints, checkedShape } from "../../base/input-checks";
+import { released } from "../../base/release";
+import { checkedNumberList, checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedFace, checkedShape } from "../../base/input-checks";
 import { coordinatesOf, pointsFromCoordinates } from "../../base/kernel-arrays";
+import { checkedAffectorsAndShapes, checkedFaceAndAffectors } from "../pattern-inputs";
+import { compSolidMade, compoundMade, faceMade, reported, solidMade } from "../pattern-outputs";
+import type { PatternMade } from "../pattern-types";
 import { voronoiRefusalNaming } from "./voronoi-refusals";
 import { beamsSettings, cells2dSettings, cells3dSettings, compSolidSettings, delaunay2dSettings, fieldSettings, foamSettings, frames3dSettings, perforateSettings, seedsSettings } from "./voronoi-settings";
-import type { SeedNumbers, SeedsGiven, SeedsRecord, ShapeAndReport, VoronoiMade } from "./voronoi-types";
+import type { SeedNumbers, SeedsGiven, SeedsRecord } from "./voronoi-types";
 
 /**
  * Voronoi cells of seed points, built as exact shapes in a face or a solid: cells, the edges and faces
@@ -48,7 +52,7 @@ export class OCCTVoronoi {
      */
     cells2d(inputs: Inputs.OCCT.VoronoiCells2dDto<TopoDS_Face>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiCells2dDto, inputs) as Resolved.OCCT.VoronoiCells2dDto<TopoDS_Face>;
-        return this.compoundOf(this.cells2dMade("cells2d", resolved));
+        return compoundMade(this.occ, this.cells2dMade("cells2d", resolved));
     }
 
     /**
@@ -72,7 +76,7 @@ export class OCCTVoronoi {
     cells2dWithReport(inputs: Inputs.OCCT.VoronoiCells2dDto<TopoDS_Face>): Models.OCCT.ShapeWithVoronoiReport2d<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiCells2dDto, inputs) as Resolved.OCCT.VoronoiCells2dDto<TopoDS_Face>;
         const made = this.cells2dMade("cells2dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiReport2d>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiReport2d>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -95,7 +99,7 @@ export class OCCTVoronoi {
      */
     cells3d(inputs: Inputs.OCCT.VoronoiCells3dDto<TopoDS_Shape>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiCells3dDto, inputs) as Resolved.OCCT.VoronoiCells3dDto<TopoDS_Shape>;
-        return this.compoundOf(this.cells3dMade("cells3d", resolved));
+        return compoundMade(this.occ, this.cells3dMade("cells3d", resolved));
     }
 
     /**
@@ -119,7 +123,7 @@ export class OCCTVoronoi {
     cells3dWithReport(inputs: Inputs.OCCT.VoronoiCells3dDto<TopoDS_Shape>): Models.OCCT.ShapeWithVoronoiReport3d<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiCells3dDto, inputs) as Resolved.OCCT.VoronoiCells3dDto<TopoDS_Shape>;
         const made = this.cells3dMade("cells3dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiReport3d>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiReport3d>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -142,7 +146,7 @@ export class OCCTVoronoi {
      */
     delaunay2d(inputs: Inputs.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiDelaunay2dDto, inputs) as Resolved.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>;
-        return this.compoundOf(this.delaunay2dMade("delaunay2d", resolved));
+        return compoundMade(this.occ, this.delaunay2dMade("delaunay2d", resolved));
     }
 
     /**
@@ -166,7 +170,7 @@ export class OCCTVoronoi {
     delaunay2dWithReport(inputs: Inputs.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>): Models.OCCT.ShapeWithVoronoiReport2d<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiDelaunay2dDto, inputs) as Resolved.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>;
         const made = this.delaunay2dMade("delaunay2dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiReport2d>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiReport2d>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -190,7 +194,7 @@ export class OCCTVoronoi {
      */
     perforate(inputs: Inputs.OCCT.VoronoiPerforateDto<TopoDS_Face>): TopoDS_Face {
         const resolved = resolveDto(Inputs.OCCT.VoronoiPerforateDto, inputs) as Resolved.OCCT.VoronoiPerforateDto<TopoDS_Face>;
-        return this.faceOf(this.perforateMade("perforate", resolved));
+        return faceMade(this.occ, this.perforateMade("perforate", resolved));
     }
 
     /**
@@ -213,7 +217,7 @@ export class OCCTVoronoi {
     perforateWithReport(inputs: Inputs.OCCT.VoronoiPerforateDto<TopoDS_Face>): Models.OCCT.ShapeWithPerforationReport<TopoDS_Face> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiPerforateDto, inputs) as Resolved.OCCT.VoronoiPerforateDto<TopoDS_Face>;
         const made = this.perforateMade("perforateWithReport", resolved);
-        return this.reported<TopoDS_Face, Models.OCCT.VoronoiPerforationReport>(this.faceOf(made), made.record);
+        return reported<TopoDS_Face, Models.OCCT.VoronoiPerforationReport>(faceMade(this.occ, made), made.record);
     }
 
     /**
@@ -221,7 +225,7 @@ export class OCCTVoronoi {
      * scaled by `scale` or inset by `inset`, its corners rounded by `radius`.
      *
      * With a `wall`, each cell is a hollow solid instead, its windows tunnels to its inside, so
-     * neighbours touch face to face and never overlap.
+     * neighbors touch face to face and never overlap.
      * @param inputs - The solid, the seeds and their weights, and how to size, round and wall each window
      * @returns A compound of the frames as faces, or of the hollow cells as solids
      * @group frames
@@ -237,7 +241,7 @@ export class OCCTVoronoi {
      */
     frames3d(inputs: Inputs.OCCT.VoronoiFrames3dDto<TopoDS_Shape>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiFrames3dDto, inputs) as Resolved.OCCT.VoronoiFrames3dDto<TopoDS_Shape>;
-        return this.compoundOf(this.frames3dMade("frames3d", resolved));
+        return compoundMade(this.occ, this.frames3dMade("frames3d", resolved));
     }
 
     /**
@@ -262,7 +266,7 @@ export class OCCTVoronoi {
     frames3dWithReport(inputs: Inputs.OCCT.VoronoiFrames3dDto<TopoDS_Shape>): Models.OCCT.ShapeWithVoronoiFramesReport<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiFrames3dDto, inputs) as Resolved.OCCT.VoronoiFrames3dDto<TopoDS_Shape>;
         const made = this.frames3dMade("frames3dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiFramesReport>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiFramesReport>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -285,7 +289,7 @@ export class OCCTVoronoi {
      */
     beams2d(inputs: Inputs.OCCT.VoronoiBeams2dDto<TopoDS_Face>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiBeams2dDto, inputs) as Resolved.OCCT.VoronoiBeams2dDto<TopoDS_Face>;
-        return this.compoundOf(this.beams2dMade("beams2d", resolved));
+        return compoundMade(this.occ, this.beams2dMade("beams2d", resolved));
     }
 
     /**
@@ -308,7 +312,7 @@ export class OCCTVoronoi {
     beams2dWithReport(inputs: Inputs.OCCT.VoronoiBeams2dDto<TopoDS_Face>): Models.OCCT.ShapeWithVoronoiBeamsReport2d<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiBeams2dDto, inputs) as Resolved.OCCT.VoronoiBeams2dDto<TopoDS_Face>;
         const made = this.beams2dMade("beams2dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiBeamsReport2d>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiBeamsReport2d>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -331,7 +335,7 @@ export class OCCTVoronoi {
      */
     beams3d(inputs: Inputs.OCCT.VoronoiBeams3dDto<TopoDS_Shape>): TopoDS_Compound {
         const resolved = resolveDto(Inputs.OCCT.VoronoiBeams3dDto, inputs) as Resolved.OCCT.VoronoiBeams3dDto<TopoDS_Shape>;
-        return this.compoundOf(this.beams3dMade("beams3d", resolved));
+        return compoundMade(this.occ, this.beams3dMade("beams3d", resolved));
     }
 
     /**
@@ -354,7 +358,7 @@ export class OCCTVoronoi {
     beams3dWithReport(inputs: Inputs.OCCT.VoronoiBeams3dDto<TopoDS_Shape>): Models.OCCT.ShapeWithVoronoiBeamsReport3d<TopoDS_Compound> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiBeams3dDto, inputs) as Resolved.OCCT.VoronoiBeams3dDto<TopoDS_Shape>;
         const made = this.beams3dMade("beams3dWithReport", resolved);
-        return this.reported<TopoDS_Compound, Models.OCCT.VoronoiBeamsReport3d>(this.compoundOf(made), made.record);
+        return reported<TopoDS_Compound, Models.OCCT.VoronoiBeamsReport3d>(compoundMade(this.occ, made), made.record);
     }
 
     /**
@@ -378,7 +382,7 @@ export class OCCTVoronoi {
      */
     foam(inputs: Inputs.OCCT.VoronoiFoamDto<TopoDS_Shape>): TopoDS_Solid {
         const resolved = resolveDto(Inputs.OCCT.VoronoiFoamDto, inputs) as Resolved.OCCT.VoronoiFoamDto<TopoDS_Shape>;
-        return this.solidOf(this.foamMade("foam", resolved));
+        return solidMade(this.occ, this.foamMade("foam", resolved));
     }
 
     /**
@@ -401,7 +405,7 @@ export class OCCTVoronoi {
     foamWithReport(inputs: Inputs.OCCT.VoronoiFoamDto<TopoDS_Shape>): Models.OCCT.ShapeWithVoronoiFoamReport<TopoDS_Solid> {
         const resolved = resolveDto(Inputs.OCCT.VoronoiFoamDto, inputs) as Resolved.OCCT.VoronoiFoamDto<TopoDS_Shape>;
         const made = this.foamMade("foamWithReport", resolved);
-        return this.reported<TopoDS_Solid, Models.OCCT.VoronoiFoamReport>(this.solidOf(made), made.record);
+        return reported<TopoDS_Solid, Models.OCCT.VoronoiFoamReport>(solidMade(this.occ, made), made.record);
     }
 
     /**
@@ -427,8 +431,7 @@ export class OCCTVoronoi {
         const shape = checkedShape(resolved.shape, "shape");
         const { seeds, weights } = this.seedNumbers(resolved);
         const settings = compSolidSettings(resolved);
-        const made = this.made("compSolid", resolved, () => this.occ.VoronoiCompSolid(shape, seeds, weights, settings));
-        return released([made.shape], () => this.occ.CastToCompSolid(made.shape));
+        return compSolidMade(this.occ, this.made("compSolid", resolved, () => this.occ.VoronoiCompSolid(shape, seeds, weights, settings)));
     }
 
     /**
@@ -450,10 +453,9 @@ export class OCCTVoronoi {
      */
     seeds2d(inputs: Inputs.OCCT.VoronoiSeeds2dDto<TopoDS_Face, TopoDS_Shape>): Inputs.Base.Point3[] {
         const resolved = resolveDto(Inputs.OCCT.VoronoiSeeds2dDto, inputs) as Resolved.OCCT.VoronoiSeeds2dDto<TopoDS_Face, TopoDS_Shape>;
-        const face = this.checkedFace(resolved.face);
-        const affectors = this.checkedAffectors(resolved.affectors);
+        const { face, affectors, affectorShapes } = checkedFaceAndAffectors(this.occ, resolved);
         const settings = seedsSettings(resolved, affectors);
-        return this.seedsOf(this.made("seeds2d", resolved, () => this.occ.VoronoiSeeds2d(face, affectors.map(affector => affector.shape), settings)));
+        return this.seedsOf(this.made("seeds2d", resolved, () => this.occ.VoronoiSeeds2d(face, affectorShapes, settings)));
     }
 
     /**
@@ -476,19 +478,20 @@ export class OCCTVoronoi {
     seeds3d(inputs: Inputs.OCCT.VoronoiSeeds3dDto<TopoDS_Shape>): Inputs.Base.Point3[] {
         const resolved = resolveDto(Inputs.OCCT.VoronoiSeeds3dDto, inputs) as Resolved.OCCT.VoronoiSeeds3dDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape, "shape");
-        const affectors = this.checkedAffectors(resolved.affectors);
+        const { affectors, affectorShapes } = checkedAffectorsAndShapes(resolved.affectors);
         const settings = seedsSettings(resolved, affectors);
-        return this.seedsOf(this.made("seeds3d", resolved, () => this.occ.VoronoiSeeds3d(shape, affectors.map(affector => affector.shape), settings)));
+        return this.seedsOf(this.made("seeds3d", resolved, () => this.occ.VoronoiSeeds3d(shape, affectorShapes, settings)));
     }
 
     /**
-     * Makes a shape an affector: points, curves, faces, shells or solids whose nearness grades cells,
-     * through `field` and the seed methods.
+     * Makes a shape an affector: points, curves, faces, shells or solids whose nearness grades cells
+     * through `field` and the seed methods, and grades `patterns.reactionDiffusion` and
+     * `patterns.differentialGrowth`.
      *
      * Its influence is `strength` at the shape and falls to 0 at `radius`. A solid or closed shell gives
      * full influence everywhere inside it unless `mode` is `surface`.
      * @param inputs - The shape, its radius and strength, its falloff and how it is measured
-     * @returns The affector, ready for `field`, `seeds2d` and `seeds3d`
+     * @returns The affector, ready for `field`, the seed methods and the reaction-diffusion and growth patterns
      * @group field
      * @shortname voronoi affector
      * @drawable false
@@ -528,41 +531,41 @@ export class OCCTVoronoi {
     field(inputs: Inputs.OCCT.VoronoiFieldDto<TopoDS_Shape>): number[] {
         const resolved = resolveDto(Inputs.OCCT.VoronoiFieldDto, inputs) as Resolved.OCCT.VoronoiFieldDto<TopoDS_Shape>;
         const points = coordinatesOf(checkedPoints(resolved.points, "points"));
-        const affectors = this.checkedAffectors(resolved.affectors);
+        const { affectors, affectorShapes } = checkedAffectorsAndShapes(resolved.affectors);
         const settings = fieldSettings(resolved, affectors);
-        return withKernelRefusals(this.occ, () => Array.from(this.occ.VoronoiField(points, affectors.map(affector => affector.shape), settings)), voronoiRefusalNaming("field", resolved));
+        return this.made("field", resolved, () => Array.from(this.occ.VoronoiField(points, affectorShapes, settings)));
     }
 
-    private cells2dMade(method: string, resolved: Resolved.OCCT.VoronoiCells2dDto<TopoDS_Face>): VoronoiMade {
-        const face = this.checkedFace(resolved.face);
+    private cells2dMade(method: string, resolved: Resolved.OCCT.VoronoiCells2dDto<TopoDS_Face>): PatternMade {
+        const face = checkedFace(this.occ, resolved.face);
         const { seeds, weights } = this.seedNumbers(resolved);
         const settings = cells2dSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiCells2d(face, seeds, weights, settings));
     }
 
-    private cells3dMade(method: string, resolved: Resolved.OCCT.VoronoiCells3dDto<TopoDS_Shape>): VoronoiMade {
+    private cells3dMade(method: string, resolved: Resolved.OCCT.VoronoiCells3dDto<TopoDS_Shape>): PatternMade {
         const shape = checkedShape(resolved.shape, "shape");
         const { seeds, weights } = this.seedNumbers(resolved);
         const settings = cells3dSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiCells3d(shape, seeds, weights, settings));
     }
 
-    private delaunay2dMade(method: string, resolved: Resolved.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>): VoronoiMade {
-        const face = this.checkedFace(resolved.face);
+    private delaunay2dMade(method: string, resolved: Resolved.OCCT.VoronoiDelaunay2dDto<TopoDS_Face>): PatternMade {
+        const face = checkedFace(this.occ, resolved.face);
         const { seeds, weights } = this.seedNumbers(resolved);
         const settings = delaunay2dSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiDelaunay2d(face, seeds, weights, settings));
     }
 
-    private perforateMade(method: string, resolved: Resolved.OCCT.VoronoiPerforateDto<TopoDS_Face>): VoronoiMade {
-        const face = this.checkedFace(resolved.face);
+    private perforateMade(method: string, resolved: Resolved.OCCT.VoronoiPerforateDto<TopoDS_Face>): PatternMade {
+        const face = checkedFace(this.occ, resolved.face);
         const { seeds, weights } = this.seedNumbers(resolved);
         const factors = checkedNumberList(resolved.factors, "factors");
         const settings = perforateSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiPerforate(face, seeds, weights, factors, settings));
     }
 
-    private frames3dMade(method: string, resolved: Resolved.OCCT.VoronoiFrames3dDto<TopoDS_Shape>): VoronoiMade {
+    private frames3dMade(method: string, resolved: Resolved.OCCT.VoronoiFrames3dDto<TopoDS_Shape>): PatternMade {
         const shape = checkedShape(resolved.shape, "shape");
         const { seeds, weights } = this.seedNumbers(resolved);
         const sizes = checkedNumberList(resolved.sizes, "sizes");
@@ -570,15 +573,15 @@ export class OCCTVoronoi {
         return this.made(method, resolved, () => this.occ.VoronoiFrames3d(shape, seeds, weights, sizes, settings));
     }
 
-    private beams2dMade(method: string, resolved: Resolved.OCCT.VoronoiBeams2dDto<TopoDS_Face>): VoronoiMade {
-        const face = this.checkedFace(resolved.face);
+    private beams2dMade(method: string, resolved: Resolved.OCCT.VoronoiBeams2dDto<TopoDS_Face>): PatternMade {
+        const face = checkedFace(this.occ, resolved.face);
         const { seeds, weights } = this.seedNumbers(resolved);
         const sizes = checkedNumberList(resolved.sizes, "sizes");
         const settings = beamsSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiBeams2d(face, seeds, weights, sizes, settings));
     }
 
-    private beams3dMade(method: string, resolved: Resolved.OCCT.VoronoiBeams3dDto<TopoDS_Shape>): VoronoiMade {
+    private beams3dMade(method: string, resolved: Resolved.OCCT.VoronoiBeams3dDto<TopoDS_Shape>): PatternMade {
         const shape = checkedShape(resolved.shape, "shape");
         const { seeds, weights } = this.seedNumbers(resolved);
         const sizes = checkedNumberList(resolved.sizes, "sizes");
@@ -586,39 +589,12 @@ export class OCCTVoronoi {
         return this.made(method, resolved, () => this.occ.VoronoiBeams3d(shape, seeds, weights, sizes, settings));
     }
 
-    private foamMade(method: string, resolved: Resolved.OCCT.VoronoiFoamDto<TopoDS_Shape>): VoronoiMade {
+    private foamMade(method: string, resolved: Resolved.OCCT.VoronoiFoamDto<TopoDS_Shape>): PatternMade {
         const shape = checkedShape(resolved.shape, "shape");
         const { seeds, weights } = this.seedNumbers(resolved);
         const sizes = checkedNumberList(resolved.sizes, "sizes");
         const settings = foamSettings(resolved);
         return this.made(method, resolved, () => this.occ.VoronoiFoam(shape, seeds, weights, sizes, settings));
-    }
-
-    private checkedAffectors(value: unknown): Models.OCCT.VoronoiAffector<TopoDS_Shape>[] {
-        if (!Array.isArray(value)) {
-            throw new InputError("`affectors` is not a list of affectors made by `patterns.voronoi.affector`.", "affectors");
-        }
-        return value.map((affector: unknown, index) => {
-            const property = `affectors[${index}]`;
-            if (!isRecord(affector)) {
-                throw new InputError(`\`${property}\` is not an affector made by \`patterns.voronoi.affector\`.`, property);
-            }
-            return {
-                shape: checkedShape(affector["shape"], `${property}.shape`),
-                radius: affector["radius"] as number,
-                strength: affector["strength"] as number,
-                falloff: affector["falloff"] as Inputs.OCCT.voronoiFalloffEnum,
-                mode: affector["mode"] as Inputs.OCCT.voronoiAffectorModeEnum,
-            };
-        });
-    }
-
-    private checkedFace(value: unknown): TopoDS_Face {
-        const shape = checkedShape(value, "face");
-        if (shape.ShapeType() !== this.occ.TopAbs_ShapeEnum.FACE) {
-            throw new InputError("`face` is not a face.", "face");
-        }
-        return shape;
     }
 
     private seedNumbers(given: SeedsGiven): SeedNumbers {
@@ -628,27 +604,11 @@ export class OCCTVoronoi {
         };
     }
 
-    private made(method: string, resolved: unknown, call: () => VoronoiMade): VoronoiMade {
+    private made<T>(method: string, resolved: unknown, call: () => T): T {
         return withKernelRefusals(this.occ, call, voronoiRefusalNaming(method, resolved));
     }
 
-    private compoundOf(made: VoronoiMade): TopoDS_Compound {
-        return released([made.shape], () => this.occ.CastToCompound(made.shape));
-    }
-
-    private faceOf(made: VoronoiMade): TopoDS_Face {
-        return released([made.shape], () => this.occ.CastToFace(made.shape));
-    }
-
-    private solidOf(made: VoronoiMade): TopoDS_Solid {
-        return released([made.shape], () => this.occ.CastToSolid(made.shape));
-    }
-
-    private seedsOf(made: VoronoiMade): Inputs.Base.Point3[] {
+    private seedsOf(made: PatternMade): Inputs.Base.Point3[] {
         return released([made.shape], () => pointsFromCoordinates((JSON.parse(made.record) as SeedsRecord).seeds));
-    }
-
-    private reported<S extends TopoDS_Shape, R>(shape: S, record: string): ShapeAndReport<S, R> {
-        return releasedOnError([shape], () => ({ shape, report: JSON.parse(record) as R }));
     }
 }

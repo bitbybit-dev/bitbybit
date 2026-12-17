@@ -3,7 +3,7 @@ import { InputError } from "@bitbybit-dev/base";
 import type * as Inputs from "../../../api/inputs";
 import type { ParallelKeySizes } from "@bitbybit-dev/base";
 import type * as Models from "../../../api/models";
-import { checkedWithin } from "../../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { keyRule } from "./machine-element-faces";
 import type { PartBuilder } from "../part-builder";
 import { FACE_TOLERANCE_SHARE } from "../parts.constants";

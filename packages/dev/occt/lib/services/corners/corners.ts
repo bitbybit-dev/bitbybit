@@ -7,11 +7,11 @@ import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { holdsSolid, soundRoundingShape } from "../base/solid-results";
 import { occtFailure } from "../../kernel-failures";
-import { checkedWithin } from "../base/input-checks";
-import type { NumberBounds } from "../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import type { NumberLimits } from "@bitbybit-dev/base/lib/api/services/helpers/helper-types";
 import { withKernelFailure } from "../base/kernel-refusals";
 
-const ABOVE_ZERO: NumberBounds = { above: 0 };
+const ABOVE_ZERO: NumberLimits = { above: 0 };
 
 /**
  * Rounding and beveling single corners of an OpenCascade shell or solid, picked by a point near

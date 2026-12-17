@@ -3,7 +3,8 @@ import * as Inputs from "../../api/inputs";
 import type { MathBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
-import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint, checkedShape, withIndexesInRange } from "../base/input-checks";
+import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, withIndexesInRange } from "../base/input-checks";
 import { massesAndCentres } from "../base/kernel-arrays";
 import { groupsAreLevels, groupsInOrder, levelsInOrder, nearestInOrder, TIE_LEVEL } from "./tie-order";
 

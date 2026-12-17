@@ -4,10 +4,12 @@ import type { Transforms } from "./transforms";
 import type { Vector } from "./vector";
 import type * as Models from "../models";
 import type { Lists } from "./lists";
-import { InputError, resolveDto } from "../kernel-calls";
+import { resolveDto } from "../kernel-calls";
 import type { BitbybitSettings } from "../kernel-calls/settings";
 import { arcThroughThreePoints, pointsOnArc } from "./helpers/geometry/arcs";
-import { add3, length3, scale3, subtract3 } from "./helpers/geometry/vectors";
+import { checkedPoints, checkedWhole, checkedWithin } from "./helpers/geometry/input-checks";
+import { nearestWithin } from "./helpers/geometry/nearest";
+import { add3, average3, length3, scale3, subtract3 } from "./helpers/geometry/vectors";
 import { pointOnGround } from "./helpers/files/ground-axes";
 import type * as Resolved from "../resolved-inputs";
 
@@ -340,6 +342,32 @@ export class Point {
     }
 
     /**
+     * Finds, for each point, the targets nearest to it within a radius.
+     *
+     * Each list holds the indexes, from 0, of the nearest target and of any other no more than
+     * `tolerance` farther away; it is empty when no target lies closer than `radius`.
+     * Example: points [[1,0,0], [9,0,0]], targets [[0,0,0], [2,0,0], [4,0,0]], radius 2 -> [[0,1], []]
+     * @param inputs - The points, the targets, the radius and the tolerance
+     * @returns A list of target indexes for each point, in the points' order
+     * @group extract
+     * @shortname closest indexes within
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const found = bitbybit.point.closestIndexesWithin({ points: [[1, 0, 0], [9, 0, 0]], targets: [[0, 0, 0], [2, 0, 0], [4, 0, 0]], radius: 2 });
+     * ```
+     */
+    closestIndexesWithin(inputs: Inputs.Point.ClosestIndexesWithinDto): number[][] {
+        const resolved = resolveDto(Inputs.Point.ClosestIndexesWithinDto, inputs) as Resolved.Point.ClosestIndexesWithinDto;
+        const points = checkedPoints(resolved.points, "points");
+        const targets = checkedPoints(resolved.targets, "targets");
+        const radius = checkedWithin(resolved.radius, "radius", { atLeast: 0 });
+        const tolerance = checkedWithin(resolved.tolerance, "tolerance", { atLeast: 0 });
+        return nearestWithin(points, targets, radius, tolerance).map((found) => found?.members ?? []);
+    }
+
+    /**
      * Measures the straight-line distance between two points.
      *
      * Example: [0,0,0] to [3,4,0] -> 5
@@ -456,21 +484,7 @@ export class Point {
      * ```
      */
     averagePoint(inputs: Inputs.Point.PointsDto): Inputs.Base.Point3 {
-        const xVals: number[] = [];
-        const yVals: number[] = [];
-        const zVals: number[] = [];
-
-        inputs.points.forEach(pt => {
-            xVals.push(pt[0]);
-            yVals.push(pt[1]);
-            zVals.push(pt[2]);
-        });
-
-        return [
-            xVals.reduce((p, c) => p + c, 0) / inputs.points.length,
-            yVals.reduce((p, c) => p + c, 0) / inputs.points.length,
-            zVals.reduce((p, c) => p + c, 0) / inputs.points.length,
-        ];
+        return average3(inputs.points);
     }
 
     /**
@@ -1326,9 +1340,7 @@ export class Point {
      */
     arcThroughThreePoints(inputs: Inputs.Point.ArcThroughThreePointsDto): Inputs.Base.Point3[] {
         const resolved = resolveDto(Inputs.Point.ArcThroughThreePointsDto, inputs) as Resolved.Point.ArcThroughThreePointsDto;
-        if (!Number.isInteger(resolved.segments) || resolved.segments < 1) {
-            throw new InputError(`\`segments\` must be a whole number of at least 1; it is ${String(resolved.segments)}.`, "segments");
-        }
+        checkedWhole(resolved.segments, "segments", 1);
         const start: Inputs.Base.Point3 = [...resolved.start];
         const middle: Inputs.Base.Point3 = [...resolved.middle];
         const end: Inputs.Base.Point3 = [...resolved.end];

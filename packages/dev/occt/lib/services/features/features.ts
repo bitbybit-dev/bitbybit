@@ -7,7 +7,8 @@ import type * as Models from "../../api/models";
 import type { KernelHistory } from "../base/history";
 import { historiesFromKernel } from "../base/history";
 import { numbersOfFrames } from "../base/frames";
-import { checkedChoice, checkedDirection, checkedFrame, checkedFrames, checkedIndexes, checkedNumber, checkedNumberList, checkedPoint, checkedShape, checkedWhole, checkedWithin } from "../base/input-checks";
+import { checkedChoice, checkedDirection, checkedFrame, checkedFrames, checkedIndexes, checkedNumber, checkedNumberList, checkedPoint, checkedWhole, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape } from "../base/input-checks";
 
 const EXTENTS: readonly Inputs.OCCT.featureExtentEnum[] = [
     Inputs.OCCT.featureExtentEnum.length,

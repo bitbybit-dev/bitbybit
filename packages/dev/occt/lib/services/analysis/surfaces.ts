@@ -4,7 +4,8 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type * as Resolved from "../../api/resolved-inputs";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
-import { checkedPoints, checkedShape } from "../base/input-checks";
+import { checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape } from "../base/input-checks";
 import { checkedUVPairs, uvFractionsOn } from "../base/surface-analysis";
 
 const SURFACE_TYPES_BY_KERNEL_NAME: ReadonlyMap<string, Inputs.OCCT.surfaceTypeEnum> = new Map([

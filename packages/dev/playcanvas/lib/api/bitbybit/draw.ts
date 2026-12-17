@@ -114,6 +114,8 @@ export class Draw extends DrawCore {
             decomposedMesh: (i) => this.handleDecomposedMeshShape(i),
             manifoldMesh: (i) => this.handleManifoldMesh(i),
             manifoldMeshes: (i) => this.handleManifoldMeshes(i),
+            indexedMesh: (i) => this.handleIndexedMesh(i),
+            indexedMeshes: (i) => this.handleIndexedMeshes(i),
             recipeMeshes: (i) => this.handleRecipeMeshes(i),
         };
     }
@@ -141,13 +143,10 @@ export class Draw extends DrawCore {
     }
 
     private handleDecomposedMeshShape(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
-        return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
-            const merged = this.occtOptions(options);
-            return this.drawHelper.handleDecomposedMesh(
-                merged,
-                inputs.entity as Inputs.OCCT.DecomposedMeshDto,
-                merged
-            );
+        return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), async (options) => {
+            const decomposedMesh = inputs.entity as Inputs.OCCT.DecomposedMeshDto;
+            const merged = this.drawHelper.withSurfaceAnalysisRange(this.occtOptions(options), [decomposedMesh]);
+            return this.drawHelper.keepSurfaceAnalysisRange(await this.drawHelper.handleDecomposedMesh(merged, decomposedMesh, merged), merged);
         }, Inputs.Draw.drawingTypes.occt);
     }
 
@@ -164,7 +163,7 @@ export class Draw extends DrawCore {
             const scene = drawn.find(entity => entity)?.parent;
             if (scene) { scene.addChild(container); }
             drawn.forEach(entity => { if (entity) { container.addChild(entity); } });
-            return container;
+            return this.drawHelper.keepSurfaceAnalysisRange(container, merged);
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
@@ -695,6 +694,18 @@ export class Draw extends DrawCore {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawManifoldMeshes(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto[], this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.manifold);
+    }
+
+    private handleIndexedMesh(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity | undefined> {
+        return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
+            return Promise.resolve(this.drawHelper.drawIndexedMesh(inputs.entity as Inputs.Base.IndexedMesh, this.manifoldOptions(options)));
+        }, Inputs.Draw.drawingTypes.indexedMesh);
+    }
+
+    private handleIndexedMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+        return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
+            return Promise.resolve(this.drawHelper.drawIndexedMeshes(inputs.entity as Inputs.Base.IndexedMesh[], this.manifoldOptions(options)));
+        }, Inputs.Draw.drawingTypes.indexedMesh);
     }
 
     private handleRecipeMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {

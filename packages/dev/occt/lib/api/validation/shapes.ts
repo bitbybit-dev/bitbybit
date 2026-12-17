@@ -15,7 +15,8 @@ const bezierWeightsMatch = (inputs: Resolved.OCCT.BezierWeightsDto): boolean =>
  * Wires, faces, solids and slicing: a line needs two different ends, a weighted Bezier one weight
  * per point (one more when it is closed), an ellipse a minor radius no larger than its major one,
  * a torus a tube no thicker than its ring, a revolution an angle, a profile solid some thickness,
- * and a slice or a pattern of lengths a step that moves.
+ * a slice or a pattern of lengths a step that moves, a refit by approximation a highest degree no
+ * lower than its lowest, and the seams of a shell of patches only patches it holds.
  */
 export const shapeRules: readonly DtoRules[] = [
     defineRules<Resolved.OCCT.LineWithExtensionsDto>(Inputs.OCCT.LineWithExtensionsDto, [distinct("end", "start")]),
@@ -42,4 +43,6 @@ export const shapeRules: readonly DtoRules[] = [
     defineRules<Resolved.OCCT.HeartSolidDto>(Inputs.OCCT.HeartSolidDto, [extrudedEitherWay()]),
     defineRules<Resolved.OCCT.ChristmasTreeSolidDto>(Inputs.OCCT.ChristmasTreeSolidDto, [extrudedEitherWay()]),
     defineRules<Resolved.OCCT.LPolygonSolidDto>(Inputs.OCCT.LPolygonSolidDto, [extrudedEitherWay()]),
+    defineRules<Resolved.OCCT.RefitNurbsDto<unknown>>(Inputs.OCCT.RefitNurbsDto, [custom("degreeMax", (inputs) => inputs.interpolate || inputs.degreeMax >= inputs.degreeMin, "must not be below degreeMin when approximating", ["degreeMax", "degreeMin", "interpolate"])]),
+    defineRules<Resolved.OCCT.ShellFromNurbsPatchesDto>(Inputs.OCCT.ShellFromNurbsPatchesDto, [custom("seams", (inputs) => inputs.seams.every((seam) => seam.patch < inputs.patches.length && seam.otherPatch < inputs.patches.length), "must name only patches that patches holds", ["seams", "patches"])]),
 ];

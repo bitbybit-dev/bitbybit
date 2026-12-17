@@ -133,6 +133,12 @@ engines' shaders read vertex colours in; a NaN value, and every vertex of a face
 keeps the fallback colour. Each renderer draws analysed faces with its OCCT face material in white,
 so the vertex colours show unchanged.
 
+Every renderer remembers, per drawn result, the range its analysis colours ran over: each draw of
+shapes, shapes with their appearance, kernel meshes or a design build ends with
+`keepSurfaceAnalysisRange`, and `surfaceAnalysisRangeOf(drawn)` gives the range back for a legend.
+The memory is a `WeakMap` on the drawer, so it goes with the drawn object; a result drawn again
+without an analysis forgets it.
+
 ## Shared constants
 
 `constants.ts` holds the draw defaults the three renderers share: material values per geometry kind,

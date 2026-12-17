@@ -89,4 +89,59 @@ describe("how the faces and back faces PlayCanvas draws are wound", () => {
         expect(windingOf(front)).toEqual({ indices: [0, 1, 2], normals: FRONT_NORMALS });
         expect(windingOf(back)).toEqual({ indices: [0, 2, 1], normals: BACK_NORMALS });
     });
+
+    describe("an indexed mesh", () => {
+        const triangle = (): Inputs.Base.IndexedMesh => ({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] });
+
+        it("should draw its triangle as a Manifold mesh's is drawn, its back wound the other way, shaded by the normals it gives", () => {
+            // Arrange
+            const mesh = { ...triangle(), normals: [0, 0, 1, 0, 0, 1, 0, 0, 1] };
+
+            // Act
+            const drawn = drawHelper.drawIndexedMesh(mesh, { drawTwoSided: true })!;
+
+            // Assert
+            const { front, back } = sidesOf(drawn);
+            expect(windingOf(front)).toEqual({ indices: [0, 1, 2], normals: FRONT_NORMALS });
+            expect(windingOf(back)).toEqual({ indices: [0, 2, 1], normals: BACK_NORMALS });
+        });
+
+        it("should shade a mesh without normals by normals worked out from its counter-clockwise triangles, facing the side they face", () => {
+            // Act
+            const drawn = drawHelper.drawIndexedMesh(triangle(), { drawTwoSided: false })!;
+
+            // Assert
+            const surfaces = surfacesOf(drawn);
+            expect(surfaces).toHaveLength(1);
+            expect(windingOf(surfaces[0]!.mesh)).toEqual({ indices: [0, 1, 2], normals: FRONT_NORMALS });
+        });
+
+        it("should draw a list as one entity holding one entity per indexed mesh, and leave every mesh it was given as it was", () => {
+            // Arrange
+            const meshes = [triangle(), { ...triangle(), normals: [1, 0, 0, 0, 1, 0, 0, 0, 1] }];
+            const given = structuredClone(meshes);
+
+            // Act
+            const drawn = drawHelper.drawIndexedMeshes(meshes, { drawTwoSided: false });
+
+            // Assert
+            expect(surfacesOf(drawn).map(surface => windingOf(surface.mesh))).toEqual([
+                { indices: [0, 1, 2], normals: FRONT_NORMALS },
+                { indices: [0, 1, 2], normals: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+            ]);
+            expect(meshes).toEqual(given);
+        });
+
+        it("should refuse a list with a mesh it cannot draw, naming it by its place, before adding anything to the scene", () => {
+            // Arrange
+            const before = app.root.children.length;
+
+            // Act
+            const drawList = (): pc.Entity => drawHelper.drawIndexedMeshes([triangle(), { ...triangle(), positions: [0, 0, 0, 1, 0, 0, 0, 1] }], { drawTwoSided: true });
+
+            // Assert
+            expect(drawList).toThrow("Indexed mesh 1 cannot be drawn: it holds 8 position values and 3 indices");
+            expect(app.root.children).toHaveLength(before);
+        });
+    });
 });

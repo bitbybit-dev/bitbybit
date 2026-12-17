@@ -7,7 +7,8 @@ import type * as Resolved from "../../api/resolved-inputs";
 import type { CurveTracing } from "./drawing-types";
 import { exactTracing } from "./drawing.service";
 import { groundAsDrawingPlane } from "./file-axes";
-import { checkedNumber, checkedShapes } from "./input-checks";
+import { checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShapes } from "./input-checks";
 
 export const groundPathsOf = (och: OccHelper, shape: TopoDS_Shape, tracing: CurveTracing): IO.DrawingPathDto[] => {
     const turned = groundAsDrawingPlane(och, shape);

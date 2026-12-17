@@ -1,6 +1,7 @@
 import type { BitbybitOcctModule, ClassHandle, Handle_TDocStd_Document, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
+import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import * as Inputs from "../../api/inputs";
 import type * as Resolved from "../../api/resolved-inputs";
 import { readKernelException } from "../../kernel-exception";
@@ -21,7 +22,6 @@ const SHAPE_KINDS = Object.values(Inputs.OCCT.pmiShapeKindEnum);
 const DIMENSION_TYPES = Object.values(DIMENSION);
 const TOLERANCE_TYPES = Object.values(Inputs.OCCT.pmiToleranceTypeEnum);
 const MATERIALS = Object.values(Inputs.OCCT.pmiMaterialConditionEnum);
-const POINT_SIZE = 3;
 const PICTURE_KINDS: Readonly<Record<Inputs.OCCT.pmiDimensionTypeEnum, Inputs.IO.dimensionKindEnum>> = {
     [DIMENSION.linearDistance]: Inputs.IO.dimensionKindEnum.linear,
     [DIMENSION.curveLength]: Inputs.IO.dimensionKindEnum.linear,
@@ -36,8 +36,6 @@ const FULL_TURN_DEGREES = 360;
 const REFUSAL = /AddDocumentPmiJson: (?:((?:dimensions|datums|tolerances)\[\d+\][^:]*): )?(.+)$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isTriple = (value: unknown): value is Point3 => Array.isArray(value) && value.length === POINT_SIZE && value.every(entry => typeof entry === "number" && Number.isFinite(entry));
 
 const tripleOf = (value: unknown, property: string): Point3 => {
     if (!isTriple(value)) {

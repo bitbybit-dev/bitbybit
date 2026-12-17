@@ -21,7 +21,7 @@ import { registerDesignCaches } from "./cache-registry";
 import { releaseBuild } from "./release-build";
 import { documentsFromStep } from "./from-step";
 import { sectionOf } from "./section";
-import { checkedFrame } from "../base/input-checks";
+import { checkedFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type { DesignPicked } from "./reference-for";
 import { referenceFor } from "./reference-for";
 import { cleanedUp, DesignProblem, isKernelTrap } from "./problems";
@@ -163,7 +163,7 @@ export class OCCTDesign {
      */
     build(inputs: Inputs.OCCT.DesignBuildDto<TopoDS_Shape>): Models.OCCT.DesignBuildResult<TopoDS_Shape> {
         this.refuseProblems(inputs.document, inputs.documents);
-        const context = { occt: this.service(), occ: this.occ, base: this.base, cache: this.cache, assets: inputs.assets, rebind: inputs.rebind === Inputs.OCCT.designRebindEnum.report ? "report" as const : "never" as const, outcomes: inputs.outcomes, sketches: inputs.sketches === true };
+        const context = { occt: this.service(), occ: this.occ, base: this.base, cache: this.cache, assets: inputs.assets, rebind: inputs.rebind === Inputs.OCCT.designRebindEnum.report ? "report" as const : "never" as const, outcomes: inputs.outcomes, sketches: inputs.sketches === true, nets: inputs.nets === true, cages: inputs.cages === true };
         const document = inputs.document;
         if (document.kind === "assembly") {
             const { library } = libraryOf<Models.OCCT.DesignDocument>(inputs.documents);

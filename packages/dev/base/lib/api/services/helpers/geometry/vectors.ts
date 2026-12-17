@@ -4,6 +4,7 @@ type Vec2 = Inputs.Base.Vector2;
 type Vec3 = Inputs.Base.Vector3;
 
 const PLANE_Z = 0;
+const COORDINATES = 3;
 
 export const add2 = (a: Vec2, b: Vec2): Vec2 => [a[0] + b[0], a[1] + b[1]];
 
@@ -54,6 +55,8 @@ export const unitVectorOf = (vector: readonly number[]): number[] | undefined =>
 
 export const add3 = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
+export const vectorAt = (values: ArrayLike<number>, index: number): Vec3 => [values[index * COORDINATES]!, values[index * COORDINATES + 1]!, values[index * COORDINATES + 2]!];
+
 export const subtract3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 export const scale3 = (a: Vec3, factor: number): Vec3 => [a[0] * factor, a[1] * factor, a[2] * factor];
@@ -67,6 +70,11 @@ export const length3 = (a: Vec3): number => Math.sqrt(a[0] * a[0] + a[1] * a[1] 
 export const between3 = (a: Vec3, b: Vec3, share: number): Vec3 => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share, a[2] + (b[2] - a[2]) * share];
 
 export const distance3 = (a: Vec3, b: Vec3): number => length3(subtract3(a, b));
+
+export const average3 = (points: readonly Vec3[]): Vec3 => {
+    const sum = points.reduce<Vec3>((total, point) => add3(total, point), [0, 0, 0]);
+    return [sum[0] / points.length, sum[1] / points.length, sum[2] / points.length];
+};
 
 export const distanceToSegment3 = (point: Vec3, start: Vec3, end: Vec3): number => {
     const along = subtract3(end, start);

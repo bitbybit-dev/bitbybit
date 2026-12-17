@@ -23,6 +23,18 @@ export function newellNormal(positions: ArrayLike<number>, loop: readonly number
     return [nx, ny, nz];
 }
 
+export function gridTriangles(rows: number, columns: number): number[] {
+    const triangles: number[] = [];
+    for (let row = 0; row + 1 < rows; row++) {
+        for (let column = 0; column + 1 < columns; column++) {
+            const corner = row * columns + column;
+            const below = (row + 1) * columns + column;
+            triangles.push(corner, below, below + 1, corner, below + 1, corner + 1);
+        }
+    }
+    return triangles;
+}
+
 function fan(loop: readonly number[]): number[] {
     const triangles: number[] = [];
     for (let at = 1; at + 1 < loop.length; at++) {

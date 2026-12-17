@@ -2,7 +2,7 @@ import type { OCCT as BaseOCCT, OCCTWorkerManager } from "@bitbybit-dev/occt-wor
 import { JSONPath } from "jsonpath-plus";
 import { Babylon } from "./bitbybit/babylon/babylon";
 import type { Verb, Tag, Time, OCCTW, IFCW, Asset, JSONBitByBit, CSVBitByBit } from "@bitbybit-dev/core";
-import type { Color, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Point, Polyline, Recipes, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
+import type { Color, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Nurbs, Point, Polyline, Recipes, Subd, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
 import type { JSCAD } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldBitByBit } from "@bitbybit-dev/manifold-worker";
 import type { IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
@@ -23,8 +23,8 @@ import { DrawHelper } from "./draw-helper";
  * sizes and outlines of standard parts, `io` for DXF and SVG drawings, `draw` to put anything into
  * the scene, `babylon` for the engine's meshes, cameras, lights, materials and GUI, and the plain
  * data helpers `math`, `vector`, `point`, `frame`, `line`, `polyline`, `transforms`, `lists`,
- * `logic`, `json`, `csv`, `text`, `dates`, `color`, `asset`, `tag` and `time`. Call `init` with the
- * scene and the kernel workers first. The `bitbybit` object in these docs' examples is one.
+ * `logic`, `json`, `csv`, `text`, `dates`, `color`, `nurbs`, `subd`, `asset`, `tag` and `time`.
+ * Call `init` with the scene and kernel workers first. These docs' examples call it `bitbybit`.
  */
 export class BitByBitBase {
 
@@ -61,8 +61,8 @@ export class BitByBitBase {
      * NURBS curves and surfaces.
      *
      * @deprecated Verbnurbs is not maintained upstream and this API is removed in the next major
-     * version. Use the OpenCascade (occt) NURBS operations instead. Existing scripts keep working
-     * until the removal.
+     * version. Use `bitbybit.nurbs` for NURBS curves and surfaces as values, and the OpenCascade
+     * (occt) NURBS operations for shapes. Existing scripts keep working until the removal.
      */
     public verb: Verb;
     public jscad: JSCAD;
@@ -78,6 +78,8 @@ export class BitByBitBase {
     public tag: Tag;
     public time: Time;
     public mesh: MeshBitByBit;
+    public nurbs: Nurbs;
+    public subd: Subd;
     public occt: OCCTW & BaseOCCT;
     public asset: Asset;
     public color: Color;
@@ -117,6 +119,8 @@ export class BitByBitBase {
         this.text = shared.text;
         this.dates = shared.dates;
         this.mesh = shared.mesh;
+        this.nurbs = shared.nurbs;
+        this.subd = shared.subd;
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.babylon = new Babylon(this.context, drawHelper, this.color);
         this.draw = new Draw(

@@ -1,3 +1,4 @@
+import { counted } from "@bitbybit-dev/base/lib/api/services/helpers/text/wording";
 import type { IfcTransaction } from "../model/transaction";
 import type { IfcValue } from "../step/step-types";
 import { isList, isReference, referencesIn } from "../step/values";
@@ -18,10 +19,6 @@ const WALL = "IfcWall";
 
 function partsOf(reader: ModelReader, whole: number): number[] {
     return relatedOf(reader, AGGREGATION, whole);
-}
-
-function counted(count: number, what: string): string {
-    return `${count} ${what}${count === 1 ? "" : "s"}`;
 }
 
 function refuseKept(reader: ModelReader, object: number): void {

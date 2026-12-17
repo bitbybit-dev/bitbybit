@@ -561,6 +561,32 @@ export namespace Math {
         max?: number | undefined = 1;
     }
     /**
+     * How many items there are to choose from and how many are chosen, for `math.binomial`.
+     * @beta
+     */
+    export class BinomialDto {
+        constructor(n?: number, k?: number) {
+            if (n !== undefined) { this.n = n; }
+            if (k !== undefined) { this.k = k; }
+        }
+        /**
+         * How many items there are to choose from, a whole number of 0 or more.
+         * @default 5
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1
+         */
+        n?: number | undefined = 5;
+        /**
+         * How many of them are chosen, a whole number of 0 or more; more than `n` gives 0.
+         * @default 2
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1
+         */
+        k?: number | undefined = 2;
+    }
+    /**
      * A running value and a length for `math.pingPong`, which bounces the value between 0 and the
      * length.
      */

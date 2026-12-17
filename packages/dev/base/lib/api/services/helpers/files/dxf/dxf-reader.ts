@@ -19,6 +19,7 @@ import {
 import type { DxfMeasurement } from "./dxf-tables";
 import { DXF_IMPERIAL_MEASUREMENT, DXF_MAX_NAME_LENGTH, DXF_POINT_CODES, DXF_WHITE_OR_BLACK } from "./dxf.constants";
 import { decodedText, dxfGroupsOf, headerGroupOf, numberIn, numberOf, recordsOf, sectionsOf, textOf } from "./dxf-tokens";
+import { plural } from "../../text/wording";
 
 type Point3 = Inputs.Base.Point3;
 
@@ -118,8 +119,6 @@ const lineTypeOf = (name: string): Inputs.IO.lineTypeEnum => {
 };
 
 const shownName = (name: string): string => name.slice(0, DXF_MAX_NAME_LENGTH);
-
-const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 const measurementOf = (stated: DxfGroup | undefined, unitCode: number): DxfMeasurement => {
     if (stated !== undefined) {

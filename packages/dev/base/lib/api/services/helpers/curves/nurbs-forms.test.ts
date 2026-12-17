@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
 import { nurbsCurvePoint } from "./nurbs";
-import { bezierPiecesOf, clampedForm, clampedUniformKnots, insertKnot, isRationalPiece, periodicUniformForm } from "./nurbs-forms";
+import { bezierPiecesOf, clampedForm, clampedUniformKnots, isRationalPiece, periodicUniformForm } from "./nurbs-forms";
 import type { NurbsCurveForm } from "./nurbs-forms";
 import { bezierPoint } from "./bezier-pieces";
 
@@ -34,22 +34,6 @@ describe("NURBS curve forms", () => {
         expect(line).toEqual([0, 0, 1, 1]);
     });
 
-    it("should keep the curve when a knot is inserted, once or up to the degree", () => {
-        // Act
-        const once = insertKnot(wavy, 2.5);
-        const thrice = insertKnot(wavy, 3.5, 3);
-        const atExisting = insertKnot(wavy, 3);
-
-        // Assert
-        expect(once.points).toHaveLength(7);
-        expect(once.knots).toEqual([0, 0.5, 1, 2, 2.5, 3, 3, 4, 5, 6, 7]);
-        expect(thrice.knots.filter(knot => knot === 3.5)).toHaveLength(3);
-        expect(atExisting.knots.filter(knot => knot === 3)).toHaveLength(3);
-        for (const form of [once, thrice, atExisting]) {
-            expectSameCurve(form, wavy, 3, 4);
-        }
-    });
-
     it("should clamp an unclamped curve over its domain without changing it, ending on its end points", () => {
         // Act
         const clamped = clampedForm(wavy);
@@ -73,6 +57,22 @@ describe("NURBS curve forms", () => {
         // Assert
         loop.points[0]!.forEach((value, axis) => expect(value).toBeCloseTo(loop.points[loop.points.length - 1]![axis]!, 12));
         expect(loop.points[0]).toEqual([2, 0, 0]);
+    });
+
+    it("should repeat the first control points and weights a degree's worth, on whole-number knots from 0", () => {
+        // Arrange
+        const triangle: Point3[] = [[0, 0, 0], [4, 0, 1], [2, 3, 2]];
+
+        // Act
+        const form = periodicUniformForm(triangle, [1, 0.5, 2], 2);
+
+        // Assert
+        expect(form).toEqual({
+            degree: 2,
+            points: [[0, 0, 0], [4, 0, 1], [2, 3, 2], [0, 0, 0], [4, 0, 1]],
+            weights: [1, 0.5, 2, 1, 0.5],
+            knots: [0, 1, 2, 3, 4, 5, 6, 7],
+        });
     });
 
     it("should split a curve into one Bezier piece per knot span, each the curve over its span", () => {

@@ -93,6 +93,40 @@ describe("transforms on whole transformations", () => {
         expect(refused).toThrow("`transformation` scales, stretches or mirrors; only one that moves and turns is undone here.");
     });
 
+    it("should undo a stretch with a mirror about a point and a turn, bringing a point back and folding with it into the identity", () => {
+        // Arrange
+        const placement = [...base.transforms.scaleCenterXYZ({ center: [1, 0, 0], scaleXyz: [2, 1, -1] }), ...base.transforms.rotationCenterAxis({ center: [0, 1, 0], axis: [0, 0, 1], angle: 30 })];
+        const moved = base.point.transformPoint({ point: [3, -1, 7], transformation: placement });
+
+        // Act
+        const inverse = base.transforms.inverse({ transformation: placement });
+        const back = base.point.transformPoint({ point: moved, transformation: inverse });
+        const [both] = base.transforms.combine({ transformation: [...placement, ...inverse] });
+
+        // Assert
+        expect(inverse).toHaveLength(1);
+        expect(rounded(back)).toEqual([3, -1, 7]);
+        expect(rounded(both!)).toEqual(moveBy(0, 0, 0));
+    });
+
+    it("should undo a scale by two about a point with the scale by a half about the same point", () => {
+        // Act
+        const [inverse] = base.transforms.inverse({ transformation: base.transforms.scaleCenterXYZ({ center: [1, 0, 0], scaleXyz: [2, 2, 2] }) });
+        const [half] = base.transforms.combine({ transformation: base.transforms.scaleCenterXYZ({ center: [1, 0, 0], scaleXyz: [0.5, 0.5, 0.5] }) });
+
+        // Assert
+        expect(rounded(inverse!)).toEqual(rounded(half!));
+    });
+
+    it("should refuse to undo a transformation that flattens space", () => {
+        // Act
+        const flattened = (): unknown => base.transforms.inverse({ transformation: base.transforms.scaleXYZ({ scaleXyz: [1, 0, 1] }) });
+
+        // Assert
+        expect(flattened).toThrow(InputError);
+        expect(flattened).toThrow("`transformation` flattens space onto a plane, a line or a point, so nothing undoes it.");
+    });
+
     it("should give the volume factor of a scale, -1 for a mirror and 1 for a turn", () => {
         // Act
         const scaled = base.transforms.determinant({ transformation: base.transforms.uniformScale({ scale: 2 }) });

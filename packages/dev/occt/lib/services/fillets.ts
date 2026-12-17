@@ -6,7 +6,8 @@ import type * as Resolved from "../api/resolved-inputs";
 import type * as Models from "../api/models";
 import { withHistory } from "./base/history";
 import type { HistoryReindex, MakerRead } from "./base/rounding-types";
-import { checkedDirection, checkedIndexes, checkedShape, checkedShapes } from "./base/input-checks";
+import { checkedDirection, checkedIndexes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, checkedShapes } from "./base/input-checks";
 import { kernelObjects } from "./base/release";
 import { occtFailure } from "../kernel-failures";
 

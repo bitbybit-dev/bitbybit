@@ -233,8 +233,8 @@ export namespace Transforms {
         translations!: Base.Vector3[];
     }
     /**
-     * A transformation for `transforms.combine`, `transforms.rigidInverse` and
-     * `transforms.determinant`: one matrix, or a list of them applied in order.
+     * A transformation for `transforms.combine`, `transforms.rigidInverse`, `transforms.inverse`
+     * and `transforms.determinant`: one matrix, or a list of them applied in order.
      */
     export class TransformationDto {
         constructor(transformation?: Base.TransformMatrixes) {

@@ -79,6 +79,8 @@ export class DrawCore {
             { kind: "decomposedMesh", phase: "async", matches: (e) => this.detectDecomposedMesh(e) },
             { kind: "manifoldMesh", phase: "async", matches: (e) => this.detectManifoldMesh(e) },
             { kind: "manifoldMeshes", phase: "async", matches: (e) => this.detectManifoldMeshes(e) },
+            { kind: "indexedMesh", phase: "async", matches: (e) => this.detectIndexedMesh(e) },
+            { kind: "indexedMeshes", phase: "async", matches: (e) => this.detectIndexedMeshes(e) },
             { kind: "recipeMeshes", phase: "async", matches: (e) => this.detectRecipeMeshes(e) },
             { kind: "line", phase: "sync", matches: (e) => this.detectLine(e) },
             { kind: "point", phase: "sync", matches: (e) => this.detectPoint(e) },
@@ -481,6 +483,29 @@ export class DrawCore {
 
     detectManifoldMeshes(entity: unknown): entity is Inputs.Manifold.DecomposedManifoldMeshDto[] {
         return Array.isArray(entity) && entity.length > 0 && entity.every(el => this.detectManifoldMesh(el));
+    }
+
+    /**
+     * Whether the entity is an indexed mesh, as `mesh.toIndexed` and `nurbs.surface.toMesh` give
+     * one: an object whose `positions` and `indices` are lists. Whether the numbers in them can be
+     * drawn is checked when the mesh is drawn, which refuses one that cannot.
+     * @param entity - The value to check
+     * @returns True when it has the shape of an indexed mesh
+     * @beta
+     */
+    detectIndexedMesh(entity: unknown): entity is Inputs.Base.IndexedMesh {
+        return isRecord(entity) && Array.isArray(entity["positions"]) && Array.isArray(entity["indices"]);
+    }
+
+    /**
+     * Whether the entity is a list of indexed meshes and nothing else, each as `detectIndexedMesh`
+     * asks.
+     * @param entity - The value to check
+     * @returns True for a list that holds at least one indexed mesh and only indexed meshes
+     * @beta
+     */
+    detectIndexedMeshes(entity: unknown): entity is Inputs.Base.IndexedMesh[] {
+        return Array.isArray(entity) && entity.length > 0 && entity.every(el => this.detectIndexedMesh(el));
     }
 
     /**

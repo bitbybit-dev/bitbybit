@@ -2,7 +2,7 @@ import type { TopoDS_Shape } from "../../../../bitbybit-dev-occt/bitbybit-dev-oc
 import { InputError } from "@bitbybit-dev/base";
 import type { ThreadSizes } from "@bitbybit-dev/base";
 import type * as Inputs from "../../../api/inputs";
-import { checkedWithin } from "../../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kernelObjects, releasedOnError } from "../../base/release";
 import type { OperationsService } from "../../base/operations.service";
 import type { PartBuilder } from "../part-builder";

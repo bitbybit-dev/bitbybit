@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { contrastColor, defaultEdgeColor, designDrawPlanOf, DesignMeshCache, designMeshCacheKeyOf, designMeshesOf, designMeshKeyOf, designOptionsKeyOf, designPartKeyOf, designSignatureOf, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, meshesByKeyOf, meshNumbersOf, partPlacementsOf, samePlacements, type DesignDrawMemory, type DesignLookOptions, type DesignMesh, type DesignPlanOptions, type PartPlacement } from "./draw-appearance";
+import { coloredMeshOf, contrastColor, defaultEdgeColor, designDrawPlanOf, DesignMeshCache, designMeshCacheKeyOf, designMeshesOf, designMeshingTextOf, designMeshKeyOf, designOptionsKeyOf, designPartKeyOf, designSignatureOf, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, meshesByKeyOf, meshNumbersOf, partPlacementsOf, samePlacements, type DesignDrawMemory, type DesignLookOptions, type DesignMesh, type DesignPlanOptions, type PartPlacement } from "./draw-appearance";
 
 const square = (faceIndex: number, z: number) => ({
     faceIndex,
@@ -332,6 +332,47 @@ describe("the faces of every look merged into one mesh", () => {
     });
 });
 
+describe("the faces of a mesh merged with a color for every vertex", () => {
+    const twoSquares = { faceList: [square(0, 0), square(1, 5)] };
+    const red = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0];
+    const blue = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+
+    it("should keep the faces in the mesh's order with their own colors, and say where each face sits", () => {
+        // Act
+        const colored = coloredMeshOf(twoSquares, [red, blue], { colorSize: 3 });
+
+        // Assert
+        expect(Array.from(colored.indices)).toEqual([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+        expect(Array.from(colored.positions.subarray(12, 15))).toEqual([0, 0, 5]);
+        expect(Array.from(colored.colors ?? [])).toEqual([...red, ...blue]);
+        expect(colored.faceRanges).toEqual([{ face: 0, start: 0, count: 6 }, { face: 1, start: 6, count: 6 }]);
+    });
+
+    it("should wind every triangle the other way and turn the normals round when asked, keeping the colors", () => {
+        // Act
+        const back = coloredMeshOf(twoSquares, [red, blue], { colorSize: 3, flipNormals: true, reverseWinding: true });
+
+        // Assert
+        expect(Array.from(back.indices.subarray(0, 6))).toEqual([0, 2, 1, 0, 3, 2]);
+        expect(Array.from(back.normals.subarray(0, 3))).toEqual([-0, -0, -1]);
+        expect(Array.from(back.colors ?? [])).toEqual([...red, ...blue]);
+    });
+
+    it("should take four numbers per vertex unless asked for three, and give no colors when a face's colors do not fit it", () => {
+        // Arrange
+        const opaque = (rgb: number[]): number[] => [0, 1, 2, 3].flatMap(vertex => [...rgb.slice(vertex * 3, vertex * 3 + 3), 1]);
+
+        // Act
+        const withAlpha = coloredMeshOf(twoSquares, [opaque(red), opaque(blue)]);
+        const missing = coloredMeshOf(twoSquares, [red], { colorSize: 3 });
+
+        // Assert
+        expect(withAlpha.colors).toHaveLength(32);
+        expect(missing.colors).toBeUndefined();
+        expect(missing.positions).toHaveLength(24);
+    });
+});
+
 describe("the edges of a mesh as segments", () => {
     it("should cut each edge into segments between consecutive points and record where they are", () => {
         // Arrange
@@ -460,6 +501,19 @@ describe("what decides how a design build looks", () => {
         expect(new Set([lookOptions, ...otherOptions]).size).toBe(otherOptions.length + 1);
     });
 
+    it("should change with the analysis range, and with the iso curve color only while iso curves are drawn", () => {
+        // Act
+        const plain = designOptionsKeyOf(options);
+        const ranged = [designOptionsKeyOf({ ...options, analysisMin: 0 }), designOptionsKeyOf({ ...options, analysisMax: 1 })];
+        const hiddenIsoColour = designOptionsKeyOf({ ...options, isoCurvesColour: "#00ff00" });
+        const drawnIso = [designOptionsKeyOf({ ...options, drawIsoCurves: true, isoCurvesColour: "#00ff00" }), designOptionsKeyOf({ ...options, drawIsoCurves: true, isoCurvesColour: "#0000ff" })];
+
+        // Assert
+        expect(new Set([plain, ...ranged]).size).toBe(3);
+        expect(hiddenIsoColour).toBe(plain);
+        expect(new Set([plain, ...drawnIso]).size).toBe(3);
+    });
+
     it("should follow the parts in the order they are placed", () => {
         // Act
         const forward = designSignatureOf(parts, ["a", "b"], options);
@@ -496,6 +550,43 @@ describe("the meshes a drawer keeps across design builds", () => {
 
         // Assert
         expect(numbers).toBe(12 + 12 + 6 + 8 + 4 + 12 + 12 + 6);
+    });
+
+    it("should weigh the points of the iso curves a mesh carries as well", () => {
+        // Arrange
+        const withIsoCurves: DesignMesh = { ...meshOf(1), isoCurveList: [[[0, 0, 0], [1, 0, 0], [2, 0, 0]], [[0, 1, 0], [1, 1, 0]]] };
+
+        // Act
+        const numbers = meshNumbersOf(withIsoCurves);
+
+        // Assert
+        expect(numbers).toBe(12 + 12 + 6 + 6 + 15);
+    });
+
+    it("should write the meshing apart when a surface analysis or iso curves are asked for, and alike when neither is", () => {
+        // Arrange
+        const meshing = { precision: 0.05, angularDeflection: 0.3, relativeDeflection: false, allowQualityDecrease: true, forceFaceDeflection: false };
+
+        // Act
+        const plain = designMeshingTextOf(meshing);
+        const notAsked = [
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "none", drawIsoCurves: false, isoCurvesU: 4, isoCurvesV: 4 }),
+            designMeshingTextOf({ ...meshing, drawFaces: false, surfaceAnalysis: "gaussian" }),
+        ];
+        const asked = [
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "gaussian" }),
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "mean" }),
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "mean", draftDirection: [1, 0, 0] }),
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "draftAngle", draftDirection: [0, 0, 1] }),
+            designMeshingTextOf({ ...meshing, surfaceAnalysis: "draftAngle", draftDirection: [0, 1, 0] }),
+            designMeshingTextOf({ ...meshing, drawIsoCurves: true, isoCurvesU: 4, isoCurvesV: 4 }),
+            designMeshingTextOf({ ...meshing, drawIsoCurves: true, isoCurvesU: 6, isoCurvesV: 4 }),
+        ];
+
+        // Assert
+        expect(notAsked).toEqual([plain, plain]);
+        expect(asked[2]).toBe(asked[1]);
+        expect(new Set([plain, ...asked]).size).toBe(asked.length);
     });
 
     it("should key a part's mesh by its shape hash and the meshing options, and keep none for a part without a shape hash", () => {

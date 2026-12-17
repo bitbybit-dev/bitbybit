@@ -184,6 +184,7 @@ export namespace OCCT {
     export type FaceBoundedByWiresOnFaceDto<T, U> = Inputs.OCCT.FaceBoundedByWiresOnFaceDto<T, U>;
     export type FaceFromMultipleCircleTanWireCollectionsDto<T> = WithDefaults<Inputs.OCCT.FaceFromMultipleCircleTanWireCollectionsDto<T>, "combination" | "unify" | "tolerance">;
     export type FaceFromMultipleCircleTanWiresDto<T> = WithDefaults<Inputs.OCCT.FaceFromMultipleCircleTanWiresDto<T>, "combination" | "unify" | "tolerance">;
+    export type FaceFromNurbsSurfaceDto = Inputs.OCCT.FaceFromNurbsSurfaceDto;
     export type FaceFromPointGridDto = WithDefaults<Inputs.OCCT.FaceFromPointGridDto, "interpolate" | "periodic" | "degreeMin" | "degreeMax" | "tolerance">;
     export type FaceFromSurfaceAndWireDto<T, U> = WithDefaults<Inputs.OCCT.FaceFromSurfaceAndWireDto<T, U>, "inside">;
     export type FaceFromWireDto<T> = WithDefaults<Inputs.OCCT.FaceFromWireDto<T>, "planar">;
@@ -310,6 +311,7 @@ export namespace OCCT {
     export type NGonSolidDto = WithDefaults<Inputs.OCCT.NGonSolidDto, "center" | "direction" | "nrCorners" | "radius" | "extrusionLengthFront" | "extrusionLengthBack">;
     export type NGonWireDto = WithDefaults<Inputs.OCCT.NGonWireDto, "center" | "direction" | "nrCorners" | "radius">;
     export type NormalizeFaceParametrizationDto<T> = WithDefaults<Inputs.OCCT.NormalizeFaceParametrizationDto<T>, "normalizeU" | "normalizeV" | "samples" | "tolerance">;
+    export type NurbsSurfaceOfFaceDto<T> = WithDefaults<Inputs.OCCT.NurbsSurfaceOfFaceDto<T>, "convert">;
     export type Offset3DWireDto<T> = WithDefaults<Inputs.OCCT.Offset3DWireDto<T>, "offset" | "direction">;
     export type OffsetAdvancedDto<T, U> = WithDefaults<Inputs.OCCT.OffsetAdvancedDto<T, U>, "distance" | "tolerance" | "joinType" | "removeIntEdges">;
     export type OffsetDto<T, U> = WithDefaults<Inputs.OCCT.OffsetDto<T, U>, "distance" | "tolerance">;
@@ -362,8 +364,10 @@ export namespace OCCT {
     export type RebuildCurveDegreeDto<T> = WithDefaults<Inputs.OCCT.RebuildCurveDegreeDto<T>, "degree" | "tolerance">;
     export type RebuildFaceDegreeDto<T> = WithDefaults<Inputs.OCCT.RebuildFaceDegreeDto<T>, "uDegree" | "vDegree" | "tolerance" | "keepTrim">;
     export type RectangleDto = WithDefaults<Inputs.OCCT.RectangleDto, "width" | "length" | "center" | "direction">;
+    export type RefitNurbsDto<T> = WithDefaults<Inputs.OCCT.RefitNurbsDto<T>, "samplesU" | "samplesV" | "interpolate" | "degreeMin" | "degreeMax" | "tolerance">;
     export type RemoveDocumentPmiDto<T> = Inputs.OCCT.RemoveDocumentPmiDto<T>;
     export type RemoveFacesDto<T> = Inputs.OCCT.RemoveFacesDto<T>;
+    export type ReplaceFaceSurfaceDto<T> = WithDefaults<Inputs.OCCT.ReplaceFaceSurfaceDto<T>, "index" | "tolerance">;
     export type RevolvedFeatureDto<T, U> = WithDefaults<Inputs.OCCT.RevolvedFeatureDto<T, U>, "sketchFaceIndex" | "axisOrigin" | "axisDirection" | "angle">;
     export type RevolveDto<T> = WithDefaults<Inputs.OCCT.RevolveDto<T>, "angle" | "direction" | "copy">;
     export type RibFeatureDto<T, U> = WithDefaults<Inputs.OCCT.RibFeatureDto<T, U>, "thickness" | "otherSideThickness">;
@@ -462,6 +466,7 @@ export namespace OCCT {
     export type SheetMetalSweepDto<W> = WithDefaults<Inputs.OCCT.SheetMetalSweepDto<W>, "thickness" | "side" | "kFactor" | "relief" | "cornerRelief">;
     export type SheetMetalTabDto<T, F> = Inputs.OCCT.SheetMetalTabDto<T, F>;
     export type SheetMetalTransformDto<T> = Inputs.OCCT.SheetMetalTransformDto<T>;
+    export type ShellFromNurbsPatchesDto = WithDefaults<Inputs.OCCT.ShellFromNurbsPatchesDto, "tolerance">;
     export type SimpleAngularDimensionDto = WithDefaults<Inputs.OCCT.SimpleAngularDimensionDto, "direction1" | "direction2" | "center" | "radius" | "offsetFromCenter" | "extraSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "radians" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
     export type SimpleLinearLengthDimensionDto = WithDefaults<Inputs.OCCT.SimpleLinearLengthDimensionDto, "offsetFromPoints" | "crossingSize" | "decimalPlaces" | "labelSuffix" | "labelSize" | "labelOffset" | "labelRotation" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelFlipHorizontal" | "labelFlipVertical" | "labelOverwrite" | "removeTrailingZeros">;
     export type SketchBulgeArcDto = WithDefaults<Inputs.OCCT.SketchBulgeArcDto, "to" | "bulge" | "relative">;
@@ -495,6 +500,7 @@ export namespace OCCT {
     export type SquareDto = WithDefaults<Inputs.OCCT.SquareDto, "size" | "center" | "direction">;
     export type StarDto = WithDefaults<Inputs.OCCT.StarDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half">;
     export type StarSolidDto = WithDefaults<Inputs.OCCT.StarSolidDto, "center" | "direction" | "numRays" | "outerRadius" | "innerRadius" | "offsetOuterEdges" | "half" | "extrusionLengthFront" | "extrusionLengthBack">;
+    export type SubdToShapeDto = WithDefaults<Inputs.OCCT.SubdToShapeDto, "continuity" | "tolerance">;
     export type SvgLayerDto<T> = WithDefaults<Inputs.OCCT.SvgLayerDto<T>, "layer" | "color" | "lineType">;
     export type SvgLayersDto<T> = WithDefaults<Inputs.OCCT.SvgLayersDto<T>, "tolerance" | "fileName" | "tryDownload">;
     export type SVGResult<T> = Inputs.OCCT.SVGResult<T>;

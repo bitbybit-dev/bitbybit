@@ -10,6 +10,7 @@ import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker/lib";
 import { mockOCCTBoxDecomposedMesh, mockOCCTBoxMeshBuffers } from "../__mocks__/test-data";
+import { meshBuffersOf } from "../__mocks__/mesh-buffers";
 import type { KeptDesignMesh } from "@bitbybit-dev/core";
 import { partialMock } from "../__mocks__/test-helpers";
 import { Context } from "../context";
@@ -72,6 +73,29 @@ const segmentColor = (line: LineSegments2, segment: number): string => {
     return new Color(colors.getX(segment), colors.getY(segment), colors.getZ(segment)).getHexString();
 };
 const segmentColors = (line: LineSegments2, segments: readonly number[]): string[] => segments.map(segment => segmentColor(line, segment));
+
+const ISO_CURVES: Inputs.Base.Point3[][] = [[[0, 0, 0], [1, 0, 0]], [[0, 1, 0], [1, 1, 0]]];
+const BOX_FACE_RANGES = [0, 1, 2, 3, 4, 5].map(face => ({ face, start: face * 6, count: 6 }));
+const BLUE = [0, 0, 1];
+const RED = [1, 0, 0];
+
+const boxBuffersAsAsked = (analysisOffset: number | undefined, isoCurves: boolean): Inputs.OCCT.DecomposedMeshBuffersDto => {
+    const box = mockOCCTBoxDecomposedMesh();
+    return meshBuffersOf({
+        ...box,
+        faceList: box.faceList.map(face => analysisOffset === undefined ? face : { ...face, analysisValues: [0, 1, 2, 3].map(() => face.faceIndex + analysisOffset) }),
+        ...(isoCurves ? { isoCurveList: ISO_CURVES } : {}),
+    });
+};
+
+const meshedAsAsked = (_method: string, inputs: { shapes: Inputs.OCCT.TopoDSShapePointer[]; surfaceAnalysis: string; isoCurvesU: number }): Promise<Inputs.OCCT.DecomposedMeshBuffersDto[]> =>
+    Promise.resolve(inputs.shapes.map(shape => boxBuffersAsAsked(inputs.surfaceAnalysis === "none" ? undefined : (shape.hash - 101) * 10, inputs.isoCurvesU > 0)));
+
+const vertexColours = (mesh: Mesh, vertices: readonly number[]): number[][] => {
+    const colors = mesh.geometry.getAttribute("color");
+    return vertices.map(vertex => [colors.getX(vertex), colors.getY(vertex), colors.getZ(vertex)]);
+};
+const surfacesOf = (group: Object3D): Mesh[] => group.children.filter((child): child is Mesh => child instanceof Mesh && !(child instanceof LineSegments2));
 
 describe("drawing shapes with their appearance and design builds", () => {
     let draw: Draw;
@@ -477,6 +501,40 @@ describe("drawing shapes with their appearance and design builds", () => {
             expect(material!.depthWrite).toBe(false);
         });
 
+        it("should draw a shape with its appearance in the colors of its surface analysis and with its iso curves when the options ask, its faces pushed behind the lines", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false, drawIsoCurves: true, isoCurvesColour: "#00ff00", surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: boxAppearance }, options });
+
+            // Assert
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "gaussian", isoCurvesU: 5, isoCurvesV: 5 }));
+            const [surface] = surfacesOf(drawn);
+            const material = surface!.material as MeshPhysicalMaterial;
+            expect([material.name.includes("brepAnalysisMaterial"), material.vertexColors, material.polygonOffsetFactor]).toEqual([true, true, 2]);
+            expect(vertexColours(surface!, [0, 20])).toEqual([BLUE, RED]);
+            expect(surface!.userData["faceRanges"]).toEqual(BOX_FACE_RANGES);
+            expect(drawn.children.filter(child => child.name.includes("isoCurves"))).toHaveLength(1);
+        });
+
+        it("should color a list of shapes with their appearance by one analysis range across them all", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.mean };
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: [{ shape: shapeA, appearance: boxAppearance }, { shape: shapeB, appearance: boxAppearance }], options });
+
+            // Assert
+            const [first, second] = drawn.children.map(child => surfacesOf(child)[0]!);
+            expect(vertexColours(first!, [0])).toEqual([BLUE]);
+            expect(vertexColours(second!, [20])).toEqual([RED]);
+            expect(vertexColours(first!, [20])).not.toEqual([RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 15 });
+        });
+
         it("should mesh a list of them in one call to the worker", async () => {
             // Arrange
             const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false };
@@ -861,6 +919,102 @@ describe("drawing shapes with their appearance and design builds", () => {
             expect(after).not.toBe(before);
             expect(workerCall).toHaveBeenCalledTimes(1);
             expect(segmentColors(after, [0, 12])).toEqual(["808080", "ff8080"]);
+        });
+
+        it("should draw the parts' faces in the colors of their surface analysis when asked, in one batch with the analysis material and an instance per placement", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0, 10], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian } });
+
+            // Assert
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "gaussian" }));
+            const batches = batchesOf(drawn);
+            expect(batches).toHaveLength(1);
+            const batch = batches[0]!;
+            const material = batch.material as MeshPhysicalMaterial;
+            expect([material.name.includes("brepAnalysisMaterial"), material.vertexColors]).toEqual([true, true]);
+            expect(batch.instanceCount).toBe(3);
+            expect(batch.userData["instancePaths"]).toEqual(["box0", "box1", "pin0"]);
+            expect(batch.userData["geometries"].map((geometry: { part: string; faceRanges: unknown }) => [geometry.part, geometry.faceRanges])).toEqual([["box-1", BOX_FACE_RANGES], ["pin-2", BOX_FACE_RANGES]]);
+            const pinStart = batch.getGeometryRangeAt(1).vertexStart;
+            expect(vertexColours(batch, [0, pinStart + 20])).toEqual([BLUE, RED]);
+            expect(vertexColours(batch, [20])).not.toEqual([RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 15 });
+        });
+
+        it("should color the analysis between the values the options give, whatever the parts carry", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+
+            // Act
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian, analysisMin: 0, analysisMax: 5 } });
+
+            // Assert
+            const batch = batchesOf(drawn)[0]!;
+            const pinStart = batch.getGeometryRangeAt(1).vertexStart;
+            expect(vertexColours(batch, [0, 20, pinStart])).toEqual([BLUE, RED, RED]);
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toEqual({ min: 0, max: 5 });
+        });
+
+        it("should mesh every part again when the surface analysis is turned on, and draw the looks again from the meshes it kept when it is turned off", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options });
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, surfaceAnalysis: Inputs.OCCT.surfaceAnalysisEnum.gaussian }, group: drawn });
+            const analysed = batchesOf(drawn).map(batch => (batch.material as MeshPhysicalMaterial).vertexColors);
+            const range = draw.drawHelper.surfaceAnalysisRangeOf(drawn);
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options, group: drawn });
+
+            // Assert
+            expect(workerCall).toHaveBeenCalledTimes(2);
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ surfaceAnalysis: "none", isoCurvesU: 0, isoCurvesV: 0 }));
+            expect(workerCall.mock.calls[1]![1]).toEqual(expect.objectContaining({ shapes: [shapeA, shapeB], surfaceAnalysis: "gaussian" }));
+            expect(analysed).toEqual([true]);
+            expect(batchesOf(drawn).map(colorOf)).toEqual(["ffffff", "000000", "ff0000"]);
+            expect(range).toEqual({ min: 0, max: 15 });
+            expect(draw.drawHelper.surfaceAnalysisRangeOf(drawn)).toBeUndefined();
+        });
+
+        it("should draw every iso curve of every placement in one line of their color when asked, each copy moved by its placement", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const isoOptions = { ...options, drawIsoCurves: true, isoCurvesColour: "#00ff00" };
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0, 10], [20]), options: isoOptions });
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0, 30], [20]), options: isoOptions, group: drawn });
+
+            // Assert
+            expect(workerCall).toHaveBeenCalledTimes(1);
+            expect(workerCall.mock.calls[0]![1]).toEqual(expect.objectContaining({ drawIsoCurves: true, isoCurvesU: 5, isoCurvesV: 5 }));
+            const isoLine = linesOf(drawn).find(line => line.name.includes("designIsoCurves"))!;
+            const batch = isoLine.geometry.getAttribute("instanceBatch") as InstancedBufferAttribute;
+            expect(Array.from({ length: batch.count }, (_, segment) => batch.getX(segment))).toEqual([0, 0, 1, 1, 2, 2]);
+            expect(isoLine.userData["paths"]).toEqual(["box0", "box1", "pin0"]);
+            expect(segmentColors(isoLine, [0, 5])).toEqual(["00ff00", "00ff00"]);
+            const texture = isoLine.material.uniforms["batchMatrices"]!.value as { image: { data: Float32Array } };
+            expect(Array.from(texture.image.data.slice(16, 32))).toEqual(at(30));
+            expect(batchesOf(drawn).map(each => (each.material as MeshPhysicalMaterial).polygonOffsetFactor)).toEqual([2, 2, 2]);
+        });
+
+        it("should take the iso curves away when they are turned off, and free what drew them", async () => {
+            // Arrange
+            workerCall.mockImplementation(meshedAsAsked);
+            const drawn = await draw.drawAnyAsync({ entity: buildOf([0], [20]), options: { ...options, drawIsoCurves: true } });
+            const isoLine = linesOf(drawn).find(line => line.name.includes("designIsoCurves"))!;
+            const dispose = vi.spyOn(isoLine.geometry, "dispose");
+
+            // Act
+            await draw.drawAnyAsync({ entity: buildOf([0], [20]), options, group: drawn });
+
+            // Assert
+            expect(isoLine.parent).toBeNull();
+            expect(dispose).toHaveBeenCalled();
+            expect(linesOf(drawn).map(line => line.name.includes("designIsoCurves"))).toEqual([false]);
         });
 
         it("should draw no faces and no edges when the options turn them off", async () => {

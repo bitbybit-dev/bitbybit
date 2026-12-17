@@ -32,7 +32,7 @@ export class DesignDocumentDto {
  * document as code.
  */
 export class DesignBuildDto<T> {
-    constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean) {
+    constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean, nets?: boolean, cages?: boolean) {
         if (document !== undefined) { this.document = document; }
         if (configuration !== undefined) { this.configuration = configuration; }
         if (parameters !== undefined) { this.parameters = parameters; }
@@ -41,6 +41,8 @@ export class DesignBuildDto<T> {
         if (rebind !== undefined) { this.rebind = rebind; }
         if (outcomes !== undefined) { this.outcomes = outcomes; }
         if (sketches !== undefined) { this.sketches = sketches; }
+        if (nets !== undefined) { this.nets = nets; }
+        if (cages !== undefined) { this.cages = cages; }
     }
     /**
      * The document: a part document with its `parameters`, `features` and `parts`, or an assembly
@@ -99,6 +101,22 @@ export class DesignBuildDto<T> {
      * @ignore true
      */
     sketches?: boolean | undefined;
+    /**
+     * Whether a part document's build also lists its `nets`: each freeform face feature's control
+     * points and which its sides hold; a feature refused for its moves still lists one.
+     * @default undefined
+     * @optional true
+     * @ignore true
+     */
+    nets?: boolean | undefined;
+    /**
+     * Whether a part document's build also lists `cages`: each subd feature's cage as read, every
+     * value a number, even for a feature refused after reading it.
+     * @default undefined
+     * @optional true
+     * @ignore true
+     */
+    cages?: boolean | undefined;
 }
 
 /**

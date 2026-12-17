@@ -2,7 +2,7 @@ import type { TopoDS_Shape } from "../../../../bitbybit-dev-occt/bitbybit-dev-oc
 import type * as Inputs from "../../../api/inputs";
 import type { BallBearingSizes } from "@bitbybit-dev/base";
 import type * as Models from "../../../api/models";
-import { checkedFlag } from "../../base/input-checks";
+import { checkedFlag } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kernelObjects } from "../../base/release";
 import { angleOfCosine } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { polar2 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";

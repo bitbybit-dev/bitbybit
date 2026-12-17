@@ -256,6 +256,83 @@ export class SewDto<T> {
     tolerance?: number | undefined = 1.0e-7;
 }
 /**
+ * NURBS patches and the seams that join them, for `shapes.shell.fromNurbsPatches`, which makes one
+ * shell of them.
+ * @beta
+ */
+export class ShellFromNurbsPatchesDto {
+    constructor(patches?: Base.NurbsSurface[], seams?: Base.NurbsSeam[], tolerance?: number) {
+        if (patches !== undefined) { this.patches = patches; }
+        if (seams !== undefined) { this.seams = seams; }
+        if (tolerance !== undefined) { this.tolerance = tolerance; }
+    }
+    /**
+     * The patches, each a surface with four sides that does not close on itself.
+     * @default undefined
+     */
+    patches!: Base.NurbsSurface[];
+    /**
+     * The pairs of sides joined into one edge each, the patches named by their position in
+     * `patches`. A side in no seam stays a free edge.
+     * @default undefined
+     */
+    seams!: Base.NurbsSeam[];
+    /**
+     * How far apart two sides in a seam, and the corners where seams meet, may lie, in model units.
+     * @default 1e-4
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.0001
+     */
+    tolerance?: number | undefined = 1e-4;
+}
+/**
+ * A subdivision cage, how smoothly its patches meet, how many times it is subdivided first and how
+ * far apart patch sides may lie, for `shapes.shell.fromSubd` and `shapes.solid.fromSubd`.
+ * @beta
+ */
+export class SubdToShapeDto {
+    constructor(cage?: Base.SubdCage, continuity?: Base.patchContinuityEnum, levels?: number, tolerance?: number) {
+        if (cage !== undefined) { this.cage = cage; }
+        if (continuity !== undefined) { this.continuity = continuity; }
+        if (levels !== undefined) { this.levels = levels; }
+        if (tolerance !== undefined) { this.tolerance = tolerance; }
+    }
+    /**
+     * The cage, as the `subd.create` methods make it.
+     * @default undefined
+     */
+    cage!: Base.SubdCage;
+    /**
+     * How smoothly the faces meet: `position` only touching, `tangent` also without a kink
+     * across smooth edges; near some border points and creases slight kinks remain, smaller with
+     * more levels.
+     * @default tangent
+     */
+    continuity?: Base.patchContinuityEnum | undefined = Base.patchContinuityEnum.tangent;
+    /**
+     * How many times the cage is subdivided before faces are made, once more when a face has
+     * other than four sides. Left out, the fewest its continuity and creases need.
+     * @default undefined
+     * @optional true
+     * @minimum 1
+     * @maximum 5
+     * @step 1
+     */
+    levels?: number | undefined;
+    /**
+     * How far apart the sides of neighboring faces, and the corners where they meet, may lie, in
+     * model units.
+     * @default 1e-4
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.0001
+     */
+    tolerance?: number | undefined = 1e-4;
+}
+/**
  * A center, a major axis direction and two radii for `geom.curves.geom2dEllipse`, a 2D construction
  * curve.
  */

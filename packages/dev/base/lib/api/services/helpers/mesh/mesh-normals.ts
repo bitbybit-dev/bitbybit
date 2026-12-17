@@ -7,21 +7,25 @@ const Y = 1;
 const Z = 2;
 const ANGLE_SLACK = 1e-9;
 
+const triangleNormalInto = (positions: ArrayLike<number>, indices: ArrayLike<number>, at: number, output: Float32Array | Float64Array, outputAt: number): void => {
+    const a = indices[at]! * COORDINATES;
+    const b = indices[at + 1]! * COORDINATES;
+    const c = indices[at + 2]! * COORDINATES;
+    const ux = positions[b]! - positions[a]!;
+    const uy = positions[b + Y]! - positions[a + Y]!;
+    const uz = positions[b + Z]! - positions[a + Z]!;
+    const vx = positions[c]! - positions[a]!;
+    const vy = positions[c + Y]! - positions[a + Y]!;
+    const vz = positions[c + Z]! - positions[a + Z]!;
+    output[outputAt] = uy * vz - uz * vy;
+    output[outputAt + Y] = uz * vx - ux * vz;
+    output[outputAt + Z] = ux * vy - uy * vx;
+};
+
 const faceNormalsOf = (positions: ArrayLike<number>, indices: ArrayLike<number>): Float64Array => {
     const normals = new Float64Array(indices.length);
     for (let at = 0; at + CORNERS - 1 < indices.length; at += CORNERS) {
-        const a = indices[at]! * COORDINATES;
-        const b = indices[at + 1]! * COORDINATES;
-        const c = indices[at + 2]! * COORDINATES;
-        const ux = positions[b]! - positions[a]!;
-        const uy = positions[b + Y]! - positions[a + Y]!;
-        const uz = positions[b + Z]! - positions[a + Z]!;
-        const vx = positions[c]! - positions[a]!;
-        const vy = positions[c + Y]! - positions[a + Y]!;
-        const vz = positions[c + Z]! - positions[a + Z]!;
-        normals[at] = uy * vz - uz * vy;
-        normals[at + Y] = uz * vx - ux * vz;
-        normals[at + Z] = ux * vy - uy * vx;
+        triangleNormalInto(positions, indices, at, normals, at);
     }
     return normals;
 };
@@ -52,25 +56,40 @@ const facesAround = (indices: ArrayLike<number>, vertexCount: number): [Int32Arr
  * @returns Flat array of normals [nx,ny,nz,nx,ny,nz,...]
  */
 export function computeVertexNormals(positions: ArrayLike<number>, indices: ArrayLike<number>): number[] {
-    const faces = faceNormalsOf(positions, indices);
-    const normals = new Float64Array(positions.length);
-    for (let corner = 0; corner < faces.length; corner++) {
-        const face = corner - corner % CORNERS;
-        const at = indices[corner]! * COORDINATES;
-        normals[at] = normals[at]! + faces[face]!;
-        normals[at + Y] = normals[at + Y]! + faces[face + Y]!;
-        normals[at + Z] = normals[at + Z]! + faces[face + Z]!;
-    }
-    for (let at = 0; at + Z < normals.length; at += COORDINATES) {
-        const length = Math.hypot(normals[at]!, normals[at + Y]!, normals[at + Z]!);
-        if (length > 0) {
-            normals[at] = normals[at]! / length;
-            normals[at + Y] = normals[at + Y]! / length;
-            normals[at + Z] = normals[at + Z]! / length;
+    return Array.from(vertexNormalsInto(positions, indices, new Float64Array(positions.length)));
+}
+
+/**
+ * The smooth normals `computeVertexNormals` gives, written into a buffer the caller keeps, so a mesh
+ * whose points move every frame gets its normals with nothing allocated per triangle. `output` holds
+ * at least as many numbers as `positions` and must not share memory with it.
+ * @param positions - Flat array of vertex positions [x,y,z,x,y,z,...]
+ * @param indices - Triangle indices
+ * @param output - The buffer the normals are written into, [nx,ny,nz,...] from its start
+ * @returns `output`, filled
+ */
+export const vertexNormalsInto = <T extends Float32Array | Float64Array>(positions: ArrayLike<number>, indices: ArrayLike<number>, output: T): T => {
+    output.fill(0, 0, positions.length);
+    const face = new Float64Array(COORDINATES);
+    for (let at = 0; at + CORNERS - 1 < indices.length; at += CORNERS) {
+        triangleNormalInto(positions, indices, at, face, 0);
+        for (let corner = at; corner < at + CORNERS; corner++) {
+            const point = indices[corner]! * COORDINATES;
+            output[point] = output[point]! + face[0]!;
+            output[point + Y] = output[point + Y]! + face[Y]!;
+            output[point + Z] = output[point + Z]! + face[Z]!;
         }
     }
-    return Array.from(normals);
-}
+    for (let at = 0; at + Z < positions.length; at += COORDINATES) {
+        const length = Math.hypot(output[at]!, output[at + Y]!, output[at + Z]!);
+        if (length > 0) {
+            output[at] = output[at]! / length;
+            output[at + Y] = output[at + Y]! / length;
+            output[at + Z] = output[at + Z]! / length;
+        }
+    }
+    return output;
+};
 
 /**
  * Normals that keep sharp edges sharp: around each point, a triangle's corner takes the

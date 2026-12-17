@@ -6,16 +6,23 @@ import type * as Models from "../../api/models";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { framesFromNumbers } from "../base/frames";
-import { checkedChoice, checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedPoints, checkedShape, checkedShapes, checkedWhole, checkedWithin } from "../base/input-checks";
+import { checkedChoice, checkedDirection, checkedNumber, checkedNumberList, checkedPoint, checkedPoints, checkedWhole, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, checkedShapes } from "../base/input-checks";
 import { checkedPointGrid } from "../base/surface-analysis";
-import { released } from "../base/release";
+import { released, releasedOnError } from "../base/release";
 import { readKernelException } from "../../kernel-exception";
+import { coordinatesOf } from "../base/kernel-arrays";
+import { historiesFromKernel } from "../base/history";
+import { bindingNamed, refusalNaming, withKernelRefusals } from "../base/kernel-refusals";
+import { checkedNurbsSurface, faceNurbsSurfaceOf, netArguments } from "../base/nurbs-nets";
 
 const FILLING_STYLES: readonly Inputs.OCCT.fillingStyleEnum[] = [
     Inputs.OCCT.fillingStyleEnum.stretch,
     Inputs.OCCT.fillingStyleEnum.coons,
     Inputs.OCCT.fillingStyleEnum.curved,
 ];
+
+const MAX_REFIT_SAMPLES = 100;
 
 const CONTINUITIES: readonly Inputs.OCCT.continuityEnum[] = [
     Inputs.OCCT.continuityEnum.position,
@@ -104,6 +111,43 @@ export class OCCTFace {
     normalizeFaceParametrization(inputs: Inputs.OCCT.NormalizeFaceParametrizationDto<TopoDS_Face>): TopoDS_Face {
         const resolved = resolveDto(Inputs.OCCT.NormalizeFaceParametrizationDto, inputs) as Resolved.OCCT.NormalizeFaceParametrizationDto<TopoDS_Face>;
         return this.occ.NormalizeFaceParametrization(resolved.shape, resolved.normalizeU, resolved.normalizeV, resolved.samples, resolved.tolerance);
+    }
+
+    /**
+     * Rebuilds a face as a NURBS surface through a grid of points sampled on it, and measures how
+     * far the result strays.
+     *
+     * The grid spans the face's parameter rectangle, so a trimmed face is rebuilt over all of it.
+     * `deviation` is the largest gap on a grid twice as fine. Experimental: the inputs and the result
+     * may still change.
+     * @param inputs - The face, the sample counts and the fit settings, as `fromPointGrid` takes them
+     * @returns The new face and how far it strays from the original
+     * @group rebuild
+     * @shortname refit nurbs
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const cylinder = await bitbybit.occt.shapes.solid.createCylinder({ radius: 5, height: 10 });
+     * const wall = await bitbybit.occt.shapes.face.getFace({ shape: cylinder, index: 0 });
+     * const { face, deviation } = await bitbybit.occt.shapes.face.refitNurbs({ shape: wall, samplesU: 16, samplesV: 4 });
+     * ```
+     */
+    refitNurbs(inputs: Inputs.OCCT.RefitNurbsDto<TopoDS_Face>): Models.OCCT.RefittedFace<TopoDS_Face> {
+        const resolved = resolveDto(Inputs.OCCT.RefitNurbsDto, inputs) as Resolved.OCCT.RefitNurbsDto<TopoDS_Face>;
+        const original = this.faceOf(resolved.shape);
+        return released([original], () => {
+            const samplesU = checkedWhole(resolved.samplesU, "samplesU", 2, MAX_REFIT_SAMPLES);
+            const samplesV = checkedWhole(resolved.samplesV, "samplesV", 2, MAX_REFIT_SAMPLES);
+            const sampled = (countU: number, countV: number): Base.Point3[] => this.subdivideToPoints({ shape: original, nrDivisionsU: countU, nrDivisionsV: countV });
+            const points = this.och.base.lists.groupNth({ list: sampled(samplesU, samplesV), nrElements: samplesV, keepRemainder: false });
+            const face = withKernelRefusals(this.occ, () => this.fromPointGrid({ points, interpolate: resolved.interpolate, periodic: false, degreeMin: resolved.degreeMin, degreeMax: resolved.degreeMax, tolerance: resolved.tolerance }), refusalNaming(bindingNamed("FaceThroughPointGrid"), "shapes.face.refitNurbs"));
+            return releasedOnError([face], () => {
+                const between = this.occ.ClosestPointsOnFace(face, coordinatesOf(sampled(2 * samplesU - 1, 2 * samplesV - 1)));
+                const deviation = this.och.base.vector.max({ vector: between.map(closest => closest.distance) });
+                return { face, deviation };
+            });
+        });
     }
 
     /**
@@ -460,6 +504,114 @@ export class OCCTFace {
             tolerance = checkedWithin(resolved.tolerance, "tolerance", { above: 0 });
         }
         return this.occ.FaceThroughPointGrid(rows.flat(2), rows.length, rows[0]!.length, interpolate, resolved.periodic, degreeMin, degreeMax, tolerance);
+    }
+
+    /**
+     * Creates the face that covers the whole of a NURBS surface.
+     *
+     * The surface comes as the `nurbs.surface` methods make and edit it, so a net shaped there
+     * becomes a face to sew, thicken or cut. A surface that closes on itself gets a seam edge.
+     * Experimental: the inputs may still change.
+     * @param inputs - The NURBS surface
+     * @returns The face
+     * @group from
+     * @shortname face from nurbs surface
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const poles = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => [i * 3, j * 3, (i - 1.5) * (j - 1.5)] as Bit.Inputs.Base.Point3));
+     * const surface = bitbybit.nurbs.surface.create({ degreeU: 3, degreeV: 3, poles });
+     * const face = await bitbybit.occt.shapes.face.fromNurbsSurface({ surface });
+     * ```
+     */
+    fromNurbsSurface(inputs: Inputs.OCCT.FaceFromNurbsSurfaceDto): TopoDS_Face {
+        const resolved = resolveDto(Inputs.OCCT.FaceFromNurbsSurfaceDto, inputs);
+        const surface = checkedNurbsSurface(resolved.surface, "surface");
+        return withKernelRefusals(this.occ, () => this.occ.FaceFromNet(...netArguments(surface)), refusalNaming(bindingNamed("FaceFromNet"), "shapes.face.fromNurbsSurface"));
+    }
+
+    /**
+     * Reads the surface of a face as a NURBS surface, to shape with the `nurbs.surface` methods.
+     *
+     * A face on another kind of surface is converted over the part it covers when `convert` is set,
+     * and refused otherwise. `untrimmed` tells whether the face covers the whole surface, which
+     * `replaceSurface` needs. Experimental: the result may still change.
+     * @param inputs - The face and whether to convert a surface of another kind
+     * @returns The surface, the kind it was read from and whether the face covers all of it
+     * @group nurbs
+     * @shortname nurbs surface of
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const top = await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 });
+     * const { surface, kind, untrimmed } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: top, convert: true });
+     * ```
+     */
+    nurbsSurfaceOf(inputs: Inputs.OCCT.NurbsSurfaceOfFaceDto<TopoDS_Face>): Models.OCCT.FaceNurbsSurface {
+        const resolved = resolveDto(Inputs.OCCT.NurbsSurfaceOfFaceDto, inputs) as Resolved.OCCT.NurbsSurfaceOfFaceDto<TopoDS_Face>;
+        const face = this.faceOf(resolved.shape);
+        const json = released([face], () => withKernelRefusals(this.occ, () => this.occ.FaceNetJson(face, resolved.convert), refusalNaming(bindingNamed("FaceNetJson"), "shapes.face.nurbsSurfaceOf")));
+        return faceNurbsSurfaceOf(json, this.och.base.lists);
+    }
+
+    /**
+     * Moves one face of a shape onto a new NURBS surface, keeping its edges and every other face.
+     *
+     * The face must cover its whole surface, and the new surface's sides must keep to its edges
+     * within `tolerance`: move the inner control points of the net `nurbsSurfaceOf` reads. The shape
+     * given is left unchanged. Experimental: the inputs may still change.
+     * @param inputs - The shape, the face's index, the new surface and the tolerance
+     * @returns A new shape with the face on the new surface
+     * @group nurbs
+     * @shortname replace surface
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const { surface } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 }), convert: true });
+     * const finer = bitbybit.nurbs.surface.refine({ surface: bitbybit.nurbs.surface.elevateDegree({ surface, degreeU: 3, degreeV: 3 }), poleCountU: 6, poleCountV: 6 });
+     * const domed = bitbybit.nurbs.surface.movePoles({ surface: finer, poleIndexes: [[2, 2], [2, 3], [3, 2], [3, 3]], translations: [[0, 3, 0], [0, 3, 0], [0, 3, 0], [0, 3, 0]] });
+     * const shape = await bitbybit.occt.shapes.face.replaceSurface({ shape: box, index: 5, surface: domed });
+     * ```
+     */
+    replaceSurface(inputs: Inputs.OCCT.ReplaceFaceSurfaceDto<TopoDS_Shape>): TopoDS_Shape {
+        const resolved = resolveDto(Inputs.OCCT.ReplaceFaceSurfaceDto, inputs) as Resolved.OCCT.ReplaceFaceSurfaceDto<TopoDS_Shape>;
+        const [shape, index, surface, tolerance] = this.replacementOf(resolved);
+        const made = withKernelRefusals(this.occ, () => this.occ.ReplaceSurface(shape, index, ...netArguments(surface), tolerance), refusalNaming(bindingNamed("ReplaceSurface"), "shapes.face.replaceSurface"));
+        return this.och.converterService.castAndRelease(made);
+    }
+
+    /**
+     * Moves one face of a shape onto a new NURBS surface as `replaceSurface` does, and reports one
+     * history, the shape's.
+     *
+     * Every face, edge and vertex lists the one it became; the face on the new surface lists its
+     * new face. Experimental: the inputs and the history may still change.
+     * @param inputs - The shape, the face's index, the new surface and the tolerance
+     * @returns A new shape with the face on the new surface, and the history of the shape as the one entry of `histories`
+     * @group nurbs
+     * @shortname replace surface with history
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 10, height: 10 });
+     * const { surface } = await bitbybit.occt.shapes.face.nurbsSurfaceOf({ shape: await bitbybit.occt.shapes.face.getFace({ shape: box, index: 5 }), convert: true });
+     * const finer = bitbybit.nurbs.surface.refine({ surface: bitbybit.nurbs.surface.elevateDegree({ surface, degreeU: 3, degreeV: 3 }), poleCountU: 6, poleCountV: 6 });
+     * const domed = bitbybit.nurbs.surface.movePoles({ surface: finer, poleIndexes: [[2, 2], [2, 3], [3, 2], [3, 3]], translations: [[0, 3, 0], [0, 3, 0], [0, 3, 0], [0, 3, 0]] });
+     * const { shape, histories: [history] } = await bitbybit.occt.shapes.face.replaceSurfaceWithHistory({ shape: box, index: 5, surface: domed });
+     * const domedFace = history.faces[5];
+     * ```
+     */
+    replaceSurfaceWithHistory(inputs: Inputs.OCCT.ReplaceFaceSurfaceDto<TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+        const resolved = resolveDto(Inputs.OCCT.ReplaceFaceSurfaceDto, inputs) as Resolved.OCCT.ReplaceFaceSurfaceDto<TopoDS_Shape>;
+        const [shape, index, surface, tolerance] = this.replacementOf(resolved);
+        const made = withKernelRefusals(this.occ, () => this.occ.ReplaceSurfaceWithHistory(shape, index, ...netArguments(surface), tolerance), refusalNaming(bindingNamed("ReplaceSurfaceWithHistory"), "shapes.face.replaceSurfaceWithHistory"));
+        return { shape: this.och.converterService.castAndRelease(made.shape), histories: historiesFromKernel(made.histories) };
     }
 
     /**
@@ -1557,16 +1709,7 @@ export class OCCTFace {
     framesNearestPoints(inputs: Inputs.OCCT.FramesNearestPointsDto<TopoDS_Face>): Base.Frame[] {
         const resolved = resolveDto(Inputs.OCCT.FramesNearestPointsDto, inputs) as Resolved.OCCT.FramesNearestPointsDto<TopoDS_Face>;
         const face = checkedShape(resolved.shape);
-        if (!Array.isArray(resolved.points)) {
-            throw new InputError("`points` is not a list of points.", "points");
-        }
-        const points = resolved.points.map((point, position) => {
-            try {
-                return checkedPoint(point, "points");
-            } catch {
-                throw new InputError(`\`points\` holds something other than a point at position ${position}; each is three finite numbers.`, "points");
-            }
-        });
+        const points = checkedPoints(resolved.points, "points");
         return framesFromNumbers(this.occ.FramesOnFaceNearest(face, points.flat()));
     }
 
@@ -1852,6 +1995,24 @@ export class OCCTFace {
             res = res.flat();
         }
         return res;
+    }
+
+    private faceOf(shape: TopoDS_Face): TopoDS_Face {
+        const checked = checkedShape(shape);
+        const kind = this.och.enumService.getShapeTypeEnum(checked);
+        if (kind !== Inputs.OCCT.shapeTypeEnum.face) {
+            throw new InputError(`\`shape\` is a ${kind}, not a face.`, "shape");
+        }
+        return this.occ.CastToFace(checked);
+    }
+
+    private replacementOf(inputs: Resolved.OCCT.ReplaceFaceSurfaceDto<TopoDS_Shape>): [TopoDS_Shape, number, Base.NurbsSurface, number] {
+        return [
+            checkedShape(inputs.shape),
+            checkedWhole(inputs.index, "index", 0),
+            checkedNurbsSurface(inputs.surface, "surface"),
+            checkedWithin(inputs.tolerance, "tolerance", { above: 0 }),
+        ];
     }
 
     private fillingStyle(style: Inputs.OCCT.fillingStyleEnum): GeomFill_FillingStyle {

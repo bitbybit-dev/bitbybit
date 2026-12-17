@@ -8,7 +8,8 @@ import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { occtFailure } from "../../kernel-failures";
 import { withKernelErrorsRead, withKernelFailure, withKernelRefusals } from "../base/kernel-refusals";
-import { checkedShape, checkedShapes, checkedWithin } from "../base/input-checks";
+import { checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedShape, checkedShapes } from "../base/input-checks";
 
 const PROFILE_SAMPLED_PAST_ITS_END = /OCCT cannot draft this profile/;
 const RIGHT_ANGLE_DEGREES = 90;

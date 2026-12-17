@@ -4,7 +4,7 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
-import { checkedNumber } from "../base/input-checks";
+import { checkedChoice, checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { SMALLEST_MESH_DEFLECTION, bytesOfFile, checkedDocument, objNameOf } from "../base/file-data";
 import { glbWithRootScale } from "@bitbybit-dev/base/lib/api/services/helpers/files/glb";
 import { withKernelErrorsRead } from "../base/kernel-refusals";
@@ -253,8 +253,8 @@ export class OCCTAssemblyManager {
      */
     buildAssemblyDocument(inputs: Inputs.OCCT.BuildAssemblyDocumentDto<TopoDS_Shape, Handle_TDocStd_Document>): Handle_TDocStd_Document {
         const { structure, existingDocument, sourceDocuments } = inputs;
-        if (structure.lengthUnit !== undefined && !LENGTH_UNITS.includes(structure.lengthUnit)) {
-            throw new InputError(`\`structure.lengthUnit\` is ${String(structure.lengthUnit)}, which is none of ${LENGTH_UNITS.join(", ")}.`, "structure");
+        if (structure.lengthUnit !== undefined) {
+            checkedChoice(structure.lengthUnit, LENGTH_UNITS, "structure", "structure.lengthUnit");
         }
         
         const shapes: TopoDS_Shape[] = [];

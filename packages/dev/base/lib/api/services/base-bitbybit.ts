@@ -11,9 +11,11 @@ import { Lists } from "./lists";
 import { Logic } from "./logic";
 import { MathBitByBit } from "./math";
 import { MeshBitByBit } from "./mesh";
+import { Nurbs } from "./nurbs";
 import { Point } from "./point";
 import { Polyline } from "./polyline";
 import { Recipes } from "./recipes";
+import { Subd } from "./subd";
 import { TextBitByBit } from "./text";
 import { Transforms } from "./transforms";
 import { Vector } from "./vector";
@@ -41,6 +43,8 @@ export class BaseBitByBit {
     readonly dates: Dates;
     readonly engineering: Engineering;
     readonly recipes: Recipes;
+    readonly nurbs: Nurbs;
+    readonly subd: Subd;
     private checked: BitbybitSettings = Object.freeze({});
 
     /**
@@ -77,5 +81,7 @@ export class BaseBitByBit {
         this.dates = new Dates();
         this.engineering = new Engineering();
         this.recipes = new Recipes(() => this.settings);
+        this.nurbs = new Nurbs();
+        this.subd = new Subd();
     }
 }

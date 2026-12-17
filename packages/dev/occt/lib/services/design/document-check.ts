@@ -13,13 +13,14 @@ import type { Check, Known } from "./document-check-types";
 import { NAME_ID, checkNames, checkNumber, checkNumbersIn, inputsOf } from "./value-checks";
 import { checkLoops, checkPen, commandNames } from "./pen-check";
 import { designFunctions, isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
-import { DIMENSIONS, FILTER_POINT_KINDS } from "./constants";
+import { DIMENSIONS, FILTER_POINT_KINDS, FREEFORM_CONTINUITIES, FREEFORM_SIDES, RESHAPING_OPERATIONS, SUBD_CONTINUITIES } from "./constants";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { SHEET_FEATURE_KEYS, checkOutlineRim, checkRecordFrom, checkSheetFeature, checkSheetSettings, rememberOutline, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
 import { OUTLINE_RIM_ROLE } from "./sheet-names";
 import type { SheetCheckPrimitives } from "./sheet-check-types";
 import { SHEET_STARTS, isSheetType, maySheet } from "./sheet-kinds";
 import type { SheetFeatureType } from "./sheet-types";
+import { checkSubdFeature, checkSubdReference, refuseCageFaces } from "./subd-check";
 
 const FEATURE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -54,6 +55,9 @@ export const DOCUMENT_KEYS = {
     countersink: ["diameter", "angle"],
     axis: ["origin", "direction"],
     plane: ["origin", "normal"],
+    freeformSides: FREEFORM_SIDES,
+    freeformMove: ["at", "by"],
+    freeformRefinement: ["degree", "counts"],
     frame: ["origin", "normal", "direction"],
     part: ["id", "name", "body", "material", "appearance", "properties", "connectors"],
     connector: ["id", "on", "origin", "axis", "centre", "direction"],
@@ -88,6 +92,8 @@ export const FEATURE_KEYS: Record<Models.OCCT.DesignFeature["type"], readonly st
     transform: ["body", "translate", "rotate", "pivot"],
     pushPull: ["body", "face", "distance", "mode"],
     removeFaces: ["body", "faces"],
+    freeformFace: ["body", "face", "continuity", "sides", "degree", "counts", "refinedThrough", "moves"],
+    subd: ["cage", "continuity", "levels", "body", "join"],
     sweep: ["profile", "path", "body", "join"],
     loft: ["profiles", "solid", "body", "join"],
     shell: ["body", "thickness", "open"],
@@ -107,7 +113,7 @@ export const FEATURE_KEYS: Record<Models.OCCT.DesignFeature["type"], readonly st
 };
 
 /** The feature types that start a body when they name none to join. */
-export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "operation", "script", ...SHEET_STARTS];
+export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "subd", "operation", "script", ...SHEET_STARTS];
 
 /** What the check knows of the document before the value it reads. */
 
@@ -221,6 +227,8 @@ export const checkFaces: Check = (value, path, known) => {
     const type = known.features.get(of);
     if (isSheetType(type)) {
         checkSheetReference(type, of, reference["role"], from, path, known);
+    } else if (type === "subd") {
+        checkSubdReference(of, reference["role"], from, path, known);
     } else if (from !== undefined) {
         checkFrom(from, of, pointer(path, "from"), known);
     }
@@ -447,6 +455,54 @@ const checkTextValue: Check = (value, path, known) => {
 
 const MACHINED: Record<string, Check> = { body: checkBody, on: checkFaces, at: optional(checkNumber), flip: optional(checkBoolean) };
 const SHAFT_STANDARD = oneOf(["din", "ansi"], true);
+const CONTINUITY = oneOf(FREEFORM_CONTINUITIES, true);
+
+const checkReshapedBody: Check = (value, path, known) => {
+    checkBody(value, path, known);
+    if (known.sheetBodies.has(value as string)) {
+        throw new DesignProblem(path, `"${String(value)}" is a sheet body, whose faces stay flat or bent: a freeform face reshapes a face of a body that is not a sheet body`);
+    }
+};
+
+const checkReshapedFace: Check = (value, path, known) => {
+    checkFaces(value, path, known);
+    refuseCageFaces((value as Record<string, unknown>)["of"], path, known);
+};
+
+const checkPair: Check = (value, path, known) => {
+    if (!Array.isArray(value) || value.length !== 2) {
+        throw new DesignProblem(path, "two numbers or expressions are expected, one along each direction of the face's surface");
+    }
+    value.forEach((each, index) => checkNumber(each, pointer(path, index), known));
+};
+
+const checkFreeformSides: Check = (value, path) => {
+    const sides = checkObject(value, DOCUMENT_KEYS.freeformSides, path, false, "sides { uStart?, uEnd?, vStart?, vEnd? }");
+    DOCUMENT_KEYS.freeformSides.forEach(side => CONTINUITY(sides[side], pointer(path, side)));
+};
+
+const checkFreeformMoves: Check = (value, path, known) => {
+    if (!Array.isArray(value)) {
+        throw new DesignProblem(path, "moves is a list of { at, by }");
+    }
+    value.forEach((move, index) => {
+        const at = pointer(path, index);
+        const checked = checkObject(move, DOCUMENT_KEYS.freeformMove, at, false, "a move { at, by }");
+        checkPair(checked["at"], pointer(at, "at"), known);
+        checkPoint(checked["by"], pointer(at, "by"), known);
+    });
+};
+
+const checkFreeformRefinements: Check = (value, path, known) => {
+    if (!Array.isArray(value)) {
+        throw new DesignProblem(path, "refinedThrough is a list of { degree?, counts? }");
+    }
+    value.forEach((step, index) => {
+        const at = pointer(path, index);
+        const checked = checkObject(step, DOCUMENT_KEYS.freeformRefinement, at, false, "a refinement { degree?, counts? }");
+        DOCUMENT_KEYS.freeformRefinement.forEach(key => optional(checkPair)(checked[key], pointer(at, key), known));
+    });
+};
 
 function checkExtent(feature: Record<string, unknown>, path: string, kinds: readonly string[]): void {
     const given = kinds.filter(kind => feature[kind] !== undefined);
@@ -469,6 +525,11 @@ const FIELDS: Readonly<Record<Exclude<Models.OCCT.DesignFeature["type"], "sketch
     transform: { body: checkBody, translate: optional(checkPoint), rotate: optional(checkPoint), pivot: optional(checkPoint) },
     pushPull: { body: checkBody, face: checkFaces, distance: checkNumber, mode: oneOf(["extrude", "offset"], true) },
     removeFaces: { body: checkBody, faces: checkCountedFaces },
+    freeformFace: {
+        body: checkReshapedBody, face: checkReshapedFace, continuity: CONTINUITY, sides: optional(checkFreeformSides),
+        degree: optional(checkPair), counts: optional(checkPair), refinedThrough: optional(checkFreeformRefinements), moves: optional(checkFreeformMoves),
+    },
+    subd: { continuity: oneOf(SUBD_CONTINUITIES, true), levels: optional(checkNumber), body: optional(checkBody), join: oneOf(JOINS, true) },
     sweep: { profile: checkProfile, path: checkProfile, body: optional(checkBody), join: oneOf(JOINS, true) },
     loft: { profiles: checkProfiles, solid: optional(checkBoolean), body: optional(checkBody), join: oneOf(JOINS, true) },
     shell: { body: checkBody, thickness: checkNumber, open: checkCountedFaces },
@@ -551,6 +612,9 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
         checkHoleSizing(feature, path);
         known.holePositions.set(id, positionIds(feature["at"]));
     }
+    if (type === "subd") {
+        checkSubdFeature(feature, path, known, checkPoint, checkNumber);
+    }
     if (type === "import" && typeof feature["asset"] === "string" && known.assets.has(feature["asset"]) && !known.pinnedAssets.has(feature["asset"])) {
         throw new DesignProblem(pointer(path, "asset"), `the asset "${feature["asset"]}" an import reads needs its sha256, so the document's version pins the geometry it reads`);
     }
@@ -617,6 +681,9 @@ function checkOperation(feature: Record<string, unknown>, path: string, known: K
             : kernel === "manifold" || kernel === "jscad"
                 ? `this runner runs ${OPERATION_KERNEL} operations, not ${kernel} ones`
                 : `${JSON.stringify(operation)} is not an operation of this package`);
+    }
+    if (RESHAPING_OPERATIONS.has(operationPath)) {
+        throw new DesignProblem(pointer(path, "operation"), "a document reshapes a face with a freeformFace feature, which keeps the reshaping with the document");
     }
     const params = feature["params"];
     if (!isRecord(params)) {
@@ -1003,7 +1070,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), subdCages: new Map(), registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */

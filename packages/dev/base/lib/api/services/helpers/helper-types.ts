@@ -99,6 +99,18 @@ export interface UniqueVectors {
     readonly indexes: number[];
 }
 
+export interface NearestMembers {
+    readonly distance: number;
+    readonly members: number[];
+}
+
+export interface PointTree {
+    readonly points: readonly Inputs.Base.Point3[];
+    readonly order: Uint32Array;
+    readonly axes: number[];
+    readonly splits: number[];
+}
+
 export interface CreasedVertices {
     readonly sources: Uint32Array;
     readonly normals: Float64Array;
@@ -171,4 +183,11 @@ export interface StrokeFontFacts {
     readonly lowest: number;
     readonly highest: number;
     readonly glyphs: Map<number, StrokeGlyph>;
+}
+
+export interface NumberLimits {
+    readonly above?: number;
+    readonly atLeast?: number;
+    readonly below?: number;
+    readonly atMost?: number;
 }
