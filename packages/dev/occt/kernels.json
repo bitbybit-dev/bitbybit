@@ -2,9 +2,9 @@
     "kernels": [
         {
             "dir": "bitbybit-dev-occt",
-            "file": "bitbybit-dev-occt.6a10ee2c.wasm",
-            "bytes": 33483556,
-            "sha256": "f4d46fbc00b1762ed8c9a524a77cfd5145374c4652a5d9363653c72f94a1aada",
+            "file": "bitbybit-dev-occt.26112ea7.wasm",
+            "bytes": 33662015,
+            "sha256": "e350073343bf1f0243f5af8fb94bf97bde51c969bb229f28430aaa1e1ca853f1",
             "url": ""
         },
         {

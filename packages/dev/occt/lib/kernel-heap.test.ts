@@ -3,7 +3,7 @@ import type { BitbybitOcctModule, TopoDS_Shape } from "../bitbybit-dev-occt/bitb
 import createBitbybitOcct from "../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OccHelper } from "./occ-helper";
 import { OCCTService } from "./occ-service";
-import type * as Inputs from "./api/inputs";
+import * as Inputs from "./api/inputs";
 
 const WARM_UP_CALLS = 5;
 const CALLS = 100;
@@ -249,6 +249,10 @@ describe("OCCT kernel heap across repeated calls", () => {
             const shape = boxOnTheGround();
             const faces = [occt.shapes.face.getFace({ shape: occt.shapes.solid.createBox({ width: 10, length: 10, height: 10, center: [30, 5, 0] }), index: 0 })];
             return () => occt.draft.draftAngle({ shape, faces, direction: [0, 1, 0], angle: 5, neutralPlaneOrigin: [0, 0, 0], neutralPlaneDirection: [0, 1, 0], flag: true });
+        }],
+        ["making the regions of a reaction-diffusion pattern with a tolerance and polyline curves", (): (() => unknown) => {
+            const face = occt.shapes.face.createRectangleFace({ width: 40, length: 30, center: [0, 0, 0], direction: [0, 0, 1] });
+            return () => occt.patterns.reactionDiffusion.regions({ face, spacing: 8, curves: Inputs.OCCT.patternCurvesEnum.polyline, tolerance: 1 });
         }],
     ] as [string, () => () => unknown][])("should hold no more memory after %s is refused a hundred times than before", (_refused, arrange) => {
         // Arrange

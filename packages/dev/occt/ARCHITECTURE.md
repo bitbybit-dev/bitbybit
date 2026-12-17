@@ -638,7 +638,10 @@ branch is the maintainers' decision; `lib/occ-service-branches.test.ts` pins the
   JSON record; the field returns its numbers alone. The settings are written from the DTO's flat
   fields, every one stated, defaults included, an optional one only when it is set
   (`voronoi-settings.ts`); the kernel reads them strictly, so each call sends only the keys its
-  settings know.
+  settings know. Every settings object is written by `settingsJson` (`services/base/kernel-settings.ts`),
+  which refuses a number that is not finite as an `InputError` naming its place (`affectors[1].radius`):
+  JSON writes NaN and the infinities as null, which the kernel reads as a setting left out, so the
+  call would otherwise run on the default.
 - **One rule sizes every opening** (perforations, frames, foam): `shrink` `scale` (0.8 unless set)
   or `inset`. The one `scale` setting lies from 0.001 to 0.999, refused otherwise; a per-cell value
   may be anything from 0 to 1, 0.001 or less keeping the piece closed and 0.999 or more opening it
@@ -689,6 +692,26 @@ branch is the maintainers' decision; `lib/occ-service-branches.test.ts` pins the
 - Every domain comes back unchanged, cut or not, which the lifetime cases hold. The report says how
   each built cell met it: `placement` is `inside`, `crossing` or `outside`, and `booleans` counts the
   crossing cells cut to its boundary by a boolean, 0 when every cell was cut exactly.
+
+## Reaction-diffusion and growth patterns
+
+- `patterns.reactionDiffusion` (`field`, `contours`, `regions`, `perforate`) and
+  `patterns.differentialGrowth` (`curve`) are thin layers over the kernel's `ReactionDiffusion*`
+  and `DifferentialGrowthCurve` functions, built as `patterns.voronoi` is: each takes one planar
+  face, the affector shapes as a list and one JSON settings object, and returns a shape with a JSON
+  record, which the plain method drops and the `WithReport` twin parses. The field returns its
+  values, which grid points lie inside the face, and the record.
+- The settings are sent sparsely, because the kernel refuses a setting it would not read: the feed
+  and kill rates only with the `custom` preset, the grade preset, its affectors and how they combine
+  only when affectors are given (its rates only with a `custom` grade), a growth's `from`, `to` and
+  `combine` only with affectors, and `level`, `length` and `startRadius` only when set
+  (`reaction-diffusion-settings.ts`, `differential-growth-settings.ts`, through `settingsJson`).
+- The three pattern families share what is not their own: the affectors `patterns.fields.affector`
+  makes and the entries written for them (`patterns/pattern-settings.ts`), the checks of a face and
+  of affectors (`pattern-inputs.ts`), the casts of a result (`pattern-outputs.ts`) and their types
+  (`pattern-types.ts`). Refusals are renamed for the method called over each family's kernel names
+  (`bindingsOfFamily` and `refusalNamingWithRange` in `services/base/kernel-refusals.ts`, which sheet
+  metal, the planar thickening and the NURBS faces use too), naming a setting's range from its DTO.
 
 ## Recipes
 

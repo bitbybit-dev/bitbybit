@@ -300,7 +300,9 @@ against `Inputs`, where a defaulted property may be left out. A package's `Input
 namespaces of the packages below it, and its mirror re-exports their mirrors the same way: the
 re-exports are read from the package's `inputs/index.ts`, so the two cannot drift, and the mirrors
 are generated in dependency order. A DTO's parent is looked up in its own package's inputs and then
-in those of the packages below it.
+in those of the packages below it. A type alias that names a DTO of its namespace, such as an old
+name kept for a renamed DTO, is mirrored as an alias of that DTO's mirror, with its `@deprecated`
+note, so a script typed against the old name keeps compiling.
 
 In both, a DTO's properties are taken in the order the API index lists them - a concrete parent's
 first, an abstract parent's after the class's own, a redeclared property in its parent's place - and

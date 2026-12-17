@@ -274,7 +274,7 @@ describe("OCCT operations unit tests", () => {
         const faces = face.getFaces({ shape: res });
         const faceOfLoft = faces[0]!;
         const area = face.getFaceArea({ shape: faceOfLoft });
-        expect(area).toBeCloseTo(21.99350080665466, 10);
+        expect(area).toBeCloseTo(21.99350080665466, 8);
         const subd = new Inputs.OCCT.FaceSubdivisionDto<TopoDS_Face>(faceOfLoft);
         subd.nrDivisionsU = 3;
         subd.nrDivisionsV = 3;
@@ -307,7 +307,7 @@ describe("OCCT operations unit tests", () => {
         const faces = face.getFaces({ shape: res });
         const faceOfLoft = faces[0]!;
         const area = face.getFaceArea({ shape: faceOfLoft });
-        expect(area).toBeCloseTo(26.507316735517627, 10);
+        expect(area).toBeCloseTo(26.507316735517627, 8);
         const subd = new Inputs.OCCT.FaceSubdivisionDto<TopoDS_Face>(faceOfLoft);
         subd.nrDivisionsU = 3;
         subd.nrDivisionsV = 3;

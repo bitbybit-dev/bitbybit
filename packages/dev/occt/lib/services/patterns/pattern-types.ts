@@ -11,7 +11,7 @@ export interface ShapeAndReport<S, R> {
     report: R;
 }
 
-export type PatternAffectors = readonly Models.OCCT.VoronoiAffector<unknown>[];
+export type PatternAffectors = readonly Models.OCCT.PatternAffector<unknown>[];
 
 export interface AffectorEntry {
     readonly falloff: string;
@@ -26,7 +26,7 @@ export interface FaceAndAffectorsGiven {
 }
 
 export interface CheckedAffectors {
-    readonly affectors: Models.OCCT.VoronoiAffector<TopoDS_Shape>[];
+    readonly affectors: Models.OCCT.PatternAffector<TopoDS_Shape>[];
     readonly affectorShapes: TopoDS_Shape[];
 }
 

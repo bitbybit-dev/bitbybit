@@ -9174,6 +9174,8 @@ namespace OCCT {
         shapes: T[];
         tolerance?: number | undefined;
     }
+    const // @deprecated
+    voronoiFalloffEnum: typeof patternFalloffEnum;
     class CirclesTangentToTwoWithRadiusDto<T> {
         constructor(shapes?: T[], frame?: Base.Frame, radius?: number, tolerance?: number, onArgumentsOnly?: boolean);
         frame: Base.Frame;
@@ -9182,12 +9184,16 @@ namespace OCCT {
         shapes: T[];
         tolerance?: number | undefined;
     }
+    const // @deprecated
+    voronoiCombineEnum: typeof patternCombineEnum;
     class ClashesBetweenShapesDto<T> {
         constructor(shapes?: T[], clearance?: number, prefilter?: boolean);
         clearance?: number | undefined;
         prefilter?: boolean | undefined;
         shapes: T[];
     }
+    const // @deprecated
+    voronoiAffectorModeEnum: typeof patternAffectorModeEnum;
     class ClassifyCornerByPointDto<T> {
         constructor(shape?: T, points?: Base.Point3[], snapTolerance?: number);
         points?: Base.Point3[] | undefined;
@@ -9697,6 +9703,22 @@ namespace OCCT {
         shape: T;
         shapes: T[];
         strategy?: booleanStrategyEnum | undefined;
+    }
+    class DifferentialGrowthCurveDto<F, T> {
+        constructor(face?: F, start?: T, spacing?: number, steps?: number, length?: number, seed?: number, curves?: patternCurvesEnum, tolerance?: number, startRadius?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        combine?: patternCombineEnum | undefined;
+        curves?: patternCurvesEnum | undefined;
+        face: F;
+        from?: number | undefined;
+        length?: number | undefined;
+        seed?: number | undefined;
+        spacing?: number | undefined;
+        start: T;
+        startRadius?: number | undefined;
+        steps?: number | undefined;
+        to?: number | undefined;
+        tolerance?: number | undefined;
     }
     class DihedralAngleDto<T> {
         constructor(shape?: T, index?: number, param?: number);
@@ -11161,6 +11183,56 @@ namespace OCCT {
         segments: PathSegment[];
         start: Base.Point2;
     }
+    class PatternAffectorDto<T> {
+        constructor(shape?: T, radius?: number, strength?: number, falloff?: patternFalloffEnum, mode?: patternAffectorModeEnum);
+        falloff?: patternFalloffEnum | undefined;
+        mode?: patternAffectorModeEnum | undefined;
+        radius?: number | undefined;
+        shape: T;
+        strength?: number | undefined;
+    }
+    enum patternAffectorModeEnum {
+        // (undocumented)
+        auto = "auto",
+        // (undocumented)
+        region = "region",
+        // (undocumented)
+        surface = "surface"
+    }
+    enum patternCombineEnum {
+        // (undocumented)
+        max = "max",
+        // (undocumented)
+        mean = "mean",
+        // (undocumented)
+        min = "min",
+        // (undocumented)
+        sum = "sum"
+    }
+    enum patternCurvesEnum {
+        // (undocumented)
+        bspline = "bspline",
+        // (undocumented)
+        polyline = "polyline"
+    }
+    enum patternFalloffEnum {
+        // (undocumented)
+        exponential = "exponential",
+        // (undocumented)
+        inverse = "inverse",
+        // (undocumented)
+        linear = "linear",
+        // (undocumented)
+        smooth = "smooth"
+    }
+    class PatternFieldDto<T> {
+        constructor(points?: Base.Point3[], affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        combine?: patternCombineEnum | undefined;
+        from?: number | undefined;
+        points: Base.Point3[];
+        to?: number | undefined;
+    }
     class PinWithLabelDto {
         constructor(startPoint?: Base.Point3, endPoint?: Base.Point3, direction?: Base.Vector3, offsetFromStart?: number, label?: string, labelOffset?: number, labelSize?: number, endType?: dimensionEndTypeEnum, arrowSize?: number, arrowAngle?: number, arrowsFlipped?: boolean, labelRotation?: number, labelFlipHorizontal?: boolean, labelFlipVertical?: boolean);
         arrowAngle?: number | undefined;
@@ -11485,6 +11557,70 @@ namespace OCCT {
         pressureAngle?: number | undefined;
         rootFillet?: number | undefined;
         teeth?: number | undefined;
+    }
+    class ReactionDiffusionContoursDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        curves?: patternCurvesEnum | undefined;
+        face: F;
+        margin?: number | undefined;
+        minimumArea?: number | undefined;
+        tolerance?: number | undefined;
+    }
+    class ReactionDiffusionFieldDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        face: F;
+    }
+    class ReactionDiffusionPerforateDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, minimumWeb?: number, circles?: boolean, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        circles?: boolean | undefined;
+        curves?: patternCurvesEnum | undefined;
+        face: F;
+        margin?: number | undefined;
+        minimumArea?: number | undefined;
+        minimumWeb?: number | undefined;
+        phase?: reactionDiffusionPhaseEnum | undefined;
+        tolerance?: number | undefined;
+    }
+    enum reactionDiffusionPhaseEnum {
+        // (undocumented)
+        high = "high",
+        // (undocumented)
+        low = "low"
+    }
+    enum reactionDiffusionPresetEnum {
+        // (undocumented)
+        coral = "coral",
+        // (undocumented)
+        custom = "custom",
+        // (undocumented)
+        holes = "holes",
+        // (undocumented)
+        maze = "maze",
+        // (undocumented)
+        spots = "spots"
+    }
+    class ReactionDiffusionRegionsDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        curves?: patternCurvesEnum | undefined;
+        face: F;
+        margin?: number | undefined;
+        minimumArea?: number | undefined;
+        phase?: reactionDiffusionPhaseEnum | undefined;
+        tolerance?: number | undefined;
+    }
+    abstract class ReactionDiffusionSharedDto<T> {
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        combine?: patternCombineEnum | undefined;
+        feed?: number | undefined;
+        gradeFeed?: number | undefined;
+        gradeKill?: number | undefined;
+        gradePreset?: reactionDiffusionPresetEnum | undefined;
+        kill?: number | undefined;
+        level?: number | undefined;
+        preset?: reactionDiffusionPresetEnum | undefined;
+        seed?: number | undefined;
+        spacing?: number | undefined;
+        steps?: number | undefined;
     }
     class RebuildCurveDegreeDto<T> {
         constructor(shape?: T, degree?: number, tolerance?: number);
@@ -13138,22 +13274,10 @@ namespace OCCT {
         // (undocumented)
         z = "z"
     }
-    class VoronoiAffectorDto<T> {
-        constructor(shape?: T, radius?: number, strength?: number, falloff?: voronoiFalloffEnum, mode?: voronoiAffectorModeEnum);
-        falloff?: voronoiFalloffEnum | undefined;
-        mode?: voronoiAffectorModeEnum | undefined;
-        radius?: number | undefined;
-        shape: T;
-        strength?: number | undefined;
-    }
-    enum voronoiAffectorModeEnum {
-        // (undocumented)
-        auto = "auto",
-        // (undocumented)
-        region = "region",
-        // (undocumented)
-        surface = "surface"
-    }
+    // @deprecated
+    type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
+    // @deprecated
+    type voronoiAffectorModeEnum = patternAffectorModeEnum;
     enum voronoiBeamBuildEnum {
         // (undocumented)
         graph = "graph",
@@ -13228,16 +13352,8 @@ namespace OCCT {
         // (undocumented)
         refuse = "refuse"
     }
-    enum voronoiCombineEnum {
-        // (undocumented)
-        max = "max",
-        // (undocumented)
-        mean = "mean",
-        // (undocumented)
-        min = "min",
-        // (undocumented)
-        sum = "sum"
-    }
+    // @deprecated
+    type voronoiCombineEnum = patternCombineEnum;
     class VoronoiCompSolidDto<T> {
         constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
         coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
@@ -13261,24 +13377,10 @@ namespace OCCT {
         // (undocumented)
         triangles = "triangles"
     }
-    enum voronoiFalloffEnum {
-        // (undocumented)
-        exponential = "exponential",
-        // (undocumented)
-        inverse = "inverse",
-        // (undocumented)
-        linear = "linear",
-        // (undocumented)
-        smooth = "smooth"
-    }
-    class VoronoiFieldDto<T> {
-        constructor(points?: Base.Point3[], affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum, from?: number, to?: number);
-        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined;
-        combine?: voronoiCombineEnum | undefined;
-        from?: number | undefined;
-        points: Base.Point3[];
-        to?: number | undefined;
-    }
+    // @deprecated
+    type voronoiFalloffEnum = patternFalloffEnum;
+    // @deprecated
+    type VoronoiFieldDto<T> = PatternFieldDto<T>;
     class VoronoiFoamDto<T> {
         constructor(shape?: T, seeds?: Base.Point3[], weights?: number[], sizes?: number[], shrink?: voronoiShrinkEnum, scale?: number, inset?: number, skin?: number, windows?: voronoiWindowsEnum, windowScale?: number, windowInset?: number, wallWindows?: boolean, outsideSeeds?: voronoiOutsideSeedsEnum, coincidentSeeds?: voronoiCoincidentSeedsEnum);
         coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined;
@@ -13342,16 +13444,16 @@ namespace OCCT {
         random = "random"
     }
     class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
-        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum);
+        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         face: F;
     }
     class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
-        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum);
+        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         shape: T;
     }
     abstract class VoronoiSeedsSharedDto<T> {
-        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined;
-        combine?: voronoiCombineEnum | undefined;
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        combine?: patternCombineEnum | undefined;
         count?: number | undefined;
         fieldResolution?: number | undefined;
         jitter?: number | undefined;
@@ -13390,12 +13492,16 @@ namespace OCCT {
         param?: number | undefined;
         shape: T;
     }
+    const // @deprecated
+    VoronoiAffectorDto: typeof PatternAffectorDto;
     enum wireFromPointsTypeEnum {
         // (undocumented)
         interpolated = "interpolated",
         // (undocumented)
         polyline = "polyline"
     }
+    const // @deprecated
+    VoronoiFieldDto: typeof PatternFieldDto;
     class WireFromTwoCirclesTanDto<T> {
         constructor(circle1?: T, circle2?: T, keepLines?: twoSidesStrictEnum, circleRemainders?: fourSidesStrictEnum, tolerance?: number);
         circle1: T;
@@ -13734,6 +13840,8 @@ namespace OCCT_3 {
     type DesignSectionDto<T> = WithDefaults<Inputs_2.OCCT.DesignSectionDto<T>, "cut" | "tolerance">;
     // (undocumented)
     type DifferenceDto<T> = WithDefaults<Inputs_2.OCCT.DifferenceDto<T>, "keepEdges" | "strategy">;
+    // (undocumented)
+    type DifferentialGrowthCurveDto<F, T> = WithDefaults<Inputs_2.OCCT.DifferentialGrowthCurveDto<F, T>, "spacing" | "steps" | "seed" | "curves" | "affectors" | "combine" | "from" | "to">;
     // (undocumented)
     type DihedralAngleDto<T> = WithDefaults<Inputs_2.OCCT.DihedralAngleDto<T>, "index" | "param">;
     // (undocumented)
@@ -14107,6 +14215,10 @@ namespace OCCT_3 {
     // (undocumented)
     type PathSubpath = WithDefaults<Inputs_2.OCCT.PathSubpath, "closed">;
     // (undocumented)
+    type PatternAffectorDto<T> = WithDefaults<Inputs_2.OCCT.PatternAffectorDto<T>, "radius" | "strength" | "falloff" | "mode">;
+    // (undocumented)
+    type PatternFieldDto<T> = WithDefaults<Inputs_2.OCCT.PatternFieldDto<T>, "affectors" | "combine" | "from" | "to">;
+    // (undocumented)
     type PinWithLabelDto = WithDefaults<Inputs_2.OCCT.PinWithLabelDto, "startPoint" | "endPoint" | "direction" | "offsetFromStart" | "label" | "labelOffset" | "labelSize" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical">;
     // (undocumented)
     type PipePolygonWireNGonDto<T> = WithDefaults<Inputs_2.OCCT.PipePolygonWireNGonDto<T>, "radius" | "nrCorners" | "makeSolid" | "trihedronEnum" | "forceApproxC1">;
@@ -14176,6 +14288,16 @@ namespace OCCT_3 {
     type RackProfileDto = WithDefaults<Inputs_2.OCCT.RackProfileDto, "makeFace" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     // (undocumented)
     type RackSharedDto = WithDefaults<Inputs_2.OCCT.RackSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
+    // (undocumented)
+    type ReactionDiffusionContoursDto<F, T> = WithDefaults<Inputs_2.OCCT.ReactionDiffusionContoursDto<F, T>, "curves" | "margin" | "minimumArea" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    // (undocumented)
+    type ReactionDiffusionFieldDto<F, T> = WithDefaults<Inputs_2.OCCT.ReactionDiffusionFieldDto<F, T>, "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    // (undocumented)
+    type ReactionDiffusionPerforateDto<F, T> = WithDefaults<Inputs_2.OCCT.ReactionDiffusionPerforateDto<F, T>, "phase" | "curves" | "margin" | "minimumArea" | "minimumWeb" | "circles" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    // (undocumented)
+    type ReactionDiffusionRegionsDto<F, T> = WithDefaults<Inputs_2.OCCT.ReactionDiffusionRegionsDto<F, T>, "phase" | "curves" | "margin" | "minimumArea" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    // (undocumented)
+    type ReactionDiffusionSharedDto<T> = WithDefaults<Inputs_2.OCCT.ReactionDiffusionSharedDto<T>, "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
     // (undocumented)
     type RebuildCurveDegreeDto<T> = WithDefaults<Inputs_2.OCCT.RebuildCurveDegreeDto<T>, "degree" | "tolerance">;
     // (undocumented)
@@ -14513,8 +14635,6 @@ namespace OCCT_3 {
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
     // (undocumented)
-    type VoronoiAffectorDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiAffectorDto<T>, "radius" | "strength" | "falloff" | "mode">;
-    // (undocumented)
     type VoronoiBeams2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
     type VoronoiBeams3dDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiBeams3dDto<T>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
@@ -14526,8 +14646,6 @@ namespace OCCT_3 {
     type VoronoiCompSolidDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiCompSolidDto<T>, "weights" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
     type VoronoiDelaunay2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiDelaunay2dDto<F>, "weights" | "output" | "outsideSeeds" | "coincidentSeeds">;
-    // (undocumented)
-    type VoronoiFieldDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFieldDto<T>, "affectors" | "combine" | "from" | "to">;
     // (undocumented)
     type VoronoiFoamDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFoamDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "windows" | "windowScale" | "windowInset" | "wallWindows" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)

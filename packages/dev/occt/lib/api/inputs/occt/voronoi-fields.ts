@@ -1,96 +1,27 @@
-import type { Base } from "@bitbybit-dev/base";
 import type * as Models from "../../models";
-import { voronoiAffectorModeEnum, voronoiCombineEnum, voronoiFalloffEnum, voronoiSeedMethodEnum } from "./enums";
+import { patternCombineEnum, voronoiSeedMethodEnum } from "./enums";
+import { PatternAffectorDto, PatternFieldDto } from "./pattern-fields";
 
 /**
- * A shape and how far and how strongly it reaches, for `patterns.voronoi.affector`, which makes it an affector that
- * grades seeds, sizes, weights or factors.
+ * A shape and how far and how strongly it reaches, the inputs of `patterns.fields.affector`.
+ * @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version.
  */
-export class VoronoiAffectorDto<T> {
-    constructor(shape?: T, radius?: number, strength?: number, falloff?: voronoiFalloffEnum, mode?: voronoiAffectorModeEnum) {
-        if (shape !== undefined) { this.shape = shape; }
-        if (radius !== undefined) { this.radius = radius; }
-        if (strength !== undefined) { this.strength = strength; }
-        if (falloff !== undefined) { this.falloff = falloff; }
-        if (mode !== undefined) { this.mode = mode; }
-    }
-    /**
-     * The shape whose nearness grades the cells: points as vertices, curves, faces, shells or solids.
-     * @default undefined
-     */
-    shape!: T;
-    /**
-     * How far the influence reaches from the shape, in model units; from this distance on it is 0.
-     * @default 1
-     * @minimum 0.0000001
-     * @maximum Infinity
-     * @step 0.1
-     */
-    radius?: number | undefined = 1;
-    /**
-     * The influence at the shape itself, from 0 to 1, which the falloff carries down to 0 at `radius`.
-     * @default 1
-     * @minimum 0
-     * @maximum 1
-     * @step 0.05
-     */
-    strength?: number | undefined = 1;
-    /**
-     * How the influence falls from `strength` at the shape to 0 at `radius`.
-     * @default linear
-     */
-    falloff?: voronoiFalloffEnum | undefined = voronoiFalloffEnum.linear;
-    /**
-     * Whether a solid or closed shell gives full influence inside it, or falls off with the distance to
-     * its boundary on both sides.
-     * @default auto
-     */
-    mode?: voronoiAffectorModeEnum | undefined = voronoiAffectorModeEnum.auto;
-}
+export const VoronoiAffectorDto = PatternAffectorDto;
 /**
- * Points and affectors for `patterns.voronoi.field`, which gives the affectors' combined influence at each point,
- * mapped onto a range.
+ * A shape and how far and how strongly it reaches, the inputs of `patterns.fields.affector`.
+ * @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version.
  */
-export class VoronoiFieldDto<T> {
-    constructor(points?: Base.Point3[], affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum, from?: number, to?: number) {
-        if (points !== undefined) { this.points = points; }
-        if (affectors !== undefined) { this.affectors = affectors; }
-        if (combine !== undefined) { this.combine = combine; }
-        if (from !== undefined) { this.from = from; }
-        if (to !== undefined) { this.to = to; }
-    }
-    /**
-     * The points to read the field at, such as the seeds of the cells it should grade.
-     * @default undefined
-     */
-    points!: Base.Point3[];
-    /**
-     * The affectors, each made by `patterns.voronoi.affector`. Left empty, the field is `from` at every point.
-     * @default []
-     */
-    affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
-    /**
-     * How the influences of several affectors combine at a point.
-     * @default max
-     */
-    combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
-    /**
-     * The value a point out of every affector's reach gets, an influence of 0.
-     * @default 0
-     * @minimum -Infinity
-     * @maximum Infinity
-     * @step 0.1
-     */
-    from?: number | undefined = 0;
-    /**
-     * The value a point at full influence gets, an influence of 1; the values between follow linearly.
-     * @default 1
-     * @minimum -Infinity
-     * @maximum Infinity
-     * @step 0.1
-     */
-    to?: number | undefined = 1;
-}
+export type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
+/**
+ * Points and affectors, the inputs of `patterns.fields.field`.
+ * @deprecated Use `PatternFieldDto`, the inputs of `patterns.fields.field`; this name goes in the next major version.
+ */
+export const VoronoiFieldDto = PatternFieldDto;
+/**
+ * Points and affectors, the inputs of `patterns.fields.field`.
+ * @deprecated Use `PatternFieldDto`, the inputs of `patterns.fields.field`; this name goes in the next major version.
+ */
+export type VoronoiFieldDto<T> = PatternFieldDto<T>;
 /**
  * How to place seeds and grade their spacing, shared by `patterns.voronoi.seeds2d` and
  * `patterns.voronoi.seeds3d`.
@@ -111,7 +42,7 @@ export abstract class VoronoiSeedsSharedDto<T> {
      */
     count?: number | undefined = 100;
     /**
-     * With `grid`, the distance between neighbouring grid points, in model units.
+     * With `grid`, the distance between neighboring grid points, in model units.
      * @default 0.1
      * @minimum 0.0000001
      * @maximum Infinity
@@ -146,7 +77,7 @@ export abstract class VoronoiSeedsSharedDto<T> {
      */
     minSpacing?: number | undefined;
     /**
-     * How many rounds of Lloyd relaxation move each seed to its cell's centre, evening the cells out;
+     * How many rounds of Lloyd relaxation move each seed to its cell's center, evening the cells out;
      * at most 100.
      * @default 0
      * @minimum 0
@@ -172,21 +103,21 @@ export abstract class VoronoiSeedsSharedDto<T> {
      */
     fieldResolution?: number | undefined = 32;
     /**
-     * The affectors that grade the `poisson` spacing, each made by `patterns.voronoi.affector`.
+     * The affectors that grade the `poisson` spacing, each made by `patterns.fields.affector`.
      * @default []
      */
-    affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
+    affectors?: Models.OCCT.PatternAffector<T>[] | undefined = [];
     /**
      * How the influences of several affectors combine at a point.
      * @default max
      */
-    combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
+    combine?: patternCombineEnum | undefined = patternCombineEnum.max;
 }
 /**
  * A planar face and how to place seeds in it, for `patterns.voronoi.seeds2d`.
  */
 export class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
-    constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+    constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
         super();
         if (face !== undefined) { this.face = face; }
         if (method !== undefined) { this.method = method; }
@@ -211,7 +142,7 @@ export class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
  * A solid and how to place seeds in it, for `patterns.voronoi.seeds3d`.
  */
 export class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
-    constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+    constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
         super();
         if (shape !== undefined) { this.shape = shape; }
         if (method !== undefined) { this.method = method; }

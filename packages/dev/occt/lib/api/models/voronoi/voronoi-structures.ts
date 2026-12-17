@@ -1,4 +1,5 @@
-import type { Base, OCCT } from "../../inputs";
+import type { Base } from "../../inputs";
+import type { PatternAffector } from "../pattern-fields/pattern-fields";
 import type { VoronoiCell2d, VoronoiCell3d, VoronoiCellBase, VoronoiPiece, VoronoiReport } from "./voronoi";
 
 /**
@@ -31,7 +32,7 @@ export interface VoronoiFramePiece extends VoronoiPiece {
     windows?: number;
     /**
      * With a `wall`, how many of the cell's windows were closed: a face too small for its window at
-     * either end, or one whose neighbour stayed solid.
+     * either end, or one whose neighbor stayed solid.
      */
     closedWindows?: number;
 }
@@ -221,28 +222,7 @@ export interface ShapeWithVoronoiFoamReport<T> {
 }
 
 /**
- * An affector `patterns.voronoi.affector` made: a shape whose nearness grades seeds, sizes, weights or
- * factors through `patterns.voronoi.field` and the seed methods.
+ * An affector `patterns.fields.affector` made.
+ * @deprecated Use `PatternAffector`, the same affector under the name of `patterns.fields`; this name goes in the next major version.
  */
-export interface VoronoiAffector<T> {
-    /**
-     * The shape whose nearness counts.
-     */
-    shape: T;
-    /**
-     * How far its influence reaches, in model units.
-     */
-    radius: number;
-    /**
-     * Its influence at the shape itself, from 0 to 1.
-     */
-    strength: number;
-    /**
-     * How its influence falls from `strength` to 0 at `radius`.
-     */
-    falloff: OCCT.voronoiFalloffEnum;
-    /**
-     * How its shape is measured.
-     */
-    mode: OCCT.voronoiAffectorModeEnum;
-}
+export type VoronoiAffector<T> = PatternAffector<T>;

@@ -817,6 +817,17 @@ const DELEGATIONS: [string, (occt: OCCT) => unknown][] = [
     ["patterns.voronoi.seeds3d", (o) => o.patterns.voronoi.seeds3d(asInputs())],
     ["patterns.voronoi.affector", (o) => o.patterns.voronoi.affector(asInputs())],
     ["patterns.voronoi.field", (o) => o.patterns.voronoi.field(asInputs())],
+    ["patterns.fields.affector", (o) => o.patterns.fields.affector(asInputs())],
+    ["patterns.fields.field", (o) => o.patterns.fields.field(asInputs())],
+    ["patterns.reactionDiffusion.field", (o) => o.patterns.reactionDiffusion.field(asInputs())],
+    ["patterns.reactionDiffusion.contours", (o) => o.patterns.reactionDiffusion.contours(asInputs())],
+    ["patterns.reactionDiffusion.contoursWithReport", (o) => o.patterns.reactionDiffusion.contoursWithReport(asInputs())],
+    ["patterns.reactionDiffusion.regions", (o) => o.patterns.reactionDiffusion.regions(asInputs())],
+    ["patterns.reactionDiffusion.regionsWithReport", (o) => o.patterns.reactionDiffusion.regionsWithReport(asInputs())],
+    ["patterns.reactionDiffusion.perforate", (o) => o.patterns.reactionDiffusion.perforate(asInputs())],
+    ["patterns.reactionDiffusion.perforateWithReport", (o) => o.patterns.reactionDiffusion.perforateWithReport(asInputs())],
+    ["patterns.differentialGrowth.curve", (o) => o.patterns.differentialGrowth.curve(asInputs())],
+    ["patterns.differentialGrowth.curveWithReport", (o) => o.patterns.differentialGrowth.curveWithReport(asInputs())],
 ];
 
 describe("the generated worker API", () => {

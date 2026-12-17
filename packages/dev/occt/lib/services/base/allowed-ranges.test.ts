@@ -37,9 +37,9 @@ describe("the allowed range of a setting the kernel refuses", () => {
     it("should keep the kernel's words for a setting the DTO has no bounds for, does not have, or holds in a list entry", () => {
         // Arrange
         const refused = [
-            [`patterns.voronoi.field: from ${OUT_OF_RANGE}`, "patterns.voronoi.field", { from: 2e9 }],
+            [`patterns.fields.field: from ${OUT_OF_RANGE}`, "patterns.fields.field", { from: 2e9 }],
             [`patterns.voronoi.perforate: depth ${OUT_OF_RANGE}`, "patterns.voronoi.perforate", { depth: -1 }],
-            [`patterns.voronoi.field: affectors[0]: radius ${OUT_OF_RANGE}`, "patterns.voronoi.field", { radius: 0 }],
+            [`patterns.fields.field: affectors[0]: radius ${OUT_OF_RANGE}`, "patterns.fields.field", { radius: 0 }],
         ] as const;
 
         // Act

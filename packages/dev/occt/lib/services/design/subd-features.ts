@@ -77,9 +77,13 @@ function surfaceOf(network: Network, closed: boolean, path: string, run: DesignR
     });
 }
 
+function listedOf(feature: Feature, path: string, run: DesignRun): Models.OCCT.DesignBuiltCage {
+    return { id: feature.id, cage: cageOf(feature, path, run) };
+}
+
 function shaped(feature: Feature, path: string, run: DesignRun): DesignOutcome {
-    const cage = cageOf(feature, path, run);
-    const listed = { id: feature.id, cage };
+    const listed = listedOf(feature, path, run);
+    const cage = listed.cage;
     run.cages?.set(feature.id, listed);
     const network = patchesOf(feature, cage, path, run);
     const closed = closesOnItself(network);
@@ -92,5 +96,5 @@ function shaped(feature: Feature, path: string, run: DesignRun): DesignOutcome {
 
 /** Makes a body of the smooth surface of a subdivision cage, or joins it to the body the feature names. */
 export function subdPlan(feature: Feature, path: string, run: DesignRun): DesignPlan {
-    return { reads: feature.body === undefined ? [] : [bodyKey(feature.body)], make: () => shaped(feature, path, run) };
+    return { reads: feature.body === undefined ? [] : [bodyKey(feature.body)], make: () => shaped(feature, path, run), listing: () => ({ cage: listedOf(feature, path, run) }) };
 }

@@ -16,5 +16,8 @@ export * from "./sketch/bucket";
 export * from "./design/bucket";
 export * from "./parts/bucket";
 export * from "./sheet-metal/bucket";
+export * from "./pattern-fields/bucket";
 export * from "./voronoi/bucket";
+export * from "./reaction-diffusion/bucket";
+export * from "./differential-growth/bucket";
 export * from "./planar-thickening/bucket";

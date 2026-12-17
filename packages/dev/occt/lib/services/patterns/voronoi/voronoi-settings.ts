@@ -74,10 +74,6 @@ export function compSolidSettings(resolved: Resolved.OCCT.VoronoiCompSolidDto<un
     return settingsJson({ outsideSeeds: resolved.outsideSeeds, coincidentSeeds: resolved.coincidentSeeds });
 }
 
-export function fieldSettings(resolved: Resolved.OCCT.VoronoiFieldDto<unknown>, affectors: PatternAffectors): string {
-    return settingsJson({ affectors: affectorEntries(affectors), combine: resolved.combine, from: resolved.from, to: resolved.to });
-}
-
 export function seedsSettings(resolved: Resolved.OCCT.VoronoiSeedsSharedDto<unknown>, affectors: PatternAffectors): string {
     return settingsJson({
         method: resolved.method,

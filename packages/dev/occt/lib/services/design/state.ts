@@ -117,10 +117,16 @@ export interface DesignRun {
     notes: string[];
 }
 
-/** What a feature reads, by key, and how it makes what it makes from them. `inherited` is what it reads of the document outside itself, such as the sheet settings a sheet takes from the document and its gauge: hashed with the feature, and the parameters it reads count as the feature's. */
+/** What a build that lists cages lists for a feature from the document alone. */
+export interface DesignListing {
+    cage: Models.OCCT.DesignBuiltCage;
+}
+
+/** What a feature reads, by key, and how it makes what it makes from them. `inherited` is what it reads of the document outside itself, such as the sheet settings a sheet takes from the document and its gauge: hashed with the feature, and the parameters it reads count as the feature's. `listing` is what a build that lists cages lists for the feature from the document alone, beside an outcome the caller supplies; a listed feature without one is made, never taken from the caller. */
 export interface DesignPlan {
     reads: string[];
     make: () => DesignOutcome;
+    listing?: () => DesignListing;
     salt?: string;
     inherited?: unknown;
 }

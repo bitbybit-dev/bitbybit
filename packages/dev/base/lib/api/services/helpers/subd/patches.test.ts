@@ -1,67 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
-import { dot3, length3, subtract3 } from "../geometry/vectors";
-import { surfaceNormalAt, surfacePointAt } from "../nurbs/surface-operations";
+import { surfacePointAt } from "../nurbs/surface-operations";
+import { fanCage, farthestFromLimit, prismCage, worstSeamGaps } from "./__test__/patch-seams";
 import { bottleCage, creasedEverywhere, expectNear, gridCage, unitCube } from "./__test__/subd-samples";
 import { subdPointsAt } from "./address";
-import { subdFromRings } from "./create";
 import { subdLimitPoints } from "./limit";
 import { subdNurbsPatches } from "./patches";
-import type { SubdCage } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
-type Side = Inputs.Base.NurbsSeam["side"];
 
-const SIDE_SAMPLES = [0.05, 0.15, 0.3, 0.5, 0.7, 0.85, 0.95];
 const GRID_STEPS = [0, 0.25, 0.5, 0.75, 1];
-
-const onSide = (side: Side, t: number): [number, number] => {
-    const places: Record<Side, [number, number]> = { vStart: [t, 0], uEnd: [1, t], vEnd: [1 - t, 1], uStart: [0, 1 - t] };
-    return places[side];
-};
-
-const prismCage = (corners: number, wobble = 0): SubdCage => {
-    const ring = (height: number): Point3[] => Array.from({ length: corners }, (_, at) => {
-        const radius = 1 + wobble * Math.sin(1.7 * at + height);
-        const angle = (2 * Math.PI * at) / corners + wobble * Math.cos(2.3 * at);
-        return [radius * Math.cos(angle), height + wobble * Math.sin(3.1 * at), radius * Math.sin(angle)];
-    });
-    return subdFromRings([ring(0), ring(1)], true, true);
-};
-
-const fanCage = (sectors: number): SubdCage => {
-    const points: Point3[] = [[0, 0, 0.2]];
-    for (let at = 0; at < sectors; at++) {
-        const angle = (2 * Math.PI * at) / sectors + 0.3 * Math.cos(2.3 * at);
-        const radius = 1 + 0.3 * Math.sin(1.7 * at);
-        const between = angle + Math.PI / sectors;
-        points.push([radius * Math.cos(angle), radius * Math.sin(angle), 0.4 * Math.sin(3.1 * at)], [2 * Math.cos(between), 2 * Math.sin(between), 0.3 * Math.cos(1.3 * at)]);
-    }
-    return { points, faces: Array.from({ length: sectors }, (_, at) => [0, 1 + 2 * at, 2 + 2 * at, 1 + 2 * ((at + 1) % sectors)]) };
-};
-
-const worstSeamGaps = (patches: Inputs.Base.SubdPatches): [number, number] => {
-    let gap = 0;
-    let turn = 0;
-    patches.seams.forEach((seam) => SIDE_SAMPLES.forEach((t) => {
-        const [u, v] = onSide(seam.side, t);
-        const [otherU, otherV] = onSide(seam.otherSide, 1 - t);
-        const first = patches.patches[seam.patch]!;
-        const second = patches.patches[seam.otherPatch]!;
-        gap = Math.max(gap, length3(subtract3(surfacePointAt(first, u, v), surfacePointAt(second, otherU, otherV))));
-        turn = Math.max(turn, 1 - dot3(surfaceNormalAt(first, u, v), surfaceNormalAt(second, otherU, otherV)));
-    }));
-    return [gap, turn];
-};
-
-const FINE_STEPS = Array.from({ length: 17 }, (_, at) => at / 16);
-
-const farthestFromLimit = (cage: SubdCage, continuity: string, levels: number | undefined): number => {
-    const result = subdNurbsPatches(cage, continuity, levels);
-    const addresses = result.quadIds.flatMap((face) => FINE_STEPS.flatMap((u) => FINE_STEPS.map((v) => ({ face, u, v }))));
-    const limit = subdPointsAt(cage, addresses, 6);
-    return Math.max(...addresses.map((address, at) => length3(subtract3(surfacePointAt(result.patches[result.quadIds.indexOf(address.face)]!, address.u, address.v), limit[at]!))));
-};
 
 const gridAddresses = (patches: Inputs.Base.SubdPatches): Inputs.Base.SurfaceAddress[] => patches.quadIds.flatMap((face) => GRID_STEPS.flatMap((u) => GRID_STEPS.map((v) => ({ face, u, v }))));
 
@@ -256,10 +204,10 @@ describe("subdNurbsPatches", () => {
 
     it("should refuse a cage that would make more control points than are made at once, naming its patches", () => {
         // Act
-        const refused = (): unknown => subdNurbsPatches(gridCage(28), "tangent", 5);
+        const refused = (): unknown => subdNurbsPatches(gridCage(56), "tangent", 5);
 
         // Assert
-        expect(refused).toThrow(expect.objectContaining({ property: "cage", message: "This cage makes 784 patches of about 1369 control points each; at most 1048576 control points are made, so use fewer faces or fewer levels." }));
+        expect(refused).toThrow(expect.objectContaining({ property: "cage", message: "This cage makes 3136 patches of about 1369 control points each; at most 4194304 control points are made, so use fewer faces or fewer levels." }));
     });
 
     it("should subdivide a cage with faces of other than four sides once more than its levels, and one level fewer for position", () => {
@@ -288,20 +236,6 @@ describe("subdNurbsPatches", () => {
         // Assert
         expect(least).toBeLessThan(0.05);
         expect(finer).toBeLessThan(0.7 * least);
-    });
-
-    it("should still meet in position where a border point has three faces and where a crease ends, which tangent does not smooth", () => {
-        // Arrange
-        const grid = gridCage(3);
-        const plate: SubdCage = { points: grid.points.slice(0, 15), faces: grid.faces.slice(0, 8) };
-        const dart: SubdCage = { ...gridCage(4), creases: [{ a: "p7", b: "p12", sharpness: 10 }] };
-
-        // Act
-        const gaps = [plate, dart].map((cage) => worstSeamGaps(subdNurbsPatches(cage, "tangent", undefined))[0]);
-
-        // Assert
-        expect(gaps[0]).toBeLessThan(1e-12);
-        expect(gaps[1]).toBeLessThan(1e-12);
     });
 
     it("should leave the cage it was given unchanged", () => {

@@ -5,21 +5,21 @@ import { InputError, isRecord } from "@bitbybit-dev/base";
 import { checkedFace, checkedShape } from "../base/input-checks";
 import type { CheckedAffectors, FaceAndAffectors, FaceAndAffectorsGiven } from "./pattern-types";
 
-function checkedAffectors(value: unknown): Models.OCCT.VoronoiAffector<TopoDS_Shape>[] {
+function checkedAffectors(value: unknown): Models.OCCT.PatternAffector<TopoDS_Shape>[] {
     if (!Array.isArray(value)) {
-        throw new InputError("`affectors` is not a list of affectors made by `patterns.voronoi.affector`.", "affectors");
+        throw new InputError("`affectors` is not a list of affectors made by `patterns.fields.affector`.", "affectors");
     }
     return value.map((affector: unknown, index) => {
         const property = `affectors[${index}]`;
         if (!isRecord(affector)) {
-            throw new InputError(`\`${property}\` is not an affector made by \`patterns.voronoi.affector\`.`, property);
+            throw new InputError(`\`${property}\` is not an affector made by \`patterns.fields.affector\`.`, property);
         }
         return {
             shape: checkedShape(affector["shape"], `${property}.shape`),
             radius: affector["radius"] as number,
             strength: affector["strength"] as number,
-            falloff: affector["falloff"] as Inputs.OCCT.voronoiFalloffEnum,
-            mode: affector["mode"] as Inputs.OCCT.voronoiAffectorModeEnum,
+            falloff: affector["falloff"] as Inputs.OCCT.patternFalloffEnum,
+            mode: affector["mode"] as Inputs.OCCT.patternAffectorModeEnum,
         };
     });
 }

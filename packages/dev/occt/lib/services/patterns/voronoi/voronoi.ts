@@ -7,12 +7,13 @@ import { withKernelRefusals } from "../../base/kernel-refusals";
 import { released } from "../../base/release";
 import { checkedNumberList, checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedFace, checkedShape } from "../../base/input-checks";
-import { coordinatesOf, pointsFromCoordinates } from "../../base/kernel-arrays";
+import { pointsFromCoordinates } from "../../base/kernel-arrays";
+import { OCCTPatternFields } from "../fields/fields";
 import { checkedAffectorsAndShapes, checkedFaceAndAffectors } from "../pattern-inputs";
 import { compSolidMade, compoundMade, faceMade, reported, solidMade } from "../pattern-outputs";
 import type { PatternMade } from "../pattern-types";
 import { voronoiRefusalNaming } from "./voronoi-refusals";
-import { beamsSettings, cells2dSettings, cells3dSettings, compSolidSettings, delaunay2dSettings, fieldSettings, foamSettings, frames3dSettings, perforateSettings, seedsSettings } from "./voronoi-settings";
+import { beamsSettings, cells2dSettings, cells3dSettings, compSolidSettings, delaunay2dSettings, foamSettings, frames3dSettings, perforateSettings, seedsSettings } from "./voronoi-settings";
 import type { SeedNumbers, SeedsGiven, SeedsRecord } from "./voronoi-types";
 
 /**
@@ -29,7 +30,10 @@ import type { SeedNumbers, SeedsGiven, SeedsRecord } from "./voronoi-types";
  * @beta
  */
 export class OCCTVoronoi {
+    private readonly fields: OCCTPatternFields;
+
     constructor(private readonly occ: BitbybitOcctModule) {
+        this.fields = new OCCTPatternFields(occ);
     }
 
     /**
@@ -488,52 +492,45 @@ export class OCCTVoronoi {
      * through `field` and the seed methods, and grades `patterns.reactionDiffusion` and
      * `patterns.differentialGrowth`.
      *
-     * Its influence is `strength` at the shape and falls to 0 at `radius`. A solid or closed shell gives
-     * full influence everywhere inside it unless `mode` is `surface`.
+     * It moved to `patterns.fields.affector`, with the same inputs and result.
      * @param inputs - The shape, its radius and strength, its falloff and how it is measured
      * @returns The affector, ready for `field`, the seed methods and the reaction-diffusion and growth patterns
+     * @deprecated Moved to `patterns.fields.affector`; it works here until the next major version.
      * @group field
      * @shortname voronoi affector
      * @drawable false
      * @example
      * ```typescript
      * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 10, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.voronoiFalloffEnum.smooth });
-     * const values = await bitbybit.occt.patterns.voronoi.field({ points: [[0, 0, 20], [0, 0, 40]], affectors: [near] });
+     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.patternFalloffEnum.smooth });
      * ```
      */
-    affector(inputs: Inputs.OCCT.VoronoiAffectorDto<TopoDS_Shape>): Models.OCCT.VoronoiAffector<TopoDS_Shape> {
-        const resolved = resolveDto(Inputs.OCCT.VoronoiAffectorDto, inputs) as Resolved.OCCT.VoronoiAffectorDto<TopoDS_Shape>;
-        return { shape: checkedShape(resolved.shape, "shape"), radius: resolved.radius, strength: resolved.strength, falloff: resolved.falloff, mode: resolved.mode };
+    affector(inputs: Inputs.OCCT.PatternAffectorDto<TopoDS_Shape>): Models.OCCT.PatternAffector<TopoDS_Shape> {
+        const resolved = resolveDto(Inputs.OCCT.PatternAffectorDto, inputs) as Resolved.OCCT.PatternAffectorDto<TopoDS_Shape>;
+        return this.fields.affector(resolved);
     }
 
     /**
      * Gives the affectors' combined influence at each point, mapped linearly from 0 and 1 onto `from`
      * and `to`.
      *
-     * This is how anything is graded: read the field at the seeds and pass the values on as `sizes`,
-     * `weights` or perforation `factors`. For openings 0 keeps a cell solid and 1 opens it most.
+     * It moved to `patterns.fields.field`, with the same inputs and result.
      * @param inputs - The points, the affectors, how they combine and the range to map onto
      * @returns One value a point
+     * @deprecated Moved to `patterns.fields.field`; it works here until the next major version.
      * @group field
      * @shortname voronoi field
      * @drawable false
      * @example
      * ```typescript
-     * const face = await bitbybit.occt.shapes.face.createRectangleFace({ width: 100, length: 60, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const seeds = await bitbybit.occt.patterns.voronoi.seeds2d({ face, count: 60, relax: 2 });
-     * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 8, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.voronoiFalloffEnum.smooth });
-     * const factors = await bitbybit.occt.patterns.voronoi.field({ points: seeds, affectors: [near], from: 0.8, to: 0.2 });
-     * const panel = await bitbybit.occt.patterns.voronoi.perforate({ face, seeds, factors });
+     * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 10, center: [0, 0, 0], direction: [0, 1, 0] });
+     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.patternFalloffEnum.smooth });
+     * const values = await bitbybit.occt.patterns.voronoi.field({ points: [[0, 0, 20], [0, 0, 40]], affectors: [near], from: 0.8, to: 0.2 });
      * ```
      */
-    field(inputs: Inputs.OCCT.VoronoiFieldDto<TopoDS_Shape>): number[] {
-        const resolved = resolveDto(Inputs.OCCT.VoronoiFieldDto, inputs) as Resolved.OCCT.VoronoiFieldDto<TopoDS_Shape>;
-        const points = coordinatesOf(checkedPoints(resolved.points, "points"));
-        const { affectors, affectorShapes } = checkedAffectorsAndShapes(resolved.affectors);
-        const settings = fieldSettings(resolved, affectors);
-        return this.made("field", resolved, () => Array.from(this.occ.VoronoiField(points, affectorShapes, settings)));
+    field(inputs: Inputs.OCCT.PatternFieldDto<TopoDS_Shape>): number[] {
+        const resolved = resolveDto(Inputs.OCCT.PatternFieldDto, inputs) as Resolved.OCCT.PatternFieldDto<TopoDS_Shape>;
+        return this.fields.field(resolved);
     }
 
     private cells2dMade(method: string, resolved: Resolved.OCCT.VoronoiCells2dDto<TopoDS_Face>): PatternMade {

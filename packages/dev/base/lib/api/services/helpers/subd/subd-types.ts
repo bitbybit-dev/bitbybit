@@ -218,3 +218,24 @@ export interface PatchNet {
     readonly labelsU: ReadonlyMap<number, number>;
     readonly labelsV: ReadonlyMap<number, number>;
 }
+
+export interface PointFan {
+    readonly sectors: SideSlot[];
+    readonly edges: number[];
+}
+
+export type CornerSmoothing =
+    | { readonly kind: "ring"; readonly sectors: SideSlot[] }
+    | { readonly kind: "sector"; readonly sectors: SideSlot[]; readonly angle: number; readonly endsHeld: boolean };
+
+export interface FanPoles {
+    readonly read: (sector: number, a: number, b: number) => Inputs.Base.Vector3;
+    readonly write: (sector: number, a: number, b: number, value: Inputs.Base.Vector3) => void;
+    readonly shift: (sector: number, a: number, b: number, by: Inputs.Base.Vector3) => void;
+}
+
+export interface EdgePoles {
+    readonly first: Inputs.Base.Vector3;
+    readonly second: Inputs.Base.Vector3;
+    readonly outer: Inputs.Base.Vector3;
+}

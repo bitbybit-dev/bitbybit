@@ -593,7 +593,7 @@ export enum voronoiShrinkEnum {
  * How an affector's influence falls from its strength at the shape to 0 at its radius: `linear` evenly,
  * `smooth` gently at both ends, `inverse` steeply near the shape, `exponential` quickly, then slowly.
  */
-export enum voronoiFalloffEnum {
+export enum patternFalloffEnum {
     linear = "linear",
     smooth = "smooth",
     inverse = "inverse",
@@ -603,21 +603,51 @@ export enum voronoiFalloffEnum {
  * How the influences of several affectors combine at a point: `max` takes the strongest, `min` the
  * weakest, `sum` adds them up to at most 1, `mean` averages them, an affector out of reach counting 0.
  */
-export enum voronoiCombineEnum {
+export enum patternCombineEnum {
     max = "max",
     min = "min",
     sum = "sum",
     mean = "mean",
 }
 /**
- * How `patterns.voronoi.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
+ * How `patterns.fields.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
  * else by distance; `region` gives full influence inside; `surface` measures to the boundary either side.
  */
-export enum voronoiAffectorModeEnum {
+export enum patternAffectorModeEnum {
     auto = "auto",
     region = "region",
     surface = "surface",
 }
+/**
+ * How an affector's influence falls off, the members of `patternFalloffEnum`.
+ * @deprecated Use `patternFalloffEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export const voronoiFalloffEnum = patternFalloffEnum;
+/**
+ * How an affector's influence falls off, the members of `patternFalloffEnum`.
+ * @deprecated Use `patternFalloffEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export type voronoiFalloffEnum = patternFalloffEnum;
+/**
+ * How the influences of several affectors combine, the members of `patternCombineEnum`.
+ * @deprecated Use `patternCombineEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export const voronoiCombineEnum = patternCombineEnum;
+/**
+ * How the influences of several affectors combine, the members of `patternCombineEnum`.
+ * @deprecated Use `patternCombineEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export type voronoiCombineEnum = patternCombineEnum;
+/**
+ * How an affector measures its shape, the members of `patternAffectorModeEnum`.
+ * @deprecated Use `patternAffectorModeEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export const voronoiAffectorModeEnum = patternAffectorModeEnum;
+/**
+ * How an affector measures its shape, the members of `patternAffectorModeEnum`.
+ * @deprecated Use `patternAffectorModeEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+ */
+export type voronoiAffectorModeEnum = patternAffectorModeEnum;
 /**
  * How `patterns.voronoi.seeds2d` and `seeds3d` place seeds: `random` uniformly, `grid` on a square grid shifted at
  * random by a jitter, `poisson` evenly spaced, the spacing graded by affectors.
@@ -654,6 +684,33 @@ export enum voronoiWindowsEnum {
     none = "none",
     scale = "scale",
     inset = "inset",
+}
+/**
+ * The pattern `patterns.reactionDiffusion` settles into: `spots` apart from each other, `holes` in a
+ * sheet, `maze` of winding stripes, branching `coral`, or `custom`, from the `feed` and `kill` rates given.
+ */
+export enum reactionDiffusionPresetEnum {
+    spots = "spots",
+    holes = "holes",
+    maze = "maze",
+    coral = "coral",
+    custom = "custom",
+}
+/**
+ * Which side of a reaction-diffusion pattern's outlines `patterns.reactionDiffusion` takes: `high`, where its
+ * value is above the level (the spots of `spots`), or `low`, the rest (the sheet around them).
+ */
+export enum reactionDiffusionPhaseEnum {
+    high = "high",
+    low = "low",
+}
+/**
+ * How `patterns.reactionDiffusion` and `patterns.differentialGrowth` draw a curve along the points they trace:
+ * `bspline` as smooth curves within a tolerance of the points, `polyline` as straight segments between them.
+ */
+export enum patternCurvesEnum {
+    bspline = "bspline",
+    polyline = "polyline",
 }
 /**
  * Which way `operations.thickenPlanarShell` thickens each face: `inward` into a closed shell, `normal` along each

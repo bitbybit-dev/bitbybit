@@ -140,6 +140,7 @@ export namespace OCCT {
     export type DesignReferenceForDto = WithDefaults<Inputs.OCCT.DesignReferenceForDto, "nudge">;
     export type DesignSectionDto<T> = WithDefaults<Inputs.OCCT.DesignSectionDto<T>, "cut" | "tolerance">;
     export type DifferenceDto<T> = WithDefaults<Inputs.OCCT.DifferenceDto<T>, "keepEdges" | "strategy">;
+    export type DifferentialGrowthCurveDto<F, T> = WithDefaults<Inputs.OCCT.DifferentialGrowthCurveDto<F, T>, "spacing" | "steps" | "seed" | "curves" | "affectors" | "combine" | "from" | "to">;
     export type DihedralAngleDto<T> = WithDefaults<Inputs.OCCT.DihedralAngleDto<T>, "index" | "param">;
     export type DinKeywayDto<T> = WithDefaults<Inputs.OCCT.DinKeywayDto<T>, "diameter" | "length" | "inHub" | "unit">;
     export type DinKeywayToolDto = WithDefaults<Inputs.OCCT.DinKeywayToolDto, "diameter" | "length" | "inHub" | "unit">;
@@ -326,6 +327,8 @@ export namespace OCCT {
     export type PathPlacementDto = WithDefaults<Inputs.OCCT.PathPlacementDto, "scale" | "flipY" | "origin">;
     export type PathQuadraticSegment = WithDefaults<Inputs.OCCT.PathQuadraticSegment, "type">;
     export type PathSubpath = WithDefaults<Inputs.OCCT.PathSubpath, "closed">;
+    export type PatternAffectorDto<T> = WithDefaults<Inputs.OCCT.PatternAffectorDto<T>, "radius" | "strength" | "falloff" | "mode">;
+    export type PatternFieldDto<T> = WithDefaults<Inputs.OCCT.PatternFieldDto<T>, "affectors" | "combine" | "from" | "to">;
     export type PinWithLabelDto = WithDefaults<Inputs.OCCT.PinWithLabelDto, "startPoint" | "endPoint" | "direction" | "offsetFromStart" | "label" | "labelOffset" | "labelSize" | "endType" | "arrowSize" | "arrowAngle" | "arrowsFlipped" | "labelRotation" | "labelFlipHorizontal" | "labelFlipVertical">;
     export type PipePolygonWireNGonDto<T> = WithDefaults<Inputs.OCCT.PipePolygonWireNGonDto<T>, "radius" | "nrCorners" | "makeSolid" | "trihedronEnum" | "forceApproxC1">;
     export type PipeWireCylindricalDto<T> = WithDefaults<Inputs.OCCT.PipeWireCylindricalDto<T>, "radius" | "makeSolid" | "trihedronEnum" | "forceApproxC1" | "bendRadius">;
@@ -361,6 +364,11 @@ export namespace OCCT {
     export type RackDto = WithDefaults<Inputs.OCCT.RackDto, "width" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     export type RackProfileDto = WithDefaults<Inputs.OCCT.RackProfileDto, "makeFace" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     export type RackSharedDto = WithDefaults<Inputs.OCCT.RackSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
+    export type ReactionDiffusionContoursDto<F, T> = WithDefaults<Inputs.OCCT.ReactionDiffusionContoursDto<F, T>, "curves" | "margin" | "minimumArea" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    export type ReactionDiffusionFieldDto<F, T> = WithDefaults<Inputs.OCCT.ReactionDiffusionFieldDto<F, T>, "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    export type ReactionDiffusionPerforateDto<F, T> = WithDefaults<Inputs.OCCT.ReactionDiffusionPerforateDto<F, T>, "phase" | "curves" | "margin" | "minimumArea" | "minimumWeb" | "circles" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    export type ReactionDiffusionRegionsDto<F, T> = WithDefaults<Inputs.OCCT.ReactionDiffusionRegionsDto<F, T>, "phase" | "curves" | "margin" | "minimumArea" | "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
+    export type ReactionDiffusionSharedDto<T> = WithDefaults<Inputs.OCCT.ReactionDiffusionSharedDto<T>, "preset" | "spacing" | "steps" | "seed" | "feed" | "kill" | "gradePreset" | "gradeFeed" | "gradeKill" | "affectors" | "combine">;
     export type RebuildCurveDegreeDto<T> = WithDefaults<Inputs.OCCT.RebuildCurveDegreeDto<T>, "degree" | "tolerance">;
     export type RebuildFaceDegreeDto<T> = WithDefaults<Inputs.OCCT.RebuildFaceDegreeDto<T>, "uDegree" | "vDegree" | "tolerance" | "keepTrim">;
     export type RectangleDto = WithDefaults<Inputs.OCCT.RectangleDto, "width" | "length" | "center" | "direction">;
@@ -529,14 +537,16 @@ export namespace OCCT {
     export type UnifySameDomainDto<T> = WithDefaults<Inputs.OCCT.UnifySameDomainDto<T>, "unifyEdges" | "unifyFaces" | "concatBSplines">;
     export type UnionDto<T> = WithDefaults<Inputs.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     export type UnrollFaceDto<T> = WithDefaults<Inputs.OCCT.UnrollFaceDto<T>, "tolerance">;
-    export type VoronoiAffectorDto<T> = WithDefaults<Inputs.OCCT.VoronoiAffectorDto<T>, "radius" | "strength" | "falloff" | "mode">;
+    /** @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version. */
+    export type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     export type VoronoiBeams2dDto<F> = WithDefaults<Inputs.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiBeams3dDto<T> = WithDefaults<Inputs.OCCT.VoronoiBeams3dDto<T>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiCells2dDto<F> = WithDefaults<Inputs.OCCT.VoronoiCells2dDto<F>, "weights" | "output" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiCells3dDto<T> = WithDefaults<Inputs.OCCT.VoronoiCells3dDto<T>, "weights" | "output" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiCompSolidDto<T> = WithDefaults<Inputs.OCCT.VoronoiCompSolidDto<T>, "weights" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiDelaunay2dDto<F> = WithDefaults<Inputs.OCCT.VoronoiDelaunay2dDto<F>, "weights" | "output" | "outsideSeeds" | "coincidentSeeds">;
-    export type VoronoiFieldDto<T> = WithDefaults<Inputs.OCCT.VoronoiFieldDto<T>, "affectors" | "combine" | "from" | "to">;
+    /** @deprecated Use `PatternFieldDto`, the inputs of `patterns.fields.field`; this name goes in the next major version. */
+    export type VoronoiFieldDto<T> = PatternFieldDto<T>;
     export type VoronoiFoamDto<T> = WithDefaults<Inputs.OCCT.VoronoiFoamDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "windows" | "windowScale" | "windowInset" | "wallWindows" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiFrames3dDto<T> = WithDefaults<Inputs.OCCT.VoronoiFrames3dDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "radius" | "wall" | "thickness" | "wallInset" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     export type VoronoiPerforateDto<F> = WithDefaults<Inputs.OCCT.VoronoiPerforateDto<F>, "weights" | "factors" | "shrink" | "scale" | "inset" | "radius" | "margin" | "outsideSeeds" | "coincidentSeeds">;

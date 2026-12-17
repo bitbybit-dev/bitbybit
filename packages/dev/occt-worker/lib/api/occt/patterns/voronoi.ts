@@ -202,7 +202,7 @@ export class OCCTVoronoi {
      * scaled by `scale` or inset by `inset`, its corners rounded by `radius`.
      *
      * With a `wall`, each cell is a hollow solid instead, its windows tunnels to its inside, so
-     * neighbours touch face to face and never overlap.
+     * neighbors touch face to face and never overlap.
      * @param inputs - The solid, the seeds and their weights, and how to size, round and wall each window
      * @returns A compound of the frames as faces, or of the hollow cells as solids
      * @group frames
@@ -438,24 +438,24 @@ export class OCCTVoronoi {
     }
 
     /**
-     * Makes a shape an affector: points, curves, faces, shells or solids whose nearness grades cells,
-     * through `field` and the seed methods.
+     * Makes a shape an affector: points, curves, faces, shells or solids whose nearness grades cells
+     * through `field` and the seed methods, and grades `patterns.reactionDiffusion` and
+     * `patterns.differentialGrowth`.
      *
-     * Its influence is `strength` at the shape and falls to 0 at `radius`. A solid or closed shell gives
-     * full influence everywhere inside it unless `mode` is `surface`.
+     * It moved to `patterns.fields.affector`, with the same inputs and result.
      * @param inputs - The shape, its radius and strength, its falloff and how it is measured
-     * @returns The affector, ready for `field`, `seeds2d` and `seeds3d`
+     * @returns The affector, ready for `field`, the seed methods and the reaction-diffusion and growth patterns
+     * @deprecated Moved to `patterns.fields.affector`; it works here until the next major version.
      * @group field
      * @shortname voronoi affector
      * @drawable false
      * @example
      * ```typescript
      * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 10, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.voronoiFalloffEnum.smooth });
-     * const values = await bitbybit.occt.patterns.voronoi.field({ points: [[0, 0, 20], [0, 0, 40]], affectors: [near] });
+     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.patternFalloffEnum.smooth });
      * ```
      */
-    affector(inputs: Inputs.OCCT.VoronoiAffectorDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Models.OCCT.VoronoiAffector<Inputs.OCCT.TopoDSShapePointer>> {
+    affector(inputs: Inputs.OCCT.PatternAffectorDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Models.OCCT.PatternAffector<Inputs.OCCT.TopoDSShapePointer>> {
         return this.occWorkerManager.genericCallToWorkerPromise("patterns.voronoi.affector", inputs);
     }
 
@@ -463,24 +463,21 @@ export class OCCTVoronoi {
      * Gives the affectors' combined influence at each point, mapped linearly from 0 and 1 onto `from`
      * and `to`.
      *
-     * This is how anything is graded: read the field at the seeds and pass the values on as `sizes`,
-     * `weights` or perforation `factors`. For openings 0 keeps a cell solid and 1 opens it most.
+     * It moved to `patterns.fields.field`, with the same inputs and result.
      * @param inputs - The points, the affectors, how they combine and the range to map onto
      * @returns One value a point
+     * @deprecated Moved to `patterns.fields.field`; it works here until the next major version.
      * @group field
      * @shortname voronoi field
      * @drawable false
      * @example
      * ```typescript
-     * const face = await bitbybit.occt.shapes.face.createRectangleFace({ width: 100, length: 60, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const seeds = await bitbybit.occt.patterns.voronoi.seeds2d({ face, count: 60, relax: 2 });
-     * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 8, center: [0, 0, 0], direction: [0, 1, 0] });
-     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.voronoiFalloffEnum.smooth });
-     * const factors = await bitbybit.occt.patterns.voronoi.field({ points: seeds, affectors: [near], from: 0.8, to: 0.2 });
-     * const panel = await bitbybit.occt.patterns.voronoi.perforate({ face, seeds, factors });
+     * const hole = await bitbybit.occt.shapes.edge.createCircleEdge({ radius: 10, center: [0, 0, 0], direction: [0, 1, 0] });
+     * const near = await bitbybit.occt.patterns.voronoi.affector({ shape: hole, radius: 30, falloff: Bit.Inputs.OCCT.patternFalloffEnum.smooth });
+     * const values = await bitbybit.occt.patterns.voronoi.field({ points: [[0, 0, 20], [0, 0, 40]], affectors: [near], from: 0.8, to: 0.2 });
      * ```
      */
-    field(inputs: Inputs.OCCT.VoronoiFieldDto<Inputs.OCCT.TopoDSShapePointer>): Promise<number[]> {
+    field(inputs: Inputs.OCCT.PatternFieldDto<Inputs.OCCT.TopoDSShapePointer>): Promise<number[]> {
         return this.occWorkerManager.genericCallToWorkerPromise("patterns.voronoi.field", inputs);
     }
 }

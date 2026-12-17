@@ -550,6 +550,10 @@ than it expects:
   caller decides, never inside the library.
 - **`outcomes` is general:** an outcome supplied under any feature's hash, with its face `names`, is
   taken instead of making the feature, which is how a caller restores bodies it kept.
+- **A supplied outcome still lists what the build was asked to list.** With `cages` asked, a subd
+  feature whose outcome is supplied lists its cage from the document (its plan's `listing`), so a
+  restored body can be edited by its cage at once. With `nets` asked, a freeform face is made from the
+  body under it and never taken from the caller, since its net is read from that body's face.
 - **Only what is needed is made.** When the build holds outcomes (the cache, or `outcomes`), or a
   feature declares `suppressed`, the features first run dry: their plans, hashes and reads, no
   shapes. The dry run and the build share one map of asset digests, so an import is hashed once.

@@ -2979,6 +2979,11 @@ interface EmbindModule {
   VoronoiField(_0: ArrayLike<number>, _1: TopoDS_Shape[], _2: EmbindString): Float64Array;
   VoronoiSeeds2d(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
   VoronoiSeeds3d(_0: TopoDS_Shape, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
+  ReactionDiffusionField(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { values: Float64Array; inside: Int32Array; record: string };
+  ReactionDiffusionContours(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
+  ReactionDiffusionRegions(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
+  ReactionDiffusionPerforate(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
+  DifferentialGrowthCurve(_0: TopoDS_Face, _1: TopoDS_Shape, _2: TopoDS_Shape[], _3: EmbindString): { shape: TopoDS_Shape; record: string };
 }
 
 export type MainModule = WasmModule & typeof RuntimeExports & EmbindModule;

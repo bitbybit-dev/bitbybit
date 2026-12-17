@@ -748,7 +748,7 @@ export namespace OCCT {
      * How an affector's influence falls from its strength at the shape to 0 at its radius: `linear` evenly,
      * `smooth` gently at both ends, `inverse` steeply near the shape, `exponential` quickly, then slowly.
      */
-    export enum voronoiFalloffEnum {
+    export enum patternFalloffEnum {
         linear = "linear",
         smooth = "smooth",
         inverse = "inverse",
@@ -758,21 +758,51 @@ export namespace OCCT {
      * How the influences of several affectors combine at a point: `max` takes the strongest, `min` the
      * weakest, `sum` adds them up to at most 1, `mean` averages them, an affector out of reach counting 0.
      */
-    export enum voronoiCombineEnum {
+    export enum patternCombineEnum {
         max = "max",
         min = "min",
         sum = "sum",
         mean = "mean",
     }
     /**
-     * How `patterns.voronoi.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
+     * How `patterns.fields.affector` measures its shape: `auto` takes a solid or closed shell as a region and anything
      * else by distance; `region` gives full influence inside; `surface` measures to the boundary either side.
      */
-    export enum voronoiAffectorModeEnum {
+    export enum patternAffectorModeEnum {
         auto = "auto",
         region = "region",
         surface = "surface",
     }
+    /**
+     * How an affector's influence falls off, the members of `patternFalloffEnum`.
+     * @deprecated Use `patternFalloffEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export const voronoiFalloffEnum = patternFalloffEnum;
+    /**
+     * How an affector's influence falls off, the members of `patternFalloffEnum`.
+     * @deprecated Use `patternFalloffEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export type voronoiFalloffEnum = patternFalloffEnum;
+    /**
+     * How the influences of several affectors combine, the members of `patternCombineEnum`.
+     * @deprecated Use `patternCombineEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export const voronoiCombineEnum = patternCombineEnum;
+    /**
+     * How the influences of several affectors combine, the members of `patternCombineEnum`.
+     * @deprecated Use `patternCombineEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export type voronoiCombineEnum = patternCombineEnum;
+    /**
+     * How an affector measures its shape, the members of `patternAffectorModeEnum`.
+     * @deprecated Use `patternAffectorModeEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export const voronoiAffectorModeEnum = patternAffectorModeEnum;
+    /**
+     * How an affector measures its shape, the members of `patternAffectorModeEnum`.
+     * @deprecated Use `patternAffectorModeEnum`, the same members under the name of `patterns.fields`; this name goes in the next major version.
+     */
+    export type voronoiAffectorModeEnum = patternAffectorModeEnum;
     /**
      * How `patterns.voronoi.seeds2d` and `seeds3d` place seeds: `random` uniformly, `grid` on a square grid shifted at
      * random by a jitter, `poisson` evenly spaced, the spacing graded by affectors.
@@ -809,6 +839,33 @@ export namespace OCCT {
         none = "none",
         scale = "scale",
         inset = "inset",
+    }
+    /**
+     * The pattern `patterns.reactionDiffusion` settles into: `spots` apart from each other, `holes` in a
+     * sheet, `maze` of winding stripes, branching `coral`, or `custom`, from the `feed` and `kill` rates given.
+     */
+    export enum reactionDiffusionPresetEnum {
+        spots = "spots",
+        holes = "holes",
+        maze = "maze",
+        coral = "coral",
+        custom = "custom",
+    }
+    /**
+     * Which side of a reaction-diffusion pattern's outlines `patterns.reactionDiffusion` takes: `high`, where its
+     * value is above the level (the spots of `spots`), or `low`, the rest (the sheet around them).
+     */
+    export enum reactionDiffusionPhaseEnum {
+        high = "high",
+        low = "low",
+    }
+    /**
+     * How `patterns.reactionDiffusion` and `patterns.differentialGrowth` draw a curve along the points they trace:
+     * `bspline` as smooth curves within a tolerance of the points, `polyline` as straight segments between them.
+     */
+    export enum patternCurvesEnum {
+        bspline = "bspline",
+        polyline = "polyline",
     }
     /**
      * Which way `operations.thickenPlanarShell` thickens each face: `inward` into a closed shell, `normal` along each
@@ -11881,8 +11938,7 @@ export namespace OCCT {
         cage!: Base.SubdCage;
         /**
          * How smoothly the faces meet: `position` only touching, `tangent` also without a kink
-         * across smooth edges; near some border points and creases slight kinks remain, smaller with
-         * more levels.
+         * across smooth edges, except next to corners of the surface and points on only two edges.
          * @default tangent
          */
         continuity?: Base.patchContinuityEnum | undefined = Base.patchContinuityEnum.tangent;
@@ -22516,6 +22572,95 @@ export namespace OCCT {
         lift?: number | undefined = 0;
     }
     /**
+     * A shape and how far and how strongly it reaches, for `patterns.fields.affector`, which makes it an affector that
+     * grades Voronoi seeds, sizes, weights or factors, reaction-diffusion patterns and differential growth.
+     */
+    export class PatternAffectorDto<T> {
+        constructor(shape?: T, radius?: number, strength?: number, falloff?: patternFalloffEnum, mode?: patternAffectorModeEnum) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (radius !== undefined) { this.radius = radius; }
+            if (strength !== undefined) { this.strength = strength; }
+            if (falloff !== undefined) { this.falloff = falloff; }
+            if (mode !== undefined) { this.mode = mode; }
+        }
+        /**
+         * The shape whose nearness grades the pattern: points as vertices, curves, faces, shells or solids.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * How far the influence reaches from the shape, in model units; from this distance on it is 0.
+         * @default 1
+         * @minimum 0.0000001
+         * @maximum Infinity
+         * @step 0.1
+         */
+        radius?: number | undefined = 1;
+        /**
+         * The influence at the shape itself, from 0 to 1, which the falloff carries down to 0 at `radius`.
+         * @default 1
+         * @minimum 0
+         * @maximum 1
+         * @step 0.05
+         */
+        strength?: number | undefined = 1;
+        /**
+         * How the influence falls from `strength` at the shape to 0 at `radius`.
+         * @default linear
+         */
+        falloff?: patternFalloffEnum | undefined = patternFalloffEnum.linear;
+        /**
+         * Whether a solid or closed shell gives full influence inside it, or falls off with the distance to
+         * its boundary on both sides.
+         * @default auto
+         */
+        mode?: patternAffectorModeEnum | undefined = patternAffectorModeEnum.auto;
+    }
+    /**
+     * Points and affectors for `patterns.fields.field`, which gives the affectors' combined influence at each point,
+     * mapped onto a range.
+     */
+    export class PatternFieldDto<T> {
+        constructor(points?: Base.Point3[], affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number) {
+            if (points !== undefined) { this.points = points; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+            if (from !== undefined) { this.from = from; }
+            if (to !== undefined) { this.to = to; }
+        }
+        /**
+         * The points to read the field at, such as the seeds of the Voronoi cells it should grade.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+        /**
+         * The affectors, each made by `patterns.fields.affector`. Left empty, the field is `from` at every point.
+         * @default []
+         */
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined = [];
+        /**
+         * How the influences of several affectors combine at a point.
+         * @default max
+         */
+        combine?: patternCombineEnum | undefined = patternCombineEnum.max;
+        /**
+         * The value a point out of every affector's reach gets, an influence of 0.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        from?: number | undefined = 0;
+        /**
+         * The value a point at full influence gets, an influence of 1; the values between follow linearly.
+         * @default 1
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        to?: number | undefined = 1;
+    }
+    /**
      * A planar face and seeds for `patterns.voronoi.cells2d` and `patterns.voronoi.cells2dWithReport`, which split the face
      * into the seeds' Voronoi cells, as faces or as edges.
      */
@@ -23226,94 +23371,25 @@ export namespace OCCT {
         coincidentSeeds?: voronoiCoincidentSeedsEnum | undefined = voronoiCoincidentSeedsEnum.refuse;
     }
     /**
-     * A shape and how far and how strongly it reaches, for `patterns.voronoi.affector`, which makes it an affector that
-     * grades seeds, sizes, weights or factors.
+     * A shape and how far and how strongly it reaches, the inputs of `patterns.fields.affector`.
+     * @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version.
      */
-    export class VoronoiAffectorDto<T> {
-        constructor(shape?: T, radius?: number, strength?: number, falloff?: voronoiFalloffEnum, mode?: voronoiAffectorModeEnum) {
-            if (shape !== undefined) { this.shape = shape; }
-            if (radius !== undefined) { this.radius = radius; }
-            if (strength !== undefined) { this.strength = strength; }
-            if (falloff !== undefined) { this.falloff = falloff; }
-            if (mode !== undefined) { this.mode = mode; }
-        }
-        /**
-         * The shape whose nearness grades the cells: points as vertices, curves, faces, shells or solids.
-         * @default undefined
-         */
-        shape!: T;
-        /**
-         * How far the influence reaches from the shape, in model units; from this distance on it is 0.
-         * @default 1
-         * @minimum 0.0000001
-         * @maximum Infinity
-         * @step 0.1
-         */
-        radius?: number | undefined = 1;
-        /**
-         * The influence at the shape itself, from 0 to 1, which the falloff carries down to 0 at `radius`.
-         * @default 1
-         * @minimum 0
-         * @maximum 1
-         * @step 0.05
-         */
-        strength?: number | undefined = 1;
-        /**
-         * How the influence falls from `strength` at the shape to 0 at `radius`.
-         * @default linear
-         */
-        falloff?: voronoiFalloffEnum | undefined = voronoiFalloffEnum.linear;
-        /**
-         * Whether a solid or closed shell gives full influence inside it, or falls off with the distance to
-         * its boundary on both sides.
-         * @default auto
-         */
-        mode?: voronoiAffectorModeEnum | undefined = voronoiAffectorModeEnum.auto;
-    }
+    export const VoronoiAffectorDto = PatternAffectorDto;
     /**
-     * Points and affectors for `patterns.voronoi.field`, which gives the affectors' combined influence at each point,
-     * mapped onto a range.
+     * A shape and how far and how strongly it reaches, the inputs of `patterns.fields.affector`.
+     * @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version.
      */
-    export class VoronoiFieldDto<T> {
-        constructor(points?: Base.Point3[], affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum, from?: number, to?: number) {
-            if (points !== undefined) { this.points = points; }
-            if (affectors !== undefined) { this.affectors = affectors; }
-            if (combine !== undefined) { this.combine = combine; }
-            if (from !== undefined) { this.from = from; }
-            if (to !== undefined) { this.to = to; }
-        }
-        /**
-         * The points to read the field at, such as the seeds of the cells it should grade.
-         * @default undefined
-         */
-        points!: Base.Point3[];
-        /**
-         * The affectors, each made by `patterns.voronoi.affector`. Left empty, the field is `from` at every point.
-         * @default []
-         */
-        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
-        /**
-         * How the influences of several affectors combine at a point.
-         * @default max
-         */
-        combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
-        /**
-         * The value a point out of every affector's reach gets, an influence of 0.
-         * @default 0
-         * @minimum -Infinity
-         * @maximum Infinity
-         * @step 0.1
-         */
-        from?: number | undefined = 0;
-        /**
-         * The value a point at full influence gets, an influence of 1; the values between follow linearly.
-         * @default 1
-         * @minimum -Infinity
-         * @maximum Infinity
-         * @step 0.1
-         */
-        to?: number | undefined = 1;
-    }
+    export type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
+    /**
+     * Points and affectors, the inputs of `patterns.fields.field`.
+     * @deprecated Use `PatternFieldDto`, the inputs of `patterns.fields.field`; this name goes in the next major version.
+     */
+    export const VoronoiFieldDto = PatternFieldDto;
+    /**
+     * Points and affectors, the inputs of `patterns.fields.field`.
+     * @deprecated Use `PatternFieldDto`, the inputs of `patterns.fields.field`; this name goes in the next major version.
+     */
+    export type VoronoiFieldDto<T> = PatternFieldDto<T>;
     /**
      * How to place seeds and grade their spacing, shared by `patterns.voronoi.seeds2d` and
      * `patterns.voronoi.seeds3d`.
@@ -23334,7 +23410,7 @@ export namespace OCCT {
          */
         count?: number | undefined = 100;
         /**
-         * With `grid`, the distance between neighbouring grid points, in model units.
+         * With `grid`, the distance between neighboring grid points, in model units.
          * @default 0.1
          * @minimum 0.0000001
          * @maximum Infinity
@@ -23369,7 +23445,7 @@ export namespace OCCT {
          */
         minSpacing?: number | undefined;
         /**
-         * How many rounds of Lloyd relaxation move each seed to its cell's centre, evening the cells out;
+         * How many rounds of Lloyd relaxation move each seed to its cell's center, evening the cells out;
          * at most 100.
          * @default 0
          * @minimum 0
@@ -23395,21 +23471,21 @@ export namespace OCCT {
          */
         fieldResolution?: number | undefined = 32;
         /**
-         * The affectors that grade the `poisson` spacing, each made by `patterns.voronoi.affector`.
+         * The affectors that grade the `poisson` spacing, each made by `patterns.fields.affector`.
          * @default []
          */
-        affectors?: Models.OCCT.VoronoiAffector<T>[] | undefined = [];
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined = [];
         /**
          * How the influences of several affectors combine at a point.
          * @default max
          */
-        combine?: voronoiCombineEnum | undefined = voronoiCombineEnum.max;
+        combine?: patternCombineEnum | undefined = patternCombineEnum.max;
     }
     /**
      * A planar face and how to place seeds in it, for `patterns.voronoi.seeds2d`.
      */
     export class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
-        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
             super();
             if (face !== undefined) { this.face = face; }
             if (method !== undefined) { this.method = method; }
@@ -23434,7 +23510,7 @@ export namespace OCCT {
      * A solid and how to place seeds in it, for `patterns.voronoi.seeds3d`.
      */
     export class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
-        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.VoronoiAffector<T>[], combine?: voronoiCombineEnum) {
+        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
             super();
             if (shape !== undefined) { this.shape = shape; }
             if (method !== undefined) { this.method = method; }
@@ -23454,5 +23530,477 @@ export namespace OCCT {
          * @default undefined
          */
         shape!: T;
+    }
+    /**
+     * How a reaction-diffusion pattern is simulated on a planar face, shared by every method of
+     * `patterns.reactionDiffusion`: the preset, its spacing and run, and the affectors that grade it.
+     */
+    export abstract class ReactionDiffusionSharedDto<T> {
+        /**
+         * The pattern the simulation settles into. With `custom`, `feed` and `kill` set it.
+         * @default spots
+         */
+        preset?: reactionDiffusionPresetEnum | undefined = reactionDiffusionPresetEnum.spots;
+        /**
+         * The distance between neighboring spots or stripes, in model units; smaller is finer and slower.
+         * Too fine a grid to run, or too coarse for the face, is refused.
+         * @default 10
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 1
+         */
+        spacing?: number | undefined = 10;
+        /**
+         * How many steps the simulation runs. Fewer leave the pattern less settled and more take longer;
+         * too many for a fine grid are refused.
+         * @default 6000
+         * @minimum 1
+         * @maximum 100000
+         * @step 500
+         */
+        steps?: number | undefined = 6000;
+        /**
+         * The number the random start of the pattern comes from; the same number gives the same pattern.
+         * @default 1
+         * @minimum 0
+         * @maximum 9007199254740991
+         * @step 1
+         */
+        seed?: number | undefined = 1;
+        /**
+         * The value at which the pattern's outlines are traced. Left out, it is the middle of the values on
+         * the face; a pattern settled to one value has none.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum 1
+         * @step 0.05
+         */
+        level?: number | undefined;
+        /**
+         * With `custom`, the feed rate of the Gray-Scott model: how fast the first chemical is replenished.
+         * @default 0.0367
+         * @minimum 0
+         * @maximum 0.2
+         * @step 0.001
+         */
+        feed?: number | undefined = 0.0367;
+        /**
+         * With `custom`, the kill rate of the Gray-Scott model: how fast the second chemical is removed.
+         * @default 0.0649
+         * @minimum 0
+         * @maximum 0.2
+         * @step 0.001
+         */
+        kill?: number | undefined = 0.0649;
+        /**
+         * With affectors, the pattern their field grades toward: this preset where the field is 1,
+         * `preset` where it is 0, a blend in between.
+         * @default holes
+         */
+        gradePreset?: reactionDiffusionPresetEnum | undefined = reactionDiffusionPresetEnum.holes;
+        /**
+         * With affectors and a `gradePreset` of `custom`, the feed rate the field grades toward.
+         * @default 0.039
+         * @minimum 0
+         * @maximum 0.2
+         * @step 0.001
+         */
+        gradeFeed?: number | undefined = 0.039;
+        /**
+         * With affectors and a `gradePreset` of `custom`, the kill rate the field grades toward.
+         * @default 0.058
+         * @minimum 0
+         * @maximum 0.2
+         * @step 0.001
+         */
+        gradeKill?: number | undefined = 0.058;
+        /**
+         * The affectors that grade the pattern from `preset` toward `gradePreset`, each made by
+         * `patterns.fields.affector`. Left empty, the whole face takes `preset`.
+         * @default []
+         */
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined = [];
+        /**
+         * How the influences of several affectors combine at a point.
+         * @default max
+         */
+        combine?: patternCombineEnum | undefined = patternCombineEnum.max;
+    }
+    /**
+     * A planar face and a reaction-diffusion pattern for `patterns.reactionDiffusion.field`, which gives the
+     * pattern's values on a square grid laid over the face.
+     */
+    export class ReactionDiffusionFieldDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
+            super();
+            if (face !== undefined) { this.face = face; }
+            if (preset !== undefined) { this.preset = preset; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (steps !== undefined) { this.steps = steps; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (level !== undefined) { this.level = level; }
+            if (feed !== undefined) { this.feed = feed; }
+            if (kill !== undefined) { this.kill = kill; }
+            if (gradePreset !== undefined) { this.gradePreset = gradePreset; }
+            if (gradeFeed !== undefined) { this.gradeFeed = gradeFeed; }
+            if (gradeKill !== undefined) { this.gradeKill = gradeKill; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The planar face the pattern grows on. Its edges may be curved and it may have holes; a face that
+         * is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+    }
+    /**
+     * A planar face and a reaction-diffusion pattern for `patterns.reactionDiffusion.contours` and
+     * `patterns.reactionDiffusion.contoursWithReport`, which trace the pattern's outlines as closed wires.
+     */
+    export class ReactionDiffusionContoursDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
+            super();
+            if (face !== undefined) { this.face = face; }
+            if (curves !== undefined) { this.curves = curves; }
+            if (margin !== undefined) { this.margin = margin; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+            if (minimumArea !== undefined) { this.minimumArea = minimumArea; }
+            if (preset !== undefined) { this.preset = preset; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (steps !== undefined) { this.steps = steps; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (level !== undefined) { this.level = level; }
+            if (feed !== undefined) { this.feed = feed; }
+            if (kill !== undefined) { this.kill = kill; }
+            if (gradePreset !== undefined) { this.gradePreset = gradePreset; }
+            if (gradeFeed !== undefined) { this.gradeFeed = gradeFeed; }
+            if (gradeKill !== undefined) { this.gradeKill = gradeKill; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The planar face the pattern grows on. Its edges may be curved and it may have holes; a face that
+         * is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * Smooth curves or straight segments for each outline; a stretch of curve that would come too close
+         * to another outline or the face's edges is drawn straight.
+         * @default bspline
+         */
+        curves?: patternCurvesEnum | undefined = patternCurvesEnum.bspline;
+        /**
+         * The least distance every outline keeps from the face's edges and holes, in model units.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        margin?: number | undefined = 0;
+        /**
+         * With `bspline` curves, the most an outline may stray from the traced points, in model units;
+         * half the grid step when left out. Refused with `polyline` curves.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.1
+         */
+        tolerance?: number | undefined;
+        /**
+         * The least area an outline encloses, in square model units; smaller outlines are left out with
+         * every outline inside them. At 0 only specks are left out.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 1
+         */
+        minimumArea?: number | undefined = 0;
+    }
+    /**
+     * A planar face and a reaction-diffusion pattern for `patterns.reactionDiffusion.regions` and
+     * `patterns.reactionDiffusion.regionsWithReport`, which make one face of every region of one phase.
+     */
+    export class ReactionDiffusionRegionsDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
+            super();
+            if (face !== undefined) { this.face = face; }
+            if (phase !== undefined) { this.phase = phase; }
+            if (curves !== undefined) { this.curves = curves; }
+            if (margin !== undefined) { this.margin = margin; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+            if (minimumArea !== undefined) { this.minimumArea = minimumArea; }
+            if (preset !== undefined) { this.preset = preset; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (steps !== undefined) { this.steps = steps; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (level !== undefined) { this.level = level; }
+            if (feed !== undefined) { this.feed = feed; }
+            if (kill !== undefined) { this.kill = kill; }
+            if (gradePreset !== undefined) { this.gradePreset = gradePreset; }
+            if (gradeFeed !== undefined) { this.gradeFeed = gradeFeed; }
+            if (gradeKill !== undefined) { this.gradeKill = gradeKill; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The planar face the pattern grows on. Its edges may be curved and it may have holes; a face that
+         * is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * Which side of the outlines becomes faces. The `high` and the `low` regions of one run tile the
+         * face, the band along its edges belonging to `low`.
+         * @default high
+         */
+        phase?: reactionDiffusionPhaseEnum | undefined = reactionDiffusionPhaseEnum.high;
+        /**
+         * Smooth curves or straight segments for each outline; a stretch of curve that would come too close
+         * to another outline or the face's edges is drawn straight.
+         * @default bspline
+         */
+        curves?: patternCurvesEnum | undefined = patternCurvesEnum.bspline;
+        /**
+         * The least distance every outline keeps from the face's edges and holes, in model units.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        margin?: number | undefined = 0;
+        /**
+         * With `bspline` curves, the most an outline may stray from the traced points, in model units;
+         * half the grid step when left out. Refused with `polyline` curves.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.1
+         */
+        tolerance?: number | undefined;
+        /**
+         * The least area an outline encloses, in square model units; a smaller region merges into the one
+         * around it. At 0 only specks are left out.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 1
+         */
+        minimumArea?: number | undefined = 0;
+    }
+    /**
+     * A planar face and a reaction-diffusion pattern for `patterns.reactionDiffusion.perforate` and
+     * `patterns.reactionDiffusion.perforateWithReport`, which cut one phase out of the face as holes.
+     */
+    export class ReactionDiffusionPerforateDto<F, T> extends ReactionDiffusionSharedDto<T> {
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, minimumWeb?: number, circles?: boolean, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum) {
+            super();
+            if (face !== undefined) { this.face = face; }
+            if (phase !== undefined) { this.phase = phase; }
+            if (curves !== undefined) { this.curves = curves; }
+            if (margin !== undefined) { this.margin = margin; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+            if (minimumArea !== undefined) { this.minimumArea = minimumArea; }
+            if (minimumWeb !== undefined) { this.minimumWeb = minimumWeb; }
+            if (circles !== undefined) { this.circles = circles; }
+            if (preset !== undefined) { this.preset = preset; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (steps !== undefined) { this.steps = steps; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (level !== undefined) { this.level = level; }
+            if (feed !== undefined) { this.feed = feed; }
+            if (kill !== undefined) { this.kill = kill; }
+            if (gradePreset !== undefined) { this.gradePreset = gradePreset; }
+            if (gradeFeed !== undefined) { this.gradeFeed = gradeFeed; }
+            if (gradeKill !== undefined) { this.gradeKill = gradeKill; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+        }
+        /**
+         * The planar face to perforate. Its edges may be curved and it may have holes, which no cut
+         * reaches; a face that is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * Which side of the outlines is cut out: `high` cuts each outermost outline, `low` the openings of
+         * the sheet, losing the islands inside them.
+         * @default high
+         */
+        phase?: reactionDiffusionPhaseEnum | undefined = reactionDiffusionPhaseEnum.high;
+        /**
+         * Smooth curves or straight segments for each hole's outline; a stretch of curve that would come
+         * too close to another outline or the face's edges is drawn straight.
+         * @default bspline
+         */
+        curves?: patternCurvesEnum | undefined = patternCurvesEnum.bspline;
+        /**
+         * The least distance every hole keeps from the face's edges and holes, in model units.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        margin?: number | undefined = 0;
+        /**
+         * With `bspline` curves, how far an outline may stray from the traced points, in model units;
+         * half the grid step when left out. Refused with `polyline` or `circles`.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.1
+         */
+        tolerance?: number | undefined;
+        /**
+         * The least area a hole encloses, in square model units; smaller holes are left out. At 0 only
+         * specks are left out.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 1
+         */
+        minimumArea?: number | undefined = 0;
+        /**
+         * The least width of material between two holes, in model units. Holes are kept largest first;
+         * one closer than this to a hole already kept is left out.
+         * @default 0
+         * @minimum 0
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        minimumWeb?: number | undefined = 0;
+        /**
+         * Whether each hole is the circle of its outline's area at the outline's centroid, instead of the
+         * outline itself.
+         * @default false
+         */
+        circles?: boolean | undefined = false;
+    }
+    /**
+     * A planar face, a start and how to grow it, for `patterns.differentialGrowth.curve` and
+     * `patterns.differentialGrowth.curveWithReport`, which grow the start into one long folded curve.
+     */
+    export class DifferentialGrowthCurveDto<F, T> {
+        constructor(face?: F, start?: T, spacing?: number, steps?: number, length?: number, seed?: number, curves?: patternCurvesEnum, tolerance?: number, startRadius?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number) {
+            if (face !== undefined) { this.face = face; }
+            if (start !== undefined) { this.start = start; }
+            if (spacing !== undefined) { this.spacing = spacing; }
+            if (steps !== undefined) { this.steps = steps; }
+            if (length !== undefined) { this.length = length; }
+            if (seed !== undefined) { this.seed = seed; }
+            if (curves !== undefined) { this.curves = curves; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+            if (startRadius !== undefined) { this.startRadius = startRadius; }
+            if (affectors !== undefined) { this.affectors = affectors; }
+            if (combine !== undefined) { this.combine = combine; }
+            if (from !== undefined) { this.from = from; }
+            if (to !== undefined) { this.to = to; }
+        }
+        /**
+         * The planar face the curve grows in and never leaves. Its edges may be curved and it may have
+         * holes; a face that is not planar is refused.
+         * @default undefined
+         */
+        face!: F;
+        /**
+         * Where the curve starts, inside the face: a vertex starts a circle about it; an edge or a wire
+         * grows from itself, an open one keeping its ends.
+         * @default undefined
+         */
+        start!: T;
+        /**
+         * About how far the curve keeps from itself and from the face's edges, in model units. A smaller
+         * spacing folds it more finely and takes longer.
+         * @default 2
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        spacing?: number | undefined = 2;
+        /**
+         * The most steps the growth runs. It ends sooner when the curve reaches `length`, holds 20000
+         * points, has done the most work a run may, or stops growing.
+         * @default 2000
+         * @minimum 1
+         * @maximum 100000
+         * @step 100
+         */
+        steps?: number | undefined = 2000;
+        /**
+         * The length of the grown nodes at which growth stops, in model units; a `bspline` curve is
+         * slightly shorter. Left out, growth runs all its steps unless it stops growing.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 10
+         */
+        length?: number | undefined;
+        /**
+         * The number the random moves come from; the same number gives the same curve.
+         * @default 1
+         * @minimum 0
+         * @maximum 9007199254740991
+         * @step 1
+         */
+        seed?: number | undefined = 1;
+        /**
+         * Whether the curve is smooth curves near its nodes or straight segments between them. A stretch
+         * of a curve that would leave the face or cross itself is drawn straight.
+         * @default bspline
+         */
+        curves?: patternCurvesEnum | undefined = patternCurvesEnum.bspline;
+        /**
+         * With `bspline` curves, the most the curve may stray from the grown nodes, in model units; 0.15
+         * of `spacing` when left out. Refused with `polyline` curves.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.05
+         */
+        tolerance?: number | undefined;
+        /**
+         * With a vertex as `start`, the radius of the circle the curve starts as, in model units. Left
+         * out, it is `spacing`. Any other start refuses it.
+         * @default undefined
+         * @optional true
+         * @minimum 0.0000001
+         * @maximum 1000000000
+         * @step 0.5
+         */
+        startRadius?: number | undefined;
+        /**
+         * The affectors that set how fast the curve grows across the face, each made by
+         * `patterns.fields.affector`. Left empty, it grows at the same rate everywhere.
+         * @default []
+         */
+        affectors?: Models.OCCT.PatternAffector<T>[] | undefined = [];
+        /**
+         * How the influences of several affectors combine at a point.
+         * @default max
+         */
+        combine?: patternCombineEnum | undefined = patternCombineEnum.max;
+        /**
+         * With affectors, the growth rate where their field is 0, from 0 (no growth) to 1 (full growth).
+         * @default 0
+         * @minimum 0
+         * @maximum 1
+         * @step 0.1
+         */
+        from?: number | undefined = 0;
+        /**
+         * With affectors, the growth rate where their field is 1, from 0 (no growth) to 1 (full growth).
+         * @default 1
+         * @minimum 0
+         * @maximum 1
+         * @step 0.1
+         */
+        to?: number | undefined = 1;
     }
 }

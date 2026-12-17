@@ -267,6 +267,25 @@ describe("freeform faces in design documents", () => {
             expect(held.flat().filter(Boolean)).toHaveLength(7 * 7 - 3 * 3);
         });
 
+        it("should list a feature's net when the caller supplies the part's outcome, making the face again from the body under it", () => {
+            // Arrange
+            const document = plate(bulge());
+            const made = occt.design.build({ document, nets: true });
+            const part = made.parts[0]!;
+            const flat = occt.design.build({ document: plate() }).parts[0]!;
+            const opening = new OCCTService(kernel, new OccHelper(kernel));
+
+            // Act
+            const supplied = opening.design.build({ document, nets: true, outcomes: [{ hash: part.shapeHash, shape: flat.shape, names: flat.faceNames }] });
+
+            // Assert
+            expect(supplied.report.map(entry => [entry.id, entry.status])).toEqual([["base", "ok"], ["plate", "ok"], ["bulge", "ok"]]);
+            expect(supplied.nets).toEqual(made.nets);
+            expect(volume(flat)).toBeCloseTo(PLATE_VOLUME, 6);
+            expect(volume(supplied.parts[0]!)).toBeCloseTo(volume(part), 6);
+            expect(volume(part)).toBeGreaterThan(PLATE_VOLUME + 1);
+        });
+
         it("should say when a face's outer side is against its surface's normal, so the outward normal of the top and of the bottom points away from the plate", () => {
             // Arrange
             const document = plate(bulge({ id: "top", moves: [] }), bulge({ id: "bottom", face: { of: "plate", role: "start" }, moves: [] }));

@@ -1578,6 +1578,9 @@
     "subd/corner-smoothing.ts": {
         "smoothCornerInto": {
             "internal": "makes the patches round one point meet tangent-continuous, behind subd.limit.toNurbsPatches"
+        },
+        "smoothSectorInto": {
+            "internal": "makes the patches between creases or borders round one point meet tangent-continuous, behind subd.limit.toNurbsPatches"
         }
     },
     "subd/create.ts": {
@@ -1854,9 +1857,11 @@
         },
         "controlGridOf": {
             "internal": "one patch's control points with the row around it, behind subd.limit.toNurbsPatches"
-        },
-        "sectorsAround": {
-            "internal": "the faces round a point in turn, for the patch corners of subd.limit.toNurbsPatches"
+        }
+    },
+    "subd/patch-sectors.ts": {
+        "cornerSmoothingsOf": {
+            "internal": "which points the patches of subd.limit.toNurbsPatches smooth, and the faces round each between creases and borders"
         }
     },
     "subd/patches.ts": {

@@ -268,7 +268,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
             }
             if (missing === undefined && mode !== "make") {
                 hash = hashOf(feature, plan, run);
-                noted?.({ writes, reads: plan.reads, ready: run.cache.has(hash) || (isBodyKey(writes) && suppliedFor(feature, hash, run) !== undefined) });
+                noted?.({ writes, reads: plan.reads, ready: run.cache.has(hash) || (isBodyKey(writes) && suppliedFor(feature, plan, hash, run) !== undefined) });
                 const kept = mode === "skip" ? run.cache.take(hash) : undefined;
                 if (kept !== undefined) {
                     run.used.add(hash);
@@ -282,9 +282,9 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                 let outcome = run.cache.take(hash);
                 report.cached = outcome !== undefined;
                 if (outcome === undefined) {
-                    const supplied = isBodyKey(writes) ? suppliedFor(feature, hash, run) : undefined;
+                    const supplied = isBodyKey(writes) ? suppliedFor(feature, plan, hash, run) : undefined;
                     const wasSheet = isBodyKey(writes) && run.bodies.get(nameInKey(writes))?.sheet !== undefined;
-                    const made = supplied === undefined ? plan.make() : suppliedOutcome(feature, supplied, path, run);
+                    const made = supplied === undefined ? plan.make() : { ...plan.listing?.(), ...suppliedOutcome(feature, supplied, path, run) };
                     if (wasSheet && made.kind === "body" && made.sheet === undefined && !isSheetType(feature.type)) {
                         run.notes.push(`"${nameInKey(writes)}" is no longer a sheet body: ${feature.type} keeps no sheet record, so a sheet feature after it refuses the body`);
                     }
@@ -326,9 +326,14 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
     return withRebinds(report, run.rebinding.entries.slice(before));
 }
 
-function suppliedFor(feature: Feature, hash: string, run: DesignRun): Models.OCCT.DesignSuppliedOutcome<TopoDS_Shape> | undefined {
+function suppliedFor(feature: Feature, plan: DesignPlan, hash: string, run: DesignRun): Models.OCCT.DesignSuppliedOutcome<TopoDS_Shape> | undefined {
     const supplied = run.supplied.get(hash);
-    return supplied === undefined || (run.sheetOutcomes.has(feature.id) && supplied.sheet === undefined) ? undefined : supplied;
+    const unlisted = plan.listing === undefined && isListed(feature, run.nets !== undefined, run.cages !== undefined);
+    return supplied === undefined || unlisted || (run.sheetOutcomes.has(feature.id) && supplied.sheet === undefined) ? undefined : supplied;
+}
+
+function isListed(feature: Feature, nets: boolean, cages: boolean): boolean {
+    return (nets && feature.type === "freeformFace") || (cages && feature.type === "subd");
 }
 
 function sheetOutcomesOf(features: readonly Feature[]): Set<string> {
@@ -442,7 +447,7 @@ function unreadStep(feature: Feature, run: DesignRun): Models.OCCT.DesignFeature
 
 function modesOf(planning: Planning, context: DesignRunContext, features: readonly Feature[]): StepMode[] {
     const planned = planning.entries;
-    const listed = (index: number): boolean => (context.nets === true && features[index]!.type === "freeformFace") || (context.cages === true && features[index]!.type === "subd");
+    const listed = (index: number): boolean => isListed(features[index]!, context.nets === true, context.cages === true);
     const required = new Set(planning.made.filter(key => isBodyKey(key) || context.sketches === true));
     const shadowed = new Set<string>();
     const modes = planned.map((): StepMode => "make");

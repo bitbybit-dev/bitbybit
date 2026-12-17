@@ -12,7 +12,7 @@ type Built = Models.OCCT.DesignBuildResult<TopoDS_Shape>;
 
 const CUBE_POINT_IDS = ["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7"];
 const CUBE_FACE_IDS = ["f0", "f1", "f2", "f3", "f4", "f5"];
-const HALF_SIDES = { listed: 10, named: 11, unasked: 12, cached: 13, cachedUnasked: 14, handedOut: 15, refused: 16 } as const;
+const HALF_SIDES = { listed: 10, named: 11, unasked: 12, cached: 13, cachedUnasked: 14, handedOut: 15, refused: 16, supplied: 17, suppliedShape: 18 } as const;
 const MOVED_COORDINATE = 99;
 const SHARPNESS_DROP = 20;
 const CREASE_SHARPNESS = 2;
@@ -104,6 +104,26 @@ describe("the cages a design build lists", () => {
         expect(plain.cages).toBeUndefined();
         expect(reportOf(asked)).toEqual([["lid", "ok", true], ["fixed", "ok", true]]);
         expect(asked.cages!.map(({ cage }) => cage.points)).toEqual([cubeCage(HALF_SIDES.cachedUnasked).points]);
+    });
+
+    it("should list the cage of a subd feature whose outcome the caller supplies, read from the document, and again when a later build takes that outcome from the cache", () => {
+        // Arrange
+        const document = documentOf(HALF_SIDES.supplied, lid({ tags: { top: [CUBE_FACES.top] } }));
+        const made = occt.design.build({ document, cages: true });
+        const other = occt.design.build({ document: documentOf(HALF_SIDES.suppliedShape, lid()) }).parts[0]!;
+        const opening = new OCCTService(kernel, new OccHelper(kernel));
+        const outcomes = [{ hash: made.parts[0]!.shapeHash, shape: other.shape, names: other.faceNames }];
+        const volumeOf = (shape: TopoDS_Shape): number => occt.shapes.solid.getSolidVolume({ shape });
+
+        // Act
+        const supplied = opening.design.build({ document, cages: true, outcomes });
+        const again = opening.design.build({ document, cages: true });
+
+        // Assert
+        expect(volumeOf(supplied.parts[0]!.shape)).toBeCloseTo(volumeOf(other.shape), 6);
+        expect(supplied.cages).toEqual(made.cages);
+        expect(reportOf(again)).toEqual([["lid", "ok", true]]);
+        expect(again.cages).toEqual(made.cages);
     });
 
     it("should hand each build cages of its own, so changing one changes no later build's", () => {

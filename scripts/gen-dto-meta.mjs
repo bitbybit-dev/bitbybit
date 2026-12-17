@@ -77,6 +77,33 @@ export function dtoClasses(files, declared = new Map(), enums = new Map()) {
     return classes;
 }
 
+export function classAliases(files, classes) {
+    const aliases = [];
+    for (const file of files) {
+        const sf = typeof file === "string" ? parse(file) : file;
+        const visit = (node, namespace) => {
+            if (ts.isModuleDeclaration(node) && node.body && ts.isModuleBlock(node.body)) {
+                node.body.statements.forEach((statement) => visit(statement, node.name.text));
+                return;
+            }
+            if (ts.isSourceFile(node)) {
+                node.statements.forEach((s) => visit(s, namespace));
+                return;
+            }
+            if (!namespace || !ts.isTypeAliasDeclaration(node) || !ts.isTypeReferenceNode(node.type) || !ts.isIdentifier(node.type.typeName) || !classes.has(`${namespace}.${node.type.typeName.text}`)) {
+                return;
+            }
+            const deprecated = ts.getJSDocTags(node).find((tag) => tag.tagName.text === "deprecated");
+            const note = deprecated ? ts.getTextOfJSDocComment(deprecated.comment) : undefined;
+            const typeParams = (node.typeParameters || []).map((tp) => tp.getText(sf));
+            const typeArgs = (node.type.typeArguments || []).map((arg) => arg.getText(sf));
+            aliases.push({ namespace, name: node.name.text, typeParams, target: node.type.typeName.text, typeArgs, deprecated: deprecated ? note ?? "" : undefined });
+        };
+        visit(sf, undefined);
+    }
+    return aliases;
+}
+
 export const bare = (type) => type.replace(/\s+/g, "").split("|").filter((t) => t !== "undefined").join("|").replace(/<.*>$/, "");
 
 export function allProps(classes, key, seen = new Set()) {
@@ -300,6 +327,11 @@ export function generateResolved(target, { files = sourceFiles(path.join(ROOT, t
             byNamespace.set(entry.namespace, []);
         }
         byNamespace.get(entry.namespace).push([entry.name, `    export type ${entry.name}${params} = ${alias};`]);
+    }
+    for (const entry of classAliases(files, own)) {
+        const doc = entry.deprecated === undefined ? "" : `    /** @deprecated${entry.deprecated ? ` ${entry.deprecated}` : ""} */\n`;
+        const listed = (texts) => (texts.length ? `<${texts.map((t) => qualify(t, entry.namespace)).join(", ")}>` : "");
+        byNamespace.get(entry.namespace).push([entry.name, `${doc}    export type ${entry.name}${listed(entry.typeParams)} = ${entry.target}${listed(entry.typeArgs)};`]);
     }
     target.namespaces = new Set(byNamespace.keys());
     const lines = [

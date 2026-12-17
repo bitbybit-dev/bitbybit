@@ -1,10 +1,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import type { BitbybitOcctModule, TopoDS_Face, TopoDS_Shape } from "../../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../../bitbybit-dev-occt/bitbybit-dev-occt";
-import { InputError } from "@bitbybit-dev/base";
 import { OccHelper } from "../../../occ-helper";
 import { OCCTService } from "../../../occ-service";
-import { wasReadFromKernel } from "../../../kernel-exception-reads";
 import type { OCCTVoronoi } from "./voronoi";
 import * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
@@ -13,7 +11,7 @@ type Point = Inputs.Base.Point3;
 
 const ROUNDING = 1e-9;
 
-describe("OCCT voronoi affectors, fields and seeds", () => {
+describe("OCCT voronoi seeds", () => {
     let kernel: BitbybitOcctModule;
     let occHelper: OccHelper;
     let occt: OCCTService;
@@ -31,7 +29,7 @@ describe("OCCT voronoi affectors, fields and seeds", () => {
     const unitCube = (): TopoDS_Shape => occt.shapes.solid.createBox({ width: 1, length: 1, height: 1, center: [0.5, 0.5, 0.5] });
     const ball = (): TopoDS_Shape => occt.shapes.solid.createSphere({ radius: 1, center: [0, 0, 0] });
     const vertexAt = (x: number, y: number, z: number): TopoDS_Shape => occt.shapes.vertex.vertexFromXYZ({ x, y, z });
-    const affectorOf = (shape: TopoDS_Shape, more: Partial<Inputs.OCCT.VoronoiAffectorDto<TopoDS_Shape>> = {}): Models.OCCT.VoronoiAffector<TopoDS_Shape> => voronoi.affector({ shape, ...more });
+    const affectorOf = (shape: TopoDS_Shape, more: Partial<Inputs.OCCT.PatternAffectorDto<TopoDS_Shape>> = {}): Models.OCCT.PatternAffector<TopoDS_Shape> => occt.patterns.fields.affector({ shape, ...more });
     const distance = (startPoint: Point, endPoint: Point): number => occHelper.base.point.distance({ startPoint, endPoint });
     const pairsOf = <T>(items: T[]): [T, T][] => items.flatMap((first, i) => items.slice(i + 1).map((second): [T, T] => [first, second]));
     const nearestPair = (points: Point[]): number => Math.min(...pairsOf(points).map(([first, second]) => distance(first, second)));
@@ -50,124 +48,6 @@ describe("OCCT voronoi affectors, fields and seeds", () => {
         }
         throw new Error("nothing was refused");
     };
-
-    describe("affector", () => {
-        it("should describe a shape as an affector of radius and strength 1, a linear falloff and the automatic mode unless told otherwise", () => {
-            // Arrange
-            const shape = vertexAt(0, 0, 0);
-
-            // Act
-            const affector = voronoi.affector({ shape });
-
-            // Assert
-            expect(affector).toEqual({ shape, radius: 1, strength: 1, falloff: Inputs.OCCT.voronoiFalloffEnum.linear, mode: Inputs.OCCT.voronoiAffectorModeEnum.auto });
-        });
-    });
-
-    describe("field", () => {
-        it("should fall linearly from 1 at a vertex to 0 at its radius, and map that onto from and to", () => {
-            // Arrange
-            const affectors = [affectorOf(vertexAt(0, 0, 0))];
-            const points: Point[] = [[0, 0, 0], [0.5, 0, 0], [2, 0, 0]];
-
-            // Act
-            const plain = voronoi.field({ points, affectors });
-            const mapped = voronoi.field({ points, affectors, from: 0.8, to: 0.2 });
-
-            // Assert
-            expect(plain).toEqual([1, expect.closeTo(0.5, 12), 0]);
-            expect(mapped).toEqual([expect.closeTo(0.2, 12), expect.closeTo(0.5, 12), expect.closeTo(0.8, 12)]);
-        });
-
-        it("should follow each falloff's curve halfway to the radius, scaled by the strength", () => {
-            // Arrange
-            const halfway: Point[] = [[0.5, 0, 0]];
-            const at = (falloff: Inputs.OCCT.voronoiFalloffEnum, strength = 1): number => voronoi.field({ points: halfway, affectors: [affectorOf(vertexAt(0, 0, 0), { falloff, strength })] })[0]!;
-
-            // Act
-            const values = [
-                at(Inputs.OCCT.voronoiFalloffEnum.linear),
-                at(Inputs.OCCT.voronoiFalloffEnum.smooth),
-                at(Inputs.OCCT.voronoiFalloffEnum.inverse),
-                at(Inputs.OCCT.voronoiFalloffEnum.exponential),
-                at(Inputs.OCCT.voronoiFalloffEnum.linear, 0.5),
-            ];
-
-            // Assert
-            expect(values).toEqual([
-                expect.closeTo(0.5, 12),
-                expect.closeTo(1 - (3 * 0.25 - 2 * 0.125), 12),
-                expect.closeTo(0.5 / (1 + 9 * 0.5), 12),
-                expect.closeTo((Math.exp(-2) - Math.exp(-4)) / (1 - Math.exp(-4)), 12),
-                expect.closeTo(0.25, 12),
-            ]);
-        });
-
-        it("should measure an edge by the exact distance to it", () => {
-            // Arrange
-            const edge = occt.shapes.edge.line({ start: [0, 0, 0], end: [1, 0, 0] });
-
-            // Act
-            const values = voronoi.field({ points: [[0.5, 0.3, 0], [1.6, 0, 0]], affectors: [affectorOf(edge)] });
-
-            // Assert
-            expect(values).toEqual([expect.closeTo(0.7, 9), expect.closeTo(0.4, 9)]);
-        });
-
-        it("should give a ball full influence everywhere inside as a region, and fall off with the depth to its surface as a surface", () => {
-            // Arrange
-            const points: Point[] = [[0, 0, 0], [0.75, 0, 0], [1.25, 0, 0], [2, 0, 0]];
-
-            // Act
-            const region = voronoi.field({ points, affectors: [affectorOf(ball(), { radius: 0.5 })] });
-            const surface = voronoi.field({ points, affectors: [affectorOf(ball(), { radius: 0.5, mode: Inputs.OCCT.voronoiAffectorModeEnum.surface })] });
-
-            // Assert
-            expect(region).toEqual([1, 1, expect.closeTo(0.5, 6), 0]);
-            expect(surface).toEqual([0, expect.closeTo(0.5, 6), expect.closeTo(0.5, 6), 0]);
-        });
-
-        it("should combine two affectors by the strongest, the weakest, their sum up to 1 or their mean", () => {
-            // Arrange
-            const affectors = [affectorOf(vertexAt(0, 0, 0)), affectorOf(vertexAt(1, 0, 0))];
-            const points: Point[] = [[0.25, 0, 0], [0.5, 0, 0]];
-            const combined = (combine: Inputs.OCCT.voronoiCombineEnum): number[] => voronoi.field({ points, affectors, combine });
-
-            // Act
-            const values = [Inputs.OCCT.voronoiCombineEnum.max, Inputs.OCCT.voronoiCombineEnum.min, Inputs.OCCT.voronoiCombineEnum.sum, Inputs.OCCT.voronoiCombineEnum.mean].map(combined);
-
-            // Assert
-            expect(values).toEqual([
-                [expect.closeTo(0.75, 12), expect.closeTo(0.5, 12)],
-                [expect.closeTo(0.25, 12), expect.closeTo(0.5, 12)],
-                [expect.closeTo(1, 12), expect.closeTo(1, 12)],
-                [expect.closeTo(0.5, 12), expect.closeTo(0.5, 12)],
-            ]);
-        });
-
-        it("should give every point the from value with no affectors", () => {
-            // Act
-            const values = voronoi.field({ points: [[0, 0, 0], [3, 4, 5]], from: 0.3, to: 0.9 });
-
-            // Assert
-            expect(values).toEqual([expect.closeTo(0.3, 12), expect.closeTo(0.3, 12)]);
-        });
-
-        it("should refuse a region of an edge in the kernel's words, and an affector with no shape by its place", () => {
-            // Arrange
-            const edge = occt.shapes.edge.line({ start: [0, 0, 0], end: [1, 0, 0] });
-
-            // Act
-            const region = refusalOf(() => voronoi.field({ points: [[0, 0, 0]], affectors: [affectorOf(edge, { mode: Inputs.OCCT.voronoiAffectorModeEnum.region })] }));
-            const shapeless = refusalOf(() => voronoi.field({ points: [[0, 0, 0]], affectors: [{ radius: 1 } as Models.OCCT.VoronoiAffector<TopoDS_Shape>] }));
-
-            // Assert
-            expect(region.message).toBe("patterns.voronoi.field: affector 0 is not a solid or a closed shell, so it cannot be a region");
-            expect(wasReadFromKernel(region)).toBe(true);
-            expect(shapeless).toBeInstanceOf(InputError);
-            expect((shapeless as InputError).property).toBe("affectors[0].shape");
-        });
-    });
 
     describe("seeds2d", () => {
         it("should place the number of random seeds asked for inside the face, the same seed giving the same seeds", () => {

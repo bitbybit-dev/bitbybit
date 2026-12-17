@@ -8,19 +8,18 @@ import { distinctKnots, knotAverages } from "../nurbs/knots";
 import type { SurfaceForm } from "../nurbs/nurbs-types";
 import { clampedCurve, copyPoint, refinedCurve } from "../nurbs/refine";
 import { checkedCage } from "./cage";
-import { smoothCornerInto } from "./corner-smoothing";
+import { smoothCornerInto, smoothSectorInto } from "./corner-smoothing";
 import { limitRules } from "./limit";
-import { coarseQuadIdsOf, coarseQuadsOf, controlGridOf, fineGridOf, finerLevels, quadLevelOf, sectorsAround } from "./patch-grids";
-import { creasedEdgesAt } from "./rules";
-import { COORDINATES_3D, CUBIC_DEGREE, INSIDE_REGULAR_VALENCE, LABELS_PER_SPAN, MAX_PATCH_LEVELS, MAX_PATCH_POLES, PATCH_SIDES, POSITION_PATCH_LEVELS, QUAD_CORNERS, TANGENT_PATCH_LEVELS } from "./subd.constants";
-import { cornersOf, edgeCountOf, faceCountAt, faceCountOf, valenceOf } from "./topology";
-import type { PatchNet, SubdLevel, SubdTopology } from "./subd-types";
+import { coarseQuadIdsOf, coarseQuadsOf, controlGridOf, fineGridOf, finerLevels, quadLevelOf } from "./patch-grids";
+import { cornerSmoothingsOf } from "./patch-sectors";
+import { COORDINATES_3D, CUBIC_DEGREE, LABELS_PER_SPAN, MAX_PATCH_LEVELS, MAX_PATCH_POLES, PATCH_SIDES, POSITION_PATCH_LEVELS, QUAD_CORNERS, TANGENT_PATCH_LEVELS } from "./subd.constants";
+import { cornersOf, edgeCountOf, faceCountOf } from "./topology";
+import type { CornerSmoothing, PatchNet, SubdLevel, SubdTopology } from "./subd-types";
 
 type Continuity = "position" | "tangent";
 
 const CONTINUITIES: readonly Continuity[] = ["position", "tangent"];
 const EXTRA_POLES = 2;
-const LEAST_SMOOTHED_VALENCE = 3;
 
 const checkedContinuity = (continuity: unknown): Continuity => {
     if (continuity === "curvature") {
@@ -57,13 +56,15 @@ const checkedSize = (patchCount: number, steps: number): void => {
     }
 };
 
-const isSmoothedCorner = (level: SubdLevel, point: number): boolean => {
-    const { topology } = level;
-    const valence = valenceOf(topology, point);
-    return valence !== INSIDE_REGULAR_VALENCE && valence >= LEAST_SMOOTHED_VALENCE && level.held[point] === 0 && faceCountAt(topology, point) === valence && creasedEdgesAt(level, point).length === 0;
-};
+const smoothedCornersOf = (smoothings: readonly CornerSmoothing[]): Set<number> => new Set(smoothings.flatMap(({ sectors }) => sectors.map(({ face, slot }) => face * QUAD_CORNERS + slot)));
 
-const smoothedCorners = (fine: SubdLevel, coarse: SubdTopology): number[] => Array.from({ length: coarse.pointCount }, (_, point) => point).filter((point) => isSmoothedCorner(fine, point));
+const smoothInto = (nets: PatchNet[], smoothing: CornerSmoothing, last: number): void => {
+    if (smoothing.kind === "ring") {
+        smoothCornerInto(nets, smoothing.sectors, last);
+    } else {
+        smoothSectorInto(nets, smoothing.sectors, last, smoothing.angle, smoothing.endsHeld);
+    }
+};
 
 const uniformKnotsAround = (span: number): Float64Array => Float64Array.from({ length: span + 2 * CUBIC_DEGREE + 1 }, (_, at) => at - CUBIC_DEGREE);
 
@@ -131,14 +132,15 @@ export const subdNurbsPatches = (cage: unknown, continuity: unknown, levels: unk
     const fineLevel = fine.levels[steps]!;
     const rules = limitRules(fineLevel);
     const limits = sparseRowsInto(rules, fine.positions, new Float64Array(rowCountOf(rules) * COORDINATES_3D));
-    const smoothed = new Set(chosen === "tangent" ? smoothedCorners(fineLevel, topology) : []);
+    const smoothings = chosen === "tangent" ? cornerSmoothingsOf(coarse.level, steps) : [];
+    const smoothed = smoothedCornersOf(smoothings);
     const span = 2 ** steps;
     const nets = Array.from({ length: faceCountOf(topology) }, (_, face) => {
         const corners = cornersOf(topology, face);
-        const net = patchNetOf(controlGridOf(fineLevel, fine.positions, fineGridOf(fine.levels, face)), span, corners.map((corner) => smoothed.has(corner)));
+        const net = patchNetOf(controlGridOf(fineLevel, fine.positions, fineGridOf(fine.levels, face)), span, corners.map((_, slot) => smoothed.has(face * QUAD_CORNERS + slot)));
         placeCornersInto(net, corners, limits);
         return net;
     });
-    smoothed.forEach((point) => smoothCornerInto(nets, sectorsAround(topology, point), LABELS_PER_SPAN * span));
+    smoothings.forEach((smoothing) => smoothInto(nets, smoothing, LABELS_PER_SPAN * span));
     return { patches: nets.map((net) => surfaceOfNet(net, span)), seams: seamsOf(topology), faceIds: [...coarse.faceIds], quadIds: [...coarse.quadIds] };
 };

@@ -526,8 +526,7 @@ export namespace Subd {
         cage!: Base.SubdCage;
         /**
          * How smoothly the patches meet: `position` only touching, `tangent` also without a kink
-         * across smooth edges; near some border points and creases slight kinks remain, smaller with
-         * more levels.
+         * across smooth edges, except next to corners of the surface and points on only two edges.
          * @default tangent
          */
         continuity?: Base.patchContinuityEnum | undefined = Base.patchContinuityEnum.tangent;

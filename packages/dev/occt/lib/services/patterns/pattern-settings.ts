@@ -6,6 +6,6 @@ export function affectorEntries(affectors: PatternAffectors): AffectorEntry[] {
         falloff: affector.falloff,
         radius: affector.radius,
         strength: affector.strength,
-        ...(affector.mode === Inputs.OCCT.voronoiAffectorModeEnum.auto ? {} : { mode: affector.mode }),
+        ...(affector.mode === Inputs.OCCT.patternAffectorModeEnum.auto ? {} : { mode: affector.mode }),
     }));
 }

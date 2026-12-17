@@ -6,12 +6,12 @@ import type { SubdLevel, SubdTopology } from "./subd-types";
 
 export const childSharpness = (sharpness: number): number => Math.max(0, sharpness - SHARPNESS_LOST_PER_LEVEL);
 
-export const creasedEdgesAt = (level: SubdLevel, point: number): number[] => {
+export const creasedEdgesAt = (level: SubdLevel, point: number, levelsLater = 0): number[] => {
     const { topology, sharpness } = level;
     const creased: number[] = [];
     for (let at = topology.pointEdgeStart[point]!; at < topology.pointEdgeStart[point + 1]!; at++) {
         const edge = topology.pointEdges[at]!;
-        if (sharpness[edge]! > 0) {
+        if (sharpness[edge]! > levelsLater * SHARPNESS_LOST_PER_LEVEL) {
             creased.push(edge);
         }
     }

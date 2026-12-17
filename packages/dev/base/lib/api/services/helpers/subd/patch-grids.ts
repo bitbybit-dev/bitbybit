@@ -3,7 +3,7 @@ import { cornerQuadId } from "./ids";
 import { COORDINATES_3D, LAST_QUAD_CORNER, NOT_A_CORNER, QUAD_CORNERS } from "./subd.constants";
 import { subdividedPositions } from "./subdivide";
 import { cornerCountOf, cornerIndexOf, edgeBetween, edgeCountOf, faceCountOf, isBoundaryEdge, isEveryFaceQuad, slotOf } from "./topology";
-import type { CheckedCage, CoarseQuadIds, CoarseQuads, FineGrid, FineLevels, GridSide, SideSlot, SubdLevel, SubdTopology } from "./subd-types";
+import type { CheckedCage, CoarseQuadIds, CoarseQuads, FineGrid, FineLevels, GridSide, SubdLevel, SubdTopology } from "./subd-types";
 
 const RING = 1;
 
@@ -150,18 +150,4 @@ export const controlGridOf = (level: SubdLevel, positions: Float64Array, grid: F
         copyPoint(positions, grid.points[i * size + j]!, control, ringI * ringSize + ringJ, COORDINATES_3D);
     });
     return control;
-};
-
-export const sectorsAround = (topology: SubdTopology, point: number): SideSlot[] => {
-    const start = topology.pointFaces[topology.pointFaceStart[point]!]!;
-    const sectors: SideSlot[] = [];
-    let face = start;
-    do {
-        const slot = slotOf(topology, face, point);
-        sectors.push({ face, slot });
-        const before = topology.faceCorners[topology.faceStart[face]! + ((slot + LAST_QUAD_CORNER) % QUAD_CORNERS)]!;
-        const edge = edgeBetween(topology, point, before);
-        face = topology.edgeFaces[edge * 2] === face ? topology.edgeFaces[edge * 2 + 1]! : topology.edgeFaces[edge * 2]!;
-    } while (face !== start);
-    return sectors;
 };

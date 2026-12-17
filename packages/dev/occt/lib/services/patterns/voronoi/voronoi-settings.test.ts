@@ -92,7 +92,7 @@ describe("voronoi settings as the kernel reads them", () => {
     it("should refuse an affector whose strength is not a finite number, naming its place in the list", () => {
         // Arrange
         const resolved = resolveDto(Inputs.OCCT.VoronoiSeeds2dDto, { face: NO_FACE }) as Resolved.OCCT.VoronoiSeeds2dDto<unknown, unknown>;
-        const affector = { shape: undefined, radius: 4, strength: Number.NaN, falloff: Inputs.OCCT.voronoiFalloffEnum.linear, mode: Inputs.OCCT.voronoiAffectorModeEnum.auto };
+        const affector = { shape: undefined, radius: 4, strength: Number.NaN, falloff: Inputs.OCCT.patternFalloffEnum.linear, mode: Inputs.OCCT.patternAffectorModeEnum.auto };
 
         // Act
         const act = (): string => seedsSettings(resolved, [affector]);

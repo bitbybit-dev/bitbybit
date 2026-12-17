@@ -703,6 +703,38 @@ describe("generateResolved", () => {
         ].join("\n"));
     });
 
+    it("should keep a type alias of a class as an alias of its resolved type, with its deprecation, and skip any other alias", () => {
+        // Arrange
+        const own = sourceOf([
+            "export namespace Fixture {",
+            "    export type ShapeLike = { id: string };",
+            "    export class ShapeDto<T extends ShapeLike = ShapeLike> {",
+            "        tolerance?: number | undefined = 1e-7;",
+            "    }",
+            "    /**",
+            "     * A shape.",
+            "     * @deprecated Use `ShapeDto`.",
+            "     */",
+            "    export type OldShapeDto<T extends ShapeLike = ShapeLike> = ShapeDto<T>;",
+            "    export type PlainShapeDto = ShapeDto<ShapeLike>;",
+            "    export type Pair = [number, number];",
+            "    export type Other = Base.Point3;",
+            "}",
+            "",
+        ].join("\n"));
+
+        // Act
+        const text = generateResolved(MIRROR_TARGET(), { files: [own], index: indexOf(""), namespaces: new Map() });
+
+        // Assert
+        assert.deepEqual(text.split("\n").filter((line) => line.startsWith("    ")), [
+            "    /** @deprecated Use `ShapeDto`. */",
+            "    export type OldShapeDto<T extends Inputs.Fixture.ShapeLike = Inputs.Fixture.ShapeLike> = ShapeDto<T>;",
+            "    export type PlainShapeDto = ShapeDto<Inputs.Fixture.ShapeLike>;",
+            "    export type ShapeDto<T extends Inputs.Fixture.ShapeLike = Inputs.Fixture.ShapeLike> = WithDefaults<Inputs.Fixture.ShapeDto<T>, \"tolerance\">;",
+        ]);
+    });
+
     it("should find a parent in a lower package's inputs, count its defaults and emit only the package's own classes", () => {
         // Arrange
         const lower = sourceOf("export namespace Base {\n    export class OriginDto {\n        origin?: number | undefined = 0;\n        label?: string | undefined;\n    }\n}\n", path.join(ROOT, "packages/dev/base/lib/api/inputs/base-inputs.ts"));
