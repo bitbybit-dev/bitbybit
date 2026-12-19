@@ -47,6 +47,8 @@ export namespace Base {
     export type unitOfLengthEnum = CoreBase.unitOfLengthEnum;
     export const upAxisConversionEnum = CoreBase.upAxisConversionEnum;
     export type upAxisConversionEnum = CoreBase.upAxisConversionEnum;
+    export const coordinateSystemEnum = CoreBase.coordinateSystemEnum;
+    export type coordinateSystemEnum = CoreBase.coordinateSystemEnum;
 
     export const colorMapStrategyEnum = CoreBase.colorMapStrategyEnum;
     export type colorMapStrategyEnum = CoreBase.colorMapStrategyEnum;

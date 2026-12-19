@@ -2,7 +2,8 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "./context";
 import { markAsBackFace } from "./back-faces";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, TextureCache, lookMapsKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { FaceLook, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -50,6 +51,8 @@ interface DesignDrawState {
 export class DrawHelper extends DrawHelperCore {
 
     private readonly materialCache = new Map<string, BABYLON.PBRMetallicRoughnessMaterial>();
+
+    private readonly lookTextures = new TextureCache<BABYLON.Texture>(texture => texture.dispose());
 
     private readonly designStates = new WeakMap<BABYLON.Mesh, DesignDrawState>();
 
@@ -115,6 +118,7 @@ export class DrawHelper extends DrawHelperCore {
             }
         });
         this.unlitMaterialCache.clear();
+        this.lookTextures.clear();
 
         this.entityIdCounter = 0;
 
@@ -1572,7 +1576,7 @@ export class DrawHelper extends DrawHelperCore {
         const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, ANALYSIS_COLOR_SIZE);
         return analysisColors
             ? this.analysedMesh(mesh, analysisColors, options.faceOpacity, zOffset)
-            : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset);
+            : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset, options.shownIn);
     }
 
     private partIsoCurves(mesh: DrawableShapeMesh, options: Resolved.Draw.DrawOcctShapeOptions): BABYLON.GreasedLineMesh | undefined {
@@ -1596,13 +1600,20 @@ export class DrawHelper extends DrawHelperCore {
         return line;
     }
 
-    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number): BABYLON.Mesh {
-        const { positions, normals, indices, looks: drawn, faceRanges } = lookedMeshOf(source, looks, { reverseWinding: true });
+    private shownLeftHanded(shownIn: Inputs.Base.coordinateSystemEnum | undefined): boolean {
+        return shownIn === undefined ? this.context.scene.useRightHandedSystem !== true : shownIn === Inputs.Base.coordinateSystemEnum.leftHanded;
+    }
+
+    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number, shownIn: Inputs.Base.coordinateSystemEnum | undefined): BABYLON.Mesh {
+        const { positions, normals, indices, uvs, looks: drawn, faceRanges } = lookedMeshOf(source, looks, { reverseWinding: true, leftHanded: this.shownLeftHanded(shownIn) });
         const mesh = new BABYLON.Mesh(this.generateEntityId("lookedSurface"), this.context.scene);
         const vertexData = new BABYLON.VertexData();
         vertexData.positions = positions;
         vertexData.normals = normals;
         vertexData.indices = indices;
+        if (uvs) {
+            vertexData.uvs = uvs;
+        }
         vertexData.applyToMesh(mesh, false);
         this.wearLooks(mesh, drawn, drawn.map(look => this.lookMaterial(look.group.look, faceOpacity, zOffset)));
         mesh.isPickable = false;
@@ -1629,7 +1640,8 @@ export class DrawHelper extends DrawHelperCore {
 
     private lookMaterial(look: FaceLook, faceOpacity: number, zOffset: number): BABYLON.PBRMetallicRoughnessMaterial {
         const opacity = look.opacity * faceOpacity;
-        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}`, opacity, zOffset, () => {
+        const handedness = look.maps?.normal !== undefined && this.context.scene.useRightHandedSystem ? ":scene-rh" : "";
+        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}:${lookMapsKeyOf(look)}${handedness}`, opacity, zOffset, () => {
             const material = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("lookMaterial"), this.context.scene);
             material.baseColor = BABYLON.Color3.FromHexString(look.color);
             material.metallic = look.metallic ?? this.colourMetallic();
@@ -1642,6 +1654,7 @@ export class DrawHelper extends DrawHelperCore {
             material.backFaceCulling = true;
             material.doubleSided = false;
             material.zOffset = zOffset;
+            wearLookImages(material, look, this.lookTextures, this.context.scene);
             return material;
         });
     }
@@ -1762,7 +1775,7 @@ export class DrawHelper extends DrawHelperCore {
 
             const mesh = looks === undefined
                 ? this.createOrUpdateSurfacesMesh(meshData, dummy, false, pbr, true, false)
-                : this.lookedMesh(decomposedMesh, looks, alpha, zOffset);
+                : this.lookedMesh(decomposedMesh, looks, alpha, zOffset, resolvedOptions.shownIn);
             mesh.parent = shapeMesh;
 
             if (backFaceMesh) {

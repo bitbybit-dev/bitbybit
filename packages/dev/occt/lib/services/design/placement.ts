@@ -1,7 +1,10 @@
 import { InputError } from "@bitbybit-dev/base";
 import * as Inputs from "../../api/inputs";
+import type * as Models from "../../api/models";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
-import { DesignProblem } from "./problems";
+import { DesignProblem, pointer } from "./problems";
+import type { DesignValues } from "./values-types";
+import { directionOf, pointOf } from "./values";
 
 /** A placement as a column-major 4 x 4 matrix. */
 export type Matrix = Inputs.Base.TransformMatrix;
@@ -30,6 +33,17 @@ export function squaredFrame(origin: Inputs.Base.Point3, normal: Inputs.Base.Vec
         }
         throw thrown;
     }
+}
+
+/** A document's frame with its expressions evaluated; a direction along the normal is a problem at `path`. */
+export function designFrameOf(frame: Models.OCCT.DesignFrame, parameters: DesignValues, path: string, base: BaseBitByBit): Inputs.Base.Frame {
+    const normal = directionOf(frame.normal, parameters, pointer(path, "normal"));
+    const direction = directionOf(frame.direction, parameters, pointer(path, "direction"));
+    const origin = pointOf(frame.origin, parameters, pointer(path, "origin"));
+    if (squaredFrame(origin, normal, direction, base) === undefined) {
+        throw new DesignProblem(pointer(path, "direction"), "the direction lies along the normal: the x axis needs a direction across it");
+    }
+    return { origin, normal, direction };
 }
 
 /** The matrix that moves the world's origin and axes onto a frame. */

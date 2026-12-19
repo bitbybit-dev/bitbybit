@@ -1,6 +1,6 @@
 import type { GltfJson, GltfNode } from "../helper-types";
 import {
-    GLB_ALIGNMENT, GLB_CHUNK_HEADER_SIZE, GLB_CHUNK_TYPE_AT, GLB_HEADER_SIZE, GLB_JSON_CHUNK, GLB_JSON_PADDING, GLB_LENGTH_AT, GLB_MAGIC, GLB_SCALE_NODE_NAME, GLB_VERSION, GLB_VERSION_AT,
+    GLB_ALIGNMENT, GLB_BIN_CHUNK, GLB_BIN_PADDING, GLB_CHUNK_HEADER_SIZE, GLB_CHUNK_TYPE_AT, GLB_HEADER_SIZE, GLB_JSON_CHUNK, GLB_JSON_PADDING, GLB_LENGTH_AT, GLB_MAGIC, GLB_SCALE_NODE_NAME, GLB_VERSION, GLB_VERSION_AT,
 } from "./glb.constants";
 
 function rootsOf(nodes: readonly GltfNode[]): number[] {
@@ -57,9 +57,14 @@ export function glbWithRootScale(glb: Uint8Array, scale: number): Uint8Array {
         return glb;
     }
     const json = checkedJson(JSON.parse(new TextDecoder().decode(glb.subarray(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE, jsonEnd))));
-    const text = new TextEncoder().encode(JSON.stringify(scaledJson(json, scale)));
-    const padded = Math.ceil(text.length / GLB_ALIGNMENT) * GLB_ALIGNMENT;
-    const rest = glb.subarray(jsonEnd);
+    return glbWithJson(scaledJson(json, scale), glb.subarray(jsonEnd));
+}
+
+const paddedLength = (length: number): number => Math.ceil(length / GLB_ALIGNMENT) * GLB_ALIGNMENT;
+
+function glbWithJson(json: object, rest: Uint8Array): Uint8Array {
+    const text = new TextEncoder().encode(JSON.stringify(json));
+    const padded = paddedLength(text.length);
     const result = new Uint8Array(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded + rest.length);
     const out = new DataView(result.buffer);
     out.setUint32(0, GLB_MAGIC, true);
@@ -71,4 +76,18 @@ export function glbWithRootScale(glb: Uint8Array, scale: number): Uint8Array {
     result.fill(GLB_JSON_PADDING, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + text.length, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded);
     result.set(rest, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded);
     return result;
+}
+
+export function glbFileOf(json: object, binary: Uint8Array): Uint8Array {
+    if (binary.length === 0) {
+        return glbWithJson(json, binary);
+    }
+    const padded = paddedLength(binary.length);
+    const chunk = new Uint8Array(GLB_CHUNK_HEADER_SIZE + padded);
+    const view = new DataView(chunk.buffer);
+    view.setUint32(0, padded, true);
+    view.setUint32(GLB_CHUNK_TYPE_AT, GLB_BIN_CHUNK, true);
+    chunk.set(binary, GLB_CHUNK_HEADER_SIZE);
+    chunk.fill(GLB_BIN_PADDING, GLB_CHUNK_HEADER_SIZE + binary.length);
+    return glbWithJson(json, chunk);
 }

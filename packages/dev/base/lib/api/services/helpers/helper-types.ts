@@ -149,6 +149,28 @@ export interface GltfJson {
 
 export type UnitOfLength = `${Inputs.Base.unitOfLengthEnum}`;
 
+export type UvMapping = `${Inputs.Base.uvMappingEnum}`;
+
+export interface UvFace {
+    readonly positions: ArrayLike<number>;
+    readonly indices: ArrayLike<number>;
+    readonly normals?: ArrayLike<number> | undefined;
+    readonly uvs?: ArrayLike<number> | undefined;
+}
+
+export interface UvPlacement {
+    readonly size: readonly [number, number];
+    readonly rotation: number;
+    readonly offset: readonly [number, number];
+}
+
+export interface UvScales {
+    readonly u: number;
+    readonly v: number;
+    readonly mirrored: boolean;
+    readonly upsideDown: boolean;
+}
+
 export type StrokePoint = readonly [number, number];
 
 export interface StrokeGlyph {

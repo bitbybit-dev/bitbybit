@@ -27,6 +27,9 @@ const CLOSED_CORNER_THICKNESS = 2;
 const VOLUME_SHARE = 1e-6;
 const PLAIN_LID_VOLUME = 19_200;
 const HIGHEST_RISE = 15;
+const SHELF_LENGTH = 800;
+const LONGER_SHELF = 1200;
+const SHELF_THICKNESS = 18;
 const PORTS_APART = Math.PI * (LARGEST_PORT * LARGEST_PORT - SMALLEST_PORT * SMALLEST_PORT) * CLOSED_CORNER_THICKNESS;
 
 interface GuideRecord {
@@ -62,9 +65,37 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document, a domed lid, a soap bar, a planter, five sheet metal documents and an assembly document", () => {
+    it("should show a part document, a domed lid, a soap bar, a planter, five sheet metal documents, a textured shelf and an assembly document", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "shelf.design.json", "hinge.design.json"]);
+    });
+
+    it("should show a plywood shelf whose walnut top keeps its grain's scale when the shelf is made longer", () => {
+        // Arrange
+        const document = documents.get("shelf.design.json")!;
+        const builtAt = (length: number): Models.OCCT.DesignBuildResult<TopoDS_Shape> => occt.design.build({ document, parameters: { length } });
+
+        // Act
+        const issues = occt.design.validate({ document });
+        const builds = [SHELF_LENGTH, LONGER_SHELF].map(builtAt);
+
+        // Assert
+        expect(issues).toEqual([]);
+        builds.forEach(result => {
+            const part = result.parts[0]!;
+            const look = part.appearance!;
+            expect(result.issues).toEqual([]);
+            expect([part.material?.id, look.maps?.size, look.mapping?.mode]).toEqual(["plywood", [400, 400], "box"]);
+            expect(look.faces).toEqual([{
+                indexes: [expect.any(Number)], material: "walnut", roughness: 0.5, mapping: { mode: "planar" },
+                maps: { size: [600, 150], baseColor: { url: "textures/walnut-color.jpg" }, normal: { url: "textures/walnut-normal.png", strength: 0.8 } },
+            }]);
+            const top = occt.shapes.face.getFace({ shape: part.shape, index: look.faces[0]!.indexes[0]! });
+            const box = occt.analysis.measure.tightBoundingBox({ shape: top });
+            top.delete();
+            expect(box.center[1]).toBeCloseTo(SHELF_THICKNESS, DEGREE_PLACES);
+            expect(box.size[1]).toBeCloseTo(0, DEGREE_PLACES);
+        });
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {

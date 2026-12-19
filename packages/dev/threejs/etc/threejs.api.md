@@ -118,6 +118,8 @@ namespace Base_3 {
     // (undocumented)
     type ColorRGBA = Base_2.ColorRGBA;
     // (undocumented)
+    type coordinateSystemEnum = Base_2.coordinateSystemEnum;
+    // (undocumented)
     type Frame = Base_2.Frame;
     // (undocumented)
     type horizontalAlignEnum = Base_2.horizontalAlignEnum;
@@ -152,42 +154,46 @@ namespace Base_3 {
     type TransformMatrix = Base_2.TransformMatrix;
     // (undocumented)
     type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
-    // (undocumented)
-    type TransformMatrixes = Base_2.TransformMatrixes;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     horizontalAlignEnum: typeof import("@bitbybit-dev/base").Base.horizontalAlignEnum;
     // (undocumented)
-    type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
+    type TransformMatrixes = Base_2.TransformMatrixes;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     verticalAlignmentEnum: typeof import("@bitbybit-dev/base").Base.verticalAlignmentEnum;
     // (undocumented)
-    type Triangle3 = Base_2.Triangle3;
+    type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     topBottomEnum: typeof import("@bitbybit-dev/base").Base.topBottomEnum;
     // (undocumented)
-    type TrianglePlane3 = Base_2.TrianglePlane3;
+    type Triangle3 = Base_2.Triangle3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     basicAlignmentEnum: typeof import("@bitbybit-dev/base").Base.basicAlignmentEnum;
     // (undocumented)
-    type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    type TrianglePlane3 = Base_2.TrianglePlane3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     unitOfLengthEnum: typeof import("@bitbybit-dev/base").Base.unitOfLengthEnum;
     // (undocumented)
-    type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    type unitOfLengthEnum = Base_2.unitOfLengthEnum;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     upAxisConversionEnum: typeof import("@bitbybit-dev/base").Base.upAxisConversionEnum;
+    // (undocumented)
+    type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    coordinateSystemEnum: typeof import("@bitbybit-dev/base").Base.coordinateSystemEnum;
     // (undocumented)
     type Vector2 = Base_2.Vector2;
     const // (undocumented)
@@ -935,7 +941,7 @@ namespace Draw_2 {
         upAxis?: Base_3.upAxisConversionEnum | undefined;
     }
     class DrawOcctShapeOptions {
-        constructor(faceOpacity?: number, edgeOpacity?: number, edgeColour?: Base_3.Color, faceMaterial?: Base_3.Material, faceColour?: Base_3.Color, edgeWidth?: number, drawEdges?: boolean, drawFaces?: boolean, drawVertices?: boolean, vertexColour?: Base_3.Color, vertexSize?: number, precision?: number, drawEdgeIndexes?: boolean, edgeIndexHeight?: number, edgeIndexColour?: Base_3.Color, drawFaceIndexes?: boolean, faceIndexHeight?: number, faceIndexColour?: Base_3.Color, drawTwoSided?: boolean, backFaceColour?: Base_3.Color, backFaceOpacity?: number, edgeArrowSize?: number, edgeArrowAngle?: number, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, drawIsoCurves?: boolean, isoCurvesU?: number, isoCurvesV?: number, isoCurvesColour?: Base_3.Color, surfaceAnalysis?: Inputs_3.OCCT.surfaceAnalysisEnum, draftDirection?: Base_3.Vector3, analysisMin?: number, analysisMax?: number, edgeContrast?: number, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, edgeWidthBySize?: boolean, wireColour?: Base_3.Color);
+        constructor(faceOpacity?: number, edgeOpacity?: number, edgeColour?: Base_3.Color, faceMaterial?: Base_3.Material, faceColour?: Base_3.Color, edgeWidth?: number, drawEdges?: boolean, drawFaces?: boolean, drawVertices?: boolean, vertexColour?: Base_3.Color, vertexSize?: number, precision?: number, drawEdgeIndexes?: boolean, edgeIndexHeight?: number, edgeIndexColour?: Base_3.Color, drawFaceIndexes?: boolean, faceIndexHeight?: number, faceIndexColour?: Base_3.Color, drawTwoSided?: boolean, backFaceColour?: Base_3.Color, backFaceOpacity?: number, edgeArrowSize?: number, edgeArrowAngle?: number, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, drawIsoCurves?: boolean, isoCurvesU?: number, isoCurvesV?: number, isoCurvesColour?: Base_3.Color, surfaceAnalysis?: Inputs_3.OCCT.surfaceAnalysisEnum, draftDirection?: Base_3.Vector3, analysisMin?: number, analysisMax?: number, edgeContrast?: number, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, edgeWidthBySize?: boolean, wireColour?: Base_3.Color, shownIn?: Base_3.coordinateSystemEnum);
         allowQualityDecrease?: boolean | undefined;
         analysisMax?: number | undefined;
         analysisMin?: number | undefined;
@@ -972,6 +978,7 @@ namespace Draw_2 {
         precision?: number | undefined;
         precisionShare?: number | undefined;
         relativeDeflection?: boolean | undefined;
+        shownIn?: Base_3.coordinateSystemEnum | undefined;
         surfaceAnalysis?: Inputs_3.OCCT.surfaceAnalysisEnum | undefined;
         vertexColour?: Base_3.Color | undefined;
         vertexSize?: number | undefined;
@@ -5569,6 +5576,16 @@ namespace Mesh {
         constructor(mesh?: Base.IndexedMesh);
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class MappedUvsDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
     class MeshDto {
         constructor(mesh?: Base.Mesh3);
         mesh: Base.Mesh3;
@@ -5652,6 +5669,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_8.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_8.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedUvsDto = WithDefaults<Inputs_8.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
     type MeshDto = Inputs_8.Mesh.MeshDto;
     // (undocumented)

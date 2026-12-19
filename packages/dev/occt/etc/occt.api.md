@@ -222,6 +222,7 @@ namespace Base {
         positions: number[];
         indices: number[];
         normals?: number[];
+        uvs?: number[];
     };
     type Line2 = {
         start: Base.Point2;
@@ -669,6 +670,25 @@ namespace Base {
         yUpToZUp = "yUpToZUp",
         // (undocumented)
         zUpToYUp = "zUpToYUp"
+    }
+    // @beta
+    enum uvMappingEnum {
+        // (undocumented)
+        auto = "auto",
+        // (undocumented)
+        box = "box",
+        // (undocumented)
+        cylindrical = "cylindrical",
+        // (undocumented)
+        planar = "planar",
+        // (undocumented)
+        spherical = "spherical",
+        // (undocumented)
+        surface = "surface",
+        // (undocumented)
+        triplanar = "triplanar",
+        // (undocumented)
+        uv = "uv"
     }
     type Vector2 = [number, number];
     type Vector3 = [number, number, number];
@@ -2362,6 +2382,10 @@ interface DesignAppearance {
     emissiveStrength?: DesignNumber;
     // (undocumented)
     faces?: DesignFaceAppearance[];
+    // @beta
+    mapping?: DesignMapping;
+    // @beta
+    maps?: DesignMaps;
     // (undocumented)
     metallic?: DesignNumber;
     // (undocumented)
@@ -2522,6 +2546,10 @@ interface DesignBuiltAppearance {
     emissiveStrength?: number;
     // (undocumented)
     faces: DesignBuiltFaceAppearance[];
+    // @beta
+    mapping?: DesignBuiltMapping;
+    // @beta
+    maps?: DesignBuiltMaps;
     // (undocumented)
     metallic?: number;
     // (undocumented)
@@ -2584,12 +2612,26 @@ interface DesignBuiltFaceAppearance {
     emissiveStrength?: number;
     // (undocumented)
     indexes: number[];
+    // @beta
+    mapping?: DesignBuiltMapping;
+    // @beta
+    maps?: DesignBuiltMaps;
+    // @beta
+    material?: string;
     // (undocumented)
     metallic?: number;
     // (undocumented)
     opacity?: number;
     // (undocumented)
     roughness?: number;
+}
+
+// @beta
+interface DesignBuiltImage {
+    // (undocumented)
+    sha256?: string;
+    // (undocumented)
+    url: string;
 }
 
 // @public
@@ -2613,6 +2655,32 @@ interface DesignBuiltJoint {
     to?: string;
     // (undocumented)
     type: DesignJointType;
+}
+
+// @beta
+interface DesignBuiltMapping {
+    // (undocumented)
+    frame?: Base.Frame;
+    // (undocumented)
+    mode: `${Base.uvMappingEnum}`;
+}
+
+// @beta
+interface DesignBuiltMaps {
+    // (undocumented)
+    baseColor?: DesignBuiltImage;
+    // (undocumented)
+    emissive?: DesignBuiltImage;
+    // (undocumented)
+    normal?: DesignBuiltWeightedImage;
+    // (undocumented)
+    offset?: Base.Vector2;
+    // (undocumented)
+    orm?: DesignBuiltWeightedImage;
+    // (undocumented)
+    rotation?: number;
+    // (undocumented)
+    size: Base.Vector2;
 }
 
 // @public
@@ -2703,6 +2771,12 @@ interface DesignBuiltSketch<T> {
     id: string;
     // (undocumented)
     shape: T;
+}
+
+// @beta
+interface DesignBuiltWeightedImage extends DesignBuiltImage {
+    // (undocumented)
+    strength?: number;
 }
 
 // @public
@@ -2902,6 +2976,12 @@ interface DesignFaceAppearance {
     emissiveStrength?: DesignNumber;
     // (undocumented)
     faces: DesignFaceReference;
+    // @beta
+    mapping?: DesignMapping;
+    // @beta
+    maps?: DesignMaps;
+    // @beta
+    material?: DesignText;
     // (undocumented)
     metallic?: DesignNumber;
     // (undocumented)
@@ -3263,6 +3343,12 @@ interface DesignHolePosition {
     y: DesignNumber;
 }
 
+// @beta
+interface DesignImage {
+    // (undocumented)
+    asset: string;
+}
+
 // @public
 interface DesignImportFeature extends DesignFeatureBase {
     // (undocumented)
@@ -3411,6 +3497,34 @@ interface DesignMachiningFeatureBase extends DesignFeatureBase {
     flip?: boolean;
     // (undocumented)
     on: DesignFaceReference;
+}
+
+// @beta
+interface DesignMapping {
+    // (undocumented)
+    align?: DesignEdgeReference;
+    // (undocumented)
+    frame?: DesignFrame;
+    // (undocumented)
+    mode: `${Base.uvMappingEnum}`;
+}
+
+// @beta
+interface DesignMaps {
+    // (undocumented)
+    baseColor?: DesignImage;
+    // (undocumented)
+    emissive?: DesignImage;
+    // (undocumented)
+    normal?: DesignWeightedImage;
+    // (undocumented)
+    offset?: [DesignNumber, DesignNumber];
+    // (undocumented)
+    orm?: DesignWeightedImage;
+    // (undocumented)
+    rotation?: DesignNumber;
+    // (undocumented)
+    size: [DesignNumber, DesignNumber];
 }
 
 // @public
@@ -4517,6 +4631,12 @@ interface DesignUnits {
     angle?: "deg";
     // (undocumented)
     length?: "mm" | "cm" | "m" | "in";
+}
+
+// @beta
+interface DesignWeightedImage extends DesignImage {
+    // (undocumented)
+    strength?: DesignNumber;
 }
 
 // @public
@@ -10081,6 +10201,16 @@ namespace Mesh {
         constructor(mesh?: Base.IndexedMesh);
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class MappedUvsDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
     class MeshDto {
         constructor(mesh?: Base.Mesh3);
         mesh: Base.Mesh3;
@@ -10164,6 +10294,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_3.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_3.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedUvsDto = WithDefaults<Inputs_3.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
     type MeshDto = Inputs_3.Mesh.MeshDto;
     // (undocumented)
@@ -10781,9 +10913,17 @@ declare namespace OCCT {
         DesignSubdFeature,
         DesignThickenSide,
         DesignSubdThickenFeature,
+        DesignImage,
+        DesignWeightedImage,
+        DesignMaps,
+        DesignMapping,
         DesignIssue,
         DesignFeatureReport,
         DesignRepair,
+        DesignBuiltImage,
+        DesignBuiltWeightedImage,
+        DesignBuiltMaps,
+        DesignBuiltMapping,
         DesignBuiltFaceAppearance,
         DesignBuiltAppearance,
         DesignBuiltEdgeAppearance,

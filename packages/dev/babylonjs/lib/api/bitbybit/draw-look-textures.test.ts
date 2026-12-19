@@ -1,0 +1,230 @@
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
+import * as BABYLON from "@babylonjs/core";
+import { Tag } from "@bitbybit-dev/core";
+import type * as Models from "@bitbybit-dev/core/lib/api/models";
+import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
+import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
+import { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
+import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
+import { Context } from "../context";
+import { DrawHelper } from "../draw-helper";
+import * as Inputs from "../inputs";
+import { meshBuffersOf } from "../__mocks__/mesh-buffers";
+import { BabylonNode } from "./babylon/node";
+import { Draw } from "./draw";
+
+const SIDE = 2;
+
+const floorBuffers = (): Inputs.OCCT.DecomposedMeshBuffersDto => {
+    const face = new Inputs.OCCT.DecomposedFaceDto();
+    face.faceIndex = 0;
+    face.vertexCoord = [0, 0, 0, SIDE, 0, 0, SIDE, SIDE, 0, 0, SIDE, 0];
+    face.normalCoord = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1];
+    face.triIndexes = [0, 1, 2, 0, 2, 3];
+    face.numberOfTriangles = 2;
+    const mesh = new Inputs.OCCT.DecomposedMeshDto([face], []);
+    mesh.pointsList = [];
+    return meshBuffersOf(mesh);
+};
+
+const shapeA: Inputs.OCCT.TopoDSShapePointer = { hash: 101, type: "occ-shape" };
+const shapeB: Inputs.OCCT.TopoDSShapePointer = { hash: 102, type: "occ-shape" };
+
+const wood: Models.OCCT.DesignBuiltMaps = {
+    size: [SIDE, SIDE],
+    baseColor: { url: "https://example.com/wood.png", sha256: "aa" },
+    normal: { url: "https://example.com/wood-normal.png", strength: 0.5 },
+    orm: { url: "https://example.com/wood-orm.png", strength: 0.8 },
+    emissive: { url: "https://example.com/wood-glow.png" },
+};
+
+const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
+
+const surfaceOf = (drawn: BABYLON.Mesh): BABYLON.Mesh => drawn.getChildMeshes(true).find((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh)!;
+
+const tidy = (values: ArrayLike<number> | null): number[] => Array.from(values ?? []).map(value => Math.round(value * 1e6) / 1e6 + 0);
+
+describe("drawing shapes whose looks draw images in BabylonJS", () => {
+    let engine: BABYLON.NullEngine;
+    let scene: BABYLON.Scene;
+    let draw: Draw;
+    let drawHelper: DrawHelper;
+
+    beforeEach(() => {
+        engine = new BABYLON.NullEngine();
+        scene = new BABYLON.Scene(engine);
+        scene.metadata = { shadowGenerators: [] };
+        const context = new Context();
+        context.scene = scene;
+        const jscadWorkerManager = new JSCADWorkerManager();
+        const occtWorkerManager = new OCCTWorkerManager();
+        drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
+        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const workerCall: Mock = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => floorBuffers())));
+        occtWorkerManager.genericCallToWorkerPromise = workerCall;
+    });
+
+    afterEach(() => {
+        scene.dispose();
+        engine.dispose();
+    });
+
+    it("should lay the images' coordinates as a left-handed scene shows the faces and put each image in its slot, read without a flip", async () => {
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: wood, mapping: { mode: "box" }, faces: [] } }, options: options() });
+
+        // Assert
+        const surface = surfaceOf(drawn);
+        const material = surface.material as BABYLON.PBRMetallicRoughnessMaterial;
+        const [base, normal, orm, glow] = [material.baseTexture, material.normalTexture, material.metallicRoughnessTexture, material.emissiveTexture] as BABYLON.Texture[];
+        expect(tidy(surface.getVerticesData(BABYLON.VertexBuffer.UVKind))).toStrictEqual([0, 0, -1, 0, -1, -1, 0, -1]);
+        expect([base!.url, normal!.url, orm!.url, glow!.url]).toStrictEqual([wood.baseColor!.url, wood.normal!.url, wood.orm!.url, wood.emissive!.url]);
+        expect([base!.invertY, normal!.invertY, orm!.invertY, glow!.invertY]).toStrictEqual([false, false, false, false]);
+        expect([base!.gammaSpace, normal!.gammaSpace, orm!.gammaSpace, glow!.gammaSpace]).toStrictEqual([true, false, false, true]);
+        expect(normal!.level).toBe(0.5);
+        expect([material.invertNormalMapX, material.invertNormalMapY]).toStrictEqual([true, false]);
+        expect(material.occlusionTexture).toBe(orm);
+        expect(material.occlusionStrength).toBe(0.8);
+        expect([material.baseColor.toHexString(), material.metallic, material.roughness, material.emissiveColor.toHexString()]).toStrictEqual(["#FFFFFF", 1, 1, "#FFFFFF"]);
+    });
+
+    it("should upload no coordinates and put no images on a shape whose looks draw none", async () => {
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", faces: [] } }, options: options() });
+
+        // Assert
+        const surface = surfaceOf(drawn);
+        expect(surface.getVerticesData(BABYLON.VertexBuffer.UVKind)).toBeNull();
+        expect((surface.material as BABYLON.PBRMetallicRoughnessMaterial).baseTexture).toBeNull();
+    });
+
+    it("should share one texture between the materials that draw the same image, and dispose it with the last of them", async () => {
+        // Arrange
+        const image = { size: [SIDE, SIDE] as Inputs.Base.Vector2, baseColor: { url: "https://example.com/oak.png", sha256: "bb" } };
+        const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps: image, faces: [] } }, options: options() });
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: { ...image, baseColor: { url: "https://cdn.example.com/oak.png", sha256: "bb" } }, faces: [] } }, options: options() });
+        const [redMaterial, blueMaterial] = [surfaceOf(red).material!, surfaceOf(blue).material!] as BABYLON.PBRMetallicRoughnessMaterial[];
+        const texture = redMaterial!.baseTexture!;
+
+        // Act
+        redMaterial!.dispose();
+        const afterFirst = scene.textures.includes(texture);
+        blueMaterial!.dispose();
+
+        // Assert
+        expect(blueMaterial!.baseTexture).toBe(texture);
+        expect(afterFirst).toBe(true);
+        expect(scene.textures.includes(texture)).toBe(false);
+    });
+
+    it("should give the same normal image a texture of its own for each strength", async () => {
+        // Arrange
+        const bumpy = (strength: number): Models.OCCT.DesignBuiltAppearance => ({ maps: { size: [SIDE, SIDE], normal: { url: "https://example.com/n.png", strength } }, faces: [] });
+
+        // Act
+        const soft = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: bumpy(0.5) }, options: options() });
+        const hard = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: bumpy(2) }, options: options() });
+
+        // Assert
+        const [softNormal, hardNormal] = [soft, hard].map(drawn => (surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial).normalTexture!);
+        expect(softNormal).not.toBe(hardNormal);
+        expect([softNormal!.level, hardNormal!.level]).toStrictEqual([0.5, 2]);
+    });
+
+    it("should lay the images and read a normal map for the scene's handedness, with a material for each handedness", async () => {
+        // Arrange
+        const bumpy: Models.OCCT.DesignBuiltAppearance = { maps: { size: [SIDE, SIDE], normal: { url: "https://example.com/n.png" } }, faces: [] };
+        const left = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: bumpy }, options: options() });
+        scene.useRightHandedSystem = true;
+
+        // Act
+        const right = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: bumpy }, options: options() });
+
+        // Assert
+        const [leftMaterial, rightMaterial] = [left, right].map(drawn => surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial);
+        expect([leftMaterial!.invertNormalMapX, leftMaterial!.invertNormalMapY]).toStrictEqual([true, false]);
+        expect([rightMaterial!.invertNormalMapX, rightMaterial!.invertNormalMapY]).toStrictEqual([false, true]);
+        expect(rightMaterial).not.toBe(leftMaterial);
+        expect([left, right].map(drawn => tidy(surfaceOf(drawn).getVerticesData(BABYLON.VertexBuffer.UVKind)))).toStrictEqual([[0, 0, -1, 0, -1, -1, 0, -1], [0, 0, 1, 0, 1, -1, 0, -1]]);
+    });
+
+    it("should lay the images for the coordinate system the options name, reading the normal map for the scene's", async () => {
+        // Arrange
+        const bumpy: Models.OCCT.DesignBuiltAppearance = { maps: { size: [SIDE, SIDE], normal: { url: "https://example.com/n.png" } }, faces: [] };
+        const seenRightHanded = { ...options(), shownIn: Inputs.Base.coordinateSystemEnum.rightHanded };
+        const mirrored = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: bumpy }, options: seenRightHanded });
+        scene.useRightHandedSystem = true;
+
+        // Act
+        const seenLeftHanded = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: bumpy }, options: { ...options(), shownIn: Inputs.Base.coordinateSystemEnum.leftHanded } });
+
+        // Assert
+        const material = surfaceOf(mirrored).material as BABYLON.PBRMetallicRoughnessMaterial;
+        expect([mirrored, seenLeftHanded].map(drawn => tidy(surfaceOf(drawn).getVerticesData(BABYLON.VertexBuffer.UVKind)))).toStrictEqual([[0, 0, 1, 0, 1, -1, 0, -1], [0, 0, -1, 0, -1, -1, 0, -1]]);
+        expect([material.invertNormalMapX, material.invertNormalMapY]).toStrictEqual([true, false]);
+    });
+
+    it("should lay a design build's images for the coordinate system the options name, and lay them again when it changes", async () => {
+        // Arrange
+        const part: Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> = { id: "deck", itemKey: "deck-item", buildKey: "deck-build", name: "deck", body: "deck", shape: shapeA, shapeHash: "deck-shape", faceNames: [], properties: {}, connectors: [], parameters: {}, appearance: { maps: wood, mapping: { mode: "box" }, faces: [] } };
+        const build: Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> = { parts: [part], report: [], issues: [], parameters: {}, units: { length: "mm", angle: "deg" }, up: "y" };
+        const textured = (drawn: BABYLON.Mesh): number[][] => drawn.getChildMeshes(false).filter((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh && child.getVerticesData(BABYLON.VertexBuffer.UVKind) !== null).map(surface => tidy(surface.getVerticesData(BABYLON.VertexBuffer.UVKind)));
+        const first = await draw.drawAnyAsync({ entity: build, options: { ...options(), shownIn: Inputs.Base.coordinateSystemEnum.rightHanded } });
+        const seenRightHanded = textured(first);
+
+        // Act
+        const again = await draw.drawAnyAsync({ entity: build, options: options(), babylonMesh: first });
+
+        // Assert
+        expect(seenRightHanded).toStrictEqual([[0, 0, 1, 0, 1, -1, 0, -1]]);
+        expect(textured(again)).toStrictEqual([[0, 0, -1, 0, -1, -1, 0, -1]]);
+    });
+
+    it("should lay coordinates on the faces of a design build's textured part", async () => {
+        // Arrange
+        const part: Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> = { id: "deck", itemKey: "deck-item", buildKey: "deck-build", name: "deck", body: "deck", shape: shapeA, shapeHash: "deck-shape", faceNames: [], properties: {}, connectors: [], parameters: {}, appearance: { maps: wood, mapping: { mode: "box" }, faces: [] } };
+        const build: Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> = { parts: [part], report: [], issues: [], parameters: {}, units: { length: "mm", angle: "deg" }, up: "y" };
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: build, options: options() });
+
+        // Assert
+        const surfaces = drawn.getChildMeshes(false).filter((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh && child.getVerticesData(BABYLON.VertexBuffer.UVKind) !== null);
+        expect(surfaces.map(surface => tidy(surface.getVerticesData(BABYLON.VertexBuffer.UVKind)))).toStrictEqual([[0, 0, -1, 0, -1, -1, 0, -1]]);
+    });
+
+    it("should lay a placed part's images on its own faces, the same at every placement and after the placements move and turn", async () => {
+        // Arrange
+        const part: Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> = { id: "deck", itemKey: "deck-item", buildKey: "deck-build", name: "deck", body: "deck", shape: shapeA, shapeHash: "deck-shape", faceNames: [], properties: {}, connectors: [], parameters: {}, appearance: { maps: wood, mapping: { mode: "box" }, faces: [] } };
+        const placed = (worlds: Inputs.Base.TransformMatrix[]): Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> => ({
+            parts: [part], report: [], issues: [], parameters: {}, units: { length: "mm", angle: "deg" }, up: "y",
+            components: worlds.map((world, index): Models.OCCT.DesignBuiltComponent => ({ path: `deck/${index}`, name: `deck ${index}`, part: "deck", matrix: world, world, properties: {} })),
+        });
+        const textured = (drawn: BABYLON.Mesh): BABYLON.Mesh[] => drawn.getChildMeshes(false).filter((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh && child.getVerticesData(BABYLON.VertexBuffer.UVKind) !== null);
+        const movedAlongX: Inputs.Base.TransformMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 50, 0, 0, 1];
+        const turnedAboutZ: Inputs.Base.TransformMatrix = [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 30, 0, 1];
+        const drawn = await draw.drawAnyAsync({ entity: placed([movedAlongX, turnedAboutZ]), options: options() });
+        const first = textured(drawn).map(surface => tidy(surface.getVerticesData(BABYLON.VertexBuffer.UVKind)));
+
+        // Act
+        const moved = await draw.drawAnyAsync({ entity: placed([turnedAboutZ, movedAlongX]), options: options(), babylonMesh: drawn });
+
+        // Assert
+        const surfaces = textured(moved);
+        expect(first).toStrictEqual([[0, 0, -1, 0, -1, -1, 0, -1]]);
+        expect(surfaces.map(surface => tidy(surface.getVerticesData(BABYLON.VertexBuffer.UVKind)))).toStrictEqual(first);
+        expect(surfaces.map(surface => surface.thinInstanceCount)).toStrictEqual([2]);
+    });
+
+    it("should dispose the textures it holds with the helper", async () => {
+        // Arrange
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: wood, faces: [] } }, options: options() });
+        const texture = (surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial).baseTexture!;
+
+        // Act
+        drawHelper.dispose();
+
+        // Assert
+        expect(scene.textures.includes(texture)).toBe(false);
+    });
+});

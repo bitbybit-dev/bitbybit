@@ -5,6 +5,7 @@ import { isFrameShaped, pointToWorld, squareFrame } from "@bitbybit-dev/base/lib
 import type { ShapeWithAppearance } from "./draw-appearance";
 import type { DrawableSheetPart } from "./draw-sheet-types";
 import { isDrawableSheetPart } from "./draw-sheet";
+import { isLookMapping, isLookMaps } from "./draw-look-maps";
 
 /**
  * Base interface for draw options - engine-specific implementations extend this
@@ -379,7 +380,8 @@ export class DrawCore {
     /**
      * Whether the entity is a kernel shape with an appearance to draw it in: a `shape` the OCCT
      * kernel returned and, when given, an `appearance` whose `faces` and `edges` entries each list
-     * integer indexes, with colors given as strings. A shape with roles, such as a sheet metal part or
+     * integer indexes, with colors given as strings and images and their mapping as `isLookMaps`
+     * and `isLookMapping` ask. A shape with roles, such as a sheet metal part or
      * a gear with its faces named, carries no appearance and is one too, so it draws as its `shape`.
      */
     detectShapeWithAppearance(entity: unknown): entity is ShapeWithAppearance {
@@ -596,7 +598,9 @@ function isFiniteNumber(value: unknown): value is number {
 
 function isLookValues(value: Record<string, unknown>): boolean {
     return ["color", "emissive"].every(key => value[key] === undefined || typeof value[key] === "string")
-        && ["metallic", "roughness", "opacity", "emissiveStrength"].every(key => value[key] === undefined || isFiniteNumber(value[key]));
+        && ["metallic", "roughness", "opacity", "emissiveStrength"].every(key => value[key] === undefined || isFiniteNumber(value[key]))
+        && (value["maps"] === undefined || isLookMaps(value["maps"]))
+        && (value["mapping"] === undefined || isLookMapping(value["mapping"]));
 }
 
 function isIndexList(value: unknown): boolean {

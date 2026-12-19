@@ -72,8 +72,12 @@ export const DOCUMENT_KEYS = {
     joint: ["id", "type", "component", "connector", "to", "flip", "angle", "offset", "limits"],
     jointLimits: ["angle", "offset"],
     material: ["id", "name", "density", "standard", "appearance", "properties", "sheet"],
-    appearance: ["color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "edgeColor", "faces", "edges"],
-    faceAppearance: ["faces", "color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength"],
+    appearance: ["color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "edgeColor", "maps", "mapping", "faces", "edges"],
+    faceAppearance: ["faces", "material", "color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "maps", "mapping"],
+    maps: ["size", "rotation", "offset", "baseColor", "normal", "orm", "emissive"],
+    image: ["asset"],
+    weightedImage: ["asset", "strength"],
+    mapping: ["mode", "frame", "align"],
     edgeAppearance: ["edges", "color"],
     asset: ["id", "uri", "sha256", "mediaType"],
 };
@@ -926,13 +930,80 @@ export function checkProperties(value: unknown, path: string, known: Known): voi
     }
 }
 
-function checkLook(value: Record<string, unknown>, path: string, known: Known): void {
+function checkLook(value: Record<string, unknown>, path: string, known: Known, onBody: boolean): void {
     checkColor(value["color"], pointer(path, "color"), known);
     checkColor(value["emissive"], pointer(path, "emissive"), known);
     for (const key of ["metallic", "roughness", "opacity", "emissiveStrength"]) {
         if (value[key] !== undefined) {
             checkNumber(value[key], pointer(path, key), known);
         }
+    }
+    optional(checkMaps)(value["maps"], pointer(path, "maps"), known);
+    if (value["mapping"] !== undefined) {
+        checkMapping(value["mapping"], pointer(path, "mapping"), known, onBody);
+    }
+}
+
+const IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp", "image/ktx2"];
+const MAPPING_MODES = oneOf(Object.values(Inputs.Base.uvMappingEnum), false);
+
+function twoNumbers(what: string): Check {
+    return (value, path, known) => {
+        if (!Array.isArray(value) || value.length !== 2) {
+            throw new DesignProblem(path, `${what} is two numbers or expressions`);
+        }
+        value.forEach((each, index) => checkNumber(each, pointer(path, index), known));
+    };
+}
+
+function image(weighted: boolean): Check {
+    return (value, path, known) => {
+        const checked = weighted
+            ? checkObject(value, DOCUMENT_KEYS.weightedImage, path, false, "an image { asset, strength? }")
+            : checkObject(value, DOCUMENT_KEYS.image, path, false, "an image { asset }");
+        checkAsset(checked["asset"], pointer(path, "asset"), known);
+        const mediaType = known.mediaTypes.get(checked["asset"] as string);
+        if (mediaType !== undefined && !IMAGE_MEDIA_TYPES.includes(mediaType.split(";")[0]!.trim().toLowerCase())) {
+            throw new DesignProblem(pointer(path, "asset"), `the asset "${String(checked["asset"])}" is ${mediaType}, where an image is one of ${IMAGE_MEDIA_TYPES.join(", ")}`);
+        }
+        optional(checkNumber)(checked["strength"], pointer(path, "strength"), known);
+    };
+}
+
+const checkMaps: Check = (value, path, known) => {
+    const maps = checkObject(value, DOCUMENT_KEYS.maps, path, false, "maps { size, rotation?, offset?, baseColor?, normal?, orm?, emissive? }");
+    twoNumbers("a size, its width and height,")(maps["size"], pointer(path, "size"), known);
+    optional(checkNumber)(maps["rotation"], pointer(path, "rotation"), known);
+    optional(twoNumbers("an offset, right and up,"))(maps["offset"], pointer(path, "offset"), known);
+    for (const key of ["baseColor", "emissive"]) {
+        optional(image(false))(maps[key], pointer(path, key), known);
+    }
+    for (const key of ["normal", "orm"]) {
+        optional(image(true))(maps[key], pointer(path, key), known);
+    }
+};
+
+function checkMapping(value: unknown, path: string, known: Known, onBody: boolean): void {
+    const mapping = checkObject(value, DOCUMENT_KEYS.mapping, path, false, "a mapping { mode, frame?, align? }");
+    MAPPING_MODES(mapping["mode"], pointer(path, "mode"));
+    optional(checkFrame)(mapping["frame"], pointer(path, "frame"), known);
+    if (mapping["align"] === undefined) {
+        return;
+    }
+    if (!onBody) {
+        throw new DesignProblem(pointer(path, "align"), "a material's look is shared by parts, so it aligns to no edge: align the part's mapping, or a face entry's");
+    }
+    if (mapping["frame"] !== undefined) {
+        throw new DesignProblem(pointer(path, "align"), "a mapping takes a frame or an edge to align to, not both");
+    }
+    checkEdges(mapping["align"], pointer(path, "align"), known);
+}
+
+function checkMaterialChoice(value: unknown, path: string, known: Known): void {
+    if (isExpressionObject(value)) {
+        checkTextExpression(value.expr, pointer(path, "expr"), known);
+    } else if (value !== undefined && (typeof value !== "string" || !known.materials.has(value))) {
+        throw new DesignProblem(path, `${JSON.stringify(value)} is not a material of this document`);
     }
 }
 
@@ -953,7 +1024,7 @@ function checkAppearance(value: unknown, path: string, known: Known, onBody: boo
         return;
     }
     const appearance = checkObject(value, onBody ? DOCUMENT_KEYS.appearance : DOCUMENT_KEYS.appearance.filter(key => key !== "faces" && key !== "edges"), path, false, "an appearance");
-    checkLook(appearance, path, known);
+    checkLook(appearance, path, known, onBody);
     checkColor(appearance["edgeColor"], pointer(path, "edgeColor"), known);
     const faces = appearance["faces"];
     if (faces !== undefined && !Array.isArray(faces)) {
@@ -963,7 +1034,8 @@ function checkAppearance(value: unknown, path: string, known: Known, onBody: boo
         const entryPath = pointer(path, "faces", index);
         const faceAppearance = checkObject(entry, DOCUMENT_KEYS.faceAppearance, entryPath, false, "a face appearance");
         checkFaces(faceAppearance["faces"], pointer(entryPath, "faces"), known);
-        checkLook(faceAppearance, entryPath, known);
+        checkMaterialChoice(faceAppearance["material"], pointer(entryPath, "material"), known);
+        checkLook(faceAppearance, entryPath, known, onBody);
     });
     const edges = appearance["edges"];
     if (edges !== undefined && !Array.isArray(edges)) {
@@ -1016,6 +1088,9 @@ function checkAssets(document: Record<string, unknown>, known: Known, record: (r
             if (asset["sha256"] !== undefined) {
                 known.pinnedAssets.add(asset["id"]);
             }
+            if (typeof asset["mediaType"] === "string") {
+                known.mediaTypes.set(asset["id"], asset["mediaType"]);
+            }
         }
     });
     record(() => checkIdList(document["assets"], "/assets", "assets").forEach((asset, index) => {
@@ -1043,12 +1118,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
             checkText(checked["name"], pointer(path, "name"), "a name");
         }
         checkBody(checked["body"], pointer(path, "body"), known);
-        const material = checked["material"];
-        if (isExpressionObject(material)) {
-            checkTextExpression(material.expr, pointer(path, "material", "expr"), known);
-        } else if (material !== undefined && (typeof material !== "string" || !known.materials.has(material))) {
-            throw new DesignProblem(pointer(path, "material"), `${JSON.stringify(material)} is not a material of this document`);
-        }
+        checkMaterialChoice(checked["material"], pointer(path, "material"), known);
         checkAppearance(checked["appearance"], pointer(path, "appearance"), known, true);
         checkProperties(checked["properties"], pointer(path, "properties"), known);
         if (checked["connectors"] !== undefined) {
@@ -1083,7 +1153,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), subdCages: new Map(), thickenedFaces: 0, registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), mediaTypes: new Map(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), subdCages: new Map(), thickenedFaces: 0, registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */

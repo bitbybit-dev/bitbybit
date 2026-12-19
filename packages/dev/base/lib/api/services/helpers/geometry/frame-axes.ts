@@ -95,6 +95,12 @@ export const axesAlong = (origin: Vec3, normal: Vec3): FrameAxes | undefined => 
 
 export const WORLD_AXES: FrameAxes = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
+/**
+ * The ground when Y points up, as sketches lie on it: the origin, the normal along the world Y and
+ * the X axis along the world X, so the Y axis runs along minus the world Z.
+ */
+export const GROUND_AXES: FrameAxes = { origin: [0, 0, 0], x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] };
+
 export const vectorToWorld = (axes: FrameAxes, vector: Vec3): Vec3 => [
     (axes.x[0] * vector[0] + axes.y[0] * vector[1]) + axes.z[0] * vector[2],
     (axes.x[1] * vector[0] + axes.y[1] * vector[1]) + axes.z[1] * vector[2],

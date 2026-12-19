@@ -39,6 +39,11 @@ export const CONVENTION_CHANGES: readonly ConventionChange[] = [
     },
     {
         level: 1,
+        entries: ["mesh.mappedUvs"],
+        change: "Images laid on meshes: the right way round in a left-handed scene, Babylon.js's default, as they are in a right-handed one.",
+    },
+    {
+        level: 1,
         entries: ["occt.shapeToMesh", "occt.shapesToMeshes", "occt.shapeFacesToPolygonPoints", "occt.docToMesh", "occt.docToMeshes"],
         change: "Meshes made for a tool with Z up: turned, not mirrored, in a right-handed engine.",
     },

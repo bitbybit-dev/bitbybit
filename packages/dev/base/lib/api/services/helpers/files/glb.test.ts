@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glbWithRootScale } from "./glb";
+import { glbFileOf, glbWithRootScale } from "./glb";
 
 const encoder = new TextEncoder();
 
@@ -98,5 +98,41 @@ describe("glb", () => {
         expect(scaledEmpty).toEqual({ asset: { version: "2.0" }, scenes: [{ nodes: [] }] });
         expect(scaledMixed.scenes).toEqual([{ nodes: [1] }, { nodes: [] }]);
         expect(scaledMixed.nodes[1]).toEqual({ name: "unit scale", scale: [0.0254, 0.0254, 0.0254], children: [0] });
+    });
+});
+
+describe("a glb file is written round a glTF document and its binary data", () => {
+    it("should pad the JSON with spaces and the binary data with zeros to four bytes, each in its own chunk, the total in the header", () => {
+        // Arrange
+        const json = { asset: { version: "2.0" }, buffers: [{ byteLength: 5 }] };
+        const binary = new Uint8Array([9, 8, 7, 6, 5]);
+
+        // Act
+        const glb = glbFileOf(json, binary);
+
+        // Assert
+        expect(Array.from(glb)).toStrictEqual(Array.from(glbOf(json, [9, 8, 7, 6, 5])));
+    });
+
+    it("should write no binary chunk when there is no binary data", () => {
+        // Arrange
+        const json = { asset: { version: "2.0" } };
+
+        // Act
+        const glb = glbFileOf(json, new Uint8Array(0));
+
+        // Assert
+        expect(Array.from(glb)).toStrictEqual(Array.from(glbOf(json)));
+    });
+
+    it("should make a file the unit scale reads, keeping its binary chunk", () => {
+        // Arrange
+        const glb = glbFileOf({ asset: { version: "2.0" }, scenes: [{ nodes: [0] }], nodes: [{ name: "part" }] }, new Uint8Array([1, 2, 3, 4]));
+
+        // Act
+        const scaled = glbWithRootScale(glb, 0.001);
+
+        // Assert
+        expect([jsonOf(scaled).nodes[1], Array.from(scaled.subarray(scaled.length - 4))]).toStrictEqual([{ name: "unit scale", scale: [0.001, 0.001, 0.001], children: [0] }, [1, 2, 3, 4]]);
     });
 });

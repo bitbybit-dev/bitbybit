@@ -1,10 +1,10 @@
-import type { KeptDesignMesh } from "./draw-appearance";
+import type { KeptDesignMesh, LookMeshSource } from "./draw-appearance";
 import type { DrawableShapeMesh } from "./draw-helper-types";
 import type * as Inputs from "./inputs";
 
 const POSITION_SIZE = 3;
 
-type DrawableFace = DrawableShapeMesh["faceList"][number];
+type DrawableFace = { faceIndex?: unknown; vertexCoord?: unknown; triIndexes?: unknown } | undefined;
 
 function isNumberList(values: unknown): values is ArrayLike<number> {
     return Array.isArray(values) || (ArrayBuffer.isView(values) && !(values instanceof DataView));
@@ -36,10 +36,10 @@ function strayIndexOf(indexes: ArrayLike<number>, vertexCount: number): number |
  * the number `shapes.face.getFaces` gives it, so a mesh built by hand points at the face to fix.
  * Normals are not checked: a face whose normals do not match its positions gets smooth ones worked
  * out from its triangles.
- * @param mesh - The mesh as a caller or the worker hands it to a drawer
+ * @param mesh - The mesh as a caller or the worker hands it to a drawer or a writer
  * @throws Error naming the first face that cannot be drawn
  */
-export function checkDrawableMesh(mesh: DrawableShapeMesh): void {
+export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): void {
     const faces: readonly DrawableFace[] = Array.isArray(mesh?.faceList) ? mesh.faceList : [];
     faces.forEach((face, at) => {
         const positions: unknown = face?.vertexCoord;
@@ -48,12 +48,12 @@ export function checkDrawableMesh(mesh: DrawableShapeMesh): void {
             throw new Error(`${faceNameOf(face?.faceIndex, at)} cannot be drawn: its positions and its triangle indexes must each be a list of numbers.`);
         }
         if (!inThrees(positions) || !inThrees(indexes)) {
-            throw new Error(`${faceNameOf(face.faceIndex, at)} cannot be drawn: it holds ${positions.length} position values and ${indexes.length} indexes; both must be whole points and triangles, three values each.`);
+            throw new Error(`${faceNameOf(face?.faceIndex, at)} cannot be drawn: it holds ${positions.length} position values and ${indexes.length} indexes; both must be whole points and triangles, three values each.`);
         }
         const vertexCount = positions.length / POSITION_SIZE;
         const stray = strayIndexOf(indexes, vertexCount);
         if (stray !== undefined) {
-            throw new Error(`${faceNameOf(face.faceIndex, at)} cannot be drawn: a triangle points at vertex ${stray} of its ${vertexCount} vertices; indexes count the face's own vertices from 0.`);
+            throw new Error(`${faceNameOf(face?.faceIndex, at)} cannot be drawn: a triangle points at vertex ${stray} of its ${vertexCount} vertices; indexes count the face's own vertices from 0.`);
         }
     });
 }

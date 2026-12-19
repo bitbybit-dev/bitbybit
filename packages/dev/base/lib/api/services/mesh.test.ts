@@ -720,4 +720,17 @@ describe("Mesh unit tests", () => {
             expect(() => meshBitByBit.closestPointsOnMesh({ mesh: notMesh as Inputs.Base.Mesh3, points: [[0, 0, 0]] })).toThrow("`mesh` is not a list of triangles");
         });
     });
+
+    describe("mappedUvs", () => {
+        it("should lay texture coordinates as a right-handed system does when made without settings", () => {
+            // Arrange
+            const wall: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0], indices: [0, 1, 2, 0, 2, 3], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] };
+
+            // Act
+            const uvs = meshBitByBit.mappedUvs({ mesh: wall, mapping: Inputs.Base.uvMappingEnum.box, size: [2, 2] });
+
+            // Assert
+            expect(uvs.map(value => value + 0)).toStrictEqual([0, 0, 1, 0, 1, -1, 0, -1]);
+        });
+    });
 });

@@ -1,7 +1,8 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, TextureCache, lookMapsKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { ColoredMesh, EdgeRange, EdgeSegments, FaceLook, FaceRange, LookGroup, LookMesh, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -24,6 +25,7 @@ import type { PointsLook } from "./draw-helper-types";
 const NORMAL_ITEM_SIZE = 3;
 const POSITION_ITEM_SIZE = 3;
 const COLOR_ITEM_SIZE = 3;
+const UV_ITEM_SIZE = 2;
 const BACK_FACE_DEPTH_OFFSET = 0.1;
 
 interface DesignInstance {
@@ -65,12 +67,14 @@ interface LookSlot {
 
 interface BatchEntry {
     part: string;
-    mesh: Pick<ColoredMesh, "positions" | "normals" | "indices" | "colors" | "faceRanges">;
+    mesh: Pick<ColoredMesh, "positions" | "normals" | "indices" | "colors" | "faceRanges"> & Pick<LookMesh, "uvs">;
 }
 
 export class DrawHelper extends DrawHelperCore {
 
     private readonly materialCache = new Map<string, THREEJS.MeshPhysicalMaterial>();
+
+    private readonly lookTextures = new TextureCache<THREEJS.Texture>(texture => texture.dispose());
 
     private readonly unlitMaterialCache = new Map<string, THREEJS.MeshBasicMaterial>();
     private readonly lineMaterialCache = new Map<string, LineMaterial>();
@@ -137,6 +141,7 @@ export class DrawHelper extends DrawHelperCore {
             }
         });
         this.unlitMaterialCache.clear();
+        this.lookTextures.clear();
 
         this.lineMaterialCache.forEach((material, key) => {
             try {
@@ -608,7 +613,7 @@ export class DrawHelper extends DrawHelperCore {
             const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, COLOR_ITEM_SIZE);
             shapeGroup.add(analysisColors
                 ? this.analysedMesh(mesh, analysisColors, options.faceOpacity, zOffset)
-                : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset));
+                : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset, options.shownIn));
             if (options.drawTwoSided) {
                 const meshData: MeshData[] = mesh.faceList.map(face => ({ positions: face.vertexCoord, normals: face.normalCoord, indices: face.triIndexes }));
                 shapeGroup.add(this.createBackFaceMesh(meshData, options.backFaceColour || DEFAULT_COLORS.BACK_FACE, options.backFaceOpacity, zOffset));
@@ -636,12 +641,15 @@ export class DrawHelper extends DrawHelperCore {
         return defaultEdgeColor(appearance?.color ?? options.faceColour, options.edgeColour, options.edgeContrast, options.wireColour, facesDrawn);
     }
 
-    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number): THREEJS.Mesh {
-        const { positions, normals, indices, looks: drawn, faceRanges } = lookedMeshOf(source, looks);
+    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number, shownIn: Inputs.Base.coordinateSystemEnum | undefined): THREEJS.Mesh {
+        const { positions, normals, indices, uvs, looks: drawn, faceRanges } = lookedMeshOf(source, looks, { leftHanded: shownIn === Inputs.Base.coordinateSystemEnum.leftHanded });
         const geometry = new THREEJS.BufferGeometry();
         drawn.forEach((span, materialIndex) => geometry.addGroup(span.indexStart, span.indexCount, materialIndex));
         geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, 3));
         geometry.setAttribute("normal", new THREEJS.BufferAttribute(normals, 3));
+        if (uvs) {
+            geometry.setAttribute("uv", new THREEJS.BufferAttribute(uvs, UV_ITEM_SIZE));
+        }
         geometry.setIndex(new THREEJS.BufferAttribute(indices, 1));
         const mesh = new THREEJS.Mesh(geometry, drawn.map(look => this.lookMaterial(look.group.look, faceOpacity, zOffset)));
         mesh.name = this.generateEntityId("lookedSurface");
@@ -705,7 +713,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private lookMaterial(look: FaceLook, faceOpacity: number, zOffset: number): THREEJS.MeshPhysicalMaterial {
         const opacity = look.opacity * faceOpacity;
-        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}`, opacity, zOffset, () => {
+        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}:${lookMapsKeyOf(look)}`, opacity, zOffset, () => {
             const material = new THREEJS.MeshPhysicalMaterial();
             material.name = this.generateEntityId("lookMaterial");
             material.color = new THREEJS.Color(look.color);
@@ -722,6 +730,7 @@ export class DrawHelper extends DrawHelperCore {
             }
             material.polygonOffset = true;
             material.polygonOffsetFactor = zOffset;
+            wearLookImages(material, look, this.lookTextures);
             return material;
         });
     }
@@ -750,7 +759,7 @@ export class DrawHelper extends DrawHelperCore {
                     continue;
                 }
                 const looks: LookGroup[] = lookGroupsOf(parts.get(id)!.appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour);
-                for (const lookMesh of lookMeshesOf(mesh, looks)) {
+                for (const lookMesh of lookMeshesOf(mesh, looks, { leftHanded: options.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded })) {
                     if (lookMesh.indices.length === 0) {
                         continue;
                     }
@@ -802,6 +811,9 @@ export class DrawHelper extends DrawHelperCore {
             geometry.setAttribute("normal", new THREEJS.BufferAttribute(entry.mesh.normals, 3));
             if (entry.mesh.colors) {
                 geometry.setAttribute("color", new THREEJS.BufferAttribute(entry.mesh.colors, COLOR_ITEM_SIZE));
+            }
+            if (entry.mesh.uvs) {
+                geometry.setAttribute("uv", new THREEJS.BufferAttribute(entry.mesh.uvs, UV_ITEM_SIZE));
             }
             geometry.setIndex(new THREEJS.BufferAttribute(entry.mesh.indices, 1));
             const geometryId = mesh.addGeometry(geometry);
@@ -1503,7 +1515,7 @@ export class DrawHelper extends DrawHelperCore {
             const looks = !analysisColors && !resolved.faceMaterial && colorGroups && Object.keys(colorGroups).length > 0
                 ? lookGroupsOfColors(colorGroups, decomposedMesh.faceList.map(face => face.faceIndex), hex)
                 : undefined;
-            shapeGroup.add(looks === undefined ? this.createOrUpdateSurfacesMesh(meshData, dummy, false, pbr, true, false) : this.lookedMesh(decomposedMesh, looks, alpha, zOffset));
+            shapeGroup.add(looks === undefined ? this.createOrUpdateSurfacesMesh(meshData, dummy, false, pbr, true, false) : this.lookedMesh(decomposedMesh, looks, alpha, zOffset, resolvedOptions.shownIn));
 
             if (resolved.drawTwoSided !== false) {
                 shapeGroup.add(looks === undefined

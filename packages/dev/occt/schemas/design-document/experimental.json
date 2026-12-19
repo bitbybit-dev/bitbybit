@@ -15,7 +15,7 @@
             "additionalProperties": false
         },
         "DesignAppearance": {
-            "description": "How a part or a material looks: `color` as `#rrggbb`, and `metallic`, `roughness` and `opacity`\nfrom 0 to 1. `emissive` is the colour the surface gives off, as `#rrggbb`, and `emissiveStrength`\nhow strongly, from 0, 1 when left out. `edgeColor` is the colour of its edges as `#rrggbb`. A colour\nmay be `{ \"expr\": \"...\" }`, computed from the parameters. On a part, `faces` colours the faces a\nreference names and `edges` the edges one names, so the colour follows them through rebuilds; a\nmaterial has neither, since it has no body to name them on.",
+            "description": "How a part or a material looks: `color` as `#rrggbb`, and `metallic`, `roughness` and `opacity`\nfrom 0 to 1. `emissive` is the colour the surface gives off, as `#rrggbb`, and `emissiveStrength`\nhow strongly, from 0, 1 when left out. `edgeColor` is the colour of its edges as `#rrggbb`. A colour\nmay be `{ \"expr\": \"...\" }`, computed from the parameters. `maps` are the images the faces draw,\nlaid on them as `mapping` says, `auto` when it is left out. On a part, `faces` colours the faces a\nreference names and `edges` the edges one names, so the colour follows them through rebuilds; a\nmaterial has neither, since it has no body to name them on.",
             "type": "object",
             "properties": {
                 "color": {
@@ -41,6 +41,14 @@
                 "edgeColor": {
                     "$ref": "#/$defs/DesignText",
                     "pattern": "^#[0-9a-fA-F]{6}$"
+                },
+                "maps": {
+                    "description": "The images the faces draw.",
+                    "$ref": "#/$defs/DesignMaps"
+                },
+                "mapping": {
+                    "description": "How the images are laid on the faces.",
+                    "$ref": "#/$defs/DesignMapping"
                 },
                 "faces": {
                     "type": "array",
@@ -812,11 +820,15 @@
             "additionalProperties": false
         },
         "DesignFaceAppearance": {
-            "description": "How the faces a reference names look, over the appearance of their part.",
+            "description": "How the faces a reference names look, over the appearance of their part. With `material`, the id\nof one of the document's materials or `{ \"expr\": \"...\" }` that gives one, the faces wear that\nmaterial's appearance in place of the part's, as a paint or a veneer does, with the entry's own\nvalues over it; it changes how they look, not what the part is made of.",
             "type": "object",
             "properties": {
                 "faces": {
                     "$ref": "#/$defs/DesignFaceReference"
+                },
+                "material": {
+                    "description": "The material whose appearance the faces wear.",
+                    "$ref": "#/$defs/DesignText"
                 },
                 "color": {
                     "$ref": "#/$defs/DesignText",
@@ -837,6 +849,14 @@
                 },
                 "emissiveStrength": {
                     "$ref": "#/$defs/DesignNumber"
+                },
+                "maps": {
+                    "description": "The images the faces draw.",
+                    "$ref": "#/$defs/DesignMaps"
+                },
+                "mapping": {
+                    "description": "How the images are laid on the faces.",
+                    "$ref": "#/$defs/DesignMapping"
                 }
             },
             "required": [
@@ -1756,6 +1776,19 @@
             ],
             "additionalProperties": false
         },
+        "DesignImage": {
+            "description": "An image a look draws: `asset`, the id of one of the document's assets. The build hands on the\nasset's `uri` as it is written, so an application resolves a relative one against where it keeps\nthe document.",
+            "type": "object",
+            "properties": {
+                "asset": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "asset"
+            ],
+            "additionalProperties": false
+        },
         "DesignImportFeature": {
             "description": "Starts a body from one of the document's `assets`: BREP as text (`brep`) or binary\n(`brep-binary`), STEP or IGES, read from the media type or the file extension when `format` is\nleft out. The shape is taken as the file has it, or with `child` only the shape at that position,\nfrom 0, of the compound the file holds, such as one part of the shapes file `design.fromStep`\nwrites; a build reads such a file once for all the features that take a child of it. STEP and\nIGES are scaled from the file's own unit into the document's; BREP keeps its numbers. Its faces\nare named `face`, and `face` with their index from 0.",
             "type": "object",
@@ -2256,6 +2289,86 @@
             },
             "required": [
                 "pen"
+            ],
+            "additionalProperties": false
+        },
+        "DesignMapping": {
+            "description": "How a look's images are laid on its faces: `mode` is `auto`, `planar`, `box`, `cylindrical`,\n`spherical`, `surface`, `triplanar` or `uv`, as `mesh.mappedUvs` takes it, and `frame` is the frame\nits projections work in, which stays where it is when the part changes size; left out, the ground:\nnormal along Y and X along X. `align` names one edge of the part instead of a frame: the\nprojections then work in the frame at the edge's middle, its x axis along the edge and its normal\nthe normal there of the face the reference's first set finds the edge on, so a wood grain runs\nalong a board's long edge and follows it when the part changes. A part's look and its face entries\ntake `align`; a material's look, which many parts share, takes `frame` only, and a mapping takes\n`frame` or `align`, never both.",
+            "type": "object",
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "auto",
+                        "box",
+                        "cylindrical",
+                        "planar",
+                        "spherical",
+                        "surface",
+                        "triplanar",
+                        "uv"
+                    ]
+                },
+                "frame": {
+                    "$ref": "#/$defs/DesignFrame"
+                },
+                "align": {
+                    "$ref": "#/$defs/DesignEdgeReference"
+                }
+            },
+            "required": [
+                "mode"
+            ],
+            "additionalProperties": false
+        },
+        "DesignMaps": {
+            "description": "The images a look draws, as glTF's metallic-roughness material reads them: `baseColor` in sRGB,\nmultiplied by the look's color; `normal`; `orm`, with occlusion, roughness and metalness in its\nred, green and blue, the last two multiplied by the look's own; and `emissive` in sRGB, multiplied\nby the look's emissive color. One copy of each image covers `size`, its width and height in the\ndocument's length unit, turned `rotation` degrees counterclockwise and moved by `offset`, right and\nup in the same unit, so the images keep their scale whatever size the part takes.",
+            "type": "object",
+            "properties": {
+                "size": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "rotation": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "offset": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "baseColor": {
+                    "$ref": "#/$defs/DesignImage"
+                },
+                "normal": {
+                    "$ref": "#/$defs/DesignWeightedImage"
+                },
+                "orm": {
+                    "$ref": "#/$defs/DesignWeightedImage"
+                },
+                "emissive": {
+                    "$ref": "#/$defs/DesignImage"
+                }
+            },
+            "required": [
+                "size"
             ],
             "additionalProperties": false
         },
@@ -6050,6 +6163,22 @@
                     "const": "deg"
                 }
             },
+            "additionalProperties": false
+        },
+        "DesignWeightedImage": {
+            "description": "An image a look draws, with how strongly: `strength` scales a normal map's bumps and how dark an\nocclusion map shades, from 0, 1 when left out.",
+            "type": "object",
+            "properties": {
+                "strength": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "asset": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "asset"
+            ],
             "additionalProperties": false
         }
     }

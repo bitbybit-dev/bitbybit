@@ -934,6 +934,22 @@ describe("design assemblies", () => {
             }));
         });
 
+        it("should hand a face that wears its own material that material's look alone, none of the part's finish", () => {
+            // Arrange
+            const painted: Part = {
+                ...plate,
+                materials: [{ id: "paint", appearance: { color: "#ff0000" } }],
+                parts: [{ id: "plate", name: "Plate", body: "plate", appearance: { color: "#336699", metallic: 0.3, roughness: 0.6, faces: [{ faces: { of: "plate", role: "end" }, material: "paint" }] } }],
+            };
+
+            // Act
+            const built = occt.design.build({ document: onePlate, documents: [painted] });
+
+            // Assert
+            const top = built.parts[0]!.appearance!.faces[0]!.indexes;
+            expect(built.structure!.parts[0]).toEqual(expect.objectContaining({ faceColors: [{ indexes: top, colorRgba: { r: 1, g: 0, b: 0, a: 1 } }] }));
+        });
+
         it("should leave out the finish of a part that has no colour to carry it", () => {
             // Arrange
             const colourless: Part = { ...plate, parts: [{ id: "plate", name: "Plate", body: "plate", appearance: { metallic: 0.3, faces: [] } }] };

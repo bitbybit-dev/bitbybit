@@ -5,6 +5,7 @@ import type {
     DesignSheetTabFeature, DesignSheetCutFeature, DesignSheetRoundCornersFeature, DesignSheetFormFeature, DesignSheetGussetFeature,
 } from "./sheet-document";
 import type { DesignFreeformFaceFeature, DesignSubdFeature, DesignSubdThickenFeature } from "./freeform-document";
+import type { DesignMapping, DesignMaps } from "./appearance-document";
 
 /**
  * A number in a design document: a number, or an expression over the document's parameters such as
@@ -797,7 +798,8 @@ export type DesignFeature =
  * How a part or a material looks: `color` as `#rrggbb`, and `metallic`, `roughness` and `opacity`
  * from 0 to 1. `emissive` is the colour the surface gives off, as `#rrggbb`, and `emissiveStrength`
  * how strongly, from 0, 1 when left out. `edgeColor` is the colour of its edges as `#rrggbb`. A colour
- * may be `{ "expr": "..." }`, computed from the parameters. On a part, `faces` colours the faces a
+ * may be `{ "expr": "..." }`, computed from the parameters. `maps` are the images the faces draw,
+ * laid on them as `mapping` says, `auto` when it is left out. On a part, `faces` colours the faces a
  * reference names and `edges` the edges one names, so the colour follows them through rebuilds; a
  * material has neither, since it has no body to name them on.
  */
@@ -809,6 +811,16 @@ export interface DesignAppearance {
     emissive?: DesignText;
     emissiveStrength?: DesignNumber;
     edgeColor?: DesignText;
+    /**
+     * The images the faces draw.
+     * @beta
+     */
+    maps?: DesignMaps;
+    /**
+     * How the images are laid on the faces.
+     * @beta
+     */
+    mapping?: DesignMapping;
     faces?: DesignFaceAppearance[];
     edges?: DesignEdgeAppearance[];
 }
@@ -822,16 +834,34 @@ export interface DesignEdgeAppearance {
 }
 
 /**
- * How the faces a reference names look, over the appearance of their part.
+ * How the faces a reference names look, over the appearance of their part. With `material`, the id
+ * of one of the document's materials or `{ "expr": "..." }` that gives one, the faces wear that
+ * material's appearance in place of the part's, as a paint or a veneer does, with the entry's own
+ * values over it; it changes how they look, not what the part is made of.
  */
 export interface DesignFaceAppearance {
     faces: DesignFaceReference;
+    /**
+     * The material whose appearance the faces wear.
+     * @beta
+     */
+    material?: DesignText;
     color?: DesignText;
     metallic?: DesignNumber;
     roughness?: DesignNumber;
     opacity?: DesignNumber;
     emissive?: DesignText;
     emissiveStrength?: DesignNumber;
+    /**
+     * The images the faces draw.
+     * @beta
+     */
+    maps?: DesignMaps;
+    /**
+     * How the images are laid on the faces.
+     * @beta
+     */
+    mapping?: DesignMapping;
 }
 
 /**

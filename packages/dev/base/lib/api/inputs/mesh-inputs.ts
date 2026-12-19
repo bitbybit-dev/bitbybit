@@ -413,6 +413,60 @@ export namespace Mesh {
         angle?: number | undefined = 30;
     }
     /**
+     * An indexed mesh, the mapping that lays texture coordinates on it and where an image goes on
+     * them, for `mesh.mappedUvs`.
+     * @beta
+     */
+    export class MappedUvsDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (mapping !== undefined) { this.mapping = mapping; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (size !== undefined) { this.size = size; }
+            if (rotation !== undefined) { this.rotation = rotation; }
+            if (offset !== undefined) { this.offset = offset; }
+        }
+        /**
+         * The mesh, taken as one face, with `uvs` where the mapping reads its own coordinates and
+         * `normals` to tell which side it is seen from.
+         * @default undefined
+         */
+        mesh!: Base.IndexedMesh;
+        /**
+         * How the coordinates are laid on the mesh.
+         * @default auto
+         */
+        mapping?: Base.uvMappingEnum | undefined = Base.uvMappingEnum.auto;
+        /**
+         * The frame mappings use: `planar` looks along its normal, `cylindrical` and `spherical`
+         * wrap round it, `box` picks its axes, `surface` stands images upright along it; left out,
+         * the Y-up ground.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+        /**
+         * The width and height one copy of the image covers on the mesh, in model units; left out,
+         * the coordinates stay in model units.
+         * @default undefined
+         * @optional true
+         */
+        size?: Base.Vector2 | undefined;
+        /**
+         * How far the image is turned, in degrees counterclockwise as the mesh is seen from outside.
+         * @default 0
+         * @minimum -360
+         * @maximum 360
+         * @step 1
+         */
+        rotation?: number | undefined = 0;
+        /**
+         * How far the image is moved, right and up along its own sides, in model units.
+         * @default [0, 0]
+         */
+        offset?: Base.Vector2 | undefined = [0, 0];
+    }
+    /**
      * A grid of points, row by row, for `mesh.fromPointGrid`.
      * @beta
      */

@@ -9,3 +9,5 @@ export const GLB_JSON_CHUNK = 0x4e4f534a;
 export const GLB_ALIGNMENT = 4;
 export const GLB_JSON_PADDING = 0x20;
 export const GLB_SCALE_NODE_NAME = "unit scale";
+export const GLB_BIN_CHUNK = 0x004e4942;
+export const GLB_BIN_PADDING = 0x00;

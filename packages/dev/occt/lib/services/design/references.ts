@@ -133,9 +133,21 @@ export function edgesBetween(reference: Models.OCCT.DesignEdgeReference, first: 
     return filtered("edges", between, reference.filter, context, path);
 }
 
-/** The edges an edge reference names: those between its two sets of faces, then its filter, then its count. */
-export function resolveEdges(reference: Models.OCCT.DesignEdgeReference, context: ResolveContext, path: string): number[] {
+/** The edges an edge reference names, with the two sets of faces it found them between. */
+export interface EdgesBetweenFaces {
+    edges: number[];
+    first: number[];
+    second: number[];
+}
+
+/** The edges an edge reference names, as `resolveEdges` finds them, with the two sets of faces they lie between. */
+export function resolveEdgesWithFaces(reference: Models.OCCT.DesignEdgeReference, context: ResolveContext, path: string): EdgesBetweenFaces {
     const first = resolveFaces(reference.between[0], context, pointer(path, "between", 0));
     const second = resolveFaces(reference.between[1], context, pointer(path, "between", 1));
-    return checkedCount(edgesBetween(reference, first, second, context, path), reference.count, "edge", path);
+    return { edges: checkedCount(edgesBetween(reference, first, second, context, path), reference.count, "edge", path), first, second };
+}
+
+/** The edges an edge reference names: those between its two sets of faces, then its filter, then its count. */
+export function resolveEdges(reference: Models.OCCT.DesignEdgeReference, context: ResolveContext, path: string): number[] {
+    return resolveEdgesWithFaces(reference, context, path).edges;
 }

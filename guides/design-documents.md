@@ -583,6 +583,66 @@ A script feature carries what a generator knows, such as "a gear of 14 teeth", a
 - **A part** is a body the document delivers, under a stable `id`: `{ "id": "bracket", "body": "plate", "material": "aluminium" }`. A body no part names is construction geometry. Without `parts`, every body that is not used up is a part.
 - **A material** carries `density` in kilograms per cubic metre (so the build reports mass), a `standard`, an `appearance` and `properties`. A part's `material` may be `{ "expr": "..." }`, so a choice parameter can pick it.
 - **Looks**: `color` and `edgeColor` as `#rrggbb` in sRGB, `metallic`, `roughness`, `opacity`, `emissive` and `emissiveStrength`. A part's appearance lies over its material's, and `faces` and `edges` entries colour what a reference names: `"faces": [{ "faces": { "of": "holes", "role": "wall" }, "color": "#202020" }]`.
+- **Textures (beta)**: `maps` lays images on the faces, as glTF materials read them: `baseColor`, `normal`, `orm` (occlusion, roughness and metalness in red, green and blue) and `emissive`, each `{ "asset": "<id>" }` naming one of the document's `assets` (PNG, JPEG, WebP or KTX2), with a `strength` on `normal` and `orm`. One copy of the images covers `size` in the document's length unit, turned `rotation` degrees and moved by `offset`, so a longer part shows more of the image, never a stretched one. The build hands on each asset's `uri` as it is written; the kernel reads no image.
+- **`mapping`** says how the images are laid: `box` (each face from the side it faces), `planar`, `cylindrical`, `spherical`, `surface` (along the face's own surface), `uv`, or `auto` when it is left out. Projections work in `frame`, and `surface` stands a curved face's image upright along it; left out, it is the ground the document stands on, so walls, curved ones too, show an image upright and the top as seen from above.
+- **`align`** turns the projections along one edge instead of a `frame`: an edge reference (`count` 1) whose first set holds the face the edge lies on, so `{ "mode": "planar", "align": { "between": [{ "of": "board", "role": "end" }, { "of": "board", "role": "side", "from": "outline.bottom" }], "count": 1 } }` runs a wood grain along the edge where the top meets the side swept from the sketch's `bottom` line and keeps it there as the part changes. A part's look and its face entries take it; a material's look, which many parts share, takes `frame` only, and a mapping takes one of the two.
+- **A face entry's `material`** dresses the faces in that material's look in place of the part's, as a veneer or a paint does, with the entry's own values over it. The part's material still decides its mass.
+
+A plywood shelf with a walnut veneer on its top, whose grain keeps its scale however long the shelf is made:
+
+```json title="shelf.design.json"
+{
+  "schemaVersion": 1,
+  "meta": { "name": "Shelf" },
+  "parameters": {
+    "length": { "value": 800, "min": 300, "unit": "mm" },
+    "depth": { "value": 250, "min": 150, "unit": "mm" },
+    "thickness": { "value": 18, "min": 12, "unit": "mm" }
+  },
+  "features": [
+    {
+      "id": "outline", "type": "sketch", "on": { "plane": "XZ" }, "start": [0, 0],
+      "pen": [
+        { "type": "hLine", "id": "front", "length": "length" },
+        { "type": "vLine", "id": "right", "length": "depth" },
+        { "type": "hLine", "id": "back", "length": "-length" },
+        { "type": "close", "id": "left" }
+      ]
+    },
+    { "id": "board", "type": "extrude", "profile": "outline", "distance": "thickness" }
+  ],
+  "assets": [
+    { "id": "birchColor", "uri": "textures/birch-color.jpg", "mediaType": "image/jpeg" },
+    { "id": "walnutColor", "uri": "textures/walnut-color.jpg", "mediaType": "image/jpeg" },
+    { "id": "walnutNormal", "uri": "textures/walnut-normal.png", "mediaType": "image/png" }
+  ],
+  "materials": [
+    {
+      "id": "plywood", "density": 680,
+      "appearance": { "roughness": 0.7, "maps": { "size": [400, 400], "baseColor": { "asset": "birchColor" } }, "mapping": { "mode": "box" } }
+    },
+    {
+      "id": "walnut",
+      "appearance": {
+        "roughness": 0.5,
+        "maps": { "size": [600, 150], "baseColor": { "asset": "walnutColor" }, "normal": { "asset": "walnutNormal", "strength": 0.8 } },
+        "mapping": { "mode": "planar" }
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "shelf", "name": "Shelf", "body": "board", "material": "plywood",
+      "appearance": { "faces": [{ "faces": { "of": "board", "role": "end", "count": 1 }, "material": "walnut" }] }
+    }
+  ]
+}
+```
+
+- The sketch lies on the ground (`XZ`, facing up), so the extrude's `end` face is the top, and the veneer goes there.
+- The walnut image covers 600 by 150 millimetres, and `planar` lays it as seen from above, its width along the shelf's length: a shelf 600 long shows one copy of the grain on its top, and one 1200 long shows two at the same scale.
+- The `uri`s are relative: an application finds them beside the document, wherever it keeps it.
+
 - **Properties** are text, numbers, booleans or templates over the parameters: `"partNumber": "BRK-{width}x{depth}"`. `partNumber`, `description`, `finish` and `unitOfMeasure` mean what they say to the bill of materials, and STEP exports carry every property.
 - **Connectors** are named frames on a part, on the flat face `on` names: at `origin`, at the axis of a cylindrical face (`axis`, such as a hole's wall), or at the centre of a circular edge (`centre`). An `axis` that names every wall of a hole makes one connector per hole position, `<id>.<position id>`.
 

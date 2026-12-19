@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import * as Inputs from "./inputs";
 import { coloredMeshOf, contrastColor, defaultEdgeColor, designDrawPlanOf, DesignMeshCache, designMeshCacheKeyOf, designMeshesOf, designMeshingTextOf, designMeshKeyOf, designOptionsKeyOf, designPartKeyOf, designSignatureOf, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, meshesByKeyOf, meshNumbersOf, partPlacementsOf, samePlacements, type DesignDrawMemory, type DesignLookOptions, type DesignMesh, type DesignPlanOptions, type PartPlacement } from "./draw-appearance";
 
 const square = (faceIndex: number, z: number) => ({
@@ -512,6 +513,14 @@ describe("what decides how a design build looks", () => {
         expect(new Set([plain, ...ranged]).size).toBe(3);
         expect(hiddenIsoColour).toBe(plain);
         expect(new Set([plain, ...drawnIso]).size).toBe(3);
+    });
+
+    it("should change with the coordinate system the drawing is seen in", () => {
+        // Act
+        const keys = [undefined, Inputs.Base.coordinateSystemEnum.leftHanded, Inputs.Base.coordinateSystemEnum.rightHanded].map(shownIn => designOptionsKeyOf({ ...options, shownIn }));
+
+        // Assert
+        expect(new Set(keys).size).toBe(3);
     });
 
     it("should follow the parts in the order they are placed", () => {

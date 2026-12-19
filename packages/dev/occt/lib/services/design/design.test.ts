@@ -1211,6 +1211,146 @@ describe("OCCT design documents", () => {
             expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([["/parts/1/appearance/emissiveStrength", "emissiveStrength is from 0, not -2.5"]]);
         });
 
+        it("should hand on a look's images as their assets' addresses and hashes, with its mapping and every expression evaluated", () => {
+            // Arrange
+            const document: Document = {
+                ...plate(),
+                parameters: { ...plate().parameters, tile: 300 },
+                assets: [
+                    { id: "oak", uri: "textures/oak.jpg", sha256: "a".repeat(64), mediaType: "image/jpeg" },
+                    { id: "oakNormal", uri: "https://example.com/oak-normal.png" },
+                    { id: "oakOrm", uri: "textures/oak-orm.ktx2", mediaType: "image/ktx2" },
+                ],
+                materials: [{
+                    id: "oak",
+                    appearance: {
+                        color: "#ffffff",
+                        maps: { size: ["tile * 2", "tile"], rotation: "90", offset: [5, "tile / 10"], baseColor: { asset: "oak" }, normal: { asset: "oakNormal", strength: "0.5" }, orm: { asset: "oakOrm" }, emissive: { asset: "oak" } },
+                        mapping: { mode: "box", frame: { origin: [0, 0, "height"], normal: [0, 0, 1], direction: [0, 1, 0] } },
+                    },
+                }],
+                parts: [{ id: "plate", body: "plate", material: "oak" }],
+            };
+
+            // Act
+            const result = occt.design.build({ document });
+
+            // Assert
+            const part = result.parts[0]!;
+            expect(result.issues).toEqual([]);
+            expect(part.appearance).toEqual({
+                color: "#ffffff",
+                maps: {
+                    size: [600, 300], rotation: 90, offset: [5, 30],
+                    baseColor: { url: "textures/oak.jpg", sha256: "a".repeat(64) },
+                    normal: { url: "https://example.com/oak-normal.png", strength: 0.5 },
+                    orm: { url: "textures/oak-orm.ktx2" },
+                    emissive: { url: "textures/oak.jpg", sha256: "a".repeat(64) },
+                },
+                mapping: { mode: "box", frame: { origin: [0, 0, 10], normal: [0, 0, 1], direction: [0, 1, 0] } },
+                faces: [],
+            });
+            expect(part.parameters).toMatchObject({ tile: 300, height: 10 });
+        });
+
+        it("should dress the faces a reference names in the look of the material they wear, the entry's own values over it, and count that material's parameters as the part's", () => {
+            // Arrange
+            const document: Document = {
+                ...plate(),
+                parameters: { ...plate().parameters, grain: 450 },
+                assets: [{ id: "birch", uri: "textures/birch.jpg" }, { id: "walnut", uri: "textures/walnut.jpg" }],
+                materials: [
+                    { id: "plywood", appearance: { color: "#e0c8a0", maps: { size: [300, 300], baseColor: { asset: "birch" } } } },
+                    { id: "walnut", appearance: { color: "#8a5a3c", roughness: 0.6, maps: { size: ["grain", "grain"], baseColor: { asset: "walnut" } } } },
+                    { id: "paint", appearance: { color: "#f2f2f2" } },
+                ],
+                parts: [{
+                    id: "plate", body: "plate", material: "plywood",
+                    appearance: { faces: [{ faces: { of: "plate", role: "end" }, material: "walnut", roughness: 0.3, mapping: { mode: "planar" } }, { faces: { of: "plate", role: "start" }, material: "paint" }] },
+                }],
+            };
+
+            // Act
+            const result = occt.design.build({ document });
+
+            // Assert
+            const part = result.parts[0]!;
+            expect(part.appearance).toEqual({
+                color: "#e0c8a0",
+                maps: { size: [300, 300], baseColor: { url: "textures/birch.jpg" } },
+                faces: [
+                    { indexes: facesNamed(part.faceNames, "plate:end"), material: "walnut", color: "#8a5a3c", roughness: 0.3, maps: { size: [450, 450], baseColor: { url: "textures/walnut.jpg" } }, mapping: { mode: "planar" } },
+                    { indexes: facesNamed(part.faceNames, "plate:start"), material: "paint", color: "#f2f2f2" },
+                ],
+            });
+            expect(part.material).toEqual({ id: "plywood", properties: {} });
+            expect(part.parameters).toMatchObject({ grain: 450 });
+        });
+
+        it("should lay images on the ground a document stands on when the frame is left out: the build leaves it to the drawing when Y is up, and gives the ground when Z is", () => {
+            // Arrange
+            const zGround = { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] };
+            const side: Models.OCCT.DesignFrame = { origin: [0, 0, 0], normal: [1, 0, 0], direction: [0, 1, 0] };
+            const maps: Models.OCCT.DesignMaps = { size: [100, 100], baseColor: { asset: "check" } };
+            const look: Models.OCCT.DesignAppearance = { maps };
+            const yUp: Document = { ...plate(), assets: [{ id: "check", uri: "textures/check.png" }], parts: [{ id: "plate", body: "plate", appearance: look }] };
+            const zUp: Document = {
+                ...yUp,
+                up: "z",
+                parts: [
+                    { id: "plate", body: "plate", appearance: look },
+                    { id: "planar", body: "plate", appearance: { ...look, mapping: { mode: "planar" } } },
+                    { id: "framed", body: "plate", appearance: { ...look, mapping: { mode: "planar", frame: side } } },
+                    { id: "faces", body: "plate", appearance: { faces: [{ faces: { of: "plate", role: "end" }, maps }] } },
+                    { id: "plain", body: "plate", appearance: { color: "#ff0000" } },
+                    { id: "veneered", body: "plate", appearance: { faces: [{ faces: { of: "plate", role: "end" }, material: "veneer" }] } },
+                ],
+                materials: [{ id: "veneer", appearance: look }],
+            };
+
+            // Act
+            const lying = occt.design.build({ document: yUp });
+            const standing = occt.design.build({ document: zUp });
+
+            // Assert
+            expect(lying.parts[0]!.appearance).toEqual({ maps: { size: [100, 100], baseColor: { url: "textures/check.png" } }, faces: [] });
+            const [plain, planar, framed, faces, coloured, veneered] = standing.parts.map(part => part.appearance!);
+            expect(plain!.mapping).toEqual({ mode: "auto", frame: zGround });
+            expect(planar!.mapping).toEqual({ mode: "planar", frame: zGround });
+            expect(framed!.mapping).toEqual({ mode: "planar", frame: side });
+            expect(faces!.mapping).toEqual({ mode: "auto", frame: zGround });
+            expect(faces!.faces[0]).not.toHaveProperty("mapping");
+            expect(coloured).toEqual({ color: "#ff0000", faces: [] });
+            expect(veneered).not.toHaveProperty("mapping");
+            expect(veneered!.faces[0]!.mapping).toEqual({ mode: "auto", frame: zGround });
+        });
+
+        it("should report a size not above 0, a negative strength and a frame whose direction lies along its normal, and keep the material's look", () => {
+            // Arrange
+            const check = { asset: "check" };
+            const document: Document = {
+                ...plate(),
+                assets: [{ id: "check", uri: "textures/check.png" }],
+                materials: [{ id: "steel", appearance: { color: "#808080" } }],
+                parts: [
+                    { id: "flat", body: "plate", material: "steel", appearance: { color: "#ff0000", maps: { size: [100, "height - 10"], baseColor: check } } },
+                    { id: "dull", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], normal: { ...check, strength: "-height" } } } },
+                    { id: "edgewise", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], baseColor: check }, mapping: { mode: "planar", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [0, 0, 2] } } } },
+                ],
+            };
+
+            // Act
+            const result = occt.design.build({ document });
+
+            // Assert
+            expect(result.parts.map(part => part.appearance)).toEqual([0, 1, 2].map(() => ({ color: "#808080", faces: [] })));
+            expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([
+                ["/parts/0/appearance/maps/size/1", "a size is above 0, not 0"],
+                ["/parts/1/appearance/maps/normal/strength", "a strength is from 0, not -10"],
+                ["/parts/2/appearance/mapping/frame/direction", "the direction lies along the normal: the x axis needs a direction across it"],
+            ]);
+        });
+
         it("should carry the material's edge colour under the part's and colour the edges a reference names", () => {
             // Arrange
             const topEdges: Models.OCCT.DesignEdgeReference = { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 };

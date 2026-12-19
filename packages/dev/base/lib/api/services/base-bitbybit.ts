@@ -72,7 +72,7 @@ export class BaseBitByBit {
         this.point = new Point(this.geometryHelper, this.transforms, this.vector, this.lists, () => this.settings);
         this.line = new Line(this.vector, this.point, this.geometryHelper);
         this.polyline = new Polyline(this.vector, this.point, this.line, this.geometryHelper);
-        this.mesh = new MeshBitByBit(this.vector, this.polyline);
+        this.mesh = new MeshBitByBit(this.vector, this.polyline, () => this.settings);
         this.textService = new TextBitByBit(this.point, () => this.settings);
         this.io = new IoBitByBit();
         this.frame = new Frame(this.vector, this.math, this.geometryHelper);

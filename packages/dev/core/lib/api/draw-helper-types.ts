@@ -59,6 +59,20 @@ export interface MeshMerge {
 }
 
 /**
+ * How the faces of a shape's looks are merged: `flipNormals` and `reverseWinding` as `MeshMerge`
+ * takes them, and whether the scene shows the model's numbers in a left-handed system.
+ */
+export interface LookMeshMerge extends Pick<MeshMerge, "flipNormals" | "reverseWinding"> {
+    /**
+     * Whether the scene shows the numbers in a left-handed system, as a default Babylon.js scene
+     * does: the images of the looks are then laid as on the model mirrored across its YZ plane, as
+     * a file written from it holds it, so they read the right way round there.
+     * @beta
+     */
+    readonly leftHanded?: boolean;
+}
+
+/**
  * Pieces of a surface joined into the typed buffers an engine uploads: every piece's vertices one
  * after another, its triangles moved to point at them. `uvs` is present when any piece has them,
  * zeros standing in for the pieces that have none; `colors` when every piece has them.

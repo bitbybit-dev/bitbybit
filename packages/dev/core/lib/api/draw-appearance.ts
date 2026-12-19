@@ -1,7 +1,8 @@
 import type * as Inputs from "./inputs";
 import type * as Models from "./models";
 import { mergedMeshBuffers } from "./mesh-buffers";
-import type { MeshMerge, MeshPart } from "./draw-helper-types";
+import type { LookMeshMerge, MeshMerge, MeshPart } from "./draw-helper-types";
+import { lookMapsKeyOf, lookUvsOf } from "./draw-look-maps";
 
 /**
  * A kernel shape with the looks to draw it in: a base look for the whole shape and groups of faces
@@ -21,9 +22,10 @@ export interface ShapeWithAppearance {
 }
 
 /**
- * How a set of faces is drawn: a color, a metalness and a roughness from 0 to 1, an opacity, and
- * the color the faces give off with its strength. Left out, metalness and roughness take the
- * renderer's defaults for kernel shapes, and the faces give off nothing.
+ * How a set of faces is drawn: a color, a metalness and a roughness from 0 to 1, an opacity, the
+ * color the faces give off with its strength, and the images they draw with how those are laid on
+ * them. Left out, metalness and roughness take the renderer's defaults for kernel shapes, the faces
+ * give off nothing and draw no images.
  */
 export interface FaceLook {
     color: string;
@@ -32,6 +34,16 @@ export interface FaceLook {
     opacity: number;
     emissive?: string | undefined;
     emissiveStrength?: number | undefined;
+    /**
+     * The images the faces draw.
+     * @beta
+     */
+    maps?: Models.OCCT.DesignBuiltMaps | undefined;
+    /**
+     * How the images are laid on the faces.
+     * @beta
+     */
+    mapping?: Models.OCCT.DesignBuiltMapping | undefined;
 }
 
 /** A look, the key that every equal look shares, and the faces that wear it. */
@@ -48,12 +60,16 @@ export interface FaceRange {
     count: number;
 }
 
-/** The faces of one look as flat arrays a renderer uploads, and where each face's triangles are. */
+/**
+ * The faces of one look as flat arrays a renderer uploads, and where each face's triangles are.
+ * `uvs`, two numbers per vertex, is there only when the look draws images.
+ */
 export interface LookMesh {
     group: LookGroup;
     positions: Float32Array;
     normals: Float32Array;
     indices: Uint32Array;
+    uvs?: Float32Array | undefined;
     faceRanges: FaceRange[];
 }
 
@@ -66,11 +82,16 @@ export interface LookSpan {
     indexCount: number;
 }
 
-/** The faces of every look in one set of flat arrays a renderer uploads, look after look, with where each look and each face's triangles are. */
+/**
+ * The faces of every look in one set of flat arrays a renderer uploads, look after look, with where
+ * each look and each face's triangles are. `uvs`, two numbers per vertex, is there only when a look
+ * draws images, and holds zeros on the faces of the looks that draw none.
+ */
 export interface LookedMesh {
     positions: Float32Array;
     normals: Float32Array;
     indices: Uint32Array;
+    uvs?: Float32Array | undefined;
     looks: LookSpan[];
     faceRanges: FaceRange[];
 }
@@ -158,6 +179,8 @@ export interface DesignLookOptions {
     drawIsoCurves?: boolean | undefined;
     /** The color of the iso curves, read only when they are drawn. */
     isoCurvesColour?: string | undefined;
+    /** The coordinate system the drawing is shown in, which decides how images are laid; left out, the scene's. */
+    shownIn?: Inputs.Base.coordinateSystemEnum | undefined;
 }
 
 /** Parts by id and the components that place them; a build without components places each part once, where it was made. */
@@ -177,9 +200,13 @@ type LookValues = {
     opacity?: number | undefined;
     emissive?: string | undefined;
     emissiveStrength?: number | undefined;
+    maps?: Models.OCCT.DesignBuiltMaps | undefined;
+    mapping?: Models.OCCT.DesignBuiltMapping | undefined;
 };
 
 const POSITION_SIZE = 3;
+
+const WHITE = "#ffffff";
 
 const IDENTITY: readonly number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -190,18 +217,27 @@ const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 
 function lookKey(look: FaceLook): string {
-    return `${look.color}|${look.metallic ?? ""}|${look.roughness ?? ""}|${look.opacity}|${look.emissive ?? ""}|${look.emissiveStrength ?? ""}`;
+    const plain = `${look.color}|${look.metallic ?? ""}|${look.roughness ?? ""}|${look.opacity}|${look.emissive ?? ""}|${look.emissiveStrength ?? ""}`;
+    return look.maps === undefined ? plain : `${plain}|${lookMapsKeyOf(look)}`;
 }
 
 function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
     const look: FaceLook = {
-        color: (values?.color ?? under.color).toLowerCase(),
+        color: (values?.color ?? (values?.maps?.baseColor === undefined ? under.color : WHITE)).toLowerCase(),
         opacity: values?.opacity ?? under.opacity,
     };
-    const metallic = values?.metallic ?? under.metallic;
-    const roughness = values?.roughness ?? under.roughness;
-    const emissive = values?.emissive?.toLowerCase() ?? under.emissive;
+    const metallic = values?.metallic ?? (values?.maps?.orm === undefined ? under.metallic : 1);
+    const roughness = values?.roughness ?? (values?.maps?.orm === undefined ? under.roughness : 1);
+    const emissive = values?.emissive?.toLowerCase() ?? (values?.maps?.emissive === undefined ? under.emissive : WHITE);
     const emissiveStrength = values?.emissiveStrength ?? under.emissiveStrength;
+    const maps = values?.maps ?? under.maps;
+    const mapping = values?.mapping ?? under.mapping;
+    if (maps !== undefined) {
+        look.maps = maps;
+    }
+    if (mapping !== undefined) {
+        look.mapping = mapping;
+    }
     if (metallic !== undefined) {
         look.metallic = metallic;
     }
@@ -221,17 +257,23 @@ function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
  * The looks the faces of a shape wear, each with the faces that wear it: the base look first, then
  * every other look in the order its first face comes. Faces take the values of the last `faces`
  * entry that lists them over the base look; a face the mesh does not have is left out, and so is a
- * look that no face wears.
+ * look that no face wears. A look whose own values give a base color image and no color is white,
+ * one giving an occlusion-roughness-metalness image and no metalness or roughness takes 1 for
+ * them, and one giving an emissive image and no emissive color gives off white, so the images show
+ * as they are; a look that gives no images takes those of the part, with their mapping. An entry
+ * that names the `material` its faces wear lies over `fallbackColor` instead, taking nothing of the
+ * part's look.
  * @param appearance - The appearance of the shape, or undefined for one look in `fallbackColor`
  * @param faces - The indexes of the faces the mesh has
  * @param fallbackColor - The color of faces the appearance gives none
  * @returns The looks with their faces
  */
 export function lookGroupsOf(appearance: Models.OCCT.DesignBuiltAppearance | undefined, faces: readonly number[], fallbackColor: string): LookGroup[] {
-    const base = lookOver(appearance, { color: fallbackColor, opacity: 1 });
+    const plain: FaceLook = { color: fallbackColor, opacity: 1 };
+    const base = lookOver(appearance, plain);
     const lookOfFace = new Map<number, FaceLook>();
     for (const entry of appearance?.faces ?? []) {
-        const look = lookOver(entry, base);
+        const look = lookOver(entry, entry.material === undefined ? base : plain);
         for (const face of entry.indexes) {
             lookOfFace.set(face, look);
         }
@@ -365,18 +407,21 @@ function faceRangesOf(faces: readonly LookMeshFace[]): FaceRange[] {
 /**
  * The faces of each look merged into flat arrays, in the order of `groups`, with where each face's
  * triangles are. Indices count from the first vertex of their look. With `flipNormals` and
- * `reverseWinding` the arrays are the back of the faces, for a renderer that draws it apart.
+ * `reverseWinding` the arrays are the back of the faces, for a renderer that draws it apart. A look
+ * that draws images carries texture coordinates, laid as `lookUvsOf` lays them, for a left-handed
+ * scene with `leftHanded`.
  * @param mesh - The mesh whose faces are merged
  * @param groups - The looks and their faces
- * @param merge - Whether to turn the normals round and wind every triangle the other way
+ * @param merge - Whether to turn the normals round, wind every triangle the other way and lay images for a left-handed scene
  * @returns One merged mesh per look
  */
-export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[], merge: Pick<MeshMerge, "flipNormals" | "reverseWinding"> = {}): LookMesh[] {
+export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[], merge: LookMeshMerge = {}): LookMesh[] {
     const faces = facesOfLooks(mesh, groups);
     return groups.map((group, at) => {
         const present = faces[at]!;
         const { positions, normals, indices } = mergedMeshBuffers(present.map(meshPartOf), merge);
-        return { group, positions, normals, indices, faceRanges: faceRangesOf(present) };
+        const uvs = lookUvsOf([{ look: group.look, faces: present }], merge.leftHanded === true);
+        return { group, positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), faceRanges: faceRangesOf(present) };
     });
 }
 
@@ -387,13 +432,15 @@ export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[],
  * counted from the start of the whole mesh. A look whose faces hold no triangles is left out, since
  * nothing would wear its material. With `reverseWinding` every triangle is wound the other way, for
  * an engine that reads them clockwise; with `flipNormals` the normals are turned round, as the back
- * of the faces needs them, and otherwise they stay as the faces give them.
+ * of the faces needs them, and otherwise they stay as the faces give them. When a look draws images
+ * the mesh carries texture coordinates, laid as `lookUvsOf` lays them, the same on either side, for
+ * a left-handed scene with `leftHanded`.
  * @param mesh - The mesh whose faces are merged
  * @param groups - The looks and their faces
- * @param winding - Whether to wind every triangle the other way and whether to turn the normals round
+ * @param winding - Whether to wind every triangle the other way, whether to turn the normals round and whether to lay images for a left-handed scene
  * @returns The merged mesh, the span of each look it holds and the range of each face
  */
-export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding: Pick<MeshMerge, "flipNormals" | "reverseWinding"> = {}): LookedMesh {
+export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding: LookMeshMerge = {}): LookedMesh {
     const faces = facesOfLooks(mesh, groups);
     const drawn = groups.flatMap((group, at) => faces[at]!.some(face => face.triIndexes.length > 0) ? [{ group, faces: faces[at]! }] : []);
     const drawnFaces = drawn.flatMap(look => look.faces);
@@ -412,7 +459,8 @@ export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[],
         indexStart += span.indexCount;
         return span;
     });
-    return { positions, normals, indices, looks, faceRanges: faceRangesOf(drawnFaces) };
+    const uvs = lookUvsOf(drawn.map(look => ({ look: look.group.look, faces: look.faces })), winding.leftHanded === true);
+    return { positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), looks, faceRanges: faceRangesOf(drawnFaces) };
 }
 
 /**
@@ -660,6 +708,7 @@ export function designOptionsKeyOf(options: DesignLookOptions): string {
         analysisMin: options.analysisMin ?? null,
         analysisMax: options.analysisMax ?? null,
         isoCurvesColour: options.drawIsoCurves ? options.isoCurvesColour ?? null : null,
+        shownIn: options.shownIn ?? null,
     });
 }
 

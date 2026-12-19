@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { axesAlong, axesToMatrix, composeAxes, isFrameShaped, isTriple, PARALLEL_SINE, pointToLocal, pointToWorld, relativeAxes, squareFrame, unitOf, vectorToLocal, vectorToWorld, WORLD_AXES } from "./frame-axes";
+import { axesAlong, axesToMatrix, composeAxes, isFrameShaped, isTriple, PARALLEL_SINE, pointToLocal, pointToWorld, relativeAxes, squareFrame, unitOf, vectorToLocal, vectorToWorld, GROUND_AXES, WORLD_AXES } from "./frame-axes";
 import type { FrameAxes } from "./frame-axes";
 import type * as Inputs from "../../../inputs";
 
@@ -11,6 +11,16 @@ const crossOf = (a: readonly number[], b: readonly number[]): Vec3 => [a[1]! * b
 const leaningOff = (sine: number): Vec3 => [sine, 0, Math.sqrt(1 - sine * sine)];
 
 describe("frame axes", () => {
+
+    describe("GROUND_AXES", () => {
+        it("should be the square frame of the ground, normal along Y and X along X", () => {
+            // Act
+            const squared = squareFrame([0, 0, 0], [0, 1, 0], [1, 0, 0]);
+
+            // Assert
+            expect(squared).toStrictEqual(GROUND_AXES);
+        });
+    });
 
     describe("unitOf", () => {
         it.each([1e-300, 1, 1e300])("should scale a vector of size %s to length 1", (size) => {

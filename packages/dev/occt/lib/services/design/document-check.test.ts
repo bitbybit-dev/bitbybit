@@ -359,6 +359,112 @@ describe("design document check", () => {
         expect(issues).toEqual([]);
     });
 
+    it("should accept images, mappings and materials on faces in appearances", () => {
+        // Arrange
+        const wood = { asset: "wood" };
+        const frame = { origin: [0, 0, "size"], normal: [0, 0, 1], direction: [1, 0, 0] };
+
+        // Act
+        const issues = documentIssues({
+            schemaVersion: 1,
+            parameters: { size: { value: 2 } },
+            features: [sketch, block],
+            materials: [
+                { id: "oak", appearance: { maps: { size: [600, "size * 100"], rotation: "size * 45", offset: [0, "size"], baseColor: wood, normal: { asset: "bumps", strength: 0.5 } }, mapping: { mode: "box", frame } } },
+                { id: "steel", appearance: { color: "#808080" } },
+            ],
+            parts: [{
+                id: "plate", body: "block", material: "steel",
+                appearance: {
+                    maps: { size: [100, 100], orm: { asset: "weave" }, emissive: wood },
+                    mapping: { mode: "cylindrical" },
+                    faces: [{ faces: endOfBlock, material: "oak", roughness: 0.3, maps: { size: [50, 50], baseColor: wood }, mapping: { mode: "planar", frame } }],
+                },
+            }],
+            assets: [
+                { id: "wood", uri: "textures/wood.png", mediaType: "image/png" },
+                { id: "weave", uri: "textures/weave.ktx2", mediaType: "image/KTX2; profile=uastc" },
+                { id: "bumps", uri: "https://example.com/bumps.webp" },
+            ],
+        }, OPERATIONS);
+
+        // Assert
+        expect(issues).toEqual([]);
+    });
+
+    it("should accept a mapping aligned to an edge on a part and on a face entry, and refuse one on a material, one beside a frame and an edge reference it cannot read", () => {
+        // Arrange
+        const align = { between: [endOfBlock, { ...sideOfBlock, from: "base.bottom" }], count: 1 };
+        const frame = { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] };
+        const document = (materialMapping: unknown, partMapping: unknown, faceMapping: unknown): unknown => ({
+            schemaVersion: 1,
+            features: [sketch, block],
+            materials: [{ id: "oak", appearance: { color: "#8a5a3c", mapping: materialMapping } }],
+            parts: [{ id: "plate", body: "block", material: "oak", appearance: { mapping: partMapping, faces: [{ faces: endOfBlock, mapping: faceMapping }] } }],
+        });
+
+        // Act
+        const accepted = documentIssues(document({ mode: "box", frame }, { mode: "planar", align }, { mode: "box", align }), OPERATIONS);
+        const onMaterial = documentIssues(document({ mode: "box", align }, undefined, undefined), OPERATIONS);
+        const beside = documentIssues(document(undefined, { mode: "planar", frame, align }, undefined), OPERATIONS);
+        const unread = documentIssues(document(undefined, undefined, { mode: "planar", align: { between: [endOfBlock] } }), OPERATIONS);
+
+        // Assert
+        expect(accepted).toEqual([]);
+        expect([...onMaterial, ...beside, ...unread].map(issue => [issue.path, issue.message])).toEqual([
+            ["/materials/0/appearance/mapping/align", "a material's look is shared by parts, so it aligns to no edge: align the part's mapping, or a face entry's"],
+            ["/parts/0/appearance/mapping/align", "a mapping takes a frame or an edge to align to, not both"],
+            ["/parts/0/appearance/faces/0/mapping/align", "an edge reference is { between: [faces, faces], filter?, count }"],
+        ]);
+    });
+
+    it("should refuse maps, images, mappings and materials on faces it cannot read", () => {
+        // Arrange
+        const wood = { asset: "wood" };
+        const looks: unknown[] = [
+            { maps: { baseColor: wood } },
+            { maps: { size: [1, 2, 3], baseColor: wood } },
+            { maps: { size: [1, 1], baseColor: { asset: "nope" } } },
+            { maps: { size: [1, 1], baseColor: { asset: "drawing" } } },
+            { maps: { size: [1, 1], baseColor: { asset: "wood", strength: 1 } } },
+            { maps: { size: [1, 1], normal: { asset: "wood", strength: "nope" } } },
+            { maps: { size: [1, 1], tile: 2 } },
+            { maps: { size: [1, 1], offset: [1] } },
+            { mapping: { mode: "wrap" } },
+            { mapping: { frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } } },
+            { mapping: { mode: "box", frame: { origin: [0, 0, 0], normal: [0, 0, 1] } } },
+            { faces: [{ faces: endOfBlock, material: "gold" }] },
+            { faces: [{ faces: endOfBlock, maps: { size: ["nope", 1] } }] },
+        ];
+
+        // Act
+        const issues = documentIssues({
+            schemaVersion: 1,
+            features: [sketch, block],
+            materials: [{ id: "oak", appearance: { maps: { size: [1, 1], baseColor: { asset: "drawing" } } } }],
+            parts: looks.map((appearance, index) => ({ id: `p${index}`, body: "block", appearance })),
+            assets: [{ id: "wood", uri: "textures/wood.jpg", mediaType: "image/jpeg" }, { id: "drawing", uri: "files/plate.step", mediaType: "model/step" }],
+        }, OPERATIONS);
+
+        // Assert
+        expect(issues.map(issue => [issue.path, issue.message])).toEqual([
+            ["/materials/0/appearance/maps/baseColor/asset", "the asset \"drawing\" is model/step, where an image is one of image/png, image/jpeg, image/webp, image/ktx2"],
+            ["/parts/0/appearance/maps/size", "a size, its width and height, is two numbers or expressions"],
+            ["/parts/1/appearance/maps/size", "a size, its width and height, is two numbers or expressions"],
+            ["/parts/2/appearance/maps/baseColor/asset", "\"nope\" is not one of the document's assets"],
+            ["/parts/3/appearance/maps/baseColor/asset", "the asset \"drawing\" is model/step, where an image is one of image/png, image/jpeg, image/webp, image/ktx2"],
+            ["/parts/4/appearance/maps/baseColor/strength", "\"strength\" is not a property here: use asset"],
+            ["/parts/5/appearance/maps/normal/strength", "\"nope\" is not a parameter of this document"],
+            ["/parts/6/appearance/maps/tile", "\"tile\" is not a property here: use size, rotation, offset, baseColor, normal, orm, emissive"],
+            ["/parts/7/appearance/maps/offset", "an offset, right and up, is two numbers or expressions"],
+            ["/parts/8/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv is expected"],
+            ["/parts/9/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv is expected"],
+            ["/parts/10/appearance/mapping/frame/direction", "a point or vector is three numbers or expressions"],
+            ["/parts/11/appearance/faces/0/material", "\"gold\" is not a material of this document"],
+            ["/parts/12/appearance/faces/0/maps/size/0", "\"nope\" is not a parameter of this document"],
+        ]);
+    });
+
     it("should refuse header values it does not know", () => {
         // Act
         const issues = documentIssues({
@@ -582,6 +688,10 @@ describe("design document check", () => {
         expect(keysOf("DesignAppearance")).toEqual([...DOCUMENT_KEYS.appearance].sort());
         expect(keysOf("DesignFaceAppearance")).toEqual([...DOCUMENT_KEYS.faceAppearance].sort());
         expect(keysOf("DesignEdgeAppearance")).toEqual([...DOCUMENT_KEYS.edgeAppearance].sort());
+        expect(keysOf("DesignMaps")).toEqual([...DOCUMENT_KEYS.maps].sort());
+        expect(keysOf("DesignImage")).toEqual([...DOCUMENT_KEYS.image].sort());
+        expect(keysOf("DesignWeightedImage")).toEqual([...DOCUMENT_KEYS.weightedImage].sort());
+        expect(keysOf("DesignMapping")).toEqual([...DOCUMENT_KEYS.mapping].sort());
         expect(keysOf("DesignAsset")).toEqual(extensible(DOCUMENT_KEYS.asset));
         expect(keysOf("DesignSheetSettings")).toEqual([...SHEET_OBJECT_KEYS.settings].sort());
         expect(keysOf("DesignSheetBendTableRow")).toEqual([...SHEET_OBJECT_KEYS.bendTableRow].sort());

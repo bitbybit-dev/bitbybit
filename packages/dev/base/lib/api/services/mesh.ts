@@ -9,11 +9,15 @@ import { gridTriangles, triangulateFace } from "./helpers/geometry/triangulation
 import { filledLoopTriangles } from "./helpers/geometry/loop-fill";
 import type { FillRule2 } from "./helpers/geometry/polygon-nesting";
 import { frustum, icosphere } from "./helpers/mesh/mesh-primitives";
-import { axesAlong, isTriple, pointToWorld } from "./helpers/geometry/frame-axes";
+import { GROUND_AXES, axesAlong, isTriple, pointToWorld, squareFrame } from "./helpers/geometry/frame-axes";
+import type { FrameAxes } from "./helpers/geometry/frame-axes";
 import { add3, scale3 } from "./helpers/geometry/vectors";
 import { computeVertexNormals, creasedVertices } from "./helpers/mesh/mesh-normals";
 import { windingComponents, windingRepairs } from "./helpers/mesh/mesh-orientation";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
+import { mappedUvs, placedUvs, rightHandedTwin, rightHandedTwinFrame } from "./helpers/mesh/mesh-uvs";
+import type { BitbybitSettings } from "../kernel-calls/settings";
+import { checkedFrame } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
 
 const TRIANGLE_CORNERS = 3;
@@ -25,6 +29,8 @@ const MAX_ICOSPHERE_DETAIL = 6;
 const MIN_FRUSTUM_SIDES = 3;
 const POINT_SIZE = 3;
 const MAX_CREASE_ANGLE = 180;
+const UV_SIZE = 2;
+const FACE_UV_MAPPINGS: ReadonlySet<string> = new Set([Inputs.Base.uvMappingEnum.surface, Inputs.Base.uvMappingEnum.uv]);
 
 function arraysOf(mesh: Inputs.Base.Mesh3): MeshArrays {
     const positions = mesh.flat(2);
@@ -64,6 +70,22 @@ function indexedOf(mesh: unknown): MeshArrays {
     return { positions: positions as number[], indices: indices as number[] };
 }
 
+function uvAxesOf(frame: Inputs.Base.Frame | undefined, leftHanded: boolean): FrameAxes {
+    if (frame === undefined) {
+        return GROUND_AXES;
+    }
+    const checked = checkedFrame(frame, "frame");
+    const placed = leftHanded ? rightHandedTwinFrame(checked) : checked;
+    return squareFrame(placed.origin, placed.normal, placed.direction) as FrameAxes;
+}
+
+function checkedPair(value: unknown, property: string, positive: boolean): [number, number] {
+    if (!Array.isArray(value) || value.length !== UV_SIZE || !value.every(item => typeof item === "number" && Number.isFinite(item) && (!positive || item > 0))) {
+        throw new InputError(`\`${property}\` is not two ${positive ? "positive" : "finite"} numbers.`, property);
+    }
+    return [value[0] as number, value[1] as number];
+}
+
 function treeOf(mesh: unknown, property: string): TriangleTree {
     const corners = cornersOf(mesh, property);
     return triangleTree(corners.flat(), Array.from({ length: corners.length }, (_, at) => at));
@@ -78,7 +100,7 @@ function treeOf(mesh: unknown, property: string): TriangleTree {
  * winding. They need no CAD kernel, so they run on any triangulated data.
  */
 export class MeshBitByBit {
-    constructor(private readonly vector: Vector, private readonly polyline: Polyline) { }
+    constructor(private readonly vector: Vector, private readonly polyline: Polyline, private readonly settings: () => BitbybitSettings = () => ({})) { }
 
     /**
      * Measures how far a point is from a plane, with a sign: positive on the side the normal points
@@ -818,5 +840,44 @@ export class MeshBitByBit {
             }
         });
         return { positions: positions.slice(), indices: turned };
+    }
+
+    /**
+     * Lays texture coordinates on a mesh, as one face, in model units; `auto` treats a flat mesh as
+     * `box`, a curved one as `surface`. v runs down the image; `size` is one copy's span. Left-handed
+     * systems mirror the mesh first, like files.
+     * Example: a 600 mm floor square, box, size [600, 600] -> u from 0 to 1
+     * @param inputs - The mesh, the mapping, its frame and where the image goes
+     * @returns Two texture coordinates per point, in the mesh's order
+     * @group indexed
+     * @shortname mapped uvs
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const uvs = bitbybit.mesh.mappedUvs({ mesh: indexed, mapping: Bit.Inputs.Base.uvMappingEnum.box, size: [600, 600] });
+     * ```
+     */
+    mappedUvs(inputs: Inputs.Mesh.MappedUvsDto): number[] {
+        const resolved = resolveDto(Inputs.Mesh.MappedUvsDto, inputs) as Resolved.Mesh.MappedUvsDto;
+        const { positions, indices } = indexedOf(resolved.mesh);
+        const { normals, uvs } = resolved.mesh;
+        if (normals !== undefined && (!Array.isArray(normals) || normals.length !== positions.length || !normals.every(Number.isFinite))) {
+            throw new InputError("`mesh` holds `normals` that are not finite numbers, three for each point.", "mesh");
+        }
+        if (uvs !== undefined && (!Array.isArray(uvs) || uvs.length !== positions.length / POINT_SIZE * UV_SIZE || !uvs.every(Number.isFinite))) {
+            throw new InputError("`mesh` holds `uvs` that are not finite numbers, two for each point.", "mesh");
+        }
+        if (uvs === undefined && FACE_UV_MAPPINGS.has(resolved.mapping)) {
+            throw new InputError(`The \`${resolved.mapping}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
+        }
+        if (!Number.isFinite(resolved.rotation)) {
+            throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
+        }
+        const offset = checkedPair(resolved.offset, "offset", false);
+        const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
+        const face = { positions, indices, normals, uvs };
+        const mapped = mappedUvs(leftHanded ? rightHandedTwin(face) : face, resolved.mapping, uvAxesOf(resolved.frame, leftHanded));
+        return resolved.size === undefined ? mapped : placedUvs(mapped, { size: checkedPair(resolved.size, "size", true), rotation: resolved.rotation, offset });
     }
 }

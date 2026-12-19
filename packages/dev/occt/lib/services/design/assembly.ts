@@ -5,7 +5,7 @@ import { stableJson } from "./cache";
 import { release } from "../base/release";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
 import type { Matrix } from "./placement";
-import { frameMatrix, jointMatrix, movedFrame, squaredFrame } from "./placement";
+import { designFrameOf, frameMatrix, jointMatrix, movedFrame } from "./placement";
 import type { DesignLibrary, LibraryEntry } from "./library";
 import { sourceEntry, versionIn } from "./library";
 import { connectorIdsOf } from "./connectors";
@@ -81,16 +81,6 @@ function membersOf(connectors: Connectors | undefined, name: string): string[] {
 
 function waitsFor(waiting: ReadonlySet<string> | undefined, name: string): boolean {
     return waiting !== undefined && [...waiting].some(id => id === name || id.startsWith(`${name}.`));
-}
-
-function frameOf(frame: Models.OCCT.DesignFrame, parameters: DesignValues, path: string, base: BaseBitByBit): Inputs.Base.Frame {
-    const normal = directionOf(frame.normal, parameters, pointer(path, "normal"));
-    const direction = directionOf(frame.direction, parameters, pointer(path, "direction"));
-    const origin = pointOf(frame.origin, parameters, pointer(path, "origin"));
-    if (squaredFrame(origin, normal, direction, base) === undefined) {
-        throw new DesignProblem(pointer(path, "direction"), "the direction lies along the normal: the x axis needs a direction across it");
-    }
-    return { origin, normal, direction };
 }
 
 function isWholeTurns(angle: number): boolean {
@@ -303,7 +293,7 @@ function targetOf(placing: Placing | undefined, placed: ReadonlyMap<string, Conn
     const { joint } = placing;
     const path = placing.path;
     if ("frame" in joint.to) {
-        return frameOf(joint.to.frame, parameters, pointer(path, "to", "frame"), base);
+        return designFrameOf(joint.to.frame, parameters, pointer(path, "to", "frame"), base);
     }
     const other = placed.get(joint.to.component);
     if (other === undefined) {
@@ -351,7 +341,7 @@ interface Placement {
 
 function placementOf(component: Models.OCCT.DesignComponent, own: Connectors, placing: Placing | undefined, target: Inputs.Base.Frame | undefined, parameters: DesignValues, path: string, base: BaseBitByBit): Placement {
     if (component.at !== undefined) {
-        return { matrix: frameMatrix(frameOf(component.at, parameters, pointer(path, "at"), base), base) };
+        return { matrix: frameMatrix(designFrameOf(component.at, parameters, pointer(path, "at"), base), base) };
     }
     if (placing === undefined || target === undefined) {
         return { matrix: base.transforms.identity() };

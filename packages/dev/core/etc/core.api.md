@@ -163,6 +163,8 @@ export namespace Base {
     // (undocumented)
     export type ColorRGBA = Base_2.ColorRGBA;
     // (undocumented)
+    export type coordinateSystemEnum = Base_2.coordinateSystemEnum;
+    // (undocumented)
     export type Frame = Base_2.Frame;
     // (undocumented)
     export type horizontalAlignEnum = Base_2.horizontalAlignEnum;
@@ -198,30 +200,32 @@ export namespace Base {
     export type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
     // (undocumented)
     export type TransformMatrixes = Base_2.TransformMatrixes;
-    // (undocumented)
-    export type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
     const // (undocumented)
     horizontalAlignEnum: typeof Base_2.horizontalAlignEnum;
     // (undocumented)
-    export type Triangle3 = Base_2.Triangle3;
+    export type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
     const // (undocumented)
     verticalAlignmentEnum: typeof Base_2.verticalAlignmentEnum;
     // (undocumented)
-    export type TrianglePlane3 = Base_2.TrianglePlane3;
+    export type Triangle3 = Base_2.Triangle3;
     const // (undocumented)
     topBottomEnum: typeof Base_2.topBottomEnum;
     // (undocumented)
-    export type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    export type TrianglePlane3 = Base_2.TrianglePlane3;
     const // (undocumented)
     basicAlignmentEnum: typeof Base_2.basicAlignmentEnum;
     // (undocumented)
-    export type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    export type unitOfLengthEnum = Base_2.unitOfLengthEnum;
     const // (undocumented)
     unitOfLengthEnum: typeof Base_2.unitOfLengthEnum;
     // (undocumented)
-    export type Vector2 = Base_2.Vector2;
+    export type upAxisConversionEnum = Base_2.upAxisConversionEnum;
     const // (undocumented)
     upAxisConversionEnum: typeof Base_2.upAxisConversionEnum;
+    // (undocumented)
+    export type Vector2 = Base_2.Vector2;
+    const // (undocumented)
+    coordinateSystemEnum: typeof Base_2.coordinateSystemEnum;
     // (undocumented)
     export type Vector3 = Base_2.Vector3;
     export type VerbCurve = {
@@ -285,8 +289,16 @@ export const CACHE_CONFIG: {
 // @public (undocumented)
 export type CacheConfig = typeof CACHE_CONFIG;
 
+// @beta
+export interface CachedTexture<T> {
+    // (undocumented)
+    texture: T;
+    // (undocumented)
+    users: number;
+}
+
 // @public
-export function checkDrawableMesh(mesh: DrawableShapeMesh): void;
+export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): void;
 
 // @beta
 export function checkIndexedMesh(mesh: Inputs_7.Base.IndexedMesh, name?: string): void;
@@ -826,6 +838,12 @@ export function designDrawPlanOf<P extends DesignDrawnPart & {
     components?: PlacementSource["components"];
 }, options: DesignPlanOptions, memory: DesignDrawMemory<DesignMesh> | undefined): DesignDrawPlan<P>;
 
+// @beta
+export function designGlbOf(design: GlbDesign): Uint8Array;
+
+// @beta
+export function designImageUrlsOf(design: Pick<GlbDesign, "parts" | "variants">): string[];
+
 // @public
 export interface DesignLookOptions {
     analysisMax?: number | undefined;
@@ -848,6 +866,7 @@ export interface DesignLookOptions {
     // (undocumented)
     faceOpacity: number;
     isoCurvesColour?: string | undefined;
+    shownIn?: Inputs_7.Base.coordinateSystemEnum | undefined;
     // (undocumented)
     wireColour?: string | undefined;
 }
@@ -2165,6 +2184,10 @@ export interface FaceLook {
     emissive?: string | undefined;
     // (undocumented)
     emissiveStrength?: number | undefined;
+    // @beta
+    mapping?: Models_3.OCCT.DesignBuiltMapping | undefined;
+    // @beta
+    maps?: Models_3.OCCT.DesignBuiltMaps | undefined;
     // (undocumented)
     metallic?: number | undefined;
     // (undocumented)
@@ -2431,6 +2454,60 @@ export type GeometryDefaults = typeof GEOMETRY_DEFAULTS;
 
 // @public
 export function getOrCreateWorkers(options: InitBitByBitOptions): WorkerInstances;
+
+// @beta
+export interface GlbDesign {
+    components?: readonly GlbDesignComponent[] | undefined;
+    faceColor?: string | undefined;
+    images?: ReadonlyMap<string, Uint8Array> | undefined;
+    meshes: ReadonlyMap<string, LookMeshSource>;
+    name?: string | undefined;
+    parts: readonly GlbDesignPart[];
+    units: GlbDesignUnits;
+    up: "y" | "z";
+    variants?: readonly GlbDesignVariant[] | undefined;
+}
+
+// @beta
+export interface GlbDesignComponent {
+    matrix: readonly number[];
+    name: string;
+    parent?: string | undefined;
+    part?: string | undefined;
+    path: string;
+}
+
+// @beta
+export interface GlbDesignMaterial {
+    id: string;
+    name?: string | undefined;
+}
+
+// @beta
+export interface GlbDesignPart {
+    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    id: string;
+    material?: GlbDesignMaterial | undefined;
+    name: string;
+}
+
+// @beta
+export interface GlbDesignUnits {
+    length: "mm" | "cm" | "m" | "in";
+}
+
+// @beta
+export interface GlbDesignVariant {
+    name: string;
+    parts: readonly GlbDesignVariantPart[];
+}
+
+// @beta
+export interface GlbDesignVariantPart {
+    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    id: string;
+    material?: GlbDesignMaterial | undefined;
+}
 
 // @public
 export interface GrowingMeshData {
@@ -3679,6 +3756,12 @@ export function isConventionSensitive(path: string, more?: readonly string[]): b
 // @beta
 export function isDrawableSheetPart(value: unknown): value is DrawableSheetPart;
 
+// @beta
+export function isLookMapping(value: unknown): boolean;
+
+// @beta
+export function isLookMaps(value: unknown): boolean;
+
 // @public
 export interface IsoCurveSource {
     // (undocumented)
@@ -4888,10 +4971,12 @@ export interface LookedMesh {
     normals: Float32Array;
     // (undocumented)
     positions: Float32Array;
+    // (undocumented)
+    uvs?: Float32Array | undefined;
 }
 
 // @public
-export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding?: Pick<MeshMerge, "flipNormals" | "reverseWinding">): LookedMesh;
+export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding?: LookMeshMerge): LookedMesh;
 
 // @beta
 export function lookedShapesOf(entities: readonly ShapeWithAppearance[], looked: readonly unknown[]): ShapeWithAppearance[];
@@ -4912,6 +4997,27 @@ export function lookGroupsOf(appearance: Models_3.OCCT.DesignBuiltAppearance | u
 // @public
 export function lookGroupsOfColors(colorGroups: Readonly<Record<string, readonly number[]>>, faces: readonly number[], fallbackColor: string): LookGroup[];
 
+// @beta
+export interface LookImage {
+    // (undocumented)
+    colorSpace: TextureColorSpace;
+    // (undocumented)
+    image: Models_3.OCCT.DesignBuiltImage;
+    // (undocumented)
+    slot: LookImageSlot;
+    // (undocumented)
+    strength: number;
+}
+
+// @beta
+export type LookImageSlot = "baseColor" | "normal" | "orm" | "emissive";
+
+// @beta
+export function lookImagesOf(maps: Models_3.OCCT.DesignBuiltMaps | undefined): LookImage[];
+
+// @beta
+export function lookMapsKeyOf(look: MappedLook): string;
+
 // @public
 export interface LookMesh {
     // (undocumented)
@@ -4924,10 +5030,18 @@ export interface LookMesh {
     normals: Float32Array;
     // (undocumented)
     positions: Float32Array;
+    // (undocumented)
+    uvs?: Float32Array | undefined;
 }
 
 // @public
-export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[], merge?: Pick<MeshMerge, "flipNormals" | "reverseWinding">): LookMesh[];
+export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[], merge?: LookMeshMerge): LookMesh[];
+
+// @public
+export interface LookMeshMerge extends Pick<MeshMerge, "flipNormals" | "reverseWinding"> {
+    // @beta
+    readonly leftHanded?: boolean;
+}
 
 // @public
 export interface LookMeshSource {
@@ -4955,6 +5069,9 @@ export interface LookSpan {
     // (undocumented)
     vertexStart: number;
 }
+
+// @beta
+export function lookUvsOf(looks: readonly MappedFaces[], leftHanded: boolean): Float32Array | undefined;
 
 // @public
 namespace Manifold {
@@ -5653,6 +5770,34 @@ export interface ManifoldVertexData {
     readonly vertProperties: Float32Array;
 }
 
+// @beta
+export interface MappedFace {
+    // (undocumented)
+    normalCoord: ArrayLike<number>;
+    // (undocumented)
+    triIndexes: ArrayLike<number>;
+    // (undocumented)
+    uvs?: ArrayLike<number> | undefined;
+    // (undocumented)
+    vertexCoord: ArrayLike<number>;
+}
+
+// @beta
+export interface MappedFaces {
+    // (undocumented)
+    faces: readonly MappedFace[];
+    // (undocumented)
+    look: MappedLook;
+}
+
+// @beta
+export interface MappedLook {
+    // (undocumented)
+    mapping?: Models_3.OCCT.DesignBuiltMapping | undefined;
+    // (undocumented)
+    maps?: Models_3.OCCT.DesignBuiltMaps | undefined;
+}
+
 // @public
 export const MATERIAL_DEFAULTS: {
     readonly DEPTH_BIAS: 2;
@@ -6032,6 +6177,16 @@ namespace Mesh {
         constructor(mesh?: Base_2.IndexedMesh);
         mesh: Base_2.IndexedMesh;
     }
+    // @beta
+    class MappedUvsDto {
+        constructor(mesh?: Base_2.IndexedMesh, mapping?: Base_2.uvMappingEnum, frame?: Base_2.Frame, size?: Base_2.Vector2, rotation?: number, offset?: Base_2.Vector2);
+        frame?: Base_2.Frame | undefined;
+        mapping?: Base_2.uvMappingEnum | undefined;
+        mesh: Base_2.IndexedMesh;
+        offset?: Base_2.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base_2.Vector2 | undefined;
+    }
     class MeshDto {
         constructor(mesh?: Base_2.Mesh3);
         mesh: Base_2.Mesh3;
@@ -6115,6 +6270,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_6.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_6.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedUvsDto = WithDefaults<Inputs_6.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
     type MeshDto = Inputs_6.Mesh.MeshDto;
     // (undocumented)
@@ -13132,6 +13289,21 @@ namespace Text_4 {
     // (undocumented)
     type VectorTextDto = WithDefaults<Inputs_6.Text.VectorTextDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
 }
+
+// @beta
+export class TextureCache<T> {
+    constructor(dispose: (texture: T) => void);
+    acquire(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, create: (url: string) => T, variant?: string): T;
+    clear(): void;
+    release(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): void;
+    get size(): number;
+}
+
+// @beta
+export type TextureColorSpace = "srgb" | "linear";
+
+// @beta
+export function textureKeyOf(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): string;
 
 // @public
 export class Time {

@@ -97,10 +97,10 @@ export namespace Base {
      * A mesh whose points are stored once and whose triangles refer to them by number, the layout
      * glTF and game engines draw. `positions` holds x, y, z for each point in turn, `indices` three
      * point numbers, counted from 0, for each triangle, and `normals`, when present, one direction
-     * x, y, z for each point. Triangles that share a corner share its number, which is how the mesh
-     * knows its neighbours.
+     * x, y, z for each point, and `uvs`, when present, two texture coordinates for each point.
+     * Triangles that share a corner share its number, which is how the mesh knows its neighbours.
      */
-    export type IndexedMesh = { positions: number[], indices: number[], normals?: number[] };
+    export type IndexedMesh = { positions: number[], indices: number[], normals?: number[], uvs?: number[] };
     /**
      * The connected pieces of a mesh, and the triangles to turn over so that each piece is wound one
      * way. `turnOver` and `pieces` hold one entry per triangle, in the mesh's order; pieces are
@@ -1477,6 +1477,25 @@ export namespace Base {
     export enum loopFillRuleEnum {
         evenOdd = "evenOdd",
         nonZero = "nonZero",
+    }
+    /**
+     * How texture coordinates are laid on a face. `auto` projects a flat face along the frame axis
+     * closest to its normal and scales a curved face's own parameters to model units; `planar`
+     * projects along the frame's Z axis; `box` along the frame axis closest to the face's normal;
+     * `cylindrical` and `spherical` wrap round the frame's Z axis and its origin; `surface` scales the
+     * face's own parameters to model units; `triplanar`, which a renderer blends with no coordinates,
+     * gives the `box` ones; `uv` keeps the coordinates the mesh carries.
+     * @beta
+     */
+    export enum uvMappingEnum {
+        auto = "auto",
+        planar = "planar",
+        box = "box",
+        cylindrical = "cylindrical",
+        spherical = "spherical",
+        surface = "surface",
+        triplanar = "triplanar",
+        uv = "uv",
     }
     /**
      * How smoothly a surface meets its neighbour across one of its sides: `position` only touches

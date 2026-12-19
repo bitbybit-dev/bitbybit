@@ -116,6 +116,7 @@ export namespace Base {
         positions: number[];
         indices: number[];
         normals?: number[];
+        uvs?: number[];
     };
     export type Line2 = {
         start: Base.Point2;
@@ -563,6 +564,25 @@ export namespace Base {
         yUpToZUp = "yUpToZUp",
         // (undocumented)
         zUpToYUp = "zUpToYUp"
+    }
+    // @beta
+    export enum uvMappingEnum {
+        // (undocumented)
+        auto = "auto",
+        // (undocumented)
+        box = "box",
+        // (undocumented)
+        cylindrical = "cylindrical",
+        // (undocumented)
+        planar = "planar",
+        // (undocumented)
+        spherical = "spherical",
+        // (undocumented)
+        surface = "surface",
+        // (undocumented)
+        triplanar = "triplanar",
+        // (undocumented)
+        uv = "uv"
     }
     export type Vector2 = [number, number];
     export type Vector3 = [number, number, number];
@@ -3974,6 +3994,16 @@ namespace Mesh {
         constructor(mesh?: Base.IndexedMesh);
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class MappedUvsDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
     class MeshDto {
         constructor(mesh?: Base.Mesh3);
         mesh: Base.Mesh3;
@@ -4058,6 +4088,8 @@ namespace Mesh_2 {
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
     // (undocumented)
+    type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
+    // (undocumented)
     type MeshDto = Inputs_2.Mesh.MeshDto;
     // (undocumented)
     type MeshesWithinDto = WithDefaults<Inputs_2.Mesh.MeshesWithinDto, "distance">;
@@ -4089,7 +4121,7 @@ namespace Mesh_2 {
 
 // @public
 export class MeshBitByBit {
-    constructor(vector: Vector, polyline: Polyline);
+    constructor(vector: Vector, polyline: Polyline, settings?: () => BitbybitSettings);
     calculateTrianglePlane(inputs: Inputs_2.Mesh.TriangleToleranceDto): Inputs_2.Base.TrianglePlane3 | undefined;
     closestPointOnTriangle(inputs: Inputs_2.Mesh.PointTriangleDto): Inputs_2.Base.TrianglePoint3;
     closestPointsOnMesh(inputs: Inputs_2.Mesh.MeshPointsDto): Inputs_2.Base.Point3[];
@@ -4100,6 +4132,8 @@ export class MeshBitByBit {
     frustum(inputs: Inputs_2.Mesh.FrustumDto): Inputs_2.Base.Mesh3;
     icosphere(inputs: Inputs_2.Mesh.IcosphereDto): Inputs_2.Base.Mesh3;
     isPointInside(inputs: Inputs_2.Mesh.MeshPointDto): boolean;
+    // @beta
+    mappedUvs(inputs: Inputs_2.Mesh.MappedUvsDto): number[];
     meshesWithin(inputs: Inputs_2.Mesh.MeshesWithinDto): boolean;
     meshMeshIntersectionPoints(inputs: Inputs_2.Mesh.MeshMeshToleranceDto): Inputs_2.Base.Point3[][];
     meshMeshIntersectionPolylines(inputs: Inputs_2.Mesh.MeshMeshToleranceDto): Inputs_2.Base.Polyline3[];

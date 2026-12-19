@@ -7,7 +7,7 @@ import { DesignProblem, pointer } from "./problems";
 import { release } from "../base/release";
 import { isKeptNotValid } from "../base/booleans.service";
 import type { ResolveContext } from "./references";
-import { resolveEdges, resolveFaces } from "./references";
+import { resolveEdges, resolveEdgesWithFaces, resolveFaces } from "./references";
 import type { BodyState, DesignRun, SketchState } from "./state";
 import { directionOf, pointOf } from "./values";
 import { squaredFrame, tripleOf, unitVector } from "./placement";
@@ -103,6 +103,8 @@ const SQUARE = 1 - SQUARE_TOLERANCE;
 const DISTINCT_SHARE_OF_SIZE = 1e-7;
 
 const ALONG_SINE = 1e-9;
+
+const EDGE_MIDDLE = 0.5;
 
 /**
  * The frame on the one flat face `reference` names on `body`, as CAD tools place a sketch on a face:
@@ -230,6 +232,35 @@ export function circleCentre(reference: Models.OCCT.DesignEdgeReference, body: B
         return [centre[0], centre[1], centre[2]];
     } finally {
         release(edge);
+    }
+}
+
+/**
+ * The frame at the middle of the one edge `reference` names on `body`: its origin there, its x axis
+ * along the edge, and its normal the normal there of the face of the reference's first set that the
+ * edge lies on.
+ */
+export function edgeFrame(reference: Models.OCCT.DesignEdgeReference, body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
+    const found = resolveEdgesWithFaces(reference, contextOf(body, run), path);
+    if (found.edges.length !== 1) {
+        throw new DesignProblem(path, `one edge is needed here, and the reference finds ${found.edges.length}`);
+    }
+    const index = found.edges[0]!;
+    const faceIndex = found.first.length === 1 ? found.first[0]! : found.first.find(face => run.occt.select.edges.between({ shape: body.shape, indexes: [face], otherIndexes: found.second }).includes(index))!;
+    const edge = run.occt.shapes.edge.getEdge({ shape: body.shape, index });
+    const face = run.occt.shapes.face.getFace({ shape: body.shape, index: faceIndex });
+    try {
+        const origin = tripleOf(run.occt.shapes.edge.pointOnEdgeAtParam({ shape: edge, param: EDGE_MIDDLE }));
+        const direction = tripleOf(run.occt.shapes.edge.tangentOnEdgeAtParam({ shape: edge, param: EDGE_MIDDLE }));
+        const normal = tripleOf(run.occt.shapes.face.frameNearestPoint({ shape: face, point: origin }).normal);
+        const frame = squaredFrame(origin, normal, direction, run.base);
+        if (frame === undefined) {
+            throw new DesignProblem(path, "the edge runs along the normal of its face");
+        }
+        return frame;
+    } finally {
+        release(edge);
+        release(face);
     }
 }
 

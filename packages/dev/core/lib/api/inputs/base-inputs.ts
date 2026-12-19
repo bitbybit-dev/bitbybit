@@ -47,6 +47,8 @@ export namespace Base {
     export type unitOfLengthEnum = BaseTypes.unitOfLengthEnum;
     export const upAxisConversionEnum = BaseTypes.upAxisConversionEnum;
     export type upAxisConversionEnum = BaseTypes.upAxisConversionEnum;
+    export const coordinateSystemEnum = BaseTypes.coordinateSystemEnum;
+    export type coordinateSystemEnum = BaseTypes.coordinateSystemEnum;
 
     /**
      * Defines how colors are mapped to entities when there are more entities than colors.

@@ -11,6 +11,7 @@ export interface Known {
     gauges: Set<string>;
     assets: Set<string>;
     pinnedAssets: Set<string>;
+    mediaTypes: Map<string, string>;
     holePositions: Map<string, Set<string>>;
     flangeOutlines: Map<string, string>;
     faceSketches: Set<string>;

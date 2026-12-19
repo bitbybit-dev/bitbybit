@@ -407,6 +407,9 @@
         }
     },
     "files/glb.ts": {
+        "glbFileOf": {
+            "internal": "file-format plumbing: the glb container round a glTF document and its binary chunk, not geometry"
+        },
         "glbWithRootScale": {
             "internal": "file-format plumbing behind the glb writers' unit, not geometry"
         }
@@ -700,6 +703,9 @@
         },
         "WORLD_AXES": {
             "internal": "a constant, the world's own axes"
+        },
+        "GROUND_AXES": {
+            "internal": "a constant, the ground's axes when Y points up, where texture projections work when no frame is given"
         },
         "axesAlong": {
             "internal": "how a mesh primitive stands on a direction alone; a public frame takes the X direction its caller chooses (`frame.create`)"
@@ -1188,6 +1194,35 @@
         },
         "triangleTree": {
             "internal": "the acceleration structure the mesh queries build; users ask the query, not for the tree"
+        }
+    },
+    "mesh/mesh-uvs.ts": {
+        "boxUvs": {
+            "internal": "the box mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "cylindricalUvs": {
+            "internal": "the cylindrical mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "mappedUvs": {
+            "exposedAs": "mesh.mappedUvs"
+        },
+        "placedUvs": {
+            "exposedAs": "mesh.mappedUvs"
+        },
+        "planarUvs": {
+            "internal": "the planar mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "rightHandedTwin": {
+            "internal": "the faces mesh.mappedUvs lays in a left-handed coordinate system, reached through the setting"
+        },
+        "rightHandedTwinFrame": {
+            "internal": "the frame mesh.mappedUvs projects along in a left-handed coordinate system, reached through the setting"
+        },
+        "sphericalUvs": {
+            "internal": "the spherical mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "worldScaledSurfaceUvs": {
+            "internal": "the surface mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
         }
     },
     "nurbs/basis.ts": {

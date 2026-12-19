@@ -1,9 +1,10 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, TextureCache, lookMapsKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { releaseLookImages, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { FaceLook, FaceRange, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
+import type { FaceLook, FaceRange, LookImage, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { Vector } from "@bitbybit-dev/base";
@@ -61,6 +62,10 @@ interface DesignDrawState {
 export class DrawHelper extends DrawHelperCore {
 
     private readonly materialCache = new Map<string, pc.StandardMaterial>();
+
+    private readonly lookTextures = new TextureCache<pc.Texture>(texture => texture.destroy());
+
+    private readonly lookImages = new Map<pc.StandardMaterial, LookImage[]>();
 
     private readonly designStates = new WeakMap<pc.Entity, DesignDrawState>();
 
@@ -1095,7 +1100,7 @@ export class DrawHelper extends DrawHelperCore {
         const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, ANALYSIS_COLOR_SIZE);
         return analysisColors
             ? this.analysedEntity(mesh, analysisColors, options.faceOpacity, zOffset)
-            : this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour)), options.faceOpacity, zOffset);
+            : this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), { leftHanded: options.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded }), options.faceOpacity, zOffset);
     }
 
     private partIsoCurves(mesh: DrawableShapeMesh, options: Resolved.Draw.DrawOcctShapeOptions): pc.Entity | undefined {
@@ -1124,6 +1129,9 @@ export class DrawHelper extends DrawHelperCore {
                 const mesh = new pc.Mesh(this.context.app.graphicsDevice);
                 mesh.setPositions(look.positions);
                 mesh.setNormals(look.normals);
+                if (look.uvs) {
+                    mesh.setUvs(0, look.uvs);
+                }
                 mesh.setIndices(look.indices);
                 mesh.update(pc.PRIMITIVE_TRIANGLES);
                 return new pc.MeshInstance(mesh, this.lookMaterial(look.group.look, faceOpacity, zOffset));
@@ -1188,7 +1196,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private lookMaterial(look: FaceLook, faceOpacity: number, zOffset: number): pc.StandardMaterial {
         const opacity = look.opacity * faceOpacity;
-        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}`, opacity, zOffset, () => {
+        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}:${lookMapsKeyOf(look)}`, opacity, zOffset, () => {
             const material = new pc.StandardMaterial();
             material.diffuse = this.hexToColor(look.color);
             if (look.emissive !== undefined) {
@@ -1205,6 +1213,10 @@ export class DrawHelper extends DrawHelperCore {
             }
             material.depthBias = zOffset;
             material.slopeDepthBias = zOffset;
+            const images = wearLookImages(material, look, this.lookTextures, this.context.app.graphicsDevice);
+            if (images.length > 0) {
+                this.lookImages.set(material, images);
+            }
             material.update();
             return material;
         });
@@ -1341,7 +1353,7 @@ export class DrawHelper extends DrawHelperCore {
                 : undefined;
             shapeGroup.addChild(looks === undefined
                 ? this.createOrUpdateSurfacesMesh(meshData, undefined, false, pbr, false, false)
-                : this.lookedEntity(lookMeshesOf(decomposedMesh, looks), alpha, zOffset));
+                : this.lookedEntity(lookMeshesOf(decomposedMesh, looks, { leftHanded: resolvedOptions.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded }), alpha, zOffset));
 
             if (resolved.drawTwoSided !== false) {
                 shapeGroup.addChild(looks === undefined
@@ -1918,6 +1930,9 @@ export class DrawHelper extends DrawHelperCore {
             if (material && material.destroy) {
                 material.destroy();
             }
+            if (material) {
+                this.releaseImagesOf(material);
+            }
             this.materialCache.delete(firstKey);
             console.warn(`Material cache full, evicted: ${firstKey}`);
         }
@@ -1943,10 +1958,17 @@ export class DrawHelper extends DrawHelperCore {
             }
         });
         this.materialCache.clear();
+        this.lookImages.clear();
+        this.lookTextures.clear();
 
         this.entityIdCounter = 0;
 
         console.log("DrawHelper disposed successfully");
+    }
+
+    private releaseImagesOf(material: pc.StandardMaterial): void {
+        releaseLookImages(this.lookImages.get(material) ?? [], this.lookTextures);
+        this.lookImages.delete(material);
     }
 
     private wrapPolylineInGroup(

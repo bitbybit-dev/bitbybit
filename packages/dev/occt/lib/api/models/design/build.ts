@@ -49,22 +49,88 @@ export interface DesignRepair {
 }
 
 /**
+ * An image a look draws: its `url`, and its SHA-256 as lowercase hexadecimal when known, so a viewer
+ * that already holds the same image under another url uses it again.
+ * @beta
+ */
+export interface DesignBuiltImage {
+    url: string;
+    sha256?: string;
+}
+
+/**
+ * An image a look draws, with how strongly: `strength` scales a normal map's bumps and how dark an
+ * occlusion map shades, 1 when left out.
+ * @beta
+ */
+export interface DesignBuiltWeightedImage extends DesignBuiltImage {
+    strength?: number;
+}
+
+/**
+ * The images a look draws, as glTF's metallic-roughness material reads them: `baseColor` in sRGB,
+ * multiplied by the look's color; `normal`; `orm`, with occlusion, roughness and metalness in its
+ * red, green and blue, the last two multiplied by the look's own; and `emissive` in sRGB, multiplied
+ * by the look's emissive color. One copy of each image covers `size`, its width and height in model
+ * units, turned `rotation` degrees counterclockwise and moved by `offset`, right and up in model
+ * units.
+ * @beta
+ */
+export interface DesignBuiltMaps {
+    size: Base.Vector2;
+    rotation?: number;
+    offset?: Base.Vector2;
+    baseColor?: DesignBuiltImage;
+    normal?: DesignBuiltWeightedImage;
+    orm?: DesignBuiltWeightedImage;
+    emissive?: DesignBuiltImage;
+}
+
+/**
+ * How a look's images are laid on its faces: the `mode`, as `mesh.mappedUvs` takes it, and the
+ * `frame` its projections work in; left out, the ground: normal along Y and X along X.
+ * @beta
+ */
+export interface DesignBuiltMapping {
+    mode: `${Base.uvMappingEnum}`;
+    frame?: Base.Frame;
+}
+
+/**
  * How built faces look: the faces as `shapes.face.getFaces` numbers them, with the values that
- * apply to them.
+ * apply to them. A value left out, `maps` and `mapping` included, is the part's, unless the entry
+ * names a `material`: its look, already in the entry's values, then takes the place of the part's on
+ * the faces, so what it leaves out takes the defaults.
  */
 export interface DesignBuiltFaceAppearance {
     indexes: number[];
+    /**
+     * The id of the material the faces wear in place of the part's look.
+     * @beta
+     */
+    material?: string;
     color?: string;
     metallic?: number;
     roughness?: number;
     opacity?: number;
     emissive?: string;
     emissiveStrength?: number;
+    /**
+     * The images the faces draw.
+     * @beta
+     */
+    maps?: DesignBuiltMaps;
+    /**
+     * How the images are laid on the faces.
+     * @beta
+     */
+    mapping?: DesignBuiltMapping;
 }
 
 /**
  * How a built part looks, with every expression evaluated and face and edge references resolved.
- * `edges` is there only when the part's appearance names edges.
+ * `edges` is there only when the part's appearance names edges. With `maps` the faces draw images,
+ * laid on them as `mapping` says, `auto` when it is left out.
  */
 export interface DesignBuiltAppearance {
     color?: string;
@@ -74,6 +140,16 @@ export interface DesignBuiltAppearance {
     emissive?: string;
     emissiveStrength?: number;
     edgeColor?: string;
+    /**
+     * The images the faces draw.
+     * @beta
+     */
+    maps?: DesignBuiltMaps;
+    /**
+     * How the images are laid on the faces.
+     * @beta
+     */
+    mapping?: DesignBuiltMapping;
     faces: DesignBuiltFaceAppearance[];
     edges?: DesignBuiltEdgeAppearance[];
 }

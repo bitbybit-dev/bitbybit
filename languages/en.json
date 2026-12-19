@@ -21808,5 +21808,22 @@
     "Inputs.Mesh.MeshPointsDto.mesh_description": "The mesh, as a list of triangles; it need not be closed.",
     "Inputs.Mesh.MeshPointsDto.points_description": "The points, anywhere in space.",
     "rimLoop": "rim loop",
-    "Inputs.Subd.SubdThickenDto.rimLoop_description": "How far from the rim, in model units, a loop runs on both skins to hold their shape; the\nfaces it splits off keep their tags. Left out, none runs."
+    "Inputs.Subd.SubdThickenDto.rimLoop_description": "How far from the rim, in model units, a loop runs on both skins to hold their shape; the\nfaces it splits off keep their tags. Left out, none runs.",
+    "bitbybit.mesh.mappedUvs": "mapped uvs",
+    "mappedUvs": "mapped uvs",
+    "bitbybit.mesh.mappedUvs_description": "Lays texture coordinates on a mesh, as one face, in model units; `auto` treats a flat mesh as\n`box`, a curved one as `surface`. v runs down the image; `size` is one copy's span. Left-handed\nsystems mirror the mesh first, like files.\nExample: a 600 mm floor square, box, size [600, 600] -> u from 0 to 1",
+    "bitbybit.mesh.mappedUvs_returns": "Two texture coordinates per point, in the mesh's order",
+    "bitbybit.mesh.mappedUvs_param_inputs": "The mesh, the mapping, its frame and where the image goes",
+    "mapping": "mapping",
+    "Base.uvMappingEnum": "base uv mapping enum",
+    "Inputs.Mesh.MappedUvsDto_description": "An indexed mesh, the mapping that lays texture coordinates on it and where an image goes on\nthem, for `mesh.mappedUvs`.",
+    "Inputs.Mesh.MappedUvsDto.mesh_description": "The mesh, taken as one face, with `uvs` where the mapping reads its own coordinates and\n`normals` to tell which side it is seen from.",
+    "Inputs.Mesh.MappedUvsDto.mapping_description": "How the coordinates are laid on the mesh.",
+    "Inputs.Mesh.MappedUvsDto.frame_description": "The frame mappings use: `planar` looks along its normal, `cylindrical` and `spherical`\nwrap round it, `box` picks its axes, `surface` stands images upright along it; left out,\nthe Y-up ground.",
+    "Inputs.Mesh.MappedUvsDto.size_description": "The width and height one copy of the image covers on the mesh, in model units; left out,\nthe coordinates stay in model units.",
+    "Inputs.Mesh.MappedUvsDto.rotation_description": "How far the image is turned, in degrees counterclockwise as the mesh is seen from outside.",
+    "Inputs.Mesh.MappedUvsDto.offset_description": "How far the image is moved, right and up along its own sides, in model units.",
+    "shownIn": "shown in",
+    "Base.coordinateSystemEnum": "base coordinate system enum",
+    "Inputs.Draw.DrawOcctShapeOptions.shownIn_description": "The coordinate system a mirror shows the drawing in, so its images read the right way round\nthere; left out, the scene's."
 }
