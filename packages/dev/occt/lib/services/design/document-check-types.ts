@@ -14,7 +14,8 @@ export interface Known {
     holePositions: Map<string, Set<string>>;
     flangeOutlines: Map<string, string>;
     faceSketches: Set<string>;
-    subdCages: Map<string, SubdCageNames>;
+    subdCages: Map<string, KnownCage>;
+    thickenedFaces: number;
     registry: DtoRegistry;
     operations: ReadonlySet<string>;
     lengthUnit: string;
@@ -24,6 +25,15 @@ export interface Known {
 export interface SubdCageNames {
     froms: ReadonlyMap<string, ReadonlySet<string>>;
     quads: boolean;
+}
+
+/** What the check knows of the cage a feature makes: the names of its faces, whether it is closed, whether the feature is a construction, the feature whose own cage it derives from, and its ids, faces, creases, corners and tags with every point at one place, for the features that take it as their source. */
+export interface KnownCage extends SubdCageNames {
+    closed: boolean;
+    construction: boolean;
+    edited: string;
+    structure: Readonly<Record<string, unknown>>;
+    faceIds: readonly string[];
 }
 
 export type Check = (value: unknown, path: string, known: Known) => void;

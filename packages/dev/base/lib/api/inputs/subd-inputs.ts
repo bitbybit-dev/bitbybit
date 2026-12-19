@@ -1444,6 +1444,75 @@ export namespace Subd {
         tag?: string | undefined;
     }
     /**
+     * A subdivision cage, how thick to make it and on which side, how sharp its rim stays, and
+     * tags for the new faces, for `subd.edit.thicken`.
+     * @beta
+     */
+    export class SubdThickenDto {
+        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string, rimLoop?: number) {
+            if (cage !== undefined) { this.cage = cage; }
+            if (thickness !== undefined) { this.thickness = thickness; }
+            if (side !== undefined) { this.side = side; }
+            if (rimSharpness !== undefined) { this.rimSharpness = rimSharpness; }
+            if (skinTag !== undefined) { this.skinTag = skinTag; }
+            if (rimTag !== undefined) { this.rimTag = rimTag; }
+            if (rimLoop !== undefined) { this.rimLoop = rimLoop; }
+        }
+        /**
+         * The cage, as the `subd.create` methods make it.
+         * @default undefined
+         */
+        cage!: Base.SubdCage;
+        /**
+         * How far apart the two skins' smooth surfaces lie, in model units. A bend tighter than this
+         * folds the new skin over itself.
+         * @default 0.2
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.05
+         */
+        thickness?: number | undefined = 0.2;
+        /**
+         * Which side of the faces the second skin grows on: `inside` behind them, so the cage
+         * stays the outer skin; `outside` on the side they face; `both` half each way.
+         * @default inside
+         */
+        side?: Base.thickenSideEnum | undefined = Base.thickenSideEnum.inside;
+        /**
+         * How sharp the rim's edges stay: 10 keeps them sharp at every level, its corners too, for a
+         * clean cut edge, and 0 rounds the rim over.
+         * @default 10
+         * @minimum 0
+         * @maximum 10
+         * @step 0.5
+         */
+        rimSharpness?: number | undefined = 10;
+        /**
+         * The name of a tag the new skin's faces join. Left out, they join none.
+         * @default undefined
+         * @optional true
+         */
+        skinTag?: string | undefined;
+        /**
+         * The name of a tag the rim's faces join. Left out, they join none.
+         * @default undefined
+         * @optional true
+         */
+        rimTag?: string | undefined;
+        /**
+         * How far from the rim, in model units, a loop runs on both skins to hold their shape; the
+         * faces it splits off keep their tags. Left out, none runs.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.05
+         */
+        rimLoop?: number | undefined;
+    }
+    /**
      * A subdivision cage, the edges to crease and how sharp they stay, for `subd.edit.crease`.
      * @beta
      */

@@ -117,12 +117,56 @@ export interface DesignSubdCage {
  * a cage with a border only starts a body. Each face is named by the tags holding the cage face it
  * follows, or `surface` when none does, and from that face's id, also from its corner quad's id
  * (`"f3.0"`) when some face of the cage is not four-sided. Its faces are shaped by moving the
- * cage's points, never by a freeform face.
+ * cage's points, never by a freeform face. With `construction` true it makes no body: its cage
+ * only feeds the features that take one, such as `subdThicken`, and it joins no body.
  * @beta
  */
 export interface DesignSubdFeature extends DesignFeatureBase {
     type: "subd";
     cage: DesignSubdCage;
+    continuity?: "position" | "tangent";
+    levels?: DesignNumber;
+    construction?: boolean;
+    body?: string;
+    join?: DesignJoin;
+}
+
+/**
+ * Which side of a cage's faces a thickened cage's second skin grows on: `inside` behind them,
+ * `outside` on the side they face, `both` half each way.
+ * @beta
+ */
+export type DesignThickenSide = "inside" | "outside" | "both";
+
+/**
+ * Makes a solid of the cage of the earlier subd feature `source`, thickened into a shell: a second
+ * skin `thickness` away on `side` (`inside` when left out), joined to the first along the cage's
+ * border by a rim, whose edges stay as sharp as `rimSharpness` (10, sharp, when left out; 0 rounds
+ * the rim over). With `evenThickness` true the second skin keeps creases and held points only along
+ * its border and is held as near `thickness` from the first as its cage allows, also where the first
+ * bends tighter than the wall, rather than copying the first's creases and shape (false when left
+ * out); where it stays off, the build's messages say how far, and a cage too large to fit is
+ * refused. The source's cage must have a border, and its tags may not be named `outer`, `inner` or
+ * `rim`. When the source's cage changes, the solid follows it.
+ * With `rimLoop`, a loop of points runs that far in from the border on both skins before the cage is
+ * thickened, so the skins keep their shape nearer the rim (no loop when left out); its points are
+ * named after the border points they come from (`"p3.i"`), the faces between it and the border after
+ * the face they came from (`"f3.i1"`, its copy `"f3.i1.t"`, the rim face beside it `"f3.i1.r0"`), and
+ * those faces take the face's tags. A loop as wide as the faces beside the border is refused.
+ * `continuity`, `levels`, `body` and `join` are as for `subd`.
+ * Faces are named `outer` and `inner` for the two skins and `rim` for the rim, and the faces of the
+ * source's cage also by its tags, each from its cage face's id: the source's own, the copy in the
+ * second skin as `"f3.t"`, a rim face beside a face's side as `"f3.r1"`.
+ * @beta
+ */
+export interface DesignSubdThickenFeature extends DesignFeatureBase {
+    type: "subdThicken";
+    source: string;
+    thickness: DesignNumber;
+    side?: DesignThickenSide;
+    rimSharpness?: DesignNumber;
+    rimLoop?: DesignNumber;
+    evenThickness?: boolean;
     continuity?: "position" | "tangent";
     levels?: DesignNumber;
     body?: string;

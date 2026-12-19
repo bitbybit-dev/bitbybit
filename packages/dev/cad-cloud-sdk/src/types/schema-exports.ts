@@ -337,6 +337,16 @@ export type PlateauFoamStrutsRecordOutput = components["schemas"]["PlateauFoamSt
 export type Point3 = components["schemas"]["Point3"];
 /** Uniform scale factor. Range: [1e-6, 1000] */
 export type PositiveScale = components["schemas"]["PositiveScale"];
+/** Fill a solid part with a reaction-diffusion lattice: a maze or coral pattern of the Gray-Scott model, or your own feed and kill, grown from a seeded random start inside the part, made a sheet of a given thickness along the pattern's boundary or a network of the pattern's solid, optionally joined to a closed skin on the part's surface. Each separate solid of the part keeps its own lattice of one piece. The result is written as one closed triangle mesh, simplified unless asked not to, with a report; the part itself is left as it was. */
+export type ReactionLatticeBody = components["schemas"]["ReactionLatticeBody"];
+/** Which mesh files the lattice is written to. */
+export type ReactionLatticeOutputOptions = components["schemas"]["ReactionLatticeOutputOptions"];
+/** What the reaction-diffusion lattice was grown with and what it came to. */
+export type ReactionLatticeRecord = components["schemas"]["ReactionLatticeRecord"];
+/** What the reaction-diffusion lattice was grown with and what it came to. */
+export type ReactionLatticeRecordOutput = components["schemas"]["ReactionLatticeRecordOutput"];
+/** The report of a reaction-diffusion lattice: the part, the lattice's record, the simplification and the timings. */
+export type ReactionLatticeReport = components["schemas"]["ReactionLatticeReport"];
 /** Metadata about a single downloadable result part */
 export type ResultPartMeta = components["schemas"]["ResultPartMeta"];
 /** Convert a STEP file to glTF with full control over tessellation, naming, coordinate systems, and output format. */

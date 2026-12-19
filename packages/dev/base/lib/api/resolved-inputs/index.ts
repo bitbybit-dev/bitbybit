@@ -304,6 +304,7 @@ export namespace Mesh {
     export type MeshesWithinDto = WithDefaults<Inputs.Mesh.MeshesWithinDto, "distance">;
     export type MeshMeshToleranceDto = WithDefaults<Inputs.Mesh.MeshMeshToleranceDto, "tolerance">;
     export type MeshPointDto = Inputs.Mesh.MeshPointDto;
+    export type MeshPointsDto = Inputs.Mesh.MeshPointsDto;
     export type MeshToIndexedDto = WithDefaults<Inputs.Mesh.MeshToIndexedDto, "tolerance">;
     export type PointGridDto = Inputs.Mesh.PointGridDto;
     export type PointTriangleDto = Inputs.Mesh.PointTriangleDto;
@@ -464,6 +465,7 @@ export namespace Subd {
     export type SubdSubdivideDto = WithDefaults<Inputs.Subd.SubdSubdivideDto, "levels">;
     export type SubdTagDto = Inputs.Subd.SubdTagDto;
     export type SubdTagFacesDto = Inputs.Subd.SubdTagFacesDto;
+    export type SubdThickenDto = WithDefaults<Inputs.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
     export type SubdTorusDto = WithDefaults<Inputs.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
     export type SubdTransformPointsDto = Inputs.Subd.SubdTransformPointsDto;
     export type SubdUncreaseDto = Inputs.Subd.SubdUncreaseDto;

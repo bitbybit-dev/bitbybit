@@ -3,14 +3,14 @@ import { InputError } from "../../../kernel-calls";
 import { unitOf } from "../geometry/frame-axes";
 import { miterOffset } from "../geometry/paths";
 import { add3, cross3, scale3, subtract3, vectorAt } from "../geometry/vectors";
-import { draftOfCage, finishedCage, withTagged } from "./draft";
+import { draftOfCage, finishedCage, tagLike, withTagged } from "./draft";
 import { checkedNumber, checkedUnitDirection, checkedWithin } from "../geometry/input-checks";
 import { checkedFaceList, checkedOptionalTag } from "./guards";
 import { derivedId, idAllocator } from "./ids";
 import { cornerOfShell, faceNormalOf, isSelectedFace, otherFaceOf, regionShellOf, selectionMask } from "./regions";
 import { BORDER_FACE_MARK, EXTRUDED_POINT_MARK, INSET_POINT_MARK, NO_REGION, SIDE_FACE_MARK } from "./subd.constants";
 import { cornerIndexOf, cornersOf, edgeBetween, faceCountOf } from "./topology";
-import type { CheckedCage, EditRequest, PointCopy, RegionShell, ShellEdit, ShellPlan, SubdCage, SubdCrease, SubdTopology } from "./subd-types";
+import type { CageDraft, CheckedCage, EditRequest, PointCopy, RegionShell, ShellEdit, ShellPlan, SubdCage, SubdCrease, SubdTopology } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 type Vector3 = Inputs.Base.Vector3;
@@ -18,27 +18,37 @@ type Vector3 = Inputs.Base.Vector3;
 const EXTRUDE: EditRequest = { request: "Extruding `faces`", property: "faces" };
 const INSET: EditRequest = { request: "Insetting `faces`", property: "faces" };
 
-const shellEditOf = (cage: unknown, faces: unknown): ShellEdit => {
+const shellEditOf = (checked: CheckedCage, draft: CageDraft, selected: Uint8Array): ShellEdit => ({ checked, draft, selected, shell: regionShellOf(checked.level.topology, selected) });
+
+const chosenShellEdit = (cage: unknown, faces: unknown): ShellEdit => {
     const [checked, draft] = draftOfCage(cage);
-    const selected = selectionMask(faceCountOf(checked.level.topology), checkedFaceList(faces, checked, "faces"));
-    return { checked, draft, selected, shell: regionShellOf(checked.level.topology, selected) };
+    return shellEditOf(checked, draft, selectionMask(faceCountOf(checked.level.topology), checkedFaceList(faces, checked, "faces")));
 };
 
 const pointOf = (checked: CheckedCage, point: number): Point3 => vectorAt(checked.positions, point);
 
-const shellCreases = (edit: ShellEdit, pointIds: readonly string[], firstCopy: number): SubdCrease[] => {
+const shellCreases = (edit: ShellEdit, pointIds: readonly string[], firstCopy: number, refines: boolean): SubdCrease[] => {
     const { checked, draft, selected, shell } = edit;
     const topology = checked.level.topology;
-    return draft.creases.map((crease) => {
+    const rungs = new Map<number, SubdCrease>();
+    const moved = draft.creases.map((crease) => {
         const ends = [checked.pointIndex.get(crease.a)!, checked.pointIndex.get(crease.b)!];
         const edge = edgeBetween(topology, ends[0]!, ends[1]!);
         const face = topology.edgeFaces[edge * 2]!;
         if (!isSelectedFace(selected, face) || !isSelectedFace(selected, topology.edgeFaces[edge * 2 + 1]!)) {
             return crease;
         }
-        const [a, b] = ends.map((point) => pointIds[cornerOfShell(topology, shell, cornerIndexOf(topology, face, point), firstCopy)]!) as [string, string];
+        const [a, b] = ends.map((point) => {
+            const copy = cornerOfShell(topology, shell, cornerIndexOf(topology, face, point), firstCopy);
+            if (refines && copy !== point) {
+                const sharpness = Math.max(rungs.get(copy)?.sharpness ?? 0, crease.sharpness);
+                rungs.set(copy, { a: checked.pointIds[point]!, b: pointIds[copy]!, sharpness });
+            }
+            return pointIds[copy]!;
+        }) as [string, string];
         return { ...crease, a, b };
     });
+    return [...moved, ...rungs.values()];
 };
 
 const shellApplied = (edit: ShellEdit, plan: ShellPlan): SubdCage => {
@@ -63,8 +73,12 @@ const shellApplied = (edit: ShellEdit, plan: ShellPlan): SubdCage => {
         const id = nextFaceId(derivedId(checked.faceIds[face]!, `${plan.faceMark}${slot}`));
         faceIds.push(id);
         made.push(id);
+        if (plan.refines) {
+            tagLike(draft.tags, checked.faceIds[face]!, id);
+        }
     });
-    return finishedCage({ ...draft, points, pointIds, faces, faceIds, creases: shellCreases(edit, pointIds, firstCopy), tags: withTagged(draft.tags, plan.tag, made) }, plan.request);
+    const creases = shellCreases(edit, pointIds, firstCopy, plan.refines);
+    return finishedCage({ ...draft, points, pointIds, faces, faceIds, creases, tags: withTagged(draft.tags, plan.tag, made) }, plan.request);
 };
 
 const regionSums = (checked: CheckedCage, shell: RegionShell): [Vector3[], Point3[]] => {
@@ -100,7 +114,7 @@ const regionOffsets = (edit: ShellEdit, normals: readonly Vector3[], distance: n
 });
 
 export const subdExtrudeFaces = (cage: unknown, faces: unknown, distance: unknown, direction: unknown, scale: unknown, tag: unknown): SubdCage => {
-    const edit = shellEditOf(cage, faces);
+    const edit = chosenShellEdit(cage, faces);
     const along = checkedNumber(distance, "distance");
     const unit = direction === undefined ? undefined : checkedUnitDirection(direction, "direction");
     const factor = checkedWithin(scale, "scale", { above: 0 });
@@ -121,6 +135,7 @@ export const subdExtrudeFaces = (cage: unknown, faces: unknown, distance: unknow
         placeCopy: (copy) => placed(copy.point, copy.region),
         placeInside: placed,
         tag: named,
+        refines: false,
         request: EXTRUDE,
     });
 };
@@ -163,16 +178,24 @@ const insetPlace = (checked: CheckedCage, selected: Uint8Array, copy: PointCopy,
     return offset === undefined ? position : add3(position, offset);
 };
 
+const insetPlan = (edit: ShellEdit, distance: number, tag: string | undefined, request: EditRequest, refines: boolean): ShellPlan => ({
+    pointMark: INSET_POINT_MARK,
+    faceMark: BORDER_FACE_MARK,
+    placeCopy: (copy) => insetPlace(edit.checked, edit.selected, copy, distance),
+    placeInside: (point) => pointOf(edit.checked, point),
+    tag,
+    refines,
+    request,
+});
+
 export const subdInsetFaces = (cage: unknown, faces: unknown, distance: unknown, tag: unknown): SubdCage => {
-    const edit = shellEditOf(cage, faces);
+    const edit = chosenShellEdit(cage, faces);
     const across = checkedWithin(distance, "distance", { above: 0 });
     const named = checkedOptionalTag(tag, "tag");
-    return shellApplied(edit, {
-        pointMark: INSET_POINT_MARK,
-        faceMark: BORDER_FACE_MARK,
-        placeCopy: (copy) => insetPlace(edit.checked, edit.selected, copy, across),
-        placeInside: (point) => pointOf(edit.checked, point),
-        tag: named,
-        request: INSET,
-    });
+    return shellApplied(edit, insetPlan(edit, across, named, INSET, false));
+};
+
+export const subdInsetBorder = (checked: CheckedCage, draft: CageDraft, distance: number, request: EditRequest): SubdCage => {
+    const edit = shellEditOf(checked, draft, new Uint8Array(faceCountOf(checked.level.topology)).fill(1));
+    return shellApplied(edit, insetPlan(edit, distance, undefined, request, true));
 };

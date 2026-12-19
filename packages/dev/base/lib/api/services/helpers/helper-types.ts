@@ -83,6 +83,11 @@ export interface TriangleTree {
     readonly rights: Int32Array;
 }
 
+export interface TreePoint {
+    readonly point: Inputs.Base.Point3;
+    readonly facing: Inputs.Base.Vector3;
+}
+
 export interface TreeBox {
     readonly min: Inputs.Base.Point3;
     readonly max: Inputs.Base.Point3;

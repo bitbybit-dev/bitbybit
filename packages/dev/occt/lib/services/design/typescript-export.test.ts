@@ -14,7 +14,7 @@ import { evaluateExpression, parseExpression } from "./expressions";
 import { expressionCode } from "./typescript-expressions";
 import type { MathHelper } from "./typescript-math";
 import { mathHelperDeclarations, mathHelperUses } from "./typescript-math";
-import { CUBE_FACES, CUBE_TOP_EDGES, cubeCage, flatCage } from "./__test__/subd-cages";
+import { CUBE_FACES, CUBE_TOP_EDGES, cubeCage, flatCage, openBoxCage } from "./__test__/subd-cages";
 
 type Document = Models.OCCT.DesignPartDocument;
 type Drawn = { shape: TopoDS_Shape; properties: Record<string, unknown> };
@@ -86,7 +86,7 @@ describe("design documents as TypeScript", () => {
         const program = javascriptOf(code)
             .replace("const assets = {};", "const assets = injectedAssets;")
             .replace(/for \(const part of parts\) \{[\s\S]*?\}\n/, "");
-        const bitbybit = { occt, math: new MathBitByBit(), nurbs: new BaseBitByBit().nurbs, draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
+        const bitbybit = { occt, math: new MathBitByBit(), nurbs: new BaseBitByBit().nurbs, subd: new BaseBitByBit().subd, draw: { drawAnyAsync: ({ entity }: { entity: TopoDS_Shape }): Promise<number> => Promise.resolve(drawn.push(entity)) } };
         return runInNewContext(`(async () => {\n${program}\nreturn parts;\n})()`, { bitbybit, Bit: { Inputs }, injectedAssets: assets }) as Promise<Drawn[]>;
     };
 
@@ -560,6 +560,54 @@ describe("design documents as TypeScript", () => {
             expect(cut!.code).toContain("occt.shapes.solid.fromSubd({ cage: { points: [[15, 5, 5], ");
             expect(surface!.code).toContain("occt.shapes.shell.fromSubd({ cage: { points: [[0, 0, 0], ");
             expect(surface!.code).not.toContain("solid.fromSubd");
+        });
+
+        it("should write a thickening as the thicken call on its source's cage, its rim loop too, and the solid of the result, and a construction as its cage alone, so the program builds the same solids", async () => {
+            // Arrange
+            const shell: Models.OCCT.DesignSubdFeature = { id: "shell", type: "subd", cage: openBoxCage("size"), construction: true };
+            const helmet: Models.OCCT.DesignSubdThickenFeature = { id: "helmet", type: "subdThicken", source: "shell", thickness: "t", side: "outside", rimSharpness: 10, rimLoop: 2 };
+            const documents: Document[] = [
+                { schemaVersion: 1, parameters: { size: 10, t: 1 }, features: [shell, helmet] },
+                { schemaVersion: 1, parameters: { size: 10, t: 1 }, features: [{ ...shell, construction: false }, { id: "helmet", type: "subdThicken", source: "shell", thickness: "t", levels: 3 }] },
+            ];
+
+            // Act
+            const [construction, surface] = await Promise.all(documents.map(async document => {
+                const built = occt.design.build({ document });
+                const code = occt.design.toTypeScript({ document });
+                return { built, code, parts: await execute(code, {}) };
+            }));
+
+            // Assert
+            [construction, surface].forEach(each => {
+                expect(each!.built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+                expect(each!.parts).toHaveLength(each!.built.parts.length);
+            });
+            expect(construction!.parts.map(part => volume(part.shape))).toEqual(construction!.built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
+            expect(volume(surface!.parts[1]!.shape)).toBeCloseTo(volume(surface!.built.parts[1]!.shape), 6);
+            expect(construction!.code).toContain("const shellCage = { points: [[-size, -size, -size], ");
+            expect(construction!.code).toContain("const helmetCage = bitbybit.subd.edit.thicken({ cage: shellCage, thickness: t, side: Bit.Inputs.Base.thickenSideEnum.outside, rimSharpness: 10, rimLoop: 2 });");
+            expect(construction!.code).toContain("let helmet = await occt.shapes.solid.fromSubd({ cage: helmetCage });");
+            expect(construction!.code).not.toContain("shell.fromSubd");
+            expect(surface!.code).toContain("let shell = await occt.shapes.shell.fromSubd({ cage: shellCage });");
+            expect(surface!.code).toContain("const helmetCage = bitbybit.subd.edit.thicken({ cage: shellCage, thickness: t });");
+            expect(surface!.code).toContain("let helmet = await occt.shapes.solid.fromSubd({ cage: helmetCage, levels: 3 });");
+        });
+
+        it("should say above a thickening fitted to an even thickness that the program copies the first skin instead, and write the same thicken call", () => {
+            // Arrange
+            const shell: Models.OCCT.DesignSubdFeature = { id: "shell", type: "subd", cage: openBoxCage("size"), construction: true };
+            const document: Document = { schemaVersion: 1, parameters: { size: 10, t: 1 }, features: [shell, { id: "helmet", type: "subdThicken", source: "shell", thickness: "t", evenThickness: true }] };
+
+            // Act
+            const code = occt.design.toTypeScript({ document });
+
+            // Assert
+            const lines = code.split("\n").map(line => line.trim());
+            const thicken = lines.indexOf("const helmetCage = bitbybit.subd.edit.thicken({ cage: shellCage, thickness: t });");
+            expect(thicken).toBeGreaterThan(0);
+            expect(lines[thicken - 1]).toBe("// \"helmet\" fits its second skin to an even thickness when the document is built; here the second skin copies the first.");
+            expect(code).not.toContain("evenThickness");
         });
 
         it("should write a transform as turns about its pivot and a shift, so the program puts the body where the build does", async () => {

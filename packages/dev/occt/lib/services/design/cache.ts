@@ -8,11 +8,18 @@ import type { SheetState } from "./state";
 import { release } from "../base/release";
 import { recentlyUsed } from "./recent";
 
-/** What one feature made: a body with its face names, for a sheet body its record, for a freeform face the net it moved and for a subd feature the cage it read, or a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in. */
+/** What one feature made: a body with its face names, for a sheet body its record, for a freeform face the net it moved and for a feature that makes a cage the cage it read; a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in; or for a construction the cage alone. */
 export type DesignOutcome = (
     | { kind: "body"; shape: TopoDS_Shape; names: FaceNames; sheet?: SheetState | undefined; net?: Models.OCCT.DesignBuiltNet | undefined; cage?: Models.OCCT.DesignBuiltCage | undefined }
     | { kind: "sketch"; shape: TopoDS_Shape; commands: (string | undefined)[]; normal: [number, number, number]; frame: Inputs.Base.Frame }
+    | { kind: "cage"; cage: Models.OCCT.DesignBuiltCage }
 ) & { rebinds?: readonly RebindEntry[]; notes?: readonly string[] };
+
+function releaseOutcome(outcome: DesignOutcome): void {
+    if (outcome.kind !== "cage") {
+        release(outcome.shape);
+    }
+}
 
 /**
  * What features made, by the hash of what they were made from, so a build that meets the same
@@ -52,7 +59,7 @@ export class DesignCache {
             }
             if (!inUse.has(hash)) {
                 this.entries.delete(hash);
-                release(outcome.shape);
+                releaseOutcome(outcome);
             }
         }
     }
@@ -64,7 +71,7 @@ export class DesignCache {
 
     /** Frees every outcome. */
     clear(): void {
-        this.entries.forEach(outcome => release(outcome.shape));
+        this.entries.forEach(releaseOutcome);
         this.entries.clear();
     }
 }

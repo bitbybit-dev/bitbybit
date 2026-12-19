@@ -1159,6 +1159,9 @@
         }
     },
     "mesh/mesh-proximity.ts": {
+        "closestOnTree": {
+            "exposedAs": "mesh.closestPointsOnMesh"
+        },
         "closestOnTriangle": {
             "exposedAs": "mesh.closestPointOnTriangle"
         },
@@ -1665,6 +1668,9 @@
         },
         "subdInsetFaces": {
             "exposedAs": "subd.edit.insetFaces"
+        },
+        "subdInsetBorder": {
+            "internal": "a loop run in from every open edge of a checked cage, behind the rim loop of subd.edit.thicken"
         }
     },
     "subd/guards.ts": {
@@ -1879,6 +1885,9 @@
         "faceNormalOf": {
             "internal": "the Newell normal of a cage face on the internal topology; polyline.polygonNormal is its public form"
         },
+        "turnedFaceOf": {
+            "internal": "the first face an edit turned over, compared by id between two checked cages, behind the rim loop of subd.edit.thicken"
+        },
         "otherFaceOf": {
             "internal": "internal topology"
         },
@@ -1987,6 +1996,14 @@
         },
         "subdSymmetrize": {
             "exposedAs": "subd.edit.symmetrize"
+        }
+    },
+    "subd/thicken.ts": {
+        "subdThicken": {
+            "exposedAs": "subd.edit.thicken"
+        },
+        "subdThickenedStructure": {
+            "internal": "the ids, faces, creases, corners and tags subd.edit.thicken gives, without moving a point, read by the design document check on cages whose points are expressions"
         }
     },
     "subd/topology.ts": {

@@ -518,6 +518,15 @@ export namespace Base {
         // (undocumented)
         tangent = "tangent"
     }
+    // @beta
+    export enum thickenSideEnum {
+        // (undocumented)
+        both = "both",
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
     export enum topBottomEnum {
         // (undocumented)
         bottom = "bottom",
@@ -3986,6 +3995,11 @@ namespace Mesh {
         mesh: Base.Mesh3;
         point: Base.Point3;
     }
+    class MeshPointsDto {
+        constructor(mesh?: Base.Mesh3, points?: Base.Point3[]);
+        mesh: Base.Mesh3;
+        points: Base.Point3[];
+    }
     class MeshToIndexedDto {
         constructor(mesh?: Base.Mesh3, tolerance?: number);
         mesh: Base.Mesh3;
@@ -4052,6 +4066,8 @@ namespace Mesh_2 {
     // (undocumented)
     type MeshPointDto = Inputs_2.Mesh.MeshPointDto;
     // (undocumented)
+    type MeshPointsDto = Inputs_2.Mesh.MeshPointsDto;
+    // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_2.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
     type PointGridDto = Inputs_2.Mesh.PointGridDto;
@@ -4076,6 +4092,7 @@ export class MeshBitByBit {
     constructor(vector: Vector, polyline: Polyline);
     calculateTrianglePlane(inputs: Inputs_2.Mesh.TriangleToleranceDto): Inputs_2.Base.TrianglePlane3 | undefined;
     closestPointOnTriangle(inputs: Inputs_2.Mesh.PointTriangleDto): Inputs_2.Base.TrianglePoint3;
+    closestPointsOnMesh(inputs: Inputs_2.Mesh.MeshPointsDto): Inputs_2.Base.Point3[];
     creasedNormals(inputs: Inputs_2.Mesh.CreasedNormalsDto): Inputs_2.Base.IndexedMesh;
     fromIndexed(inputs: Inputs_2.Mesh.IndexedMeshDto): Inputs_2.Base.Mesh3;
     // @beta
@@ -5351,6 +5368,16 @@ namespace Subd_2 {
         faces: string[];
         tag: string;
     }
+    class SubdThickenDto {
+        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string, rimLoop?: number);
+        cage: Base.SubdCage;
+        rimLoop?: number | undefined;
+        rimSharpness?: number | undefined;
+        rimTag?: string | undefined;
+        side?: Base.thickenSideEnum | undefined;
+        skinTag?: string | undefined;
+        thickness?: number | undefined;
+    }
     class SubdTorusDto {
         constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
         center?: Base.Point3 | undefined;
@@ -5477,6 +5504,8 @@ namespace Subd_3 {
     // (undocumented)
     type SubdTagFacesDto = Inputs_2.Subd.SubdTagFacesDto;
     // (undocumented)
+    type SubdThickenDto = WithDefaults<Inputs_2.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
+    // (undocumented)
     type SubdTorusDto = WithDefaults<Inputs_2.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
     // (undocumented)
     type SubdTransformPointsDto = Inputs_2.Subd.SubdTransformPointsDto;
@@ -5527,6 +5556,7 @@ export class SubdEdit {
     subdivide(inputs: Inputs_2.Subd.SubdSubdivideDto): Inputs_2.Base.SubdCage;
     symmetrize(inputs: Inputs_2.Subd.SubdMirrorDto): Inputs_2.Base.SubdCage;
     tagFaces(inputs: Inputs_2.Subd.SubdTagFacesDto): Inputs_2.Base.SubdCage;
+    thicken(inputs: Inputs_2.Subd.SubdThickenDto): Inputs_2.Base.SubdCage;
     transformPoints(inputs: Inputs_2.Subd.SubdTransformPointsDto): Inputs_2.Base.SubdCage;
     uncrease(inputs: Inputs_2.Subd.SubdUncreaseDto): Inputs_2.Base.SubdCage;
     untag(inputs: Inputs_2.Subd.SubdUntagDto): Inputs_2.Base.SubdCage;

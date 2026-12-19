@@ -20,6 +20,31 @@ export const SUBD_SURFACE_ROLE = "surface";
 
 export const SUBD_BORDER_REFUSAL = "the cage has a border, so its surface bounds no volume to join to a body: close the cage, or leave body out to start a surface body";
 
+export const CAGE_FEATURE_TYPES: ReadonlySet<string> = new Set(["subd", "subdThicken"]);
+
+export const THICKEN_SIDES = ["inside", "outside", "both"] as const;
+
+export const THICKENED_ROLES = { outer: "outer", inner: "inner", rim: "rim" } as const;
+
+export const THICKEN_RIM_SHARPNESS = 10;
+export const MOST_THICKENED_FACES = 100000;
+
+export const EVEN_SKIN_HOST_LEVELS = 3;
+
+export const EVEN_SKIN_FIT_LEVEL = 2;
+
+export const EVEN_SKIN_ROUNDS = 50;
+
+export const EVEN_SKIN_TOLERANCE = 1e-3;
+
+export const EVEN_SKIN_LEAST_TOLERANCE = 1e-7;
+
+export const SKIP_REASONS = ["failed", "pending", "skipped", "suppressed"] as const;
+
+export const SKIP_TEXTS = { failed: "failed earlier", pending: "waits for its outcome", skipped: "was not built, as a feature that changes it was skipped", suppressed: "was suppressed" } as const;
+
+export const CONSTRUCTION_JOIN_REFUSAL = "a construction makes a cage and no body, so it joins none: leave body out, or set construction false";
+
 export const SUBD_CAGE_ID_KEYS: ReadonlySet<string> = new Set(["pointIds", "faceIds", "a", "b", "corners", "tags"]);
 
 export const FACE_RENAMING_FEATURES: ReadonlySet<string> = new Set(["operation", "script"]);

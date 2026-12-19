@@ -481,6 +481,15 @@ export namespace Base {
         // (undocumented)
         tangent = "tangent"
     }
+    // @beta
+    export enum thickenSideEnum {
+        // (undocumented)
+        both = "both",
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
     export enum topBottomEnum {
         // (undocumented)
         bottom = "bottom",
@@ -3580,6 +3589,11 @@ export namespace Mesh {
         mesh: Base.Mesh3;
         point: Base.Point3;
     }
+    export class MeshPointsDto {
+        constructor(mesh?: Base.Mesh3, points?: Base.Point3[]);
+        mesh: Base.Mesh3;
+        points: Base.Point3[];
+    }
     export class MeshToIndexedDto {
         constructor(mesh?: Base.Mesh3, tolerance?: number);
         mesh: Base.Mesh3;
@@ -3645,6 +3659,8 @@ namespace Mesh_2 {
     type MeshMeshToleranceDto = WithDefaults<Inputs_2.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
     type MeshPointDto = Inputs_2.Mesh.MeshPointDto;
+    // (undocumented)
+    type MeshPointsDto = Inputs_2.Mesh.MeshPointsDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_2.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
@@ -4579,6 +4595,15 @@ export namespace Subd {
         faces: string[];
         tag: string;
     }
+    export class SubdThickenDto {
+        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string);
+        cage: Base.SubdCage;
+        rimSharpness?: number | undefined;
+        rimTag?: string | undefined;
+        side?: Base.thickenSideEnum | undefined;
+        skinTag?: string | undefined;
+        thickness?: number | undefined;
+    }
     export class SubdTorusDto {
         constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
         center?: Base.Point3 | undefined;
@@ -4704,6 +4729,8 @@ namespace Subd_2 {
     type SubdTagDto = Inputs_2.Subd.SubdTagDto;
     // (undocumented)
     type SubdTagFacesDto = Inputs_2.Subd.SubdTagFacesDto;
+    // (undocumented)
+    type SubdThickenDto = WithDefaults<Inputs_2.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
     // (undocumented)
     type SubdTorusDto = WithDefaults<Inputs_2.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
     // (undocumented)

@@ -624,6 +624,15 @@ namespace Base {
         // (undocumented)
         tangent = "tangent"
     }
+    // @beta
+    enum thickenSideEnum {
+        // (undocumented)
+        both = "both",
+        // (undocumented)
+        inside = "inside",
+        // (undocumented)
+        outside = "outside"
+    }
     enum topBottomEnum {
         // (undocumented)
         bottom = "bottom",
@@ -2934,10 +2943,12 @@ interface DesignFaceReference {
 }
 
 // Warning: (ae-incompatible-release-tags) The symbol "DesignFeature" is marked as @public, but its signature references "DesignSubdFeature" which is marked as @beta
+// Warning: (ae-incompatible-release-tags) The symbol "DesignFeature" is marked as @public, but its signature references "DesignSubdThickenFeature" which is marked as @beta
 // Warning: (ae-incompatible-release-tags) The symbol "DesignFeature" is marked as @public, but its signature references "DesignSubdFeature" which is marked as @beta
+// Warning: (ae-incompatible-release-tags) The symbol "DesignFeature" is marked as @public, but its signature references "DesignSubdThickenFeature" which is marked as @beta
 //
 // @public
-type DesignFeature = DesignSketchFeature | DesignExtrudeFeature | DesignRevolveFeature | DesignBooleanFeature | DesignFilletFeature | DesignChamferFeature | DesignLinearPatternFeature | DesignPolarPatternFeature | DesignMirrorFeature | DesignTransformFeature | DesignPushPullFeature | DesignRemoveFacesFeature | DesignFreeformFaceFeature | DesignSubdFeature | DesignSweepFeature | DesignLoftFeature | DesignShellFeature | DesignHoleFeature | DesignBossFeature | DesignPocketFeature | DesignKeywayFeature | DesignFlatFeature | DesignRingGrooveFeature | DesignKnurlFeature | DesignSplineFeature | DesignThreadFeature | DesignImportFeature | DesignOperationFeature | DesignScriptFeature | DesignSheetPlateFeature | DesignSheetContourFeature | DesignSheetLoftFeature | DesignSheetSweepFeature | DesignSheetFlangeFeature | DesignSheetHemFeature | DesignSheetBendFeature | DesignSheetLanceFeature | DesignSheetJoinFeature | DesignSheetCloseCornerFeature | DesignSheetRipFeature | DesignSheetTabFeature | DesignSheetCutFeature | DesignSheetRoundCornersFeature | DesignSheetFormFeature | DesignSheetGussetFeature;
+type DesignFeature = DesignSketchFeature | DesignExtrudeFeature | DesignRevolveFeature | DesignBooleanFeature | DesignFilletFeature | DesignChamferFeature | DesignLinearPatternFeature | DesignPolarPatternFeature | DesignMirrorFeature | DesignTransformFeature | DesignPushPullFeature | DesignRemoveFacesFeature | DesignFreeformFaceFeature | DesignSubdFeature | DesignSubdThickenFeature | DesignSweepFeature | DesignLoftFeature | DesignShellFeature | DesignHoleFeature | DesignBossFeature | DesignPocketFeature | DesignKeywayFeature | DesignFlatFeature | DesignRingGrooveFeature | DesignKnurlFeature | DesignSplineFeature | DesignThreadFeature | DesignImportFeature | DesignOperationFeature | DesignScriptFeature | DesignSheetPlateFeature | DesignSheetContourFeature | DesignSheetLoftFeature | DesignSheetSweepFeature | DesignSheetFlangeFeature | DesignSheetHemFeature | DesignSheetBendFeature | DesignSheetLanceFeature | DesignSheetJoinFeature | DesignSheetCloseCornerFeature | DesignSheetRipFeature | DesignSheetTabFeature | DesignSheetCutFeature | DesignSheetRoundCornersFeature | DesignSheetFormFeature | DesignSheetGussetFeature;
 
 // @public
 interface DesignFeatureBase extends DesignExtensible {
@@ -4386,6 +4397,8 @@ interface DesignSubdFeature extends DesignFeatureBase {
     // (undocumented)
     cage: DesignSubdCage;
     // (undocumented)
+    construction?: boolean;
+    // (undocumented)
     continuity?: "position" | "tangent";
     // (undocumented)
     join?: DesignJoin;
@@ -4401,6 +4414,32 @@ interface DesignSubdSymmetry {
     normal: DesignPoint;
     // (undocumented)
     origin: DesignPoint;
+}
+
+// @beta
+interface DesignSubdThickenFeature extends DesignFeatureBase {
+    // (undocumented)
+    body?: string;
+    // (undocumented)
+    continuity?: "position" | "tangent";
+    // (undocumented)
+    evenThickness?: boolean;
+    // (undocumented)
+    join?: DesignJoin;
+    // (undocumented)
+    levels?: DesignNumber;
+    // (undocumented)
+    rimLoop?: DesignNumber;
+    // (undocumented)
+    rimSharpness?: DesignNumber;
+    // (undocumented)
+    side?: DesignThickenSide;
+    // (undocumented)
+    source: string;
+    // (undocumented)
+    thickness: DesignNumber;
+    // (undocumented)
+    type: "subdThicken";
 }
 
 // @public
@@ -4436,6 +4475,9 @@ interface DesignSweepFeature extends DesignFeatureBase {
 
 // @public
 type DesignText = string | DesignExpression;
+
+// @beta
+type DesignThickenSide = "inside" | "outside" | "both";
 
 // @public
 interface DesignThreadFeature extends DesignMachiningFeatureBase {
@@ -6205,6 +6247,8 @@ export interface EmbindModule {
     StlAPI_Writer: {
         new(): StlAPI_Writer;
     };
+    // (undocumented)
+    SubdFitToOffset(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: ArrayLike<number>, _11: ArrayLike<number>, _12: EmbindString): { points: Float64Array; record: string };
     // (undocumented)
     SubdivideEdgeByDeflection(_0: TopoDS_Edge, _1: number): any;
     // (undocumented)
@@ -10058,6 +10102,11 @@ namespace Mesh {
         mesh: Base.Mesh3;
         point: Base.Point3;
     }
+    class MeshPointsDto {
+        constructor(mesh?: Base.Mesh3, points?: Base.Point3[]);
+        mesh: Base.Mesh3;
+        points: Base.Point3[];
+    }
     class MeshToIndexedDto {
         constructor(mesh?: Base.Mesh3, tolerance?: number);
         mesh: Base.Mesh3;
@@ -10123,6 +10172,8 @@ namespace Mesh_2 {
     type MeshMeshToleranceDto = WithDefaults<Inputs_3.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
     type MeshPointDto = Inputs_3.Mesh.MeshPointDto;
+    // (undocumented)
+    type MeshPointsDto = Inputs_3.Mesh.MeshPointsDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_3.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
@@ -10728,6 +10779,8 @@ declare namespace OCCT {
         DesignSubdSymmetry,
         DesignSubdCage,
         DesignSubdFeature,
+        DesignThickenSide,
+        DesignSubdThickenFeature,
         DesignIssue,
         DesignFeatureReport,
         DesignRepair,
@@ -19879,6 +19932,16 @@ namespace Subd {
         faces: string[];
         tag: string;
     }
+    class SubdThickenDto {
+        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string, rimLoop?: number);
+        cage: Base.SubdCage;
+        rimLoop?: number | undefined;
+        rimSharpness?: number | undefined;
+        rimTag?: string | undefined;
+        side?: Base.thickenSideEnum | undefined;
+        skinTag?: string | undefined;
+        thickness?: number | undefined;
+    }
     class SubdTorusDto {
         constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
         center?: Base.Point3 | undefined;
@@ -20004,6 +20067,8 @@ namespace Subd_2 {
     type SubdTagDto = Inputs_3.Subd.SubdTagDto;
     // (undocumented)
     type SubdTagFacesDto = Inputs_3.Subd.SubdTagFacesDto;
+    // (undocumented)
+    type SubdThickenDto = WithDefaults<Inputs_3.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
     // (undocumented)
     type SubdTorusDto = WithDefaults<Inputs_3.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
     // (undocumented)

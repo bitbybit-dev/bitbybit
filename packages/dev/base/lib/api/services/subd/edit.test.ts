@@ -222,4 +222,32 @@ describe("subd.edit", () => {
         expect(back.pointIds).toEqual(box.pointIds);
         expect(back.faces).toHaveLength(box.faces.length);
     });
+
+    it("should thicken a cage 0.2 behind its faces with a sharp rim when only the cage is given", () => {
+        // Arrange
+        const plane = subd.create.plane({});
+
+        // Act
+        const shell = subd.edit.thicken({ cage: plane });
+
+        // Assert
+        const count = plane.points.length;
+        expect(shell.points.slice(count).map((point) => Number(point[1].toFixed(12)))).toEqual(plane.points.map((point) => Number((point[1] - 0.2).toFixed(12))));
+        expect(subd.inspect.info({ cage: shell }).boundaryLoops).toHaveLength(0);
+        expect(shell.creases!.every((crease) => crease.sharpness === 10)).toBe(true);
+    });
+
+    it("should run a loop rimLoop in from the open edge before thickening, and refuse one that is not above 0", () => {
+        // Arrange
+        const plane = subd.create.plane({ width: 2, length: 2, widthSpans: 2, lengthSpans: 2 });
+
+        // Act
+        const shell = subd.edit.thicken({ cage: plane, rimLoop: 0.1 });
+        const none = (): unknown => subd.edit.thicken({ cage: plane, rimLoop: -1 });
+
+        // Assert
+        expect(pointNamed(shell, "p0.i").map((value) => Number(value.toFixed(12)))).toEqual([-0.9, 0, -0.9]);
+        expect(pointNamed(shell, "p0.i.t").map((value) => Number(value.toFixed(12)))).toEqual([-0.9, -0.2, -0.9]);
+        expect(none).toThrow(expect.objectContaining({ property: "rimLoop" }));
+    });
 });

@@ -871,7 +871,7 @@ describe("OCCT design documents", () => {
             expect(volume(soft.parts[0]!.shape)).toBeLessThan(40 * 20 * 10);
         });
 
-        it("should skip what reads a suppressed feature's body, sketch or faces, saying it was suppressed", () => {
+        it("should skip what reads a suppressed feature's body, sketch or faces, saying it was suppressed, and leave the parts of suppressed bodies out without an issue", () => {
             // Arrange
             const document: Document = {
                 schemaVersion: 1,
@@ -897,11 +897,85 @@ describe("OCCT design documents", () => {
             expect(result.report[4]!.messages).toEqual(["body \"post\" was suppressed"]);
             expect(result.report[7]!.messages).toEqual(["/features/7/edges/between/0: \"round\" is suppressed, so it made no faces"]);
             expect(result.parts).toEqual([]);
-            expect(result.issues).toEqual([
-                { path: "/parts/0/body", message: "the body \"block\" was suppressed, so the part was not built" },
-                { path: "/parts/1/body", message: "the body \"post\" was suppressed, so the part was not built" },
-                { path: "/parts/2/body", message: "the body \"kept\" failed, so the part was not built" },
+            expect(result.issues).toEqual([{ path: "/parts/2/body", message: "the body \"kept\" failed, so the part was not built" }]);
+        });
+
+        it("should leave out without an issue the part a parameter switches off, and build it where the parameter keeps it", () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { glass: { type: "choice", value: "clear", options: [{ value: "clear" }, { value: "tinted" }] } },
+                features: [
+                    rectangle("outline", 4, 4),
+                    { id: "clear", type: "extrude", profile: "outline", distance: 1, suppressed: "glass != 'clear'" },
+                    { id: "tinted", type: "extrude", profile: "outline", distance: 2, suppressed: "glass != 'tinted'" },
+                ],
+                parts: [{ id: "clear", body: "clear" }, { id: "tinted", body: "tinted" }],
+            };
+
+            // Act
+            const clear = occt.design.build({ document });
+            const tinted = occt.design.build({ document, parameters: { glass: "tinted" } });
+
+            // Assert
+            expect(clear.parts.map(part => part.id)).toEqual(["clear"]);
+            expect(tinted.parts.map(part => part.id)).toEqual(["tinted"]);
+            expect(volume(tinted.parts[0]!.shape)).toBeCloseTo(4 * 4 * 2, 6);
+            expect(clear.issues).toEqual([]);
+            expect(tinted.issues).toEqual([]);
+        });
+
+        it("should report the body a skipped feature changes as failed when it failed, though something else the feature reads was suppressed", () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                features: [
+                    rectangle("outline", 10, 10),
+                    { id: "plate", type: "extrude", profile: "outline", distance: 2 },
+                    { id: "round", type: "fillet", body: "plate", radius: 50, edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 } },
+                    { ...rectangle("slot", 2, 2), suppressed: true },
+                    { id: "cut", type: "extrude", profile: "slot", distance: 2, body: "plate", join: "cut" },
+                ],
+                parts: [{ id: "plate", body: "plate" }],
+            };
+
+            // Act
+            const result = occt.design.build({ document });
+
+            // Assert
+            expect(result.report.map(entry => entry.status)).toEqual(["ok", "ok", "failed", "suppressed", "skipped"]);
+            expect(result.report[4]!.messages).toEqual(["body \"plate\" failed earlier"]);
+            expect(result.issues).toEqual([{ path: "/parts/0/body", message: "the body \"plate\" failed, so the part was not built" }]);
+        });
+
+        it("should report the body a feature changes as not built when the feature was skipped over a suppressed tool, and say so to what reads the body after", () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { withPost: false },
+                features: [
+                    rectangle("outline", 10, 10),
+                    { id: "plate", type: "extrude", profile: "outline", distance: 2 },
+                    { ...rectangle("square", 2, 2), suppressed: "!withPost" },
+                    { id: "post", type: "extrude", profile: "square", distance: 5 },
+                    { id: "joined", type: "boolean", operation: "union", body: "plate", tools: ["post"] },
+                    { id: "edge", type: "chamfer", body: "plate", distance: 0.2, edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 } },
+                ],
+                parts: [{ id: "plate", body: "plate" }],
+            };
+
+            // Act
+            const result = occt.design.build({ document });
+
+            // Assert
+            expect(result.report.map(entry => entry.status)).toEqual(["ok", "ok", "suppressed", "skipped", "skipped", "skipped"]);
+            expect(result.report.slice(3).map(entry => entry.messages)).toEqual([
+                ["sketch \"square\" was suppressed"],
+                ["body \"post\" was suppressed"],
+                ["body \"plate\" was not built, as a feature that changes it was skipped"],
             ]);
+            expect(result.parts).toEqual([]);
+            expect(result.issues).toEqual([{ path: "/parts/0/body", message: "the body \"plate\" was not built, as a feature that changes it was skipped" }]);
         });
 
         it("should keep a suppressed boolean's tools as bodies of their own", () => {

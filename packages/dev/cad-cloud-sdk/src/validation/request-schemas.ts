@@ -3116,6 +3116,139 @@ export const schemaBundle = {
       "minimum": 0.000001,
       "maximum": 1000
     },
+    "ReactionLatticeBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "pattern": {
+          "type": "string",
+          "enum": [
+            "maze",
+            "coral",
+            "custom"
+          ]
+        },
+        "feed": {
+          "type": "number",
+          "minimum": 0.029,
+          "maximum": 0.0545
+        },
+        "kill": {
+          "type": "number",
+          "minimum": 0.057,
+          "maximum": 0.062
+        },
+        "spacing": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50000
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "sheet",
+            "network"
+          ]
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -1000000000,
+          "maximum": 1000000000
+        },
+        "voxel": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "skin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "blend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "edges": {
+          "type": "string",
+          "enum": [
+            "sharp",
+            "rounded"
+          ]
+        },
+        "edgeRadius": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "smoothRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "simplifyTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outputs": {
+          "$ref": "#/$defs/ReactionLatticeOutputOptions"
+        }
+      },
+      "required": [
+        "stepFileId",
+        "spacing"
+      ],
+      "additionalProperties": false
+    },
+    "ReactionLatticeOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "stl",
+              "3mf"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formats"
+      ],
+      "additionalProperties": false
+    },
     "StepToGltfAdvancedBody": {
       "type": "object",
       "properties": {

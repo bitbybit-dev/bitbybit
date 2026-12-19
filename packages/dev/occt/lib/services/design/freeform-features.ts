@@ -10,6 +10,7 @@ import { carryNames, give, nameOf } from "./names";
 import { DesignProblem, pointer, unlessTrapped } from "./problems";
 import type { BodyState, DesignPlan, DesignRun } from "./state";
 import { bodyKey } from "./state";
+import { editedCageOf } from "./subd-sources";
 import { countOf, numberOf, pointOf } from "./values";
 
 type Feature = Models.OCCT.DesignFreeformFaceFeature;
@@ -123,8 +124,8 @@ function reshaped(feature: Feature, path: string, run: DesignRun): DesignOutcome
     const index = oneFaceOf(feature.face, body, pointer(path, "face"), run);
     const madeBy = (body.names[index] ?? []).map(name => name.slice(0, name.indexOf(":"))).find(id => body.cages?.has(id) === true);
     if (madeBy !== undefined) {
-        throw new DesignProblem(pointer(path, "face"), run.subdFeatures.has(madeBy)
-            ? `this face follows the cage of "${madeBy}": move the cage's points to shape it, rather than a freeform face`
+        throw new DesignProblem(pointer(path, "face"), run.cageFeatures.has(madeBy)
+            ? `this face follows the cage of "${editedCageOf(madeBy, run)}": move the cage's points to shape it, rather than a freeform face`
             : `this face comes from "${madeBy}", which made it from a body with faces that follow a subd cage and kept no names to tell them apart: a freeform face reshapes only faces no cage made`);
     }
     const read = netOf(body, index, path, run);

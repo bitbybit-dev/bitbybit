@@ -2,16 +2,17 @@ import { messageOf } from "@bitbybit-dev/base";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
-import { FACE_RENAMING_FEATURES } from "./constants";
+import { FACE_RENAMING_FEATURES, SKIP_REASONS, SKIP_TEXTS } from "./constants";
 import { UNREAD_SKETCH_NOTE, unitOfDocument } from "./helpers";
 import type { DesignOutcome } from "./cache";
 import { hashText, stableJson } from "./cache";
 import type { RebindEntry } from "./hints";
-import type { DesignPlan, DesignRun, DesignRunContext, DesignTrace, HollowState, SketchState } from "./state";
-import { bodyKey, isBodyKey, isSketchKey, nameInKey, sketchKey } from "./state";
+import type { DesignPlan, DesignRun, DesignRunContext, DesignTrace, FailReason, HollowState, SketchState } from "./state";
+import { bodyKey, cageKey, isBodyKey, isCageKey, isSketchKey, nameInKey, sketchKey } from "./state";
 import { importPlan, localPlan } from "./local-features";
 import { freeformPlan } from "./freeform-features";
-import { namedCages, subdPlan } from "./subd-features";
+import { isCageFeature, isConstruction, namedCages, subdPlan } from "./subd-features";
+import { cageFeaturesOf, thickenPlan } from "./subd-sources";
 import { scriptPlan, suppliedOutcome } from "./scripts";
 import { operationPlan } from "./operation-steps";
 import { machiningPlan } from "./machining-features";
@@ -46,6 +47,9 @@ function describeKey(key: string): string {
 }
 
 function writesOf(feature: Feature): string {
+    if (isConstruction(feature)) {
+        return cageKey(feature.id);
+    }
     switch (feature.type) {
         case "sketch":
             return sketchKey(feature.id);
@@ -59,6 +63,7 @@ function writesOf(feature: Feature): string {
         case "revolve":
         case "sweep":
         case "subd":
+        case "subdThicken":
         case "loft":
         case "operation":
         case "script":
@@ -88,6 +93,8 @@ function planOf(feature: Feature, path: string, run: DesignRun): DesignPlan {
             return freeformPlan(feature, path, run);
         case "subd":
             return subdPlan(feature, path, run);
+        case "subdThicken":
+            return thickenPlan(feature, path, run);
         case "keyway":
         case "flat":
         case "ringGroove":
@@ -119,6 +126,9 @@ function parametersUsed(feature: unknown, parameters: DesignRun["parameters"]): 
 }
 
 function stateOf(key: string, run: DesignRun): HollowState {
+    if (isCageKey(key)) {
+        return run.cageStates.get(nameInKey(key))!;
+    }
     return run.hollow.get(key) ?? (isBodyKey(key) ? run.bodies.get(nameInKey(key))! : run.sketches.get(nameInKey(key))!);
 }
 
@@ -132,7 +142,7 @@ function readsOf(feature: Feature, plan: DesignPlan, run: DesignRun): Set<string
 
 function cagesOf(feature: Feature, plan: DesignPlan, run: DesignRun): ReadonlySet<string> {
     const read = plan.reads.flatMap(key => [...stateOf(key, run).cages ?? []]);
-    const own = feature.type === "subd" || (read.length > 0 && FACE_RENAMING_FEATURES.has(feature.type));
+    const own = isCageFeature(feature) || (read.length > 0 && FACE_RENAMING_FEATURES.has(feature.type));
     return new Set(own ? [...read, feature.id] : read);
 }
 
@@ -155,8 +165,15 @@ function usedUp(feature: Feature): string[] {
     return feature.type === "boolean" ? feature.tools : feature.type === "sheetJoin" ? [feature.to.body] : [];
 }
 
-function fail(feature: Feature, writes: string, run: DesignRun, reason: "failed" | "suppressed" | "pending" | "unread"): void {
+function fail(feature: Feature, writes: string, run: DesignRun, reason: FailReason): void {
     run.failed.set(writes, reason);
+    if (isCageFeature(feature)) {
+        run.failed.set(cageKey(feature.id), reason);
+        run.cageStates.delete(feature.id);
+    }
+    if (isCageKey(writes)) {
+        return;
+    }
     if (isSketchKey(writes)) {
         run.sketches.delete(feature.id);
         return;
@@ -168,6 +185,9 @@ function fail(feature: Feature, writes: string, run: DesignRun, reason: "failed"
 }
 
 function makesItsOwn(feature: Feature): boolean {
+    if (isConstruction(feature)) {
+        return true;
+    }
     switch (feature.type) {
         case "sketch":
         case "import":
@@ -180,6 +200,7 @@ function makesItsOwn(feature: Feature): boolean {
         case "revolve":
         case "sweep":
         case "subd":
+        case "subdThicken":
         case "loft":
         case "operation":
         case "script":
@@ -192,6 +213,16 @@ function makesItsOwn(feature: Feature): boolean {
 function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefined, hash: string, reads: Set<string>, cages: ReadonlySet<string>, run: DesignRun): void {
     run.failed.delete(writes);
     run.hollow.delete(writes);
+    if (isCageFeature(feature)) {
+        run.failed.delete(cageKey(feature.id));
+        run.cageStates.set(feature.id, { hash, reads });
+    }
+    if (outcome?.kind === "cage") {
+        run.cages?.set(feature.id, outcome.cage);
+    }
+    if (isCageKey(writes)) {
+        return;
+    }
     if (outcome === undefined) {
         run.hollow.set(writes, { hash, reads, cages });
     }
@@ -204,7 +235,7 @@ function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefi
         return;
     }
     const name = nameInKey(writes);
-    if (outcome !== undefined) {
+    if (outcome?.kind === "body") {
         run.bodies.set(name, { shape: outcome.shape, names: outcome.names, hash, reads, cages, ...(outcome.sheet === undefined ? {} : { sheet: outcome.sheet }) });
         if (outcome.net !== undefined) {
             run.nets?.set(feature.id, outcome.net);
@@ -256,12 +287,17 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
             if (makesItsOwn(feature)) {
                 fail(feature, writes, run, "suppressed");
             } else {
+                if (isCageFeature(feature)) {
+                    run.failed.set(cageKey(feature.id), "suppressed");
+                    run.cageStates.delete(feature.id);
+                }
                 const held = run.hollow.get(writes) ?? run.bodies.get(nameInKey(writes));
                 parametersIn(feature.suppressed, run.parameters).forEach(name => held?.reads.add(name));
             }
         } else {
             const plan = planOf(feature, path, run);
-            const missing = plan.reads.find(key => run.failed.has(key) && run.failed.get(key) !== "unread");
+            const unbuilt = plan.reads.filter(key => run.failed.has(key) && run.failed.get(key) !== "unread");
+            const missing = unbuilt[0];
             const blank = plan.reads.find(key => isSketchKey(key) && drawsNothing(run.sketches.get(nameInKey(key)), run));
             if (missing === undefined && blank !== undefined) {
                 throw new DesignProblem(path, `${describeKey(blank)} draws nothing yet`);
@@ -297,10 +333,11 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                 run.used.add(hash);
                 apply(feature, writes, outcome, hash, readsOf(feature, plan, run), cagesOf(feature, plan, run), run);
             } else {
-                const reason = run.failed.get(missing)!;
+                const cause = unbuilt.includes(writes) ? writes : SKIP_REASONS.flatMap(reason => unbuilt.filter(key => run.failed.get(key) === reason))[0]!;
+                const reason = run.failed.get(cause) as keyof typeof SKIP_TEXTS;
                 report.status = "skipped";
-                report.messages.push(`${describeKey(missing)} ${reason === "suppressed" ? "was suppressed" : reason === "pending" ? "waits for its outcome" : "failed earlier"}`);
-                fail(feature, writes, run, reason);
+                report.messages.push(`${describeKey(cause)} ${SKIP_TEXTS[reason]}`);
+                fail(feature, writes, run, reason === "suppressed" && cause !== writes && !makesItsOwn(feature) ? "skipped" : reason);
             }
         }
     } catch (error) {
@@ -333,13 +370,13 @@ function suppliedFor(feature: Feature, plan: DesignPlan, hash: string, run: Desi
 }
 
 function isListed(feature: Feature, nets: boolean, cages: boolean): boolean {
-    return (nets && feature.type === "freeformFace") || (cages && feature.type === "subd");
+    return (nets && feature.type === "freeformFace") || (cages && isCageFeature(feature));
 }
 
 function sheetOutcomesOf(features: readonly Feature[]): Set<string> {
     const sheets = new Set<string>();
     const outcomes = new Set<string>();
-    features.filter(feature => feature.type !== "sketch").forEach(feature => {
+    features.filter(feature => isBodyKey(writesOf(feature))).forEach(feature => {
         const body = nameInKey(writesOf(feature));
         const was = sheets.has(body);
         if (keepsSheet(feature, was)) {
@@ -493,7 +530,9 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         materials: document.materials ?? [],
         sheetDefaults: document.sheet,
         sheetOutcomes: sheetOutcomesOf(document.features),
-        subdFeatures: new Set(document.features.filter(feature => feature.type === "subd").map(feature => feature.id)),
+        cageFeatures: cageFeaturesOf(document),
+        cageStates: new Map(),
+        cageValues: new Map(),
         order: [],
         used: context.used ?? new Set(),
         digests: context.digests ?? new Map(),

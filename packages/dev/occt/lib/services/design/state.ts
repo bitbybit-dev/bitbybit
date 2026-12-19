@@ -8,6 +8,10 @@ import type { DesignValues } from "./values";
 import type { Rebinding } from "./hints";
 import type { DesignProgress } from "./progress";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
+import type { CageSource } from "./subd-types";
+
+/** Why a key has no outcome: its feature failed, waits for a script, was suppressed, was skipped while the body it changes stood, or makes what nothing reads. */
+export type FailReason = "failed" | "pending" | "skipped" | "suppressed" | "unread";
 
 /** What a sheet body carries beside its shape: its record as `occt.fabrication.sheetMetal` writes it. */
 export interface SheetState {
@@ -98,14 +102,16 @@ export interface DesignRun {
     nets?: Map<string, Models.OCCT.DesignBuiltNet> | undefined;
     cages?: Map<string, Models.OCCT.DesignBuiltCage> | undefined;
     hollow: Map<string, HollowState>;
-    failed: Map<string, "failed" | "suppressed" | "pending" | "unread">;
+    failed: Map<string, FailReason>;
     suppressed: Set<string>;
     owners: Map<string, string>;
     declaredAssets: readonly Models.OCCT.DesignAsset[];
     materials: readonly Models.OCCT.DesignMaterial[];
     sheetDefaults?: Models.OCCT.DesignSheetSettings | undefined;
     sheetOutcomes: ReadonlySet<string>;
-    subdFeatures: ReadonlySet<string>;
+    cageFeatures: ReadonlyMap<string, CageSource>;
+    cageStates: Map<string, HollowState>;
+    cageValues: Map<string, Inputs.Base.SubdCage>;
     assets?: DesignAssetData | undefined;
     order: string[];
     used: Set<string>;
@@ -162,6 +168,8 @@ const BODY_KEY_PREFIX = "body:";
 
 const SKETCH_KEY_PREFIX = "sketch:";
 
+const CAGE_KEY_PREFIX = "cage:";
+
 /** The key a body is read and written by. */
 export function bodyKey(name: string): string {
     return `${BODY_KEY_PREFIX}${name}`;
@@ -170,6 +178,11 @@ export function bodyKey(name: string): string {
 /** The key a sketch is read and written by. */
 export function sketchKey(id: string): string {
     return `${SKETCH_KEY_PREFIX}${id}`;
+}
+
+/** The key the cage a feature makes is read by, whether or not it makes a body. */
+export function cageKey(id: string): string {
+    return `${CAGE_KEY_PREFIX}${id}`;
 }
 
 /** Whether a key is a body's. */
@@ -182,7 +195,12 @@ export function isSketchKey(key: string): boolean {
     return key.startsWith(SKETCH_KEY_PREFIX);
 }
 
-/** The body name or sketch id a key is made of. */
+/** Whether a key is a cage's. */
+export function isCageKey(key: string): boolean {
+    return key.startsWith(CAGE_KEY_PREFIX);
+}
+
+/** The body name, sketch id or cage feature id a key is made of. */
 export function nameInKey(key: string): string {
-    return key.slice(isBodyKey(key) ? BODY_KEY_PREFIX.length : SKETCH_KEY_PREFIX.length);
+    return key.slice(key.indexOf(":") + 1);
 }

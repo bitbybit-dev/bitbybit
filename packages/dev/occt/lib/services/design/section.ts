@@ -164,7 +164,7 @@ function madeFor(cut: PartCut, kind: Exclude<Kind, "whole">, options: SectionOpt
     const shapes = new Map<string, TopoDS_Shape>();
     for (const { plane, key } of keyed) {
         const kept = context.cache.take(key);
-        if (kept !== undefined) {
+        if (kept?.kind === "body") {
             used.add(key);
             shapes.set(plane.key, kept.shape);
         }

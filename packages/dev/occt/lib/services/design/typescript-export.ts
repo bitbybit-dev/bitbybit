@@ -23,7 +23,7 @@ import { textArgumentsOf } from "./typescript-arguments";
 import { isSheetStart, isSheetType } from "./sheet-kinds";
 import type { SheetCodeWriting, SheetFeature } from "./sheet-types";
 import { writeFreeformFace } from "./typescript-export-freeform";
-import { subdCallCode } from "./typescript-export-subd";
+import { writtenCage } from "./typescript-export-subd";
 
 
 function commentText(text: string): string {
@@ -69,6 +69,7 @@ class Exporter {
     private readonly variables = new Map<string, string>();
     private readonly faceSketches = new Set<string>();
     private readonly constants = new Map<string, string>();
+    private readonly cages = new Map<string, string>();
     private readonly helpers: string[] = [];
     private readonly mathHelpers = new Map<MathHelper, string>();
     private formatterName: string | undefined = undefined;
@@ -494,7 +495,10 @@ class Exporter {
             case "freeformFace":
                 return writeFreeformFace(this.writing, feature, trace.indexes![0]!, trace.periodic ?? [false, false]);
             case "subd":
-                return this.result(feature, subdCallCode(feature, trace.closed !== false, value => this.code(value)));
+            case "subdThicken": {
+                const body = writtenCage(this.writing, this.cages, this.document, feature, trace.closed !== false);
+                return body === undefined ? undefined : this.result(feature, body);
+            }
             case "transform": {
                 const body = this.variable(feature.body);
                 const pivot = feature.pivot === undefined ? "[0, 0, 0]" : this.code(feature.pivot);

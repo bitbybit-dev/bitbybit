@@ -1,8 +1,9 @@
 import type * as Inputs from "../../../inputs";
 import { newellNormal } from "../geometry/triangulation";
+import { dot3 } from "../geometry/vectors";
 import { NO_COPY, NO_FACE, NO_REGION } from "./subd.constants";
 import { cornerIndexOf, cornersOf, faceCountOf, fansAt, isBoundaryPoint } from "./topology";
-import type { PointCopy, RegionShell, SideSlot, SubdTopology } from "./subd-types";
+import type { CheckedCage, PointCopy, RegionShell, SideSlot, SubdTopology } from "./subd-types";
 
 type Vector3 = Inputs.Base.Vector3;
 
@@ -15,6 +16,12 @@ export const selectionMask = (count: number, chosen: readonly number[]): Uint8Ar
 };
 
 export const faceNormalOf = (positions: ArrayLike<number>, topology: SubdTopology, face: number): Vector3 => newellNormal(positions, cornersOf(topology, face));
+
+export const turnedFaceOf = (before: CheckedCage, after: CheckedCage): string | undefined => before.faceIds.find((id, face) => {
+    const was = faceNormalOf(before.positions, before.level.topology, face);
+    const now = faceNormalOf(after.positions, after.level.topology, after.faceIndex.get(id)!);
+    return dot3(was, was) > 0 && dot3(was, now) <= 0;
+});
 
 export const otherFaceOf = (topology: SubdTopology, edge: number, face: number): number => {
     const first = topology.edgeFaces[edge * 2]!;

@@ -140,6 +140,7 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 | `removeFaces` | removes the `count` faces a reference names and closes the gap from the faces around them: a hole's wall fills the hole, a round sharpens its edge | keeps every name the faces that stay had |
 | `freeformFace` | reshapes one face of a body by moving the control points of its surface, its edges and every other face staying where they are: see [Freeform faces](#freeform-faces) | `face`, beside the names the face had |
 | `subd` | makes a smooth body from a subdivision cage: a solid from a cage that closes on itself, a surface body from one with a border: see [Subdivision bodies](#subdivision-bodies) | the cage's tags, `surface` where no tag holds the face (per cage face id) |
+| `subdThicken` | makes a solid shell `thickness` thick of the cage of an earlier subd feature, `source`, which follows that cage as it changes: see [Thickened subdivision bodies](#thickened-subdivision-bodies) | `outer`, `inner`, `rim`, and the source cage's tags (per cage face id) |
 | `transform` | moves a body: turns it `rotate` degrees about X, Y and Z through a `pivot`, then shifts it by `translate` | keeps every name it had |
 | `import` | starts a body from a STEP, IGES or BREP asset pinned by its SHA-256; `child` takes one shape of a compound, such as one part of the shapes file `fromStep` writes | `face` (per index) |
 | `operation` | calls any method of the package by its path, such as `"occt.shapes.shape.unifySameDomain"`, `"occt.parts.mechanical.gears.spurGear"`, `"occt.parts.mechanical.fasteners.iso.socketHeadCapScrew"` (or `fasteners.ansi` for an inch one), `"occt.parts.mechanical.springs.compressionSpring"` or `"occt.parts.mechanical.bearings.iso.ballBearing"`; a method that takes a `unit` builds in the document's, so leave `unit` out | the roles a part names, such as a gear's `tip`, `flank`, `root`, `bore`, `rim`, `start` and `end`, a screw's `head`, `recess`, `seat`, `shank`, `thread` and `end`, or a bearing's `bore`, `outside`, `innerStart`, `innerEnd`, `outerStart` and `outerEnd`; otherwise carried through history, otherwise `face`. `{ "expr": ... }` in `params` passes a number, or text such as a choice parameter's `"M8"` |
@@ -244,11 +245,52 @@ A feature that acts on faces or edges stores a reference, never an index. Indexe
 
 - **The cage.** `points` are its corners, each coordinate a number or an expression, and `faces` lists each face's points by their positions in `points`, counterclockwise seen from outside. A face has three points or more, and an edge belongs to one face or two. Points are named `p0`, `p1` and on, faces `f0`, `f1` and on, unless `pointIds` and `faceIds` name them. In a script, `subd.create` makes cages of boxes, cylinders, spheres, tori and grids, and `subd.limit.toMesh` shows the surface one gives before a document holds it.
 - **Closed or with a border.** A cage whose every edge belongs to two faces makes a solid, which starts a body or joins the one `body` names with `join`, as `extrude` does. A cage with a border makes a surface body: it only starts one, and a `body` beside it is refused.
+- **Construction cages.** With `"construction": true` the feature makes no body: its cage only feeds the features that take one, such as `subdThicken`, and a `body` beside it is refused, as is a reference to its faces.
 - **Creases and corners.** `creases` hold edges sharp: `{ "a": "p0", "b": "p1", "sharpness": 2 }` names the edge between two points by their ids, and `sharpness`, a number from 0 to 10 or an expression, is how many levels of subdivision it stays sharp for: 1 to 4 round it tightly, 10 keeps it sharp. The faces follow a sharpness of at most 5, or 6 when some face of the cage has other than four sides, and of 10; one between is refused. `corners` lists the ids of points the surface passes through.
 - **Continuity and levels.** `continuity` is `tangent`, the default, faces meeting without a kink across the cage's smooth edges, or `position`, faces only touching. At a point in `corners`, or one where three or more borders and creases of sharpness 10 meet, the surface has a corner, and the faces next to it only touch; so do the faces round a point on only two edges. `levels` is how many times the cage is subdivided before its faces are made, at most 5: the fewest the continuity and the creases need when left out, and fewer than those are refused. More follow the smooth surface more closely, with more control points in each face.
 - **Faces and their names.** A cage of four-sided faces makes one face for each cage face. When some face has three sides or more than four, every cage face is split into one face per corner. Each face is named by the tags holding its cage face, `{ "of": "bar", "role": "top" }`, or `surface` where no tag does, and from its cage face's id, `{ "of": "bar", "role": "surface", "from": "f2" }`; a split face also from its corner's, `"f2.0"` for the first corner of `f2`. A tag is named as a role is: a letter or `_`, then letters, digits, `_` or `-`.
-- **Shaping.** The faces follow the cage, so they are shaped by moving its points: a `freeformFace` on one of them is refused. `symmetry`, `{ "origin": [x, y, z], "normal": [x, y, z] }`, records the plane the cage is meant to mirror about, for the tools that edit it. `build({ document, cages: true })` also lists each subd feature's cage as the build read it, every value a number, so a tool can edit the shape it sees.
+- **Shaping.** The faces follow the cage, so they are shaped by moving its points: a `freeformFace` on one of them is refused. `symmetry`, `{ "origin": [x, y, z], "normal": [x, y, z] }`, records the plane the cage is meant to mirror about, for the tools that edit it. `build({ document, cages: true })` also lists the cage of each feature that makes one as the build read it, every value a number, so a tool can edit the shape it sees.
 - In the soap bar, `flat` sharpens the four edges round the base: at 0 the bar is rounded evenly all over, and the sharper they are, the flatter it sits. Its top is `{ "of": "bar", "role": "top" }` and its base `{ "of": "bar", "role": "base" }`.
+
+## Thickened subdivision bodies
+
+`subdThicken` makes a solid of the cage of an earlier subd feature, `source`, thickened into a shell: a second skin `thickness` away from the cage's smooth surface, joined to it along the cage's border by a rim. The solid follows the source's cage: move its points, and the next build thickens the cage as it now is. The feature is experimental, as the format is.
+
+```json title="planter.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "meta": { "name": "Planter" },
+  "parameters": {
+    "width": { "value": 120, "min": 60, "max": 200 },
+    "height": { "value": 100, "min": 50, "max": 160 },
+    "wall": { "value": 4, "min": 2, "max": 8 }
+  },
+  "features": [
+    {
+      "id": "form", "type": "subd", "construction": true,
+      "cage": {
+        "points": [
+          [0, 0, 0], ["width", 0, 0], ["width", "width", 0], [0, "width", 0],
+          [0, 0, "height"], ["width", 0, "height"], ["width", "width", "height"], [0, "width", "height"]
+        ],
+        "faces": [[0, 3, 2, 1], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]],
+        "tags": { "base": ["f0"] }
+      }
+    },
+    { "id": "planter", "type": "subdThicken", "source": "form", "thickness": "wall" }
+  ],
+  "parts": [{ "id": "planter", "body": "planter" }]
+}
+```
+
+- **The source.** `source` names an earlier subd feature whose cage has a border; a closed cage is refused, since a `shell` hollows a closed body. A source made a construction gives its cage to the thickening alone; one that is not leaves its surface body beside the solid. Its tags may not be named `outer`, `inner` or `rim`.
+- **Thickness and side.** `thickness`, a number or an expression above 0, is how far apart the two skins lie. `side` is where the second skin grows: `inside`, the default, behind the cage's faces, so the cage's surface stays the outside; `outside`, on the side they face; `both`, half each way. The second skin copies the first, its creases and held points too, so where the surface bends tighter than the thickness it thins the wall or folds over itself: keep the thickness under the tightest bend, or set `evenThickness` to `true` (false when left out). Then the second skin keeps creases and held points only along its border, and is held as near `thickness` from the first as its cage allows, also round a rib or a corner narrower than twice the wall; where it stays off, the feature's report says how far, and a finer cage brings it closer. It takes longer to build, a cage too large to fit is refused at `evenThickness`, and a program exported from the document copies the first skin instead.
+- **The rim.** `rimSharpness`, 10 when left out, keeps the rim's edges and corners sharp, for a clean cut edge; 0 rounds the rim over. As for creases, the faces follow a sharpness of at most 5, or 6 when some face of the cage has other than four sides, and of 10; one between is refused.
+- **A rim loop.** `rimLoop`, a number or an expression above 0, runs a loop of points that far in from the cage's border on both skins before it is thickened, so the skins keep their shape nearer the rim rather than curving toward it from the last row of points (no loop when left out). Its points are named after the border points they come from, `"p3.i"`, and the faces between it and the border after the face they came from, `"f2.i1"`, with its copy `"f2.i1.t"` and the rim face beside it `"f2.i1.r0"`; those faces keep that face's tags and its skin's role. A loop as wide as the faces beside the border is refused.
+- **Faces and their names.** The skin on the cage's faces and its copy are named `outer` and `inner`, `outer` for the one outside, and the rim `rim`; the faces from the source's cage also keep its tags. Each is named from its cage face's id: a face on the cage's own side from the source's id, `"f2"`, its copy in the other skin as `"f2.t"`, and a rim face from the face whose border edge it closes and that edge's place among the face's sides, `"f2.r2"` for the edge from its third point to its fourth.
+- **Joins and shaping.** The solid is always closed, so it starts a body or joins the one `body` names, as `extrude` does; `continuity` and `levels` are as for `subd`. Its faces follow the source's cage, so a `freeformFace` on one is refused: move the source cage's points.
+- In the planter, the cage is an open box, which the smooth surface rounds into a tub, and `wall` thickens it inward. Its base is `{ "of": "planter", "role": "base" }`, its rim `{ "of": "planter", "role": "rim" }`.
 
 ## Sheet metal parts
 

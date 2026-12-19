@@ -5577,6 +5577,11 @@ namespace Mesh {
         mesh: Base.Mesh3;
         point: Base.Point3;
     }
+    class MeshPointsDto {
+        constructor(mesh?: Base.Mesh3, points?: Base.Point3[]);
+        mesh: Base.Mesh3;
+        points: Base.Point3[];
+    }
     class MeshToIndexedDto {
         constructor(mesh?: Base.Mesh3, tolerance?: number);
         mesh: Base.Mesh3;
@@ -5642,6 +5647,8 @@ namespace Mesh_2 {
     type MeshMeshToleranceDto = WithDefaults<Inputs_8.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
     type MeshPointDto = Inputs_8.Mesh.MeshPointDto;
+    // (undocumented)
+    type MeshPointsDto = Inputs_8.Mesh.MeshPointsDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_8.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)

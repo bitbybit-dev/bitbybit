@@ -85,11 +85,17 @@ export function failedWith(how: string): (error: unknown) => string {
 }
 
 export function problemsAt<T>(at: string, make: () => T): T {
+    return problemsRenamedAt(at, {}, make);
+}
+
+/** Runs `make` as `problemsAt` does, reporting a problem with an input `renamed` names at the property it maps that input to. */
+export function problemsRenamedAt<T>(at: string, renamed: Readonly<Record<string, string>>, make: () => T): T {
     try {
         return make();
     } catch (error) {
         if (error instanceof InputError) {
-            throw new DesignProblem(error.property === undefined ? at : pointer(at, error.property), error.message);
+            const property = error.property === undefined ? undefined : renamed[error.property] ?? error.property;
+            throw new DesignProblem(property === undefined ? at : pointer(at, property), error.message);
         }
         throw error;
     }

@@ -3,7 +3,7 @@ import type { Polyline } from "./polyline";
 import type { Vector } from "./vector";
 import { InputError, resolveDto } from "../kernel-calls";
 import { signedVolumeOf } from "./helpers/mesh/mesh-measures";
-import { closestOnTriangle, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
+import { closestOnTree, closestOnTriangle, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
 import type { MeshArrays, TriangleTree } from "./helpers/helper-types";
 import { gridTriangles, triangulateFace } from "./helpers/geometry/triangulation";
 import { filledLoopTriangles } from "./helpers/geometry/loop-fill";
@@ -551,6 +551,34 @@ export class MeshBitByBit {
             throw new InputError("`point` is not a point of three finite numbers.", "point");
         }
         return pointInTree(treeOf(inputs.mesh, "mesh"), point);
+    }
+
+    /**
+     * Finds the nearest point on a triangle mesh to each point: on a face, an edge or a corner.
+     *
+     * The mesh may be open; a point inside a closed mesh gets the nearest point on its surface.
+     * Pass all the points in one call: it is much quicker. Example: [0.5, 0.5, 3] over a unit
+     * cube -> [0.5, 0.5, 1]
+     * @param inputs - The mesh and the points
+     * @returns The nearest point on the mesh for each point, in the same order
+     * @group measure
+     * @shortname closest points on mesh
+     * @drawable true
+     * @example
+     * ```typescript
+     * const onShell = bitbybit.mesh.closestPointsOnMesh({ mesh: shell, points: [[0, 0, 50], [20, 0, 40]] });
+     * ```
+     */
+    closestPointsOnMesh(inputs: Inputs.Mesh.MeshPointsDto): Inputs.Base.Point3[] {
+        const points: unknown = inputs.points;
+        if (!Array.isArray(points) || !points.every(isTriple)) {
+            throw new InputError("`points` is not a list of points of three finite numbers each.", "points");
+        }
+        const tree = treeOf(inputs.mesh, "mesh");
+        if (tree.starts.length === 0) {
+            throw new InputError("`mesh` holds no triangles, so no point lies on it.", "mesh");
+        }
+        return (points as Inputs.Base.Point3[]).map(point => closestOnTree(tree, point)!.point);
     }
 
     /**

@@ -1498,4 +1498,15 @@ export namespace Base {
         position = "position",
         tangent = "tangent",
     }
+    /**
+     * Which side of a subdivision cage's faces `subd.edit.thicken` grows the second skin on:
+     * `inside` behind the faces, so the cage stays the outer skin; `outside` on the side the faces
+     * face; `both` half each way, so the cage lies in the middle.
+     * @beta
+     */
+    export enum thickenSideEnum {
+        inside = "inside",
+        outside = "outside",
+        both = "both",
+    }
 }

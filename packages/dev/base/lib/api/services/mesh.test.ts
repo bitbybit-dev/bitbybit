@@ -688,5 +688,36 @@ describe("Mesh unit tests", () => {
             // Assert
             expect(answers).toEqual([true, false, false]);
         });
+
+        it("should give the nearest point on a mesh for each point in order, above a face, past a corner and from inside", () => {
+            // Arrange
+            const box = cubeAt(0, 0, 0, 1);
+            const points: Inputs.Base.Point3[] = [[0.5, 0.5, 3], [2, -1, 1.5], [0.5, 0.9, 0.5]];
+
+            // Act
+            const nearest = meshBitByBit.closestPointsOnMesh({ mesh: box, points });
+
+            // Assert
+            expect(nearest).toHaveLength(3);
+            [[0.5, 0.5, 1], [1, 0, 1], [0.5, 1, 0.5]].forEach((expected, at) =>
+                expected.forEach((value, axis) => expect(nearest[at]![axis]).toBeCloseTo(value, 12)));
+            expect(points).toEqual([[0.5, 0.5, 3], [2, -1, 1.5], [0.5, 0.9, 0.5]]);
+        });
+
+        it("should give no points for no points, and refuse an empty mesh and points that are not points", () => {
+            // Arrange
+            const box = cubeAt(0, 0, 0, 1);
+            const notPoints: unknown = [[0, 0]];
+            const notMesh: unknown = [[[0, 0, 0]]];
+
+            // Act
+            const none = meshBitByBit.closestPointsOnMesh({ mesh: box, points: [] });
+
+            // Assert
+            expect(none).toEqual([]);
+            expect(() => meshBitByBit.closestPointsOnMesh({ mesh: [], points: [[0, 0, 0]] })).toThrow("`mesh` holds no triangles, so no point lies on it.");
+            expect(() => meshBitByBit.closestPointsOnMesh({ mesh: box, points: notPoints as Inputs.Base.Point3[] })).toThrow("`points` is not a list of points of three finite numbers each.");
+            expect(() => meshBitByBit.closestPointsOnMesh({ mesh: notMesh as Inputs.Base.Mesh3, points: [[0, 0, 0]] })).toThrow("`mesh` is not a list of triangles");
+        });
     });
 });

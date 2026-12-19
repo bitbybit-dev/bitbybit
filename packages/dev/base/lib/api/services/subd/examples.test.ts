@@ -35,7 +35,7 @@ describe("the examples in the select and edit docs", () => {
         const results = examples.map(resultOf);
 
         // Assert
-        expect(examples).toHaveLength(44);
+        expect(examples).toHaveLength(45);
         results.forEach((result, at) => {
             if (isCage(result)) {
                 expect(() => checkedCage(result, "cage."), examples[at]).not.toThrow();

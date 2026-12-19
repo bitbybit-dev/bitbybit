@@ -268,7 +268,7 @@ export interface DesignBuildResult<T> {
      */
     nets?: DesignBuiltNet[];
     /**
-     * The cages of the subd features, when the build is asked for them.
+     * The cages of the features that make one, such as subd features, when the build is asked for them.
      * @beta
      */
     cages?: DesignBuiltCage[];
@@ -305,11 +305,11 @@ export interface DesignBuiltNet {
 }
 
 /**
- * The cage of a subd feature, listed when the build is asked for its cages: the feature's `id` and
- * its `cage` as the build read it, every point, crease sharpness and symmetry value a number, with
- * `pointIds` and `faceIds` filled in, `p0` and `f0` onward where the document leaves them out. A
- * feature refused once its cage is read still lists it, and every build hands out cages of its own
- * to change.
+ * The cage of a feature that makes one, listed when the build is asked for its cages: the feature's
+ * `id` and its `cage` as the build read it, or for a subdThicken feature as it thickened its source's,
+ * every point, crease sharpness and symmetry value a number, with `pointIds` and `faceIds` filled in,
+ * `p0` and `f0` onward where the document leaves them out. A feature refused once its cage is read
+ * still lists it, and every build hands out cages of its own to change.
  * @beta
  */
 export interface DesignBuiltCage {

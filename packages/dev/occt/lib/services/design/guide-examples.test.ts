@@ -62,9 +62,9 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document, a domed lid, a soap bar, five sheet metal documents and an assembly document", () => {
+    it("should show a part document, a domed lid, a soap bar, a planter, five sheet metal documents and an assembly document", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "hinge.design.json"]);
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {
@@ -135,6 +135,31 @@ describe("the design documents guide", () => {
         const [low, middle, high] = [rounded, sitting, flattest].map(part => occt.shapes.solid.getSolidVolume({ shape: part!.shape }));
         expect(middle).toBeGreaterThan(low!);
         expect(high).toBeGreaterThan(middle!);
+    });
+
+    it("should show a planter thickened from a construction cage into one valid solid, heavier the thicker its wall, its base and rim named", () => {
+        // Arrange
+        const document = documents.get("planter.design.json")!;
+        const builtAt = (wall: number): Models.OCCT.DesignBuiltPart<TopoDS_Shape> => {
+            const result = occt.design.build({ document, parameters: { wall } });
+            expect(result.report.map(entry => [entry.id, entry.status])).toEqual([["form", "ok"], ["planter", "ok"]]);
+            expect(result.parts.map(part => part.id)).toEqual(["planter"]);
+            return result.parts[0]!;
+        };
+
+        // Act
+        const issues = occt.design.validate({ document });
+        const [thin, thick] = [2, 8].map(builtAt);
+
+        // Assert
+        expect(issues).toEqual([]);
+        [thin, thick].forEach(part => {
+            expect(occt.shapeFix.isValid({ shape: part!.shape })).toBe(true);
+            expect(part!.faceNames.filter(names => names.includes("planter:base"))).toHaveLength(1);
+            expect(part!.faceNames.filter(names => names.includes("planter:rim"))).toHaveLength(4);
+        });
+        const [light, heavy] = [thin, thick].map(part => occt.shapes.solid.getSolidVolume({ shape: part!.shape }));
+        expect(heavy).toBeGreaterThan(3 * light!);
     });
 
     it("should show an assembly that builds from the part document beside it, turned by its joint", () => {

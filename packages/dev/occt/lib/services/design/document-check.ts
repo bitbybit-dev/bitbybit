@@ -13,14 +13,14 @@ import type { Check, Known } from "./document-check-types";
 import { NAME_ID, checkNames, checkNumber, checkNumbersIn, inputsOf } from "./value-checks";
 import { checkLoops, checkPen, commandNames } from "./pen-check";
 import { designFunctions, isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
-import { DIMENSIONS, FILTER_POINT_KINDS, FREEFORM_CONTINUITIES, FREEFORM_SIDES, RESHAPING_OPERATIONS, SUBD_CONTINUITIES } from "./constants";
+import { CAGE_FEATURE_TYPES, DIMENSIONS, FILTER_POINT_KINDS, FREEFORM_CONTINUITIES, FREEFORM_SIDES, RESHAPING_OPERATIONS, SUBD_CONTINUITIES, THICKEN_SIDES } from "./constants";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { SHEET_FEATURE_KEYS, checkOutlineRim, checkRecordFrom, checkSheetFeature, checkSheetSettings, rememberOutline, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
 import { OUTLINE_RIM_ROLE } from "./sheet-names";
 import type { SheetCheckPrimitives } from "./sheet-check-types";
 import { SHEET_STARTS, isSheetType, maySheet } from "./sheet-kinds";
 import type { SheetFeatureType } from "./sheet-types";
-import { checkSubdFeature, checkSubdReference, refuseCageFaces } from "./subd-check";
+import { checkCageSource, checkSubdFeature, checkSubdReference, checkThickenFeature, refuseCageFaces } from "./subd-check";
 
 const FEATURE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -93,7 +93,8 @@ export const FEATURE_KEYS: Record<Models.OCCT.DesignFeature["type"], readonly st
     pushPull: ["body", "face", "distance", "mode"],
     removeFaces: ["body", "faces"],
     freeformFace: ["body", "face", "continuity", "sides", "degree", "counts", "refinedThrough", "moves"],
-    subd: ["cage", "continuity", "levels", "body", "join"],
+    subd: ["cage", "continuity", "levels", "construction", "body", "join"],
+    subdThicken: ["source", "thickness", "side", "rimSharpness", "rimLoop", "evenThickness", "continuity", "levels", "body", "join"],
     sweep: ["profile", "path", "body", "join"],
     loft: ["profiles", "solid", "body", "join"],
     shell: ["body", "thickness", "open"],
@@ -113,7 +114,7 @@ export const FEATURE_KEYS: Record<Models.OCCT.DesignFeature["type"], readonly st
 };
 
 /** The feature types that start a body when they name none to join. */
-export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "subd", "operation", "script", ...SHEET_STARTS];
+export const BODY_STARTERS: readonly string[] = ["extrude", "revolve", "sweep", "loft", "subd", "subdThicken", "operation", "script", ...SHEET_STARTS];
 
 /** What the check knows of the document before the value it reads. */
 
@@ -227,7 +228,7 @@ export const checkFaces: Check = (value, path, known) => {
     const type = known.features.get(of);
     if (isSheetType(type)) {
         checkSheetReference(type, of, reference["role"], from, path, known);
-    } else if (type === "subd") {
+    } else if (CAGE_FEATURE_TYPES.has(type ?? "")) {
         checkSubdReference(of, reference["role"], from, path, known);
     } else if (from !== undefined) {
         checkFrom(from, of, pointer(path, "from"), known);
@@ -529,7 +530,12 @@ const FIELDS: Readonly<Record<Exclude<Models.OCCT.DesignFeature["type"], "sketch
         body: checkReshapedBody, face: checkReshapedFace, continuity: CONTINUITY, sides: optional(checkFreeformSides),
         degree: optional(checkPair), counts: optional(checkPair), refinedThrough: optional(checkFreeformRefinements), moves: optional(checkFreeformMoves),
     },
-    subd: { continuity: oneOf(SUBD_CONTINUITIES, true), levels: optional(checkNumber), body: optional(checkBody), join: oneOf(JOINS, true) },
+    subd: { continuity: oneOf(SUBD_CONTINUITIES, true), levels: optional(checkNumber), construction: optional(checkBoolean), body: optional(checkBody), join: oneOf(JOINS, true) },
+    subdThicken: {
+        source: checkCageSource, thickness: checkNumber, side: oneOf(THICKEN_SIDES, true), rimSharpness: optional(checkNumber), rimLoop: optional(checkNumber), evenThickness: optional(checkBoolean),
+        continuity: oneOf(SUBD_CONTINUITIES, true),
+        levels: optional(checkNumber), body: optional(checkBody), join: oneOf(JOINS, true),
+    },
     sweep: { profile: checkProfile, path: checkProfile, body: optional(checkBody), join: oneOf(JOINS, true) },
     loft: { profiles: checkProfiles, solid: optional(checkBoolean), body: optional(checkBody), join: oneOf(JOINS, true) },
     shell: { body: checkBody, thickness: checkNumber, open: checkCountedFaces },
@@ -615,6 +621,9 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
     if (type === "subd") {
         checkSubdFeature(feature, path, known, checkPoint, checkNumber);
     }
+    if (type === "subdThicken") {
+        checkThickenFeature(feature, path, known);
+    }
     if (type === "import" && typeof feature["asset"] === "string" && known.assets.has(feature["asset"]) && !known.pinnedAssets.has(feature["asset"])) {
         throw new DesignProblem(pointer(path, "asset"), `the asset "${feature["asset"]}" an import reads needs its sha256, so the document's version pins the geometry it reads`);
     }
@@ -650,8 +659,12 @@ function checkFeature(feature: unknown, path: string, known: Known): void {
     madeBy(feature, id, type, known);
 }
 
+function startsABody(feature: Record<string, unknown>, type: string): boolean {
+    return (BODY_STARTERS.includes(type) && feature["body"] === undefined && feature["construction"] !== true) || type === "import";
+}
+
 function madeBy(feature: Record<string, unknown>, id: string, type: string, known: Known): void {
-    const starts = (BODY_STARTERS.includes(type) && feature["body"] === undefined) || type === "import";
+    const starts = startsABody(feature, type);
     if (starts) {
         known.bodies.add(id);
     }
@@ -754,7 +767,7 @@ function takeAsMade(feature: unknown, known: Known): void {
         if (isRecord(feature["on"]) && "face" in feature["on"]) {
             known.faceSketches.add(id);
         }
-    } else if ((BODY_STARTERS.includes(String(type)) && feature["body"] === undefined) || type === "import" || type === "sheetJoin") {
+    } else if (startsABody(feature, String(type)) || type === "sheetJoin") {
         madeBy(feature, id, String(type), known);
     } else if (type === "hole") {
         known.holePositions.set(id, positionIds(feature["at"]));
@@ -1070,7 +1083,7 @@ function checkParts(document: Record<string, unknown>, known: Known, record: (ru
 /** A fresh account of what a check knows, for the operations `registry` lists. */
 export function knownFor(registry: DtoRegistry, lengthUnit = "mm"): Known {
     const operations = new Set(Object.keys(registry).filter(path => !path.startsWith("design.")));
-    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), subdCages: new Map(), registry, operations, lengthUnit };
+    return { features: new Map(), sketches: new Map(), bodies: new Set(), sheetBodies: new Set(), parameters: new Set(), functions: new Map(), materials: new Set(), gauges: new Set(), assets: new Set(), pinnedAssets: new Set(), holePositions: new Map(), flangeOutlines: new Map(), faceSketches: new Set(), subdCages: new Map(), thickenedFaces: 0, registry, operations, lengthUnit };
 }
 
 /** A recorder that turns each problem `run` throws into an issue. */

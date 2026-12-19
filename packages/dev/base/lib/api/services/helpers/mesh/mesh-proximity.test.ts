@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closestOnTriangle, pointInTree, pointOnTree, pointsOnTree, sharedBoxVolume, treeBox, treesNested, treesWithin, triangleTree } from "./mesh-proximity";
+import { closestOnTree, closestOnTriangle, pointInTree, pointOnTree, pointsOnTree, sharedBoxVolume, treeBox, treesNested, treesWithin, triangleTree } from "./mesh-proximity";
 import type { TreeBox } from "../helper-types";
 
 const cube = (x: number, y: number, z: number, size: number): { positions: number[]; indices: number[] } => {
@@ -236,6 +236,127 @@ describe("mesh proximity", () => {
             expect(treesWithin(rowOf(4, 3), rowOf(30, 0), 1.9)).toBe(false);
             expect(pointInTree(point(0, 0, 0), [0, 0, 0])).toBe(false);
         });
+    });
+});
+
+describe("closestOnTree", () => {
+    type Triple = [number, number, number];
+    const gapOf = (from: Triple, to: readonly number[]): number => Math.hypot(from[0] - to[0]!, from[1] - to[1]!, from[2] - to[2]!);
+    const unit = (vector: readonly number[]): number[] => vector.map(value => value / Math.hypot(vector[0]!, vector[1]!, vector[2]!));
+    const nearestByScan = (mesh: { positions: number[]; indices: number[] }, from: Triple): number => {
+        const vertex = (index: number): Triple => [mesh.positions[index * 3]!, mesh.positions[index * 3 + 1]!, mesh.positions[index * 3 + 2]!];
+        let nearest = Infinity;
+        for (let at = 0; at < mesh.indices.length; at += 3) {
+            const found = closestOnTriangle(from, vertex(mesh.indices[at]!), vertex(mesh.indices[at + 1]!), vertex(mesh.indices[at + 2]!));
+            nearest = Math.min(nearest, gapOf(from, found.point));
+        }
+        return nearest;
+    };
+
+    it.each([
+        { place: "above the top face", from: [0.5, 0.25, 2], nearest: [0.5, 0.25, 1], facing: [0, 0, 1] },
+        { place: "inside, nearest the bottom face", from: [0.5, 0.4, 0.2], nearest: [0.5, 0.4, 0], facing: [0, 0, -1] },
+    ])("should give the nearest point of a cube $place, with the outward facing of its triangle", ({ from, nearest, facing }) => {
+        // Arrange
+        const tree = treeOf(cube(0, 0, 0, 1));
+
+        // Act
+        const found = closestOnTree(tree, from as Triple);
+
+        // Assert
+        found!.point.forEach((value, axis) => expect(value).toBeCloseTo(nearest[axis]!, 12));
+        unit(found!.facing).forEach((value, axis) => expect(value).toBeCloseTo(facing[axis]!, 12));
+    });
+
+    it("should give the corner nearest a point beyond it, facing out of all three faces that meet there", () => {
+        // Arrange
+        const tree = treeOf(cube(0, 0, 0, 1));
+
+        // Act
+        const found = closestOnTree(tree, [2, 3, -1]);
+
+        // Assert
+        found!.point.forEach((value, axis) => expect(value).toBeCloseTo([1, 1, 0][axis]!, 12));
+        expect(found!.facing.map(Math.sign)).toEqual([1, 1, -1]);
+    });
+
+    it("should face a point beyond a corner the same way however the faces meeting there are cut into triangles", () => {
+        // Arrange
+        const corners = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0];
+        const whole = triangleTree(corners, [0, 2, 1, 0, 1, 3, 0, 3, 2]);
+        const cut = triangleTree(corners, [0, 4, 1, 0, 2, 4, 0, 1, 3, 0, 3, 2]);
+
+        // Act
+        const fromWhole = closestOnTree(whole, [-1, -1, -1]);
+        const fromCut = closestOnTree(cut, [-1, -1, -1]);
+
+        // Assert
+        expect(fromCut!.point).toEqual([0, 0, 0]);
+        unit(fromCut!.facing).forEach((value, axis) => {
+            expect(value).toBeCloseTo(unit(fromWhole!.facing)[axis]!, 12);
+            expect(value).toBeCloseTo(-1 / Math.sqrt(3), 12);
+        });
+    });
+
+    it.each([
+        { order: "the side facing away from the point first", indices: [0, 1, 2, 1, 0, 3] },
+        { order: "the side facing the point first", indices: [1, 0, 3, 0, 1, 2] },
+    ])("should face a point nearest the edge of a sharp ridge whatever the order of its two triangles, with $order", ({ indices }) => {
+        // Arrange
+        const ridge = triangleTree([1, 0, 0, 0, 0, 0, 0.5, -0.2, -1, 0.5, 0.2, -1], indices);
+        const from: Triple = [0.5, 0.3, 1];
+
+        // Act
+        const found = closestOnTree(ridge, from);
+
+        // Assert
+        found!.point.forEach((value, axis) => expect(value).toBeCloseTo([0.5, 0, 0][axis]!, 12));
+        const gap = from.map((value, axis) => value - found!.point[axis]!);
+        expect(gap.reduce((sum, value, axis) => sum + value * found!.facing[axis]!, 0)).toBeGreaterThan(0);
+    });
+
+    it("should find nothing on an empty mesh", () => {
+        // Arrange
+        const empty = triangleTree([], []);
+
+        // Act
+        const found = closestOnTree(empty, [1, 2, 3]);
+
+        // Assert
+        expect(found).toBeUndefined();
+    });
+
+    it("should find the same distance as a scan over every triangle, from points all round a mesh of many pieces", () => {
+        // Arrange
+        const mesh = [cube(0, 0, 0, 1), cube(3, 0.5, -1, 0.5), cube(-2, 4, 2, 2), cube(6, -3, 1, 0.25), cube(1, 1, 5, 1.5)].reduce(together);
+        const tree = treeOf(mesh);
+        const points: Triple[] = [];
+        for (let x = -4; x <= 8; x += 1.7) {
+            for (let y = -5; y <= 7; y += 2.3) {
+                for (let z = -3; z <= 8; z += 1.9) {
+                    points.push([x, y, z]);
+                }
+            }
+        }
+
+        // Act
+        const gaps = points.map(from => gapOf(from, closestOnTree(tree, from)!.point));
+
+        // Assert
+        gaps.forEach((gap, at) => expect(gap).toBeCloseTo(nearestByScan(mesh, points[at]!), 12));
+    });
+
+    it("should leave the tree it searched unchanged", () => {
+        // Arrange
+        const tree = treeOf(cube(0, 0, 0, 1));
+        const before = structuredClone(tree);
+
+        // Act
+        closestOnTree(tree, [3, 3, 3]);
+        closestOnTree(tree, [1, 1, 1]);
+
+        // Assert
+        expect(tree).toEqual(before);
     });
 });
 

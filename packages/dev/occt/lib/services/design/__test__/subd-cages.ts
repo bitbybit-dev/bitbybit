@@ -37,3 +37,8 @@ export const flatCage = (side: number): Cage => ({
     points: [0, 1, 2].flatMap(row => [0, 1, 2].map((column): Models.OCCT.DesignPoint => [column * side, row * side, 0])),
     faces: [0, 1, 3, 4].map(corner => [corner, corner + 1, corner + 4, corner + 3]),
 });
+
+export const openBoxCage = (half: Value, fields: Partial<Cage> = {}): Cage => {
+    const cube = cubeCage(half);
+    return { ...cube, faces: cube.faces.filter((_, index) => index !== 1), faceIds: Object.values(CUBE_FACES).filter(id => id !== CUBE_FACES.top), ...fields };
+};

@@ -232,6 +232,25 @@ export namespace Mesh {
         point!: Base.Point3;
     }
     /**
+     * A triangle mesh and the points to find the nearest places on it for, for `mesh.closestPointsOnMesh`.
+     */
+    export class MeshPointsDto {
+        constructor(mesh?: Base.Mesh3, points?: Base.Point3[]) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (points !== undefined) { this.points = points; }
+        }
+        /**
+         * The mesh, as a list of triangles; it need not be closed.
+         * @default undefined
+         */
+        mesh!: Base.Mesh3;
+        /**
+         * The points, anywhere in space.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+    }
+    /**
      * A triangle mesh, for `mesh.signedVolume` and other methods that read one.
      */
     export class MeshDto {

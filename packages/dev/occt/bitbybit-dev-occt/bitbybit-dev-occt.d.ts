@@ -2984,6 +2984,7 @@ interface EmbindModule {
   ReactionDiffusionRegions(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
   ReactionDiffusionPerforate(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
   DifferentialGrowthCurve(_0: TopoDS_Face, _1: TopoDS_Shape, _2: TopoDS_Shape[], _3: EmbindString): { shape: TopoDS_Shape; record: string };
+  SubdFitToOffset(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: ArrayLike<number>, _11: ArrayLike<number>, _12: EmbindString): { points: Float64Array; record: string };
 }
 
 export type MainModule = WasmModule & typeof RuntimeExports & EmbindModule;

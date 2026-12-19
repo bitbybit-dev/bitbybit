@@ -366,7 +366,7 @@ function fileReadOncePerBuild(key: string, format: ImportFormat, asset: Models.O
     const hash = `file ${format} ${run.unit} ${key}`;
     run.used.add(hash);
     const kept = run.cache.take(hash);
-    if (kept !== undefined) {
+    if (kept?.kind === "body") {
         return kept.shape;
     }
     const shape = loaded(format, asset, data, path, run);

@@ -1,7 +1,8 @@
-import { add3, cross3, dot3, scale3, subtract3 } from "../geometry/vectors";
+import { add3, cross3, dot3, length3, scale3, subtract3 } from "../geometry/vectors";
+import { angleOfCosine } from "../geometry/scalars";
 import type * as Inputs from "../../../inputs";
-import type { TreeBox, TriangleTree } from "../helper-types";
-import { FLAT_SHARE, LEAF_TRIANGLES, TRIANGLE_SIDES, PARALLEL, POINT_SHARE, PRUNE_SLACK, RAY_DIRECTIONS, WELD_SHARE } from "./mesh-proximity.constants";
+import type { TreeBox, TreePoint, TriangleTree } from "../helper-types";
+import { CORNER_SHARE, FLAT_SHARE, LEAF_TRIANGLES, TRIANGLE_SIDES, PARALLEL, POINT_SHARE, PRUNE_SLACK, RAY_DIRECTIONS, TIE_SHARE, WELD_SHARE } from "./mesh-proximity.constants";
 import { windingComponents } from "./mesh-orientation";
 import { uniqueVectors } from "../geometry/vector-grid";
 
@@ -169,6 +170,67 @@ export function closestOnTriangle(p: Vec, a: Vec, b: Vec, c: Vec): Inputs.Base.T
         }
     }
     return nearestOnEdges(p, [a, b, c]);
+}
+
+function pointBoxSquared(point: Vec, boxes: Float64Array, node: number): number {
+    let total = 0;
+    for (let axis = 0; axis < AXES; axis++) {
+        const gap = Math.max(boxes[node * BOX + axis]! - point[axis]!, point[axis]! - boxes[node * BOX + AXES + axis]!, 0);
+        total += gap * gap;
+    }
+    return total;
+}
+
+function facingNear(near: Inputs.Base.TrianglePoint3, corners: readonly [Vec, Vec, Vec]): Vec {
+    const [a, b, c] = corners;
+    const facing = cross3(subtract3(b, a), subtract3(c, a));
+    const size = length3(facing);
+    if (!(size > 0)) {
+        return [0, 0, 0];
+    }
+    const at = near.weights.findIndex(weight => weight >= 1 - CORNER_SHARE);
+    if (at < 0) {
+        return scale3(facing, 1 / size);
+    }
+    const toNext = subtract3(corners[(at + 1) % CORNERS]!, corners[at]!);
+    const toLast = subtract3(corners[(at + 2) % CORNERS]!, corners[at]!);
+    return scale3(facing, angleOfCosine(dot3(toNext, toLast) / (length3(toNext) * length3(toLast))) / size);
+}
+
+export function closestOnTree(tree: TriangleTree, point: Vec): TreePoint | undefined {
+    let nearest: Vec | undefined;
+    let facing: Vec = [0, 0, 0];
+    let bestSquared = Infinity;
+    const stack = tree.starts.length === 0 ? [] : [0];
+    while (stack.length > 0) {
+        const node = stack.pop()!;
+        if (pointBoxSquared(point, tree.boxes, node) > bestSquared * (1 + TIE_SHARE)) {
+            continue;
+        }
+        const left = tree.lefts[node]!;
+        if (left >= 0) {
+            const right = tree.rights[node]!;
+            const leftFirst = pointBoxSquared(point, tree.boxes, left) <= pointBoxSquared(point, tree.boxes, right);
+            stack.push(leftFirst ? right : left, leftFirst ? left : right);
+            continue;
+        }
+        for (let triangle = tree.starts[node]!; triangle < tree.starts[node]! + tree.counts[node]!; triangle++) {
+            const corners: [Vec, Vec, Vec] = [corner(tree.corners, triangle, 0), corner(tree.corners, triangle, 1), corner(tree.corners, triangle, 2)];
+            const near = closestOnTriangle(point, ...corners);
+            const gap = subtract3(point, near.point);
+            const squared = dot3(gap, gap);
+            if (squared > bestSquared * (1 + TIE_SHARE)) {
+                continue;
+            }
+            const turned = facingNear(near, corners);
+            facing = squared < bestSquared * (1 - TIE_SHARE) ? turned : add3(facing, turned);
+            if (squared < bestSquared) {
+                bestSquared = squared;
+                nearest = near.point;
+            }
+        }
+    }
+    return nearest === undefined ? undefined : { point: nearest, facing };
 }
 
 function pointTriangleSquared(p: Vec, a: Vec, b: Vec, c: Vec): number {

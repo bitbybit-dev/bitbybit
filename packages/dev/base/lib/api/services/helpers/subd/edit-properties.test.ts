@@ -15,6 +15,7 @@ import { subdCrease, subdHoldPoints, subdReleasePoints, subdTagFaces, subdUncrea
 import { subdMovePoints, subdSoftMove, subdSoftTransformPoints, subdTransformPoints } from "./moves";
 import { subdSubdivideCage } from "./subdivided-cage";
 import { subdMirror, subdSymmetrize } from "./symmetry";
+import { subdThicken } from "./thicken";
 import { subdCollapseEdges, subdDeleteFaces, subdMergePoints, subdWeldPoints } from "./welding";
 import type { SubdCage, SubdEdge } from "./subd-types";
 import { subdCages } from "./__test__/subd-arbitraries";
@@ -40,6 +41,7 @@ interface EditCase {
 }
 
 const EASES = Object.values(Inputs.Math.easeEnum);
+const SIDES = Object.values(Inputs.Base.thickenSideEnum);
 
 const picks: fc.Arbitrary<Picks> = fc.record({
     first: fc.nat(),
@@ -124,6 +126,7 @@ const EDITS: readonly EditCase[] = [
     { name: "splitEdges", run: (cage, chosen) => subdSplitEdges(cage, [chosenEdge(cage, chosen.first)], chosen.share), keeps: everything },
     { name: "connectPoints", run: (cage, chosen) => subdConnectPoints(cage, acrossFace(cage, chosen)), keeps: everything },
     { name: "dissolveEdges", run: (cage, chosen) => subdDissolveEdges(cage, [chosenEdge(cage, chosen.first)]), keeps: withoutEnds },
+    { name: "thicken", run: (cage, chosen) => subdThicken(cage, chosen.size, SIDES[chosen.second % SIDES.length], chosen.share * 10, "made", "rim"), keeps: everything },
     { name: "extrudeEdges", run: (cage, chosen) => subdExtrudeEdges(cage, [rimEdge(cage, chosen)], chosen.size, undefined, "made"), keeps: everything },
     { name: "tagFaces", run: (cage, chosen) => subdTagFaces(cage, "made", chosenFaces(cage, chosen)), keeps: everything },
     { name: "untag", run: (cage) => subdUntag(cage, "first", undefined), keeps: everything },

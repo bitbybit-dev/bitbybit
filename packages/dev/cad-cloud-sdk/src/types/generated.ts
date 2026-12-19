@@ -1904,6 +1904,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cad/pro/lattices/reaction-diffusion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lattices - grow a reaction-diffusion lattice in a part
+         * @description Proprietary reaction-diffusion lattice inside a solid part of an uploaded STEP file: a Gray-Scott pattern grown from a seeded random start, a maze, a coral or your own feed and kill rates, at a spacing between its features, kept as a sheet (a wall of a given thickness on the pattern's boundary) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. The lattice is one connected solid in each separate solid of the part: pieces that would float are left out, and the voids it closes in are counted in the report. The same body and seed grow the same pattern. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the ReactionLatticeReport (the part, the lattice's record with its volume fraction and its pieces, the simplification and the timings) is delivered as the metadata result. A request whose part needs too many cells for its spacing, too many steps over them, too many voxels along a side of the part or near the lattice's surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReactionLatticeBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/files/upload": {
         parameters: {
             query?: never;
@@ -3870,6 +3940,62 @@ export interface components {
             /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
         };
+        /** @description Fill a solid part with a reaction-diffusion lattice: a maze or coral pattern of the Gray-Scott model, or your own feed and kill, grown from a seeded random start inside the part, made a sheet of a given thickness along the pattern's boundary or a network of the pattern's solid, optionally joined to a closed skin on the part's surface. Each separate solid of the part keeps its own lattice of one piece. The result is written as one closed triangle mesh, simplified unless asked not to, with a report; the part itself is left as it was. */
+        ReactionLatticeBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
+            stepFileId: string;
+            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            solid?: number;
+            /**
+             * @description The pattern grown: 'maze' (the default), walls that wind through the part, and 'coral', thicker branches. 'custom' grows your own 'feed' and 'kill' instead.
+             * @enum {string}
+             */
+            pattern?: "maze" | "coral" | "custom";
+            /** @description With 'custom': the feed rate of the Gray-Scott model, from 0.029 to 0.0545, the range the two patterns span. */
+            feed?: number;
+            /** @description With 'custom': the kill rate of the Gray-Scott model, from 0.057 to 0.062. */
+            kill?: number;
+            /** @description The distance between neighbouring features of the pattern, in millimetres, from 1e-7 to 1000000000. The pattern is grown on a grid of cubes whose size follows from it, round the part: a grid of more than 8000000 cubes is refused, naming a spacing that fits. */
+            spacing: number;
+            /** @description How long the pattern grows, in steps. Defaults to 3000, by which both patterns have settled, at most 50000. The steps times the cubes inside the part may come to at most 6000000000; more is refused, naming the steps that fit. Too few steps can leave no pattern, which is refused. */
+            steps?: number;
+            /** @description The seed of the random start: the same seed and settings grow the same lattice, another seed another one of the same kind. Defaults to 1. */
+            seed?: number;
+            /**
+             * @description 'sheet' (the default): a wall of 'thickness' along the pattern's boundary, with open channels on both sides of it. 'network': the pattern's solid itself, grown or shrunk by 'offset'.
+             * @enum {string}
+             */
+            form?: "sheet" | "network";
+            /** @description A sheet's wall thickness, in millimetres, at most half the spacing. Needed for a sheet; a network takes 'offset' instead. */
+            thickness?: number;
+            /** @description How far a network's solid grows past the pattern's boundary, in millimetres, or shrinks with a negative offset, at most half the spacing either way. Defaults to 0. A sheet takes 'thickness' instead. */
+            offset?: number;
+            /** @description How fine the lattice's mesh is: the size of a voxel, in millimetres. Smaller is finer and slower. Defaults to the coarsest voxel a lattice takes: the smaller of a sixteenth of the spacing and half the lattice's feature, which is a sheet's thickness, or an eighth of the spacing for a network. A sheet with sharp edges and no skin may take a voxel up to four times its thickness, and defaults to the smaller of that and a sixteenth of the spacing. A larger voxel than these is refused. A voxel that makes more than 4096 voxels along a side of the part, its border included, is refused, naming the least voxel that fits. A lattice that would mesh to more than 10000000 triangles is refused before the pattern grows, naming the least voxel, or the least spacing and sheet thickness, that fit. A lattice whose surface passes through more than 10000000 voxels is refused: take a larger voxel. */
+            voxel?: number;
+            /** @description The thickness of a closed skin on the part's surface, in millimetres, blended into the lattice. Defaults to 0, no skin: the lattice then ends where the part's surface cuts it, as 'edges' says. Under a skin, every piece of the lattice the skin reaches is kept. */
+            skin?: number;
+            /** @description With a skin: how far the lattice blends into the skin where they meet, in millimetres; 0 joins them without rounding. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the spacing for a network. */
+            blend?: number;
+            /**
+             * @description How the lattice ends where the part's surface cuts it, without a skin: 'sharp' (the default) trims it exactly to the part, so the cut faces lie on the part's surface; 'rounded' rounds every rim into a fillet of 'edgeRadius' instead. With a skin the lattice meets the skin, not the part, joined to it by 'blend'.
+             * @enum {string}
+             */
+            edges?: "sharp" | "rounded";
+            /** @description With 'rounded' edges: the rims' radius, in millimetres. Defaults to half the lattice's feature, which is a sheet's thickness, or an eighth of the spacing for a network. Give it only with 'rounded' edges. */
+            edgeRadius?: number;
+            /** @description Rounds of smoothing, which bring the mesh closer to the surface, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20. */
+            smoothRounds?: number;
+            /** @description How far, in millimetres, the lattice's surface may stray from the lattice as meshed, so that it comes to fewer triangles: a larger tolerance gives fewer triangles and smaller files. The simplified mesh stays closed, no two of its triangles cross, and the faces where the part cuts the lattice stay on the part's surface. Defaults to 0.1 of the voxel; 0 writes the mesh unsimplified. A lattice whose mesh, simplified or not, comes to more than 2000000 triangles is refused: give a larger simplifyTolerance, or take a larger voxel. */
+            simplifyTolerance?: number;
+            outputs?: components["schemas"]["ReactionLatticeOutputOptions"];
+        };
+        /** @description Which mesh files the lattice is written to. */
+        ReactionLatticeOutputOptions: {
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
+            formats: ("stl" | "3mf")[];
+        };
         /** @description Request a pre-signed upload URL. After receiving the URL, PUT the raw file bytes to it within the expiration window. */
         FileUploadBody: {
             /** @description Original filename including extension (e.g. 'part.step', 'model.obj'). Used for display and format detection. */
@@ -5054,6 +5180,164 @@ export interface components {
                 total: number;
             };
         };
+        /** @description What the reaction-diffusion lattice was grown with and what it came to. */
+        ReactionLatticeRecord: {
+            /**
+             * @description The pattern grown.
+             * @enum {string}
+             */
+            pattern: "maze" | "coral" | "custom";
+            /** @description The feed rate the pattern was grown with: the preset's, or the request's for a custom pattern. */
+            feed: number;
+            /** @description The kill rate the pattern was grown with. */
+            kill: number;
+            /** @description The distance between neighbouring features, in millimetres. */
+            spacing: number;
+            /** @description The steps asked for. */
+            steps: number;
+            /** @description The seed of the random start. */
+            seed: number;
+            /**
+             * @description 'sheet' or 'network'.
+             * @enum {string}
+             */
+            form: "sheet" | "network";
+            /** @description A sheet's wall thickness, in millimetres. */
+            thickness?: number;
+            /** @description A network's offset, in millimetres. */
+            offset?: number;
+            /** @description The voxel used, in millimetres. */
+            voxel: number;
+            /** @description The blend into the skin used, in millimetres. */
+            blend: number;
+            /** @description The skin's thickness used, in millimetres. */
+            skin: number;
+            /** @description The grid the pattern grew on and the steps it ran. */
+            simulation: {
+                /** @description The cubes of the grid the pattern grew on, round the part: the server's limit on the grid counts these. */
+                cells: number;
+                /** @description The cubes inside the part: the server's limit on the steps counts these times the steps. */
+                insideCells: number;
+                /** @description The steps run. */
+                stepsRun: number;
+            };
+            /** @description The pattern's pieces: what was kept, what was dropped, and the voids closed in. */
+            pieces: {
+                /** @description The pieces kept, in each separate solid of the part: a network's solid, or each of a sheet's two sides, so a sheet keeps at least two; under a skin, every piece the skin reaches too. */
+                kept: number;
+                /** @description The loose pieces turned into void, or for a sheet the islands of either side closed up, so the lattice has no floating parts. */
+                dropped: number;
+                /** @description The cubes those pieces held. */
+                droppedCells: number;
+                /** @description The voids closed in by the solid, which powder or resin cannot drain from; under a skin, those deeper than it. They are left as they are. */
+                enclosedVoids: number;
+                /** @description true when nothing was left to drop: no loose piece remains. */
+                settled: boolean;
+            };
+            /** @description Voxels along x, y and z. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels the server looked at to build the lattice, a measure of the work it took. */
+            voxels: number;
+            /** @description The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
+            partRefinements: number;
+            /** @description The volume of the part's triangulation, in cubic millimetres. */
+            partVolume: number;
+            /** @description Vertices of the lattice's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the lattice's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the lattice's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The lattice's volume over the part's: the share of the part the lattice fills, from 0 to 1. */
+            volumeFraction: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the lattice's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out to keep the mesh sound. */
+                refused: number;
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
+                restored: number;
+                /** @description The faults in the mesh corrected before it was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the surface meshed, before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the surface meshed, after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description Where the part's surface cuts the lattice, and how closely the mesh follows the sharp lines. */
+            edges: {
+                /**
+                 * @description How the lattice ends where the part cuts it: 'sharp' or 'rounded'.
+                 * @enum {string}
+                 */
+                mode: "sharp" | "rounded";
+                /** @description The rounded rims' radius, in millimetres, with 'rounded'. */
+                radius?: number;
+                /** @description The exact trim to the part, made with sharp edges and no skin. */
+                cut?: {
+                    /** @description The cut faces: the triangles that lie on the part's surface. */
+                    triangles: number;
+                };
+                /** @description The vertices on the lattice's sharp lines. */
+                creaseVertices: number;
+                /** @description The largest distance of those vertices from either surface meeting at their line, in millimetres. */
+                mostCreaseDistance: number;
+            };
+            /** @description Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest. */
+            outerSurface: {
+                /**
+                 * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice.
+                 * @enum {string}
+                 */
+                source: "part" | "field";
+                /** @description null when the outer surface is the part's triangulation; otherwise why it was meshed: 'noSkin' for a lattice without a skin, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used. Either way the lattice is closed. */
+                reason: ("noSkin" | "thinSkin" | "crossing" | "open") | null;
+                /** @description The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed. */
+                triangles: number;
+                /** @description The largest deflection of the part's triangulation, in millimetres. */
+                deflection: number;
+            };
+            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
+                trianglesBefore: number;
+                /** @description The triangles as returned, after simplifying and any trim to the part. */
+                trianglesAfter: number;
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'simulate' grows with the steps and the cubes inside the part; 'mesh' grows as the voxel gets smaller. */
+            timings: {
+                part: number;
+                simulate: number;
+                settle: number;
+                mesh: number;
+                smooth: number;
+                cut: number;
+                outer: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
         /** @description The API is up, and the release it runs */
         HealthResponse: {
             /**
@@ -6210,6 +6494,164 @@ export interface components {
                 total: number;
             };
         };
+        /** @description What the reaction-diffusion lattice was grown with and what it came to. */
+        ReactionLatticeRecordOutput: {
+            /**
+             * @description The pattern grown.
+             * @enum {string}
+             */
+            pattern: "maze" | "coral" | "custom";
+            /** @description The feed rate the pattern was grown with: the preset's, or the request's for a custom pattern. */
+            feed: number;
+            /** @description The kill rate the pattern was grown with. */
+            kill: number;
+            /** @description The distance between neighbouring features, in millimetres. */
+            spacing: number;
+            /** @description The steps asked for. */
+            steps: number;
+            /** @description The seed of the random start. */
+            seed: number;
+            /**
+             * @description 'sheet' or 'network'.
+             * @enum {string}
+             */
+            form: "sheet" | "network";
+            /** @description A sheet's wall thickness, in millimetres. */
+            thickness?: number;
+            /** @description A network's offset, in millimetres. */
+            offset?: number;
+            /** @description The voxel used, in millimetres. */
+            voxel: number;
+            /** @description The blend into the skin used, in millimetres. */
+            blend: number;
+            /** @description The skin's thickness used, in millimetres. */
+            skin: number;
+            /** @description The grid the pattern grew on and the steps it ran. */
+            simulation: {
+                /** @description The cubes of the grid the pattern grew on, round the part: the server's limit on the grid counts these. */
+                cells: number;
+                /** @description The cubes inside the part: the server's limit on the steps counts these times the steps. */
+                insideCells: number;
+                /** @description The steps run. */
+                stepsRun: number;
+            };
+            /** @description The pattern's pieces: what was kept, what was dropped, and the voids closed in. */
+            pieces: {
+                /** @description The pieces kept, in each separate solid of the part: a network's solid, or each of a sheet's two sides, so a sheet keeps at least two; under a skin, every piece the skin reaches too. */
+                kept: number;
+                /** @description The loose pieces turned into void, or for a sheet the islands of either side closed up, so the lattice has no floating parts. */
+                dropped: number;
+                /** @description The cubes those pieces held. */
+                droppedCells: number;
+                /** @description The voids closed in by the solid, which powder or resin cannot drain from; under a skin, those deeper than it. They are left as they are. */
+                enclosedVoids: number;
+                /** @description true when nothing was left to drop: no loose piece remains. */
+                settled: boolean;
+            };
+            /** @description Voxels along x, y and z. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels the server looked at to build the lattice, a measure of the work it took. */
+            voxels: number;
+            /** @description The voxels near the lattice's surface, which the server's limit of voxels near the surface counts: a lattice near that limit takes a larger voxel. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
+            partRefinements: number;
+            /** @description The volume of the part's triangulation, in cubic millimetres. */
+            partVolume: number;
+            /** @description Vertices of the lattice's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the lattice's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the lattice's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The lattice's volume over the part's: the share of the part the lattice fills, from 0 to 1. */
+            volumeFraction: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the lattice's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out to keep the mesh sound. */
+                refused: number;
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
+                restored: number;
+                /** @description The faults in the mesh corrected before it was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the surface meshed, before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the surface meshed, after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description Where the part's surface cuts the lattice, and how closely the mesh follows the sharp lines. */
+            edges: {
+                /**
+                 * @description How the lattice ends where the part cuts it: 'sharp' or 'rounded'.
+                 * @enum {string}
+                 */
+                mode: "sharp" | "rounded";
+                /** @description The rounded rims' radius, in millimetres, with 'rounded'. */
+                radius?: number;
+                /** @description The exact trim to the part, made with sharp edges and no skin. */
+                cut?: {
+                    /** @description The cut faces: the triangles that lie on the part's surface. */
+                    triangles: number;
+                };
+                /** @description The vertices on the lattice's sharp lines. */
+                creaseVertices: number;
+                /** @description The largest distance of those vertices from either surface meeting at their line, in millimetres. */
+                mostCreaseDistance: number;
+            };
+            /** @description Where a skinned lattice's outer surface came from: the part's own triangulation, so its outside is the part's to that deflection, or meshed with the rest. */
+            outerSurface: {
+                /**
+                 * @description Where the outer surface came from: 'part' when it is the part's own triangulation, 'field' when it was meshed with the rest of the lattice.
+                 * @enum {string}
+                 */
+                source: "part" | "field";
+                /** @description null when the outer surface is the part's triangulation; otherwise why it was meshed: 'noSkin' for a lattice without a skin, 'thinSkin' for a skin thinner than a voxel, and 'crossing' or 'open' when the part's triangulation could not be used. Either way the lattice is closed. */
+                reason: ("noSkin" | "thinSkin" | "crossing" | "open") | null;
+                /** @description The triangles of the part's triangulation used as the outer surface; 0 when the outer surface was meshed. */
+                triangles: number;
+                /** @description The largest deflection of the part's triangulation, in millimetres. */
+                deflection: number;
+            };
+            /** @description How far the lattice's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
+                trianglesBefore: number;
+                /** @description The triangles as returned, after simplifying and any trim to the part. */
+                trianglesAfter: number;
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of building the lattice, each named by its key, and in all ('total'). 'simulate' grows with the steps and the cubes inside the part; 'mesh' grows as the voxel gets smaller. */
+            timings: {
+                part: number;
+                simulate: number;
+                settle: number;
+                mesh: number;
+                smooth: number;
+                cut: number;
+                outer: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
         /** @description Sheet-metal unfold metrics for a single face (surface type, developability, area before/after). */
         UnfoldFaceReport: {
             /** @constant */
@@ -6508,6 +6950,44 @@ export interface components {
                 volumeAfter: number;
             };
             /** @description Milliseconds spent reading the part ('read'), building the lattice ('lattice'), simplifying its mesh ('simplify'), checking the meshes ('check'), writing the files ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                lattice: number;
+                simplify: number;
+                check: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of a reaction-diffusion lattice: the part, the lattice's record, the simplification and the timings. */
+        ReactionLatticeReport: {
+            part: {
+                /** @description The solid filled, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            lattice: components["schemas"]["ReactionLatticeRecordOutput"];
+            /** @description The lattice's mesh as meshed and as written; the record's 'simplification' gives more. Every mesh is checked closed and free of crossing triangles before it is written. */
+            simplification: {
+                /** @description How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before any trim to the part. */
+                trianglesBefore: number;
+                /** @description The triangles written. */
+                trianglesAfter: number;
+                /** @description The lattice's volume within the part before simplifying, in cubic millimetres, to compare with the volume returned; with sharp edges and no skin it is estimated. */
+                volumeBefore: number;
+                /** @description The volume of the mesh written, in cubic millimetres. */
+                volumeAfter: number;
+            };
+            /** @description Milliseconds spent reading the part ('read'), growing and meshing the lattice ('lattice'), simplifying its mesh ('simplify'), checking the meshes ('check'), writing the files ('write'), and in all ('total'). */
             timings: {
                 read: number;
                 lattice: number;

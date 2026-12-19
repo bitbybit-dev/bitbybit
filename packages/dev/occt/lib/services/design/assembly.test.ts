@@ -1184,8 +1184,12 @@ describe("design assemblies", () => {
             const twin: Part = {
                 schemaVersion: 1,
                 id: TWIN_ID,
-                parameters: { capped: false },
-                features: [square("base", 10, 10), { id: "block", type: "extrude", profile: "base", distance: 5 }, { id: "cap", type: "extrude", profile: "base", distance: 1, suppressed: "!capped" }],
+                features: [
+                    square("base", 10, 10),
+                    { id: "block", type: "extrude", profile: "base", distance: 5 },
+                    { id: "cap", type: "extrude", profile: "base", distance: 1 },
+                    { id: "round", type: "fillet", body: "cap", radius: 50, edges: { between: [{ of: "cap", role: "end" }, { of: "cap", role: "side" }], count: 4 } },
+                ],
                 parts: [{ id: "block", body: "block" }, { id: "cap", body: "cap" }],
             };
             const odd: Assembly = {
@@ -1206,7 +1210,35 @@ describe("design assemblies", () => {
             expect(built.report[0]!.messages[0]).toMatch(/^\/components\/0\/source\/parameters: \/parameters\/height: /);
             expect(built.report[1]!.messages).toEqual(["/components/1/at/direction: the direction lies along the normal: the x axis needs a direction across it"]);
             expect(built.issues.map(issue => issue.path)).toEqual(["/documents/1/parts/1/body"]);
-            expect(built.issues[0]!.message).toMatch(/^the body "cap" /);
+            expect(built.issues[0]!.message).toBe("the body \"cap\" failed, so the part was not built");
+        });
+
+        it("should fail a component whose part its values switch off, with no issue from the part's document, and place the part where its values keep it", () => {
+            // Arrange
+            const CAPPED_ID = "88888888-8888-4888-8888-888888888888";
+            const capped: Part = {
+                schemaVersion: 1,
+                id: CAPPED_ID,
+                parameters: { capped: false },
+                features: [square("base", 10, 10), { id: "block", type: "extrude", profile: "base", distance: 5 }, { id: "cap", type: "extrude", profile: "base", distance: 1, suppressed: "!capped" }],
+                parts: [{ id: "block", body: "block" }, { id: "cap", body: "cap" }],
+            };
+            const assembly: Assembly = {
+                schemaVersion: 1,
+                kind: "assembly",
+                components: [
+                    { id: "bare", source: { document: CAPPED_ID, part: "cap" } },
+                    { id: "lid", source: { document: CAPPED_ID, part: "cap", parameters: { capped: true } } },
+                ],
+            };
+
+            // Act
+            const built = occt.design.build({ document: assembly, documents: [capped] });
+
+            // Assert
+            expect(built.report.map(entry => [entry.id, entry.status])).toEqual([["bare", "failed"], ["lid", "ok"]]);
+            expect(built.report[0]!.messages).toEqual(["/components/0/source/part: the part \"cap\" was not built"]);
+            expect(built.issues).toEqual([]);
         });
 
         it("should refuse an assembly that would place more occurrences than the limit, before building anything", () => {

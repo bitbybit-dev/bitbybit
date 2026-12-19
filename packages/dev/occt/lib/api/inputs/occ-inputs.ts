@@ -17662,8 +17662,9 @@ export namespace OCCT {
          */
         nets?: boolean | undefined;
         /**
-         * Whether a part document's build also lists `cages`: each subd feature's cage as read, every
-         * value a number, even for a feature refused after reading it.
+         * Whether a part document's build also lists `cages`: the cage of each feature that makes one,
+         * a subd feature's as read and a subdThicken feature's as thickened, every value a number, even
+         * for a feature refused after reading it.
          * @default undefined
          * @optional true
          * @ignore true

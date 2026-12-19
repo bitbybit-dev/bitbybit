@@ -135,9 +135,9 @@ describe("extruding faces", () => {
 });
 
 describe("insetting faces", () => {
-    it("should shrink a face within its outline on a ring of border faces named after it", () => {
+    it("should shrink a face within its outline on a ring of border faces named after it, which take only the tag given", () => {
         // Arrange
-        const cage = unitCube();
+        const cage = { ...unitCube(), tags: { top: ["f3"] } };
 
         // Act
         const inset = subdInsetFaces(cage, ["f3"], 0.25, "border");
@@ -147,7 +147,7 @@ describe("insetting faces", () => {
         expect(cornersNamed(inset, "f3")).toEqual(["p2.i", "p3.i", "p7.i", "p6.i"]);
         expectNear(pointNamed(inset, "p2.i"), [-0.75, 1, -0.75], 1e-12);
         expectNear(pointNamed(inset, "p7.i"), [0.75, 1, 0.75], 1e-12);
-        expect(inset.tags).toEqual({ border: ["f3.i0", "f3.i1", "f3.i2", "f3.i3"] });
+        expect(inset.tags).toEqual({ top: ["f3"], border: ["f3.i0", "f3.i1", "f3.i2", "f3.i3"] });
         expect(() => checkedCage(inset, "cage.")).not.toThrow();
     });
 

@@ -140,8 +140,11 @@ function declaredParts(document: Models.OCCT.DesignPartDocument, run: DesignRun)
 /**
  * The parts of a built document: each part's body with its evaluated properties, material and
  * appearance, its volume and, when its material has a density, its mass in kilograms. A part whose
- * body failed or was suppressed is left out, and why is added to `issues`, as is any property,
- * material value, face look or edge colour that could not be evaluated.
+ * body failed, waits for a script, or was lost when a feature that changes it was skipped is left out,
+ * and why is added to `issues`, as is any property, material value, face look or edge colour that
+ * could not be evaluated. A part whose body was suppressed, or made by a feature skipped because
+ * something it read was suppressed, is left out with no issue: that is an option switched off, not a
+ * problem.
  */
 export function buildParts(document: Models.OCCT.DesignPartDocument, run: DesignRun, issues: Models.OCCT.DesignIssue[]): Models.OCCT.DesignBuiltPart<TopoDS_Shape>[] {
     const materials = document.materials ?? [];
@@ -153,9 +156,14 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
         const body = run.bodies.get(part.body);
         if (body === undefined) {
             const reason = run.failed.get(bodyKey(part.body));
+            if (reason === "suppressed") {
+                return undefined;
+            }
             const message = reason === "pending"
                 ? `the body "${part.body}" waits for the outcome of its script, so the part was not built yet`
-                : `the body "${part.body}" ${reason === "suppressed" ? "was suppressed" : "failed"}, so the part was not built`;
+                : reason === "skipped"
+                    ? `the body "${part.body}" was not built, as a feature that changes it was skipped`
+                    : `the body "${part.body}" failed, so the part was not built`;
             issues.push({ path: pointer(path, "body"), message });
             return undefined;
         }

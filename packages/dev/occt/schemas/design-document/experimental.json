@@ -1076,6 +1076,9 @@
                     "$ref": "#/$defs/DesignSubdFeature"
                 },
                 {
+                    "$ref": "#/$defs/DesignSubdThickenFeature"
+                },
+                {
                     "$ref": "#/$defs/DesignSweepFeature"
                 },
                 {
@@ -5663,7 +5666,7 @@
             "additionalProperties": false
         },
         "DesignSubdFeature": {
-            "description": "Makes a body of the smooth surface a subdivision cage gives: a solid when the cage closes on\nitself, or a surface body when it has a border. `continuity` is how smoothly its faces meet,\n`tangent` when left out or `position`, and `levels` how many times the cage is subdivided first,\nthe fewest the continuity and the creases need when left out. Bodies and joins as for `extrude`;\na cage with a border only starts a body. Each face is named by the tags holding the cage face it\nfollows, or `surface` when none does, and from that face's id, also from its corner quad's id\n(`\"f3.0\"`) when some face of the cage is not four-sided. Its faces are shaped by moving the\ncage's points, never by a freeform face.",
+            "description": "Makes a body of the smooth surface a subdivision cage gives: a solid when the cage closes on\nitself, or a surface body when it has a border. `continuity` is how smoothly its faces meet,\n`tangent` when left out or `position`, and `levels` how many times the cage is subdivided first,\nthe fewest the continuity and the creases need when left out. Bodies and joins as for `extrude`;\na cage with a border only starts a body. Each face is named by the tags holding the cage face it\nfollows, or `surface` when none does, and from that face's id, also from its corner quad's id\n(`\"f3.0\"`) when some face of the cage is not four-sided. Its faces are shaped by moving the\ncage's points, never by a freeform face. With `construction` true it makes no body: its cage\nonly feeds the features that take one, such as `subdThicken`, and it joins no body.",
             "type": "object",
             "properties": {
                 "type": {
@@ -5681,6 +5684,9 @@
                 },
                 "levels": {
                     "$ref": "#/$defs/DesignNumber"
+                },
+                "construction": {
+                    "type": "boolean"
                 },
                 "body": {
                     "type": "string"
@@ -5735,6 +5741,81 @@
             "required": [
                 "origin",
                 "normal"
+            ],
+            "additionalProperties": false
+        },
+        "DesignSubdThickenFeature": {
+            "description": "Makes a solid of the cage of the earlier subd feature `source`, thickened into a shell: a second\nskin `thickness` away on `side` (`inside` when left out), joined to the first along the cage's\nborder by a rim, whose edges stay as sharp as `rimSharpness` (10, sharp, when left out; 0 rounds\nthe rim over). With `evenThickness` true the second skin keeps creases and held points only along\nits border and is held as near `thickness` from the first as its cage allows, also where the first\nbends tighter than the wall, rather than copying the first's creases and shape (false when left\nout); where it stays off, the build's messages say how far, and a cage too large to fit is\nrefused. The source's cage must have a border, and its tags may not be named `outer`, `inner` or\n`rim`. When the source's cage changes, the solid follows it.\nWith `rimLoop`, a loop of points runs that far in from the border on both skins before the cage is\nthickened, so the skins keep their shape nearer the rim (no loop when left out); its points are\nnamed after the border points they come from (`\"p3.i\"`), the faces between it and the border after\nthe face they came from (`\"f3.i1\"`, its copy `\"f3.i1.t\"`, the rim face beside it `\"f3.i1.r0\"`), and\nthose faces take the face's tags. A loop as wide as the faces beside the border is refused.\n`continuity`, `levels`, `body` and `join` are as for `subd`.\nFaces are named `outer` and `inner` for the two skins and `rim` for the rim, and the faces of the\nsource's cage also by its tags, each from its cage face's id: the source's own, the copy in the\nsecond skin as `\"f3.t\"`, a rim face beside a face's side as `\"f3.r1\"`.",
+            "type": "object",
+            "properties": {
+                "type": {
+                    "const": "subdThicken"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "thickness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "side": {
+                    "$ref": "#/$defs/DesignThickenSide"
+                },
+                "rimSharpness": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "rimLoop": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "evenThickness": {
+                    "type": "boolean"
+                },
+                "continuity": {
+                    "type": "string",
+                    "enum": [
+                        "position",
+                        "tangent"
+                    ]
+                },
+                "levels": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "join": {
+                    "$ref": "#/$defs/DesignJoin"
+                },
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "suppressed": {
+                    "anyOf": [
+                        {
+                            "type": "boolean"
+                        },
+                        {
+                            "type": "number"
+                        },
+                        {
+                            "type": "string"
+                        }
+                    ]
+                },
+                "extras": {},
+                "extensions": {
+                    "type": "object",
+                    "additionalProperties": {}
+                }
+            },
+            "required": [
+                "type",
+                "source",
+                "thickness",
+                "id"
             ],
             "additionalProperties": false
         },
@@ -5809,6 +5890,15 @@
                 {
                     "type": "string"
                 }
+            ]
+        },
+        "DesignThickenSide": {
+            "description": "Which side of a cage's faces a thickened cage's second skin grows on: `inside` behind them,\n`outside` on the side they face, `both` half each way.",
+            "type": "string",
+            "enum": [
+                "both",
+                "inside",
+                "outside"
             ]
         },
         "DesignThreadFeature": {

@@ -11,13 +11,14 @@ import { subdCrease, subdHoldPoints, subdReleasePoints, subdTagFaces, subdUncrea
 import { subdMovePoints, subdPlacePoints, subdSoftMove, subdSoftTransformPoints, subdTransformPoints } from "../helpers/subd/moves";
 import { subdSubdivideCage } from "../helpers/subd/subdivided-cage";
 import { subdMirror, subdSymmetrize } from "../helpers/subd/symmetry";
+import { subdThicken } from "../helpers/subd/thicken";
 import { subdCollapseEdges, subdDeleteFaces, subdMergePoints, subdWeldPoints } from "../helpers/subd/welding";
 
 /**
  * Edits subdivision cages: moves and softly transforms points, extrudes and insets faces, extrudes
- * open edges, inserts edge loops, splits edges, cuts faces, dissolves edges, bridges faces, fills
- * holes, deletes faces, welds, merges and collapses points, creases edges, holds points as corners,
- * mirrors, subdivides and tags.
+ * open edges, thickens cages into shells, inserts edge loops, splits edges, cuts faces, dissolves
+ * edges, bridges faces, fills holes, deletes faces, welds, merges and collapses points, creases
+ * edges, holds points as corners, mirrors, subdivides and tags.
  * Every method gives a new, checked cage and leaves the one it was given unchanged; points and
  * faces an edit does not touch keep their ids, and new ones get ids made from their parents'.
  * Experimental: the methods and the shape of the data may still change.
@@ -201,6 +202,31 @@ export class SubdEdit {
     extrudeEdges(inputs: Inputs.Subd.SubdExtrudeEdgesDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdExtrudeEdgesDto, inputs) as Resolved.Subd.SubdExtrudeEdgesDto;
         return subdExtrudeEdges(resolved.cage, resolved.edges, resolved.distance, resolved.direction, resolved.tag);
+    }
+
+    /**
+     * Thickens a cage into a shell: a second skin `thickness` away, joined along every open edge by a rim.
+     *
+     * An open cage comes out closed, a closed one hollow; `outside` turns the cage's faces in.
+     * Copies are `p3.t` and `f2.t`, rim faces `f2.r1` after the face beside them, and a
+     * `rimLoop`'s points and faces `p3.i` and `f2.i1`.
+     * @param inputs - The cage, the thickness, the side, how sharp the rim stays, the optional tags for the new skin and the rim, and the optional rim loop
+     * @returns A new cage
+     * @group edit
+     * @shortname thicken
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const sphere = bitbybit.subd.create.sphere({ radius: 10, spans: 3 });
+     * const bottom = bitbybit.subd.select.facesFacing({ cage: sphere, direction: [0, -1, 0], angle: 60 });
+     * const dome = bitbybit.subd.edit.deleteFaces({ cage: sphere, faces: bottom });
+     * const shell = bitbybit.subd.edit.thicken({ cage: dome, thickness: 0.5 });
+     * ```
+     */
+    thicken(inputs: Inputs.Subd.SubdThickenDto): Inputs.Base.SubdCage {
+        const resolved = resolveDto(Inputs.Subd.SubdThickenDto, inputs) as Resolved.Subd.SubdThickenDto;
+        return subdThicken(resolved.cage, resolved.thickness, resolved.side, resolved.rimSharpness, resolved.skinTag, resolved.rimTag, resolved.rimLoop);
     }
 
     /**

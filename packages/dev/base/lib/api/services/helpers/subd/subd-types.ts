@@ -9,6 +9,7 @@ export type SubdInfo = Inputs.Base.SubdInfo;
 export type SubdMap = Inputs.Base.SubdMap;
 export type SubdSymmetry = Inputs.Base.SubdSymmetry;
 export type SurfaceAddress = Inputs.Base.SurfaceAddress;
+export type ThickenSide = "inside" | "outside" | "both";
 
 export interface SubdTopology {
     readonly pointCount: number;
@@ -149,6 +150,19 @@ export interface SideSlot {
     readonly slot: number;
 }
 
+export interface ThickenChoices {
+    placement: ThickenSide;
+    sharpness: number;
+    skinNamed: string | undefined;
+    rimNamed: string | undefined;
+    loop: number | undefined;
+}
+
+export interface SkinPoints {
+    readonly outer: Int32Array;
+    readonly inner: Int32Array;
+}
+
 export interface PointCopy {
     readonly point: number;
     readonly region: number;
@@ -168,6 +182,7 @@ export interface ShellPlan {
     readonly placeCopy: (copy: PointCopy) => Inputs.Base.Point3;
     readonly placeInside: (point: number, region: number) => Inputs.Base.Point3;
     readonly tag: string | undefined;
+    readonly refines: boolean;
     readonly request: EditRequest;
 }
 
