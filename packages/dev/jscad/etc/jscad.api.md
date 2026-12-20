@@ -79,6 +79,7 @@ export namespace Base {
         positions: number[];
         indices: number[];
         normals?: number[];
+        uvs?: number[];
     };
     export type Line2 = {
         start: Base.Point2;
@@ -526,6 +527,25 @@ export namespace Base {
         yUpToZUp = "yUpToZUp",
         // (undocumented)
         zUpToYUp = "zUpToYUp"
+    }
+    // @beta
+    export enum uvMappingEnum {
+        // (undocumented)
+        auto = "auto",
+        // (undocumented)
+        box = "box",
+        // (undocumented)
+        cylindrical = "cylindrical",
+        // (undocumented)
+        planar = "planar",
+        // (undocumented)
+        spherical = "spherical",
+        // (undocumented)
+        surface = "surface",
+        // (undocumented)
+        triplanar = "triplanar",
+        // (undocumented)
+        uv = "uv"
     }
     export type Vector2 = [number, number];
     export type Vector3 = [number, number, number];
@@ -3549,6 +3569,16 @@ export namespace Mesh {
         angle?: number | undefined;
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    export class DecalMeshDto {
+        constructor(mesh?: Base.IndexedMesh, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, depth?: number, lift?: number);
+        depth?: number | undefined;
+        frame: Base.Frame;
+        lift?: number | undefined;
+        mesh: Base.IndexedMesh;
+        rotation?: number | undefined;
+        size: Base.Vector2;
+    }
     export class FrustumDto {
         constructor(center?: Base.Point3, direction?: Base.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
         bottomRadius?: number | undefined;
@@ -3567,6 +3597,16 @@ export namespace Mesh {
     export class IndexedMeshDto {
         constructor(mesh?: Base.IndexedMesh);
         mesh: Base.IndexedMesh;
+    }
+    // @beta
+    export class MappedUvsDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
     }
     export class MeshDto {
         constructor(mesh?: Base.Mesh3);
@@ -3646,11 +3686,15 @@ namespace Mesh_2 {
     // (undocumented)
     type CreasedNormalsDto = WithDefaults<Inputs_2.Mesh.CreasedNormalsDto, "angle">;
     // (undocumented)
+    type DecalMeshDto = WithDefaults<Inputs_2.Mesh.DecalMeshDto, "rotation" | "lift">;
+    // (undocumented)
     type FrustumDto = WithDefaults<Inputs_2.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
     type IcosphereDto = WithDefaults<Inputs_2.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
     type MeshDto = Inputs_2.Mesh.MeshDto;
     // (undocumented)
@@ -4596,8 +4640,9 @@ export namespace Subd {
         tag: string;
     }
     export class SubdThickenDto {
-        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string);
+        constructor(cage?: Base.SubdCage, thickness?: number, side?: Base.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string, rimLoop?: number);
         cage: Base.SubdCage;
+        rimLoop?: number | undefined;
         rimSharpness?: number | undefined;
         rimTag?: string | undefined;
         side?: Base.thickenSideEnum | undefined;
@@ -4758,6 +4803,24 @@ namespace Text_2 {
         text?: string | undefined;
         values?: string[] | undefined;
     }
+    // @beta
+    class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base.Color, background?: Base.Color, backgroundOpacity?: number, align?: Base.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number);
+        align?: Base.horizontalAlignEnum | undefined;
+        background?: Base.Color | undefined;
+        backgroundOpacity?: number | undefined;
+        color?: Base.Color | undefined;
+        fit?: boolean | undefined;
+        font?: Uint8Array | undefined;
+        height?: number | undefined;
+        letterHeight?: number | undefined;
+        letterSpacing?: number | undefined;
+        lineSpacing?: number | undefined;
+        padding?: number | undefined;
+        strokeWidth?: number | undefined;
+        text?: string | undefined;
+        width?: number | undefined;
+    }
     class TextIndexDto {
         constructor(text?: string, index?: number);
         index?: number | undefined;
@@ -4853,6 +4916,8 @@ namespace Text_3 {
     type TextDto = WithDefaults<Inputs_2.Text.TextDto, "text">;
     // (undocumented)
     type TextFormatDto = WithDefaults<Inputs_2.Text.TextFormatDto, "text" | "values">;
+    // (undocumented)
+    type TextImageDto = WithDefaults<Inputs_2.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
     // (undocumented)
     type TextIndexDto = WithDefaults<Inputs_2.Text.TextIndexDto, "text" | "index">;
     // (undocumented)

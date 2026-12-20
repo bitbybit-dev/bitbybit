@@ -418,6 +418,108 @@ describe("design document check", () => {
         ]);
     });
 
+    it("should accept decals on a part's look, and refuse them on a material's look and where it cannot read them", () => {
+        // Arrange
+        const logo = { id: "logo", asset: "wood", on: endOfBlock, origin: [0, 0, "size"], direction: [1, 0, 0], size: [20, "size * 5"], rotation: 15, opacity: 0.8 };
+        const document = (materialLook: unknown, partDecals: unknown): unknown => ({
+            schemaVersion: 1,
+            parameters: { size: { value: 2 } },
+            features: [sketch, block],
+            materials: [{ id: "oak", appearance: materialLook }],
+            parts: [{ id: "plate", body: "block", material: "oak", appearance: { decals: partDecals } }],
+            assets: [{ id: "wood", uri: "textures/wood.png", mediaType: "image/png" }, { id: "drawing", uri: "files/plate.step", mediaType: "model/step" }],
+        });
+
+        // Act
+        const accepted = documentIssues(document({ color: "#8a5a3c" }, [logo, { id: "plain", asset: "wood", on: endOfBlock, size: [5, 5] }]), OPERATIONS);
+        const refused = [
+            document({ decals: [logo] }, undefined),
+            document(undefined, logo),
+            document(undefined, [logo, logo]),
+            document(undefined, [{ ...logo, asset: "drawing" }]),
+            document(undefined, [{ ...logo, size: [20] }]),
+            document(undefined, [{ ...logo, depth: 5 }]),
+            document(undefined, [{ ...logo, on: "top" }]),
+            document(undefined, [{ ...logo, direction: [1, 0] }]),
+            document(undefined, [{ ...logo, opacity: "nope" }]),
+        ].flatMap(each => documentIssues(each, OPERATIONS));
+
+        // Assert
+        expect(accepted).toEqual([]);
+        expect(refused.map(issue => [issue.path, issue.message])).toEqual([
+            ["/materials/0/appearance/decals", "\"decals\" is not a property here: use color, metallic, roughness, opacity, emissive, emissiveStrength, edgeColor, maps, mapping"],
+            ["/parts/0/appearance/decals", "decals is a list"],
+            ["/parts/0/appearance/decals/1/id", "ids are distinct, start with a letter or _ and hold letters, digits, _ and -"],
+            ["/parts/0/appearance/decals/0/asset", "the asset \"drawing\" is model/step, where an image is one of image/png, image/jpeg, image/webp, image/ktx2"],
+            ["/parts/0/appearance/decals/0/size", "a size, its width and height, is two numbers or expressions"],
+            ["/parts/0/appearance/decals/0/depth", "\"depth\" is not a property here: use id, asset, text, on, origin, direction, size, rotation, opacity"],
+            ["/parts/0/appearance/decals/0/on", "a face reference { of, role, from?, copy?, filter?, count? } is an object"],
+            ["/parts/0/appearance/decals/0/direction", "a point or vector is three numbers or expressions"],
+            ["/parts/0/appearance/decals/0/opacity", "\"nope\" is not a parameter of this document"],
+        ]);
+    });
+
+    it("should accept a decal's text written as plain values, and refuse one beside an asset, with an expression, out of its range or naming a font that is not TrueType", () => {
+        // Arrange
+        const label = { id: "label", on: endOfBlock, size: [20, 10], text: { text: "Oak\nNo. 7", font: "serif", color: "#1a1a1a", background: "#ffffff", backgroundOpacity: 0.5, align: "left", lineSpacing: 1.2, letterSpacing: -0.05, padding: 0.1, strokeWidth: 0.1, resolution: 512 } };
+        const document = (decals: unknown[]): unknown => ({
+            schemaVersion: 1,
+            parameters: { size: { value: 2 } },
+            features: [sketch, block],
+            parts: [{ id: "plate", body: "block", appearance: { decals } }],
+            assets: [{ id: "wood", uri: "textures/wood.png", mediaType: "image/png" }, { id: "serif", uri: "fonts/serif.ttf", mediaType: "font/ttf" }],
+        });
+        const withText = (text: Record<string, unknown>): unknown => document([{ ...label, text: { ...label.text, ...text } }]);
+
+        // Act
+        const accepted = documentIssues(document([label, { id: "plain", on: endOfBlock, size: [5, 5], text: { text: "" } }]), OPERATIONS);
+        const refused = [
+            document([{ ...label, asset: "wood" }]),
+            document([{ id: "bare", on: endOfBlock, size: [5, 5] }]),
+            document([{ ...label, text: "Oak" }]),
+            withText({ weight: "bold" }),
+            withText({ text: 7 }),
+            withText({ text: "x".repeat(10001) }),
+            withText({ font: "wood" }),
+            withText({ font: "nope" }),
+            withText({ color: "size" }),
+            withText({ background: "#fff" }),
+            withText({ backgroundOpacity: "size / 4" }),
+            withText({ align: "justify" }),
+            withText({ lineSpacing: -1 }),
+            withText({ letterSpacing: "size" }),
+            withText({ padding: 0.6 }),
+            withText({ strokeWidth: 2 }),
+            withText({ resolution: 100.5 }),
+            withText({ resolution: 8 }),
+            withText({ resolution: 8192 }),
+        ].flatMap(each => documentIssues(each, OPERATIONS));
+
+        // Assert
+        expect(accepted).toEqual([]);
+        expect(refused.map(issue => [issue.path, issue.message])).toEqual([
+            ["/parts/0/appearance/decals/0", "a decal has an asset or a text, exactly one of the two"],
+            ["/parts/0/appearance/decals/0", "a decal has an asset or a text, exactly one of the two"],
+            ["/parts/0/appearance/decals/0/text", "a decal's text { text, font?, color?, background?, backgroundOpacity?, align?, lineSpacing?, letterSpacing?, padding?, strokeWidth?, resolution? } is an object"],
+            ["/parts/0/appearance/decals/0/text/weight", "\"weight\" is not a property here: use text, font, color, background, backgroundOpacity, align, lineSpacing, letterSpacing, padding, strokeWidth, resolution"],
+            ["/parts/0/appearance/decals/0/text/text", "text is plain text of at most 10000 characters"],
+            ["/parts/0/appearance/decals/0/text/text", "text is plain text of at most 10000 characters"],
+            ["/parts/0/appearance/decals/0/text/font", "the asset \"wood\" is image/png, where a font is font/ttf"],
+            ["/parts/0/appearance/decals/0/text/font", "\"nope\" is not one of the document's assets"],
+            ["/parts/0/appearance/decals/0/text/color", "a colour here is #rrggbb, written as it is"],
+            ["/parts/0/appearance/decals/0/text/background", "a colour here is #rrggbb, written as it is"],
+            ["/parts/0/appearance/decals/0/text/backgroundOpacity", "backgroundOpacity is a number from 0 to 1, written as it is"],
+            ["/parts/0/appearance/decals/0/text/align", "one of left, center, right is expected"],
+            ["/parts/0/appearance/decals/0/text/lineSpacing", "lineSpacing is a number from 0, written as it is"],
+            ["/parts/0/appearance/decals/0/text/letterSpacing", "letterSpacing is a number, written as it is"],
+            ["/parts/0/appearance/decals/0/text/padding", "padding is a number from 0 to 0.5, written as it is"],
+            ["/parts/0/appearance/decals/0/text/strokeWidth", "strokeWidth is a number from 0 to 1, written as it is"],
+            ["/parts/0/appearance/decals/0/text/resolution", "resolution is a whole number from 16 to 4096"],
+            ["/parts/0/appearance/decals/0/text/resolution", "resolution is a whole number from 16 to 4096"],
+            ["/parts/0/appearance/decals/0/text/resolution", "resolution is a whole number from 16 to 4096"],
+        ]);
+    });
+
     it("should refuse maps, images, mappings and materials on faces it cannot read", () => {
         // Arrange
         const wood = { asset: "wood" };
@@ -604,6 +706,18 @@ describe("design document check", () => {
         expect(hash.map(issue => issue.path)).toEqual(["/configurations", "/assets/0/sha256"]);
     });
 
+    it("should take an asset at a path relative to the document or at an https, http or data address, and refuse any other address", () => {
+        // Arrange
+        const uris = ["textures/oak.png", "/shared/oak.png", "https://example.com/oak.png", "HTTP://example.com/oak.png", "data:image/png;base64,AAAA", "javascript:alert(1)", "file:///textures/oak.png", "//example.com/oak.png", "C:\\textures\\oak.png", "\\\\server\\textures\\oak.png", "blob:https://example.com/0f"];
+        const refused = "a uri is a path relative to the document or an https, http or data address";
+
+        // Act
+        const issues = uris.map(uri => documentIssues({ schemaVersion: 1, features: [], assets: [{ id: "oak", uri }] }, OPERATIONS).map(issue => [issue.path, issue.message]));
+
+        // Assert
+        expect(issues).toEqual([[], [], [], [], [], ...Array(6).fill([["/assets/0/uri", refused]])]);
+    });
+
     it("should take a number parameter's unit as the document's length unit, deg or none", () => {
         // Act
         const issues = documentIssues({
@@ -693,6 +807,8 @@ describe("design document check", () => {
         expect(keysOf("DesignWeightedImage")).toEqual([...DOCUMENT_KEYS.weightedImage].sort());
         expect(keysOf("DesignMapping")).toEqual([...DOCUMENT_KEYS.mapping].sort());
         expect(keysOf("DesignAsset")).toEqual(extensible(DOCUMENT_KEYS.asset));
+        expect(keysOf("DesignDecal")).toEqual([...DOCUMENT_KEYS.decal].sort());
+        expect(keysOf("DesignDecalText")).toEqual([...DOCUMENT_KEYS.decalText].sort());
         expect(keysOf("DesignSheetSettings")).toEqual([...SHEET_OBJECT_KEYS.settings].sort());
         expect(keysOf("DesignSheetBendTableRow")).toEqual([...SHEET_OBJECT_KEYS.bendTableRow].sort());
         expect(keysOf("DesignSheetFlangeSegment")).toEqual([...SHEET_OBJECT_KEYS.flangeSegment].sort());

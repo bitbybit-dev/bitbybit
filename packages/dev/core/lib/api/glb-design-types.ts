@@ -94,7 +94,7 @@ export interface GlbDesign {
     up: "y" | "z";
     /** The mesh of every part by its id, as `occt.shapesToMeshes` makes them. A part with no triangles gets a node without a mesh. */
     meshes: ReadonlyMap<string, LookMeshSource>;
-    /** The bytes of every image the looks draw, by the url the look gives (`designImageUrlsOf` lists them). */
+    /** The bytes of every image the looks draw and every font the text decals name, by the url the look gives (`designImageUrlsOf` lists them). */
     images?: ReadonlyMap<string, Uint8Array> | undefined;
     /** The name of the file's root node. */
     name?: string | undefined;

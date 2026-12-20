@@ -4,6 +4,7 @@ import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { release } from "../base/release";
 import { stableJson } from "./cache";
+import { GLTF_DEFAULT_BASE_COLOR } from "./constants";
 
 type Part = Models.OCCT.DesignBuiltPart<TopoDS_Shape>;
 
@@ -79,8 +80,9 @@ function grouped(looks: ReadonlyMap<number, StructureLook>, inherited: Structure
  * How a part looks in STEP and glTF beyond its own colour: its finish (metallic, roughness, emission)
  * when it has a colour to carry it, and the looks of its faces and the colours of its edges. The last
  * entry listing a face or an edge decides it, as the renderers decide it; a face takes what its
- * entry leaves out from the part, unless the entry names the material the face wears, and the faces
- * and edges that only repeat the part's look are left to inherit it.
+ * entry leaves out from the part, unless the entry names the material the face wears, which is white
+ * when it gives no colour and the part has one, and the faces and edges that only repeat the part's
+ * look are left to inherit it.
  */
 export function structureLookOf(part: Part): Pick<Models.OCCT.AssemblyPartDef<TopoDS_Shape>, "edgeColorRgba" | "faceColors" | "edgeColors" | "metallic" | "roughness" | "emissiveRgb"> {
     const appearance = part.appearance;
@@ -92,7 +94,7 @@ export function structureLookOf(part: Part): Pick<Models.OCCT.AssemblyPartDef<To
     const faces = new Map<number, StructureLook>();
     for (const entry of appearance.faces) {
         const under: Omit<Models.OCCT.DesignBuiltFaceAppearance, "indexes"> = entry.material === undefined ? appearance : {};
-        const hex = entry.color ?? under.color;
+        const hex = entry.color ?? under.color ?? (entry.material !== undefined && partColour !== undefined ? GLTF_DEFAULT_BASE_COLOR : undefined);
         const finish = finishOf({
             metallic: entry.metallic ?? under.metallic,
             roughness: entry.roughness ?? under.roughness,

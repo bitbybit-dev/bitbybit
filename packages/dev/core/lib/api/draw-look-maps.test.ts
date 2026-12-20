@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { DrawCore } from "./draw-core";
-import { TextureCache, isLookMapping, isLookMaps, lookImagesOf, lookMapsKeyOf, lookUvsOf, textureKeyOf } from "./draw-look-maps";
+import { CACHE_CONFIG } from "./constants";
+import { inflateRaw } from "@bitbybit-dev/base/lib/api/services/helpers/files/inflate";
+import { DataLinkMaterials, TextureCache, isLookDecals, isLookMapping, isLookMaps, ktx2TwinOf, lookImagesOf, lookMapsKeyOf, lookUvsOf, materialKeyForLog, standInImageLinkOf, textureKeyOf } from "./draw-look-maps";
+import { LOOK_MATERIAL_PRESETS } from "./bitbybit/look-presets.constants";
 import type * as Inputs from "./inputs";
 import type * as Models from "./models";
 
@@ -91,6 +94,42 @@ describe("the images of a look are checked before they are drawn", () => {
         // Assert
         expect([drawable, badPart, badFace]).toStrictEqual([true, false, false]);
     });
+
+    it("should take decals a renderer can draw, an image's or a text's, and refuse each kind that it cannot, on its own and on a shape", () => {
+        // Arrange
+        const core = new DrawCore();
+        const shape: Inputs.OCCT.TopoDSShapePointer = { hash: 7, type: "occ-shape" };
+        const decal = { id: "logo", image: { url: "logo.png", sha256: "cd34" }, faces: [0, 2], frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] }, size: [4, 2], rotation: 30, opacity: 0.5 };
+        const lettered = { id: "label", text: { text: "Oak", font: { url: "serif.ttf" } }, faces: [0], frame: decal.frame, size: [4, 2] };
+        const refused = [
+            { ...decal, id: 3 },
+            { ...decal, image: undefined },
+            { ...decal, text: lettered.text },
+            { ...lettered, text: { text: 7 } },
+            { ...lettered, text: { text: "Oak", font: { url: "" } } },
+            { ...lettered, text: "Oak" },
+            { ...decal, image: { url: "" } },
+            { ...decal, image: { url: "logo.png", sha256: 5 } },
+            { ...decal, faces: [0.5] },
+            { ...decal, faces: undefined },
+            { ...decal, size: [4, 0] },
+            { ...decal, frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [0, 0, 2] } },
+            { ...decal, frame: { origin: [0, 0, 0], normal: [0, 0, 0], direction: [1, 0, 0] } },
+            { ...decal, frame: undefined },
+            { ...decal, rotation: Number.NaN },
+            { ...decal, opacity: "half" },
+        ];
+
+        // Act
+        const taken = [isLookDecals([decal, lettered]), isLookDecals([{ ...lettered, text: { text: "" } }]), isLookDecals([]), core.detectShapeWithAppearance({ shape, appearance: { faces: [], decals: [lettered, decal] } })];
+        const each = refused.map(entry => isLookDecals([decal, entry]));
+        const onShape = core.detectShapeWithAppearance({ shape, appearance: { faces: [], decals: [refused[0]] } });
+
+        // Assert
+        expect(taken).toStrictEqual([true, true, true, true]);
+        expect(each.every(value => !value)).toBe(true);
+        expect([onShape, isLookDecals(decal), isLookDecals(undefined)]).toStrictEqual([false, false, false]);
+    });
 });
 
 describe("the key of a look's images", () => {
@@ -102,18 +141,19 @@ describe("the key of a look's images", () => {
         expect(key).toBe("");
     });
 
-    it("should know an image by its digest across urls, and by its url without one", () => {
+    it("should know an image by its url and digest together, the digest in any case, so one digest at two urls is two images", () => {
         // Arrange
+        const upper = { ...oak, baseColor: { url: oak.baseColor!.url, sha256: "AB12" } };
         const moved = { ...oak, baseColor: { url: "https://cdn.example.com/oak.ktx2", sha256: "ab12" } };
-        const bare = { size: oak.size, baseColor: { url: "https://example.com/oak.ktx2" } };
+        const bare = { size: oak.size, baseColor: { url: oak.baseColor!.url } };
         const elsewhere = { size: oak.size, baseColor: { url: "https://cdn.example.com/oak.ktx2" } };
 
         // Act
-        const keys = [oak, moved, bare, elsewhere].map(maps => lookMapsKeyOf({ maps }));
+        const keys = [oak, upper, moved, bare, elsewhere].map(maps => lookMapsKeyOf({ maps }));
 
         // Assert
-        expect(keys[0]).toBe(keys[1]);
-        expect(keys[2]).not.toBe(keys[3]);
+        expect(keys[1]).toBe(keys[0]);
+        expect(new Set(keys).size).toBe(4);
     });
 
     it("should change with the placement, a strength, the mode and the frame, and treat what is left out as its default", () => {
@@ -263,23 +303,22 @@ describe("the images a look draws", () => {
 });
 
 describe("textures shared by the materials that draw them", () => {
-    it("should make a texture once per image and color space, knowing an image by its digest, and share it", () => {
+    it("should make a texture once per image and color space, knowing an image by its url and digest, and share it", () => {
         // Arrange
         const cache = new TextureCache<string>(vi.fn());
         const create = vi.fn((url: string) => `texture of ${url}`);
 
         // Act
         const first = cache.acquire(OAK_IMAGE, "srgb", create);
-        const again = cache.acquire({ url: "https://cdn.example.com/oak.ktx2", sha256: "ab12" }, "srgb", create);
+        const again = cache.acquire({ url: OAK_IMAGE.url, sha256: "AB12" }, "srgb", create);
+        const moved = cache.acquire({ url: "https://cdn.example.com/oak.ktx2", sha256: "ab12" }, "srgb", create);
         const linear = cache.acquire(OAK_IMAGE, "linear", create);
 
         // Assert
-        expect(first).toBe("texture of https://example.com/oak.ktx2");
-        expect(again).toBe(first);
-        expect(linear).toBe(first);
-        expect(create).toHaveBeenCalledTimes(2);
-        expect(cache.size).toBe(2);
-        expect(textureKeyOf({ url: "u.png" }, "linear")).toBe("u.png|linear");
+        expect([first, again, moved, linear]).toStrictEqual(["texture of https://example.com/oak.ktx2", first, "texture of https://cdn.example.com/oak.ktx2", first]);
+        expect(create).toHaveBeenCalledTimes(3);
+        expect(cache.size).toBe(3);
+        expect(textureKeyOf({ url: "a|b" }, "linear")).not.toBe(textureKeyOf({ url: "a", sha256: "b|" }, "linear"));
     });
 
     it("should dispose a texture only when its last user lets it go, and ignore a release of what it does not hold", () => {
@@ -317,7 +356,7 @@ describe("textures shared by the materials that draw them", () => {
         // Assert
         expect(strong).not.toBe(plain);
         expect(dispose.mock.calls).toStrictEqual([[strong]]);
-        expect(textureKeyOf(OAK_IMAGE, "linear", "level:2")).toBe("ab12|linear|level:2");
+        expect(textureKeyOf(OAK_IMAGE, "linear", "level:2")).not.toBe(textureKeyOf(OAK_IMAGE, "linear"));
         expect(cache.size).toBe(1);
     });
 
@@ -334,5 +373,127 @@ describe("textures shared by the materials that draw them", () => {
         // Assert
         expect(dispose.mock.calls).toStrictEqual([["a.png"], ["b.png"]]);
         expect(cache.size).toBe(0);
+    });
+});
+
+describe("the materials whose images are data links", () => {
+    const linked = (text: string): string => `decal:${textureKeyOf({ url: `data:image/png;base64,${text}` }, "srgb")}`;
+
+    it("should let go of the one asked for longest ago once more are kept than allowed, and leave other keys out of it", () => {
+        // Arrange
+        const order = new DataLinkMaterials(2);
+
+        // Act
+        const evicted = [order.used(linked("AAAA")), order.used("look:#ff0000"), order.used(`decal:${textureKeyOf({ url: "https://example.com/data:oak.png" }, "srgb")}`), order.used(linked("BBBB")), order.used(linked("AAAA")), order.used(linked("CCCC"))];
+
+        // Assert
+        expect(evicted).toStrictEqual([undefined, undefined, undefined, undefined, undefined, linked("BBBB")]);
+        expect(order.size).toBe(2);
+    });
+
+    it("should keep as many as the cache configuration says when not told", () => {
+        // Arrange
+        const order = new DataLinkMaterials();
+        const keys = Array.from({ length: CACHE_CONFIG.MAX_DATA_LINK_MATERIALS }, (_, at) => linked(`K${at}`));
+
+        // Act
+        const evicted = keys.map(key => order.used(key));
+        const past = order.used(linked("one more"));
+
+        // Assert
+        expect(evicted.every(key => key === undefined)).toBe(true);
+        expect(past).toBe(keys[0]);
+    });
+
+    it("should forget a material that went another way, and every one when cleared", () => {
+        // Arrange
+        const order = new DataLinkMaterials(2);
+        order.used(linked("AAAA"));
+        order.used(linked("BBBB"));
+
+        // Act
+        order.forget(linked("AAAA"));
+        const afterForget = order.used(linked("CCCC"));
+        order.clear();
+
+        // Assert
+        expect(afterForget).toBeUndefined();
+        expect(order.size).toBe(0);
+    });
+
+    it("should show a material key in a log with each data link cut after its media type and every other key as it is", () => {
+        // Act
+        const shown = [materialKeyForLog(linked("QUJD")), materialKeyForLog("look:#ff0000:-:-"), materialKeyForLog(textureKeyOf({ url: "https://example.com/oak.png" }, "srgb"))];
+
+        // Assert
+        expect(shown).toStrictEqual([
+            "decal:[\"data:image/png;base64,...\",null,\"srgb\",\"\"]",
+            "look:#ff0000:-:-",
+            "[\"https://example.com/oak.png\",null,\"srgb\",\"\"]",
+        ]);
+    });
+});
+
+const PNG_DATA_LENGTH_AT = 33;
+const PNG_DATA_AT = 41;
+const ZLIB_HEADER = 2;
+const ZLIB_CHECKSUM = 4;
+
+const onlyPixelOf = (link: string): number[] => {
+    const png = Uint8Array.from(atob(link.slice(link.indexOf(",") + 1)), character => character.charCodeAt(0));
+    const length = new DataView(png.buffer).getUint32(PNG_DATA_LENGTH_AT);
+    const row = inflateRaw(png.subarray(PNG_DATA_AT + ZLIB_HEADER, PNG_DATA_AT + length - ZLIB_CHECKSUM));
+    return [...row.subarray(1)];
+};
+
+describe("the images a renderer draws in place of an image that fails to load", () => {
+    it("should give one pixel per use that leaves the surface as it looks without the image: white, a flat normal, full occlusion without metalness, no glow, and nothing at all for a decal", () => {
+        // Act
+        const baseColor = onlyPixelOf(standInImageLinkOf("baseColor"));
+        const normal = onlyPixelOf(standInImageLinkOf("normal"));
+        const orm = onlyPixelOf(standInImageLinkOf("orm"));
+        const emissive = onlyPixelOf(standInImageLinkOf("emissive"));
+        const decal = onlyPixelOf(standInImageLinkOf("decal"));
+
+        // Assert
+        expect([baseColor, normal, orm, emissive, decal]).toStrictEqual([[255, 255, 255, 255], [128, 128, 255, 255], [255, 255, 0, 255], [0, 0, 0, 255], [0, 0, 0, 0]]);
+        expect(standInImageLinkOf("normal").startsWith("data:image/png;base64,")).toBe(true);
+    });
+});
+
+describe("the KTX2 twins of the texture library's images", () => {
+    const oak = LOOK_MATERIAL_PRESETS.oak;
+    const home = "https://git-cdn.bitbybit.dev/v4.6.1/textures/materials/oak/v1";
+    const mirror = "http://localhost:4202/textures/materials/oak/v1";
+
+    it("should find the twin beside each image of a preset wherever it is served, by the image's hash in either case", () => {
+        // Act
+        const twins = [
+            ktx2TwinOf({ url: `${home}/base-color.jpg`, sha256: oak.sha256.baseColor.toUpperCase() }),
+            ktx2TwinOf({ url: `${mirror}/normal.jpg`, sha256: oak.sha256.normal }),
+            ktx2TwinOf({ url: `${home}/orm.jpg`, sha256: oak.sha256.orm }),
+        ];
+
+        // Assert
+        expect(twins).toStrictEqual([
+            { url: `${home}/base-color.ktx2`, sha256: oak.ktx2.baseColor },
+            { url: `${mirror}/normal.ktx2`, sha256: oak.ktx2.normal },
+            { url: `${home}/orm.ktx2`, sha256: oak.ktx2.orm },
+        ]);
+    });
+
+    it("should find no twin for an image without a hash, of another hash, of the library's hash under another file name, or of the preset's picture", () => {
+        // Act
+        const twins = [
+            ktx2TwinOf({ url: `${home}/base-color.jpg` }),
+            ktx2TwinOf({ url: `${home}/base-color.jpg`, sha256: "0a".repeat(32) }),
+            ktx2TwinOf({ url: "https://example.com/oak.jpg", sha256: oak.sha256.baseColor }),
+            ktx2TwinOf({ url: `${home}/normal.jpg`, sha256: oak.sha256.baseColor }),
+            ktx2TwinOf({ url: `data:image/jpeg;base64,/9j/${oak.sha256.baseColor}`, sha256: oak.sha256.baseColor }),
+            ktx2TwinOf({ url: `${home}/thumbnail.webp`, sha256: oak.sha256.thumbnail }),
+        ];
+
+        // Assert
+        expect(twins).toStrictEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
     });
 });

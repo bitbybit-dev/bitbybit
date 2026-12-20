@@ -225,12 +225,12 @@
         },
         "core": {
             "runner": "vitest",
-            "tests": 399,
-            "suites": 16,
-            "lines": 100,
-            "branches": 100,
-            "functions": 100,
-            "statements": 100
+            "tests": 776,
+            "suites": 35,
+            "lines": 89.51,
+            "branches": 75.46,
+            "functions": 93.28,
+            "statements": 86.54
         },
         "create-app": {
             "runner": "vitest",

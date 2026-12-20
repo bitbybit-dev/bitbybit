@@ -90,10 +90,7 @@ describe("texture coordinates laid on a face", () => {
         expect(onPlane[1]).toBeCloseTo(1, 12);
         expect(onCylinder[0]).toBeCloseTo(1, 12);
         expect(onCylinder[1]).toBeCloseTo(1, 12);
-        onBox.forEach(([u, v]) => {
-            expect(u).toBeCloseTo(1, 12);
-            expect(v).toBeCloseTo(1, 12);
-        });
+        expect(onBox.flat().map(span => Math.round(span * 1e12) / 1e12)).toStrictEqual(Array<number>(12).fill(1));
     });
 
     it("should show no side of a box mirrored, v running down and up running along Z on the sides and along Y on top and bottom", () => {
@@ -146,7 +143,7 @@ describe("texture coordinates laid on a face", () => {
 
         // Assert
         expect(spans(uvs)[0]).toBeCloseTo(Math.PI * RADIUS, 9);
-        steps.forEach(step => expect(step).toBeCloseTo(Math.PI * RADIUS / SEGMENTS, 9));
+        expect(steps.map(step => Math.round((step - Math.PI * RADIUS / SEGMENTS) * 1e9) / 1e9 + 0)).toStrictEqual(Array<number>(SEGMENTS).fill(0));
     });
 
     it("should turn u round where a face's own parameters would show the image mirrored from the side its normals face", () => {
@@ -196,7 +193,7 @@ describe("texture coordinates laid on a face", () => {
         // Assert
         expect(flat).toStrictEqual(boxUvs(plane, WORLD_AXES));
         expect(curved).toStrictEqual(worldScaledSurfaceUvs(band, WORLD_AXES));
-        fallback.forEach(uvs => expect(uvs).toStrictEqual(boxUvs(bare, WORLD_AXES)));
+        expect(fallback).toStrictEqual(Array(3).fill(boxUvs(bare, WORLD_AXES)));
         expect(mappedUvs(band, "uv", WORLD_AXES)).toStrictEqual(band.uvs);
         expect(mappedUvs(band, "triplanar", WORLD_AXES)).toStrictEqual(boxUvs(band, WORLD_AXES));
     });
@@ -259,7 +256,7 @@ describe("texture coordinates laid on a face", () => {
         const flattened = boxUvs(line, WORLD_AXES);
 
         // Assert
-        modes.forEach(uvs => expect(uvs).toStrictEqual([]));
+        expect(modes).toStrictEqual(Array(8).fill([]));
         expect(flattened).toStrictEqual([0, -0, 1, -2, 2, -4]);
     });
 

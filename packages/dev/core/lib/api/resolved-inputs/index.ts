@@ -61,6 +61,16 @@ export namespace JSON {
 }
 
 /**
+ * The Look inputs DTOs as their defaults leave them: every property with a default is present,
+ * the way `resolveDto` hands a DTO to the code that reads it.
+ */
+export namespace Look {
+    export type ApplyToShapeDto<T> = Inputs.Look.ApplyToShapeDto<T>;
+    export type MaterialPresetDto = WithDefaults<Inputs.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    export type MaterialPresetInfoDto = WithDefaults<Inputs.Look.MaterialPresetInfoDto, "preset" | "unit">;
+}
+
+/**
  * The Tag inputs DTOs as their defaults leave them: every property with a default is present,
  * the way `resolveDto` hands a DTO to the code that reads it.
  */

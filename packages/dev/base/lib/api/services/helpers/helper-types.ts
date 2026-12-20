@@ -164,6 +164,27 @@ export interface UvPlacement {
     readonly offset: readonly [number, number];
 }
 
+export interface DecalBox {
+    readonly size: readonly [number, number];
+    readonly depth: number;
+    readonly rotation: number;
+    readonly lift: number;
+}
+
+export interface DecalCorner {
+    readonly local: Inputs.Base.Vector3;
+    readonly position: Inputs.Base.Point3;
+    readonly normal: Inputs.Base.Vector3;
+    readonly source: number | undefined;
+}
+
+export interface DecalMesh {
+    readonly positions: number[];
+    readonly indices: number[];
+    readonly normals: number[];
+    readonly uvs: number[];
+}
+
 export interface UvScales {
     readonly u: number;
     readonly v: number;

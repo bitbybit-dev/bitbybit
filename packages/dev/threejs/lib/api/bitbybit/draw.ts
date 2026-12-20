@@ -1,5 +1,5 @@
 import * as THREEJS from "three";
-import type { Tag } from "@bitbybit-dev/core";
+import type { Look, Tag } from "@bitbybit-dev/core";
 import { DrawCore, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
 import * as Inputs from "../inputs";
 import type { Base } from "@bitbybit-dev/core/lib/api/inputs/base-inputs";
@@ -24,7 +24,8 @@ export type DrawnEntity = Inputs.Draw.DrawnAny<THREEJS.Group>;
  * and tags all go through `drawAnyAsync`, which picks the right renderer for the entity and returns
  * the drawn object. The `options` methods build the drawing options with defaults for each kind of
  * entity, `createPBRMaterial` and `createTexture` make materials for the face slots, and a drawn
- * object can be redrawn in place by passing it back.
+ * object can be redrawn in place by passing it back. `look` makes looks of the texture library's
+ * material presets and dresses shapes in them.
  */
 export class Draw extends DrawCore {
     private defaultBasicOptions = new Inputs.Draw.DrawBasicGeometryOptions();
@@ -35,12 +36,20 @@ export class Draw extends DrawCore {
     };
     private defaultFrameOptions = new Inputs.Draw.DrawFrameOptions();
 
+    /**
+     * Looks for shapes: the material presets of the texture library, and shapes dressed in a look so
+     * they draw with it.
+     */
+    public readonly look: Look;
+
     constructor(
         public readonly drawHelper: DrawHelper,
         public readonly context: Context,
-        public readonly tag: Tag
+        public readonly tag: Tag,
+        look: Look,
     ) {
         super();
+        this.look = look;
     }
 
     /**

@@ -120,7 +120,8 @@ const mean = (values: readonly number[]): number => values.length === 0 ? 0 : va
  * Model-unit texture coordinates of a cylindrical projection about the frame's Z axis: u runs round
  * the axis as the arc length at the face's mean distance from it, so it is exact on a cylinder about
  * that axis, and v down the axis. The angle is unwrapped across the face's triangles, so a face that
- * crosses the half turn behind the X axis gets no seam inside it.
+ * crosses the half turn behind the X axis gets no seam inside it; a face closing all the way round
+ * shares points across its seam only when the caller split them there.
  */
 export const cylindricalUvs = (face: UvFace, axes: FrameAxes): number[] => {
     const points = localPoints(face, axes);

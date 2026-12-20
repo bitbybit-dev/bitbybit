@@ -5,7 +5,7 @@ import type {
     DesignSheetTabFeature, DesignSheetCutFeature, DesignSheetRoundCornersFeature, DesignSheetFormFeature, DesignSheetGussetFeature,
 } from "./sheet-document";
 import type { DesignFreeformFaceFeature, DesignSubdFeature, DesignSubdThickenFeature } from "./freeform-document";
-import type { DesignMapping, DesignMaps } from "./appearance-document";
+import type { DesignDecal, DesignMapping, DesignMaps } from "./appearance-document";
 
 /**
  * A number in a design document: a number, or an expression over the document's parameters such as
@@ -823,6 +823,11 @@ export interface DesignAppearance {
     mapping?: DesignMapping;
     faces?: DesignFaceAppearance[];
     edges?: DesignEdgeAppearance[];
+    /**
+     * Images laid on faces of the part like stickers.
+     * @beta
+     */
+    decals?: DesignDecal[];
 }
 
 /**

@@ -28,6 +28,7 @@ const verbCurve = (points: Inputs.Base.Point3[]) => ({ _data: { controlPoints: [
 import { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 
 import * as pc from "playcanvas";
+import { testLook } from "../__mocks__/test-helpers";
 
 describe("Draw unit tests", () => {
     let draw: Draw;
@@ -89,7 +90,7 @@ describe("Draw unit tests", () => {
         context.app = mockApp as pc.Application;
 
         tag = new Tag(context);
-        draw = new Draw(drawHelper, context, tag);
+        draw = new Draw(drawHelper, context, tag, testLook());
     });
 
     describe("Draw point and points tests", () => {

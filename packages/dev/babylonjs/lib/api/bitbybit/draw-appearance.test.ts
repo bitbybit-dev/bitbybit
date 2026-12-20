@@ -15,6 +15,7 @@ import { meshBuffersOf } from "../__mocks__/mesh-buffers";
 import { BabylonMesh } from "./babylon/mesh";
 import { BabylonNode } from "./babylon/node";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 type Build = Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer>;
 
@@ -138,7 +139,7 @@ describe("drawing shapes with their appearance and design builds in BabylonJS", 
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         meshService = new BabylonMesh(context);
         workerCall = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => boxBuffers())));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
@@ -520,7 +521,7 @@ describe("drawing shapes with their appearance and design builds in BabylonJS", 
             expect([emissive.r, emissive.g, emissive.b]).toEqual([0x3c / 255 * 2, 0xf2 / 255 * 2, 2]);
         });
 
-        it("should multiply the opacity of each look by the face opacity", async () => {
+        it("should multiply the opacity of each look by the face opacity and blend the look over what is behind it by that opacity", async () => {
             // Arrange
             const options = { ...new Inputs.Draw.DrawOcctShapeOptions(), faceOpacity: 0.5, drawTwoSided: false, drawEdges: false };
 
@@ -528,7 +529,8 @@ describe("drawing shapes with their appearance and design builds in BabylonJS", 
             const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ffffff", opacity: 0.5, faces: [] } }, options });
 
             // Assert
-            expect((surfacesOf(drawn)[0]!.material as BABYLON.PBRMetallicRoughnessMaterial).alpha).toBe(0.25);
+            const material = surfacesOf(drawn)[0]!.material as BABYLON.PBRMetallicRoughnessMaterial;
+            expect([material.alpha, material.alphaMode]).toStrictEqual([0.25, BABYLON.Constants.ALPHA_COMBINE]);
         });
 
         it("should draw the edges once, as one line, each in its color, and the back faces when asked", async () => {

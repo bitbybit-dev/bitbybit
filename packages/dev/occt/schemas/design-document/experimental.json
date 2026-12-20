@@ -61,6 +61,13 @@
                     "items": {
                         "$ref": "#/$defs/DesignEdgeAppearance"
                     }
+                },
+                "decals": {
+                    "description": "Images laid on faces of the part like stickers.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignDecal"
+                    }
                 }
             },
             "additionalProperties": false
@@ -687,6 +694,104 @@
             "required": [
                 "of",
                 "index"
+            ],
+            "additionalProperties": false
+        },
+        "DesignDecal": {
+            "description": "An image laid on faces of a part like a sticker: `asset`, the id of one of the document's image\nassets, or `text`, text drawn into the image, exactly one of the two, on the faces `on` names. It\nis centered where those faces come nearest `origin`, the document's origin when left out, facing\nout of the face there, with the image's right along `direction` laid into the face; `direction`\nmay be left out where the face there faces along a world axis (it is then X, or Y on a face facing\nalong X). `size` is the width and height the image covers in the document's length unit,\n`rotation` turns it counterclockwise in degrees, and `opacity`, from 0 to 1, fades it, 1 when left\nout. It bends round curved faces and follows its faces through rebuilds as references do. Only a\npart's look takes decals.",
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "asset": {
+                    "type": "string"
+                },
+                "text": {
+                    "$ref": "#/$defs/DesignDecalText"
+                },
+                "on": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "origin": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "direction": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "size": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "rotation": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "opacity": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "id",
+                "on",
+                "size"
+            ],
+            "additionalProperties": false
+        },
+        "DesignDecalText": {
+            "description": "Text a decal draws in place of an image, as large as fits the decal's size inside `padding`, a\nshare of its shorter side from 0 to 0.5, 0.1 when left out. `text` is plain text of at most 10000\ncharacters, a line break starting a new line. `font` is the id of one of the document's TrueType\nfont assets (`font/ttf`); left out, the built-in line font draws the text, its strokes\n`strokeWidth` of the letter height wide, from 0 to 1, 0.12 when left out. `color` is the letters'\ncolor, black when left out, and `background` the color behind them, white when left out, shown\nas far as `backgroundOpacity` says, from 0, the default, to 1. `align` lines up lines of\ndifferent length, `center` when left out; `lineSpacing`, 1.4 when left out, and `letterSpacing`,\n0 when left out, are multiples of the letter height. `resolution` is how many pixels the image\ntakes along the decal's longer side, a whole number from 16 to 4096, 1024 when left out. Every\nvalue is written as it is, never as an expression.",
+            "type": "object",
+            "properties": {
+                "text": {
+                    "type": "string"
+                },
+                "font": {
+                    "type": "string"
+                },
+                "color": {
+                    "type": "string"
+                },
+                "background": {
+                    "type": "string"
+                },
+                "backgroundOpacity": {
+                    "type": "number"
+                },
+                "align": {
+                    "type": "string",
+                    "enum": [
+                        "center",
+                        "left",
+                        "right"
+                    ]
+                },
+                "lineSpacing": {
+                    "type": "number"
+                },
+                "letterSpacing": {
+                    "type": "number"
+                },
+                "padding": {
+                    "type": "number"
+                },
+                "strokeWidth": {
+                    "type": "number"
+                },
+                "resolution": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "text"
             ],
             "additionalProperties": false
         },
@@ -6166,7 +6271,7 @@
             "additionalProperties": false
         },
         "DesignWeightedImage": {
-            "description": "An image a look draws, with how strongly: `strength` scales a normal map's bumps and how dark an\nocclusion map shades, from 0, 1 when left out.",
+            "description": "An image a look draws, with how strongly: `strength` scales a normal map's bumps and how dark an\nocclusion map shades, from 0 (at most 1 for an occlusion map), 1 when left out.",
             "type": "object",
             "properties": {
                 "strength": {

@@ -3975,6 +3975,16 @@ namespace Mesh {
         angle?: number | undefined;
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class DecalMeshDto {
+        constructor(mesh?: Base.IndexedMesh, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, depth?: number, lift?: number);
+        depth?: number | undefined;
+        frame: Base.Frame;
+        lift?: number | undefined;
+        mesh: Base.IndexedMesh;
+        rotation?: number | undefined;
+        size: Base.Vector2;
+    }
     class FrustumDto {
         constructor(center?: Base.Point3, direction?: Base.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
         bottomRadius?: number | undefined;
@@ -4082,6 +4092,8 @@ namespace Mesh_2 {
     // (undocumented)
     type CreasedNormalsDto = WithDefaults<Inputs_2.Mesh.CreasedNormalsDto, "angle">;
     // (undocumented)
+    type DecalMeshDto = WithDefaults<Inputs_2.Mesh.DecalMeshDto, "rotation" | "lift">;
+    // (undocumented)
     type FrustumDto = WithDefaults<Inputs_2.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
     type IcosphereDto = WithDefaults<Inputs_2.Mesh.IcosphereDto, "center" | "radius" | "detail">;
@@ -4126,6 +4138,8 @@ export class MeshBitByBit {
     closestPointOnTriangle(inputs: Inputs_2.Mesh.PointTriangleDto): Inputs_2.Base.TrianglePoint3;
     closestPointsOnMesh(inputs: Inputs_2.Mesh.MeshPointsDto): Inputs_2.Base.Point3[];
     creasedNormals(inputs: Inputs_2.Mesh.CreasedNormalsDto): Inputs_2.Base.IndexedMesh;
+    // @beta
+    decalMesh(inputs: Inputs_2.Mesh.DecalMeshDto): Inputs_2.Base.IndexedMesh;
     fromIndexed(inputs: Inputs_2.Mesh.IndexedMeshDto): Inputs_2.Base.Mesh3;
     // @beta
     fromPointGrid(inputs: Inputs_2.Mesh.PointGridDto): Inputs_2.Base.IndexedMesh;
@@ -5666,6 +5680,24 @@ namespace Text_2 {
         text?: string | undefined;
         values?: string[] | undefined;
     }
+    // @beta
+    class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base.Color, background?: Base.Color, backgroundOpacity?: number, align?: Base.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number);
+        align?: Base.horizontalAlignEnum | undefined;
+        background?: Base.Color | undefined;
+        backgroundOpacity?: number | undefined;
+        color?: Base.Color | undefined;
+        fit?: boolean | undefined;
+        font?: Uint8Array | undefined;
+        height?: number | undefined;
+        letterHeight?: number | undefined;
+        letterSpacing?: number | undefined;
+        lineSpacing?: number | undefined;
+        padding?: number | undefined;
+        strokeWidth?: number | undefined;
+        text?: string | undefined;
+        width?: number | undefined;
+    }
     class TextIndexDto {
         constructor(text?: string, index?: number);
         index?: number | undefined;
@@ -5761,6 +5793,8 @@ namespace Text_3 {
     // (undocumented)
     type TextFormatDto = WithDefaults<Inputs_2.Text.TextFormatDto, "text" | "values">;
     // (undocumented)
+    type TextImageDto = WithDefaults<Inputs_2.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
+    // (undocumented)
     type TextIndexDto = WithDefaults<Inputs_2.Text.TextIndexDto, "text" | "index">;
     // (undocumented)
     type TextJoinDto = WithDefaults<Inputs_2.Text.TextJoinDto, "separator">;
@@ -5818,6 +5852,8 @@ export class TextBitByBit {
     split(inputs: Inputs_2.Text.TextSplitDto): string[];
     startsWith(inputs: Inputs_2.Text.TextSearchDto): boolean;
     substring(inputs: Inputs_2.Text.TextSubstringDto): string;
+    // @beta
+    textImage(inputs: Inputs_2.Text.TextImageDto): string;
     toLowerCase(inputs: Inputs_2.Text.TextDto): string;
     toLowerCaseFirst(inputs: Inputs_2.Text.TextDto): string;
     toString<T>(inputs: Inputs_2.Text.ToStringDto<T>): string;

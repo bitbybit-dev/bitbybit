@@ -13,7 +13,9 @@ import type { Check, Known } from "./document-check-types";
 import { NAME_ID, checkNames, checkNumber, checkNumbersIn, inputsOf } from "./value-checks";
 import { checkLoops, checkPen, commandNames } from "./pen-check";
 import { designFunctions, isExpressionObject, parameterTypeOf, parameterValues, parsed, templatePieces } from "./values";
-import { CAGE_FEATURE_TYPES, DIMENSIONS, FILTER_POINT_KINDS, FREEFORM_CONTINUITIES, FREEFORM_SIDES, RESHAPING_OPERATIONS, SUBD_CONTINUITIES, THICKEN_SIDES } from "./constants";
+import { CAGE_FEATURE_TYPES, DECAL_TEXT_KEYS, DIMENSIONS, FILTER_POINT_KINDS, FREEFORM_CONTINUITIES, FREEFORM_SIDES, HEX_COLOR, IMAGE_MEDIA_TYPES, RESHAPING_OPERATIONS, SUBD_CONTINUITIES, THICKEN_SIDES } from "./constants";
+import { checkDecalText } from "./decal-text-check";
+import { checkAsset, checkAssetOfMedia, checkAssetUri } from "./asset-checks";
 import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { SHEET_FEATURE_KEYS, checkOutlineRim, checkRecordFrom, checkSheetFeature, checkSheetSettings, rememberOutline, sheetFields, sheetFromKind, sheetRoleProblem } from "./sheet-check";
 import { OUTLINE_RIM_ROLE } from "./sheet-names";
@@ -25,10 +27,9 @@ import { checkCageSource, checkSubdFeature, checkSubdReference, checkThickenFeat
 const FEATURE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
-const COLOR = /^#[0-9a-fA-F]{6}$/;
 
 /** The patterns the checker holds ids, document ids, colours and hashes to, which the published schema states too. */
-export const PATTERNS = { name: /^[A-Za-z_][A-Za-z0-9_-]*$/.source, uuid: UUID.source, color: COLOR.source, sha256: SHA256.source };
+export const PATTERNS = { name: /^[A-Za-z_][A-Za-z0-9_-]*$/.source, uuid: UUID.source, color: HEX_COLOR.source, sha256: SHA256.source };
 
 const FACE_SELECTORS = ["ofType", "facing", "extreme", "inBox", "inSphere", "nearest", "onPlane", "bySize", "byRadius", "adjacentTo", "ofEdges", "sortAlong"];
 const EDGE_SELECTORS = ["ofType", "along", "extreme", "inBox", "inSphere", "nearest", "onPlane", "byLength", "byRadius", "ofFaces", "tangentChain", "convex", "concave", "sortAlong"];
@@ -72,13 +73,15 @@ export const DOCUMENT_KEYS = {
     joint: ["id", "type", "component", "connector", "to", "flip", "angle", "offset", "limits"],
     jointLimits: ["angle", "offset"],
     material: ["id", "name", "density", "standard", "appearance", "properties", "sheet"],
-    appearance: ["color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "edgeColor", "maps", "mapping", "faces", "edges"],
+    appearance: ["color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "edgeColor", "maps", "mapping", "faces", "edges", "decals"],
     faceAppearance: ["faces", "material", "color", "metallic", "roughness", "opacity", "emissive", "emissiveStrength", "maps", "mapping"],
     maps: ["size", "rotation", "offset", "baseColor", "normal", "orm", "emissive"],
     image: ["asset"],
     weightedImage: ["asset", "strength"],
     mapping: ["mode", "frame", "align"],
     edgeAppearance: ["edges", "color"],
+    decal: ["id", "asset", "text", "on", "origin", "direction", "size", "rotation", "opacity"],
+    decalText: DECAL_TEXT_KEYS,
     asset: ["id", "uri", "sha256", "mediaType"],
 };
 
@@ -443,12 +446,6 @@ function sized(keys: readonly string[], what: string): Check {
         keys.forEach(key => checkNumber(checked[key], pointer(path, key), known));
     };
 }
-
-const checkAsset: Check = (value, path, known) => {
-    if (typeof value !== "string" || !known.assets.has(value)) {
-        throw new DesignProblem(path, `${JSON.stringify(value)} is not one of the document's assets`);
-    }
-};
 
 const checkTextValue: Check = (value, path, known) => {
     if (isExpressionObject(value)) {
@@ -944,7 +941,7 @@ function checkLook(value: Record<string, unknown>, path: string, known: Known, o
     }
 }
 
-const IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp", "image/ktx2"];
+const PART_LOOK_LISTS: readonly string[] = ["faces", "edges", "decals"];
 const MAPPING_MODES = oneOf(Object.values(Inputs.Base.uvMappingEnum), false);
 
 function twoNumbers(what: string): Check {
@@ -961,13 +958,34 @@ function image(weighted: boolean): Check {
         const checked = weighted
             ? checkObject(value, DOCUMENT_KEYS.weightedImage, path, false, "an image { asset, strength? }")
             : checkObject(value, DOCUMENT_KEYS.image, path, false, "an image { asset }");
-        checkAsset(checked["asset"], pointer(path, "asset"), known);
-        const mediaType = known.mediaTypes.get(checked["asset"] as string);
-        if (mediaType !== undefined && !IMAGE_MEDIA_TYPES.includes(mediaType.split(";")[0]!.trim().toLowerCase())) {
-            throw new DesignProblem(pointer(path, "asset"), `the asset "${String(checked["asset"])}" is ${mediaType}, where an image is one of ${IMAGE_MEDIA_TYPES.join(", ")}`);
-        }
+        checkImageAsset(checked["asset"], pointer(path, "asset"), known);
         optional(checkNumber)(checked["strength"], pointer(path, "strength"), known);
     };
+}
+
+function checkImageAsset(value: unknown, path: string, known: Known): void {
+    checkAssetOfMedia(value, path, known, IMAGE_MEDIA_TYPES, "an image");
+}
+
+function checkDecals(value: unknown, path: string, known: Known): void {
+    checkIdList(value, path, "decals").forEach((decal, index) => {
+        const decalPath = pointer(path, index);
+        checkKeys(decal, DOCUMENT_KEYS.decal, decalPath, false);
+        if ((decal["asset"] === undefined) === (decal["text"] === undefined)) {
+            throw new DesignProblem(decalPath, "a decal has an asset or a text, exactly one of the two");
+        }
+        if (decal["text"] === undefined) {
+            checkImageAsset(decal["asset"], pointer(decalPath, "asset"), known);
+        } else {
+            checkDecalText(decal["text"], pointer(decalPath, "text"), known);
+        }
+        checkFaces(decal["on"], pointer(decalPath, "on"), known);
+        optional(checkPoint)(decal["origin"], pointer(decalPath, "origin"), known);
+        optional(checkPoint)(decal["direction"], pointer(decalPath, "direction"), known);
+        twoNumbers("a size, its width and height,")(decal["size"], pointer(decalPath, "size"), known);
+        optional(checkNumber)(decal["rotation"], pointer(decalPath, "rotation"), known);
+        optional(checkNumber)(decal["opacity"], pointer(decalPath, "opacity"), known);
+    });
 }
 
 const checkMaps: Check = (value, path, known) => {
@@ -1010,7 +1028,7 @@ function checkMaterialChoice(value: unknown, path: string, known: Known): void {
 function checkColor(value: unknown, path: string, known: Known): void {
     if (isExpressionObject(value)) {
         checkTextExpression(value.expr, pointer(path, "expr"), known);
-    } else if (value !== undefined && (typeof value !== "string" || !COLOR.test(value))) {
+    } else if (value !== undefined && (typeof value !== "string" || !HEX_COLOR.test(value))) {
         throw new DesignProblem(path, "a colour is #rrggbb or { expr }");
     }
 }
@@ -1023,7 +1041,7 @@ function checkAppearance(value: unknown, path: string, known: Known, onBody: boo
     if (value === undefined) {
         return;
     }
-    const appearance = checkObject(value, onBody ? DOCUMENT_KEYS.appearance : DOCUMENT_KEYS.appearance.filter(key => key !== "faces" && key !== "edges"), path, false, "an appearance");
+    const appearance = checkObject(value, onBody ? DOCUMENT_KEYS.appearance : DOCUMENT_KEYS.appearance.filter(key => !PART_LOOK_LISTS.includes(key)), path, false, "an appearance");
     checkLook(appearance, path, known, onBody);
     checkColor(appearance["edgeColor"], pointer(path, "edgeColor"), known);
     const faces = appearance["faces"];
@@ -1047,6 +1065,7 @@ function checkAppearance(value: unknown, path: string, known: Known, onBody: boo
         checkEdges(edgeAppearance["edges"], pointer(entryPath, "edges"), known);
         checkColor(edgeAppearance["color"], pointer(entryPath, "color"), known);
     });
+    optional(checkDecals)(appearance["decals"], pointer(path, "decals"), known);
 }
 
 function checkMaterials(document: Record<string, unknown>, known: Known, record: (run: () => void) => void): void {
@@ -1096,7 +1115,7 @@ function checkAssets(document: Record<string, unknown>, known: Known, record: (r
     record(() => checkIdList(document["assets"], "/assets", "assets").forEach((asset, index) => {
         const path = pointer("/assets", index);
         checkKeys(asset, DOCUMENT_KEYS.asset, path, true);
-        checkText(asset["uri"], pointer(path, "uri"), "a uri");
+        checkAssetUri(checkText(asset["uri"], pointer(path, "uri"), "a uri"), pointer(path, "uri"));
         if (asset["sha256"] !== undefined && (typeof asset["sha256"] !== "string" || !SHA256.test(asset["sha256"]))) {
             throw new DesignProblem(pointer(path, "sha256"), "a SHA-256 is 64 lower-case hexadecimal digits");
         }

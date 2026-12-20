@@ -6,6 +6,8 @@ import { CACHE_CONFIG, DEFAULT_COLORS } from "./constants";
 import type { ManifoldMeshAttributes, ManifoldShadingOptions, ManifoldVertexData, MergedMeshBuffers, MeshMerge, MeshPart } from "./draw-helper-types";
 import { mergedMeshBuffers } from "./mesh-buffers";
 import { checkIndexedMesh } from "./mesh-checks";
+import { DecalTextImages } from "./decal-text";
+import type { FontReader } from "./decal-text-types";
 import { add3, between3, cross3, length3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { unitOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { radiansOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
@@ -120,7 +122,27 @@ export class DrawHelperCore {
 
     private readonly analysisRanges = new WeakMap<object, SurfaceAnalysisRange>();
 
+    /**
+     * Draws the text of decals into images before they are laid, keeping the fonts it read and the
+     * images it drew for the next draw.
+     * Experimental: its type may still change.
+     * @beta
+     */
+    protected decalTexts = new DecalTextImages();
+
     constructor(public readonly vector: Vector) { }
+
+    /**
+     * Reads the fonts of text decals with the given reader from now on, in place of `fetch`, for an
+     * application that keeps its fonts itself or reads them with its own credentials. The fonts and
+     * images kept so far are dropped.
+     * Experimental: what it takes may still change.
+     * @param readFont - Reads the bytes of a font from its url
+     * @beta
+     */
+    useDecalFontReader(readFont: FontReader): void {
+        this.decalTexts = new DecalTextImages(readFont);
+    }
 
     /**
      * Compute the middle position of an edge

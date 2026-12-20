@@ -6,6 +6,9 @@ import { resolveDto } from "../kernel-calls";
 import type { BitbybitSettings } from "../kernel-calls/settings";
 import { pointOnGround } from "./helpers/files/ground-axes";
 import { strokeGlyph } from "./helpers/text/stroke-font";
+import { textImagePngOf } from "./helpers/text/text-image-png";
+import { pngLinkOf } from "./helpers/files/png";
+import { checkedFlag } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
 
 type Line = { width: number, height: number, chars: Models.Text.VectorCharData[] };
@@ -13,8 +16,8 @@ type Line = { width: number, height: number, chars: Models.Text.VectorCharData[]
 /**
  * Working with text: splitting, joining, searching, trimming, padding, changing case, regular
  * expressions and formatting with placeholders. `vectorChar` and `vectorText` turn text into line
- * paths drawn with a simple stroke font, so words can become geometry. Positions in text count from
- * 0.
+ * paths drawn with a simple stroke font, so words can become geometry, and `textImage` draws text
+ * into a PNG image. Positions in text count from 0.
  */
 export class TextBitByBit {
     constructor(private readonly point: Point, private readonly settings: () => BitbybitSettings = () => ({})) {
@@ -790,6 +793,29 @@ export class TextBitByBit {
         }
 
         return lines;
+    }
+
+    /**
+     * Draws text into a PNG image and gives it as a data link, for a texture or a decal.
+     *
+     * The text is drawn in the built-in line font, or in the TrueType font given as `font`; the same
+     * inputs give the same pixels everywhere.
+     * Example: 'Hello' -> a PNG data link of black text on a transparent background
+     * @param inputs - The text, its font and look, and the size of the image
+     * @returns The PNG image as a `data:image/png;base64,` link
+     * @group image
+     * @shortname text image
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const link = bitbybit.text.textImage({ text: "Hello\nWorld", width: 512, height: 256, color: "#1a1a1a" });
+     * ```
+     */
+    textImage(inputs: Inputs.Text.TextImageDto): string {
+        const resolved = resolveDto(Inputs.Text.TextImageDto, inputs) as Resolved.Text.TextImageDto;
+        const fit = checkedFlag(resolved.fit, "fit");
+        return pngLinkOf(textImagePngOf({ ...resolved, font: resolved.font, letterHeight: fit ? undefined : resolved.letterHeight }));
     }
 
     private onGround(x: number, y: number): Inputs.Base.Point3 {

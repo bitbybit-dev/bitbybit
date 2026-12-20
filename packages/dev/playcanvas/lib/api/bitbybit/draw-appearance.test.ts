@@ -12,6 +12,7 @@ import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 type Build = Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer>;
 
@@ -165,7 +166,7 @@ describe("drawing shapes with their appearance and design builds in PlayCanvas",
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, context, new Tag(context));
+        draw = new Draw(drawHelper, context, new Tag(context), testLook());
         workerCall = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => boxBuffers())));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });

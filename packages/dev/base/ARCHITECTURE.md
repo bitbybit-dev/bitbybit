@@ -322,7 +322,12 @@ is a new dependency for those few packages and a re-export, never a change to wh
   `@bitbybit-dev/recipes`, which every kernel would depend on as they depend on base now.
 
 The file plumbing (`files/`) stays: it is small, it has no surface of its own, and the IO service
-and the `ifc` reader both open archives through it. The NURBS core (`nurbs/`), the subdivision core
+and the `ifc` reader both open archives through it. The text image is not 3D maths either: the
+TrueType reader (`files/truetype.ts`), the rasterizer (`text/text-image.ts` and
+`text/text-image-raster.ts`) and the PNG writer (`files/png.ts`, over `files/deflate.ts`) turn text
+into pixels for `text.textImage` and for core's decal text, both through
+`text/text-image-png.ts`, which checks every value. It stays while it is that small; if image work
+grows past it, it is the part that could become a package of its own. The NURBS core (`nurbs/`), the subdivision core
 (`subd/`) and the curves helpers (`curves/`) stay too: NURBS curves and surfaces and subdivision cages
 as values are shared 3D vocabulary, public as `bitbybit.nurbs` and `bitbybit.subd`, and the curves
 helpers are called by the `ifc` package (an IFC file's exact

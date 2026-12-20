@@ -583,12 +583,14 @@ A script feature carries what a generator knows, such as "a gear of 14 teeth", a
 - **A part** is a body the document delivers, under a stable `id`: `{ "id": "bracket", "body": "plate", "material": "aluminium" }`. A body no part names is construction geometry. Without `parts`, every body that is not used up is a part.
 - **A material** carries `density` in kilograms per cubic metre (so the build reports mass), a `standard`, an `appearance` and `properties`. A part's `material` may be `{ "expr": "..." }`, so a choice parameter can pick it.
 - **Looks**: `color` and `edgeColor` as `#rrggbb` in sRGB, `metallic`, `roughness`, `opacity`, `emissive` and `emissiveStrength`. A part's appearance lies over its material's, and `faces` and `edges` entries colour what a reference names: `"faces": [{ "faces": { "of": "holes", "role": "wall" }, "color": "#202020" }]`.
-- **Textures (beta)**: `maps` lays images on the faces, as glTF materials read them: `baseColor`, `normal`, `orm` (occlusion, roughness and metalness in red, green and blue) and `emissive`, each `{ "asset": "<id>" }` naming one of the document's `assets` (PNG, JPEG, WebP or KTX2), with a `strength` on `normal` and `orm`. One copy of the images covers `size` in the document's length unit, turned `rotation` degrees and moved by `offset`, so a longer part shows more of the image, never a stretched one. The build hands on each asset's `uri` as it is written; the kernel reads no image.
+- **Textures (beta)**: `maps` lays images on the faces, as glTF materials read them: `baseColor`, `normal`, `orm` (occlusion, roughness and metalness in red, green and blue) and `emissive`, each `{ "asset": "<id>" }` naming one of the document's `assets` (PNG, JPEG, WebP or KTX2), with a `strength` on `normal` and `orm`. One copy of the images covers `size` in the document's length unit, turned `rotation` degrees and moved by `offset`, so a longer part shows more of the image, never a stretched one. The build hands on each asset's `uri` as it is written; the kernel reads no image. On CAD Cloud, a build whose looks or decals draw images comes back as a glTF with the images inside: give each image in the build step's `assets` under its asset id, as bytes (such as `$file:0:uint8`) or as a base64 data link, checked against the asset's `sha256`. That glTF is in metres and is not compressed with Draco.
 - **`mapping`** says how the images are laid: `box` (each face from the side it faces), `planar`, `cylindrical`, `spherical`, `surface` (along the face's own surface), `uv`, or `auto` when it is left out. Projections work in `frame`, and `surface` stands a curved face's image upright along it; left out, it is the ground the document stands on, so walls, curved ones too, show an image upright and the top as seen from above.
 - **`align`** turns the projections along one edge instead of a `frame`: an edge reference (`count` 1) whose first set holds the face the edge lies on, so `{ "mode": "planar", "align": { "between": [{ "of": "board", "role": "end" }, { "of": "board", "role": "side", "from": "outline.bottom" }], "count": 1 } }` runs a wood grain along the edge where the top meets the side swept from the sketch's `bottom` line and keeps it there as the part changes. A part's look and its face entries take it; a material's look, which many parts share, takes `frame` only, and a mapping takes one of the two.
 - **A face entry's `material`** dresses the faces in that material's look in place of the part's, as a veneer or a paint does, with the entry's own values over it. The part's material still decides its mass.
+- **Decals (beta)**: a part's look takes `decals`, images laid on faces like stickers: `{ "id": "logo", "asset": "logo", "on": { "of": "board", "role": "end", "count": 1 }, "origin": [400, 18, 125], "direction": [1, 0, 0], "size": [120, 40] }` centres a 120 by 40 image where the faces `on` names come nearest `origin`, facing out of the face there with the image's right along `direction`, which may be left out on a face facing along a world axis. It bends round a curved face and follows its faces as the part changes; `rotation` turns it in degrees and `opacity` fades it. A material's look takes none, having no faces to name.
+- **Text decals (beta)**: a decal takes `text` in place of `asset` and draws the text into its image: `{ "id": "label", "text": { "text": "OAK\nNo. 12", "font": "labelFont", "color": "#2b1d12" }, "on": { "of": "board", "role": "end", "count": 1 }, "size": [120, 40] }`. The text is as large as fits the decal's `size` inside `padding` (a share of its shorter side, 0.1), a line break starts a new line, and `align` lines up lines of different length (`left`, `center` or `right`). `font` names one of the document's assets, a TrueType font (`"mediaType": "font/ttf"`); left out, the built-in line font draws the text, its strokes `strokeWidth` of the letter height wide (0.12). `color` (black) colors the letters and `background` (white) what lies behind them, as far as `backgroundOpacity` shows it (0, so the face shows through); `lineSpacing` (1.4) and `letterSpacing` (0) are multiples of the letter height, and `resolution` is how many pixels the image takes along its longer side (1024). Every value of `text` is written as it is, never as an expression. On CAD Cloud, a font goes in the build step's `assets` under its asset id as an image does, checked against its `sha256`.
 
-A plywood shelf with a walnut veneer on its top, whose grain keeps its scale however long the shelf is made:
+A plywood shelf with a walnut veneer on its top, whose grain keeps its scale however long the shelf is made, and a label on its front edge:
 
 ```json title="shelf.design.json"
 {
@@ -633,7 +635,14 @@ A plywood shelf with a walnut veneer on its top, whose grain keeps its scale how
   "parts": [
     {
       "id": "shelf", "name": "Shelf", "body": "board", "material": "plywood",
-      "appearance": { "faces": [{ "faces": { "of": "board", "role": "end", "count": 1 }, "material": "walnut" }] }
+      "appearance": {
+        "faces": [{ "faces": { "of": "board", "role": "end", "count": 1 }, "material": "walnut" }],
+        "decals": [{
+          "id": "label", "text": { "text": "SHELF 01", "color": "#2b1d12" },
+          "on": { "of": "board", "role": "side", "from": "outline.front", "count": 1 },
+          "origin": ["length / 2", "thickness / 2", 0], "size": [160, 12]
+        }]
+      }
     }
   ]
 }
@@ -641,6 +650,7 @@ A plywood shelf with a walnut veneer on its top, whose grain keeps its scale how
 
 - The sketch lies on the ground (`XZ`, facing up), so the extrude's `end` face is the top, and the veneer goes there.
 - The walnut image covers 600 by 150 millimetres, and `planar` lays it as seen from above, its width along the shelf's length: a shelf 600 long shows one copy of the grain on its top, and one 1200 long shows two at the same scale.
+- The label lies on the side swept from the sketch's `front` line, centered on it however long the shelf is made, because its `origin` follows `length`. That face faces along Z, so `direction` is left out and the text runs along X; with no `font`, the built-in line font draws it.
 - The `uri`s are relative: an application finds them beside the document, wherever it keeps it.
 
 - **Properties** are text, numbers, booleans or templates over the parameters: `"partNumber": "BRK-{width}x{depth}"`. `partNumber`, `description`, `finish` and `unitOfMeasure` mean what they say to the bill of materials, and STEP exports carry every property.
@@ -691,7 +701,7 @@ An assembly places parts of other documents. The documents are given to the buil
 - **Missing command and position ids.** A side or a hole wall that a later feature names needs an id where it was drawn.
 - **Edge references without `count`.** They are refused; count the edges you mean.
 - **Operations without the kernel.** An `operation` path starts with the kernel: `"occt.fillets.filletEdges"`, not `"fillets.filletEdges"`. Look its inputs up with the MCP's `describe` before writing them, and pass bodies as `{ "body": "<id>" }`.
-- **Guessed units.** Lengths are in the document's `units.length` (`mm`, `cm`, `m` or `in`), millimetres when left out, and angles in degrees. An inch document holds inch numbers: a 1/4 inch plate is `0.25` thick, and its standard parts and fastener holes are sized in inches, ISO and ANSI alike. A STEP export states the document's unit; a glTF one holds the numbers as they are unless it is given the unit (`unit` on `exportDocumentToGltf`, `outputs.unit` on CAD Cloud), when it is written in metres, the unit glTF viewers assume.
+- **Guessed units.** Lengths are in the document's `units.length` (`mm`, `cm`, `m` or `in`), millimetres when left out, and angles in degrees. An inch document holds inch numbers: a 1/4 inch plate is `0.25` thick, and its standard parts and fastener holes are sized in inches, ISO and ANSI alike. A STEP export states the document's unit; a glTF one holds the numbers as they are unless it is given the unit (`unit` on `exportDocumentToGltf`, `outputs.unit` on CAD Cloud), when it is written in metres, the unit glTF viewers assume, as a CAD Cloud glTF of a design that draws images always is.
 - **Fields that do not exist.** The schema and `validate` refuse unknown properties. Check them rather than inventing a plausible one.
 - **A sheet feature on a body that is no longer a sheet.** Sheet features follow a sheet start, other sheet features, `transform` and a `mirror` without its original; a `hole`, `boolean` or `fillet` ends the sheet. Cut a sheet with `sheetCut`.
 - **Building before validating.** `validate` reports every problem at once with a pointer to it; a build stops at the first feature that fails and skips what depends on it.

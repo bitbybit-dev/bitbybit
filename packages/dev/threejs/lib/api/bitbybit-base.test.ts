@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as THREEJS from "three";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
-import { Verb, Tag, Time, OCCTW, Asset, JSONBitByBit, CSVBitByBit } from "@bitbybit-dev/core";
+import { Verb, Tag, Time, OCCTW, Asset, JSONBitByBit, CSVBitByBit, Look } from "@bitbybit-dev/core";
 import { JSCAD, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldBitByBit, ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import { IFCBitByBit, IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
@@ -71,6 +71,11 @@ describe("BitByBitBase unit tests", () => {
 
         it("should give every service the same context instance", () => {
             expect(bitByBit.draw.context).toBe(bitByBit.context);
+        });
+
+        it("should hand draw the look service, with no look at the root", () => {
+            expect(bitByBit.draw.look).toBeInstanceOf(Look);
+            expect("look" in bitByBit).toBe(false);
         });
 
         it("should expose one service per public field and no undefined among them", () => {

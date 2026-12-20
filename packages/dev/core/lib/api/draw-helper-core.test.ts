@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { DrawHelperCore, type SurfaceAnalysisMesh } from "./draw-helper-core";
 import type { ManifoldMeshAttributes, ManifoldVertexData, MeshPart } from "./draw-helper-types";
+import type { WithDecals } from "./decal-text-types";
 import * as Inputs from "./inputs";
 
 class ColourReader extends DrawHelperCore {
@@ -41,6 +42,12 @@ const adapter = (): IndexedAdapter =>
 class PartSorter extends DrawHelperCore {
     drawable(parts: readonly MeshPart[]): MeshPart[] {
         return this.drawableMeshParts(parts);
+    }
+}
+
+class DecalLetterer extends DrawHelperCore {
+    lettered(item: WithDecals): Promise<WithDecals> {
+        return this.decalTexts.withTextImages(item);
     }
 }
 
@@ -496,5 +503,21 @@ describe("DrawHelperCore parts of a surface to draw", () => {
         // Assert
         expect(drawable).toEqual(parts);
         expect(warn).not.toHaveBeenCalled();
+    });
+});
+
+describe("DrawHelperCore text decals", () => {
+    it("should read the fonts of text decals with the reader an application gives", async () => {
+        // Arrange
+        const helper = new DecalLetterer(new Vector(new MathBitByBit(), new GeometryHelper()));
+        const readFont = vi.fn((_url: string) => Promise.resolve(new Uint8Array([1, 2, 3, 4])));
+        helper.useDecalFontReader(readFont);
+        const text = { text: "Oak", font: { url: "https://cdn.example.com/serif.ttf" }, color: "#1a1a1a", background: "#ffffff", backgroundOpacity: 0, align: "center", lineSpacing: 1.4, letterSpacing: 0, padding: 0.1, strokeWidth: 0.12, resolution: 32 } as const;
+
+        // Act
+        await helper.lettered({ appearance: { color: "#ff0000", faces: [], decals: [{ id: "label", text, faces: [0], frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] }, size: [4, 2] }] } });
+
+        // Assert
+        expect(readFont.mock.calls.map(([url]) => url)).toStrictEqual(["https://cdn.example.com/serif.ttf"]);
     });
 });

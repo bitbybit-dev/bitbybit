@@ -2,17 +2,17 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "./context";
 import { markAsBackFace } from "./back-faces";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, TextureCache, lookMapsKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
-import { wearLookImages } from "./look-textures";
+import { DrawHelperCore, DataLinkMaterials, TextureCache, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { FaceLook, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
+import type { FaceLook, ImageDecal, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { Vector } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type { JSCADWorkerManager, JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
-import { CACHE_CONFIG, DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE } from "./constants";
+import { CACHE_CONFIG, DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE, MATERIAL_DEFAULTS } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
 import { freeWithItsLastUser } from "./material-lifetime";
@@ -53,6 +53,7 @@ export class DrawHelper extends DrawHelperCore {
     private readonly materialCache = new Map<string, BABYLON.PBRMetallicRoughnessMaterial>();
 
     private readonly lookTextures = new TextureCache<BABYLON.Texture>(texture => texture.dispose());
+    private readonly dataLinkMaterials = new DataLinkMaterials();
 
     private readonly designStates = new WeakMap<BABYLON.Mesh, DesignDrawState>();
 
@@ -103,10 +104,11 @@ export class DrawHelper extends DrawHelperCore {
                     material.dispose();
                 }
             } catch (error) {
-                console.warn(`Error disposing material ${key}:`, error);
+                console.warn(`Error disposing material ${materialKeyForLog(key)}:`, error);
             }
         });
         this.materialCache.clear();
+        this.dataLinkMaterials.clear();
 
         this.unlitMaterialCache.forEach((material, key) => {
             try {
@@ -194,6 +196,7 @@ export class DrawHelper extends DrawHelperCore {
 
         const cached = this.materialCache.get(key);
         if (cached) {
+            this.dataLinkMaterials.used(key);
             return cached;
         }
 
@@ -209,9 +212,14 @@ export class DrawHelper extends DrawHelperCore {
         
         material.onDispose = () => {
             this.materialCache.delete(key);
+            this.dataLinkMaterials.forget(key);
         };
         
         this.materialCache.set(key, material);
+        const stale = this.dataLinkMaterials.used(key);
+        if (stale !== undefined) {
+            this.materialCache.get(stale)?.dispose();
+        }
         return material;
     }
 
@@ -289,7 +297,7 @@ export class DrawHelper extends DrawHelperCore {
         return mesh;
     }
 
-    private wearLooks(mesh: BABYLON.Mesh, drawn: readonly LookSpan[], materials: readonly BABYLON.Material[]): void {
+    private wearLooks(mesh: BABYLON.Mesh, drawn: readonly Pick<LookSpan, "vertexStart" | "vertexCount" | "indexStart" | "indexCount">[], materials: readonly BABYLON.Material[]): void {
         if (materials.length === 1) {
             mesh.material = materials[0]!;
         } else if (materials.length > 1) {
@@ -1037,7 +1045,7 @@ export class DrawHelper extends DrawHelperCore {
             mat.metallic = this.colourMetallic();
             mat.roughness = this.colourRoughness(BABYLONJS_MATERIAL_DEFAULTS.ROUGHNESS.JSCAD);
             mat.alpha = inputs.opacity;
-            mat.alphaMode = 1;
+            mat.alphaMode = BABYLONJS_MATERIAL_DEFAULTS.ALPHA_MODE;
             mat.backFaceCulling = true;
             mat.zOffset = zOffset;
             return mat;
@@ -1378,8 +1386,9 @@ export class DrawHelper extends DrawHelperCore {
     async drawShapeWithAppearance(entity: Inputs.Draw.ShapeWithAppearance, options: Inputs.Draw.DrawOcctShapeOptions): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         const [mesh] = await this.meshShapesForLooks([entity.shape], resolved);
+        const drawable = await this.decalTexts.withTextImages(entity);
         const sized = this.withEdgeWidthSized(this.withSurfaceAnalysisRange(resolved, [mesh!]), [mesh!]);
-        return this.keepSurfaceAnalysisRange(this.lookedShapeMesh(mesh!, entity.appearance, sized), sized);
+        return this.keepSurfaceAnalysisRange(this.lookedShapeMesh(mesh!, drawable.appearance, sized), sized);
     }
 
     /**
@@ -1445,8 +1454,9 @@ export class DrawHelper extends DrawHelperCore {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         const meshes = await this.meshShapesForLooks(entities.map(entity => entity.shape), resolved);
         const sized = this.withEdgeWidthSized(this.withSurfaceAnalysisRange(resolved, meshes), meshes);
+        const drawable = await this.decalTexts.allWithTextImages(entities);
         const container = new BABYLON.Mesh(this.generateEntityId("shapesWithAppearanceContainer"), this.context.scene);
-        entities.forEach((entity, index) => {
+        drawable.forEach((entity, index) => {
             this.lookedShapeMesh(meshes[index]!, entity.appearance, sized).parent = container;
         });
         return this.keepSurfaceAnalysisRange(container, sized);
@@ -1469,7 +1479,7 @@ export class DrawHelper extends DrawHelperCore {
         const state = previous ? this.designStates.get(previous) : undefined;
         const meshing = this.meshingTextOf(options);
         const planOptions = { ...options, meshing };
-        const plan = designDrawPlanOf<Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSectionPart<Inputs.OCCT.TopoDSShapePointer>>(build, planOptions, state);
+        const plan = designDrawPlanOf<Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSectionPart<Inputs.OCCT.TopoDSShapePointer>>(await this.decalTexts.buildWithTextImages(build), planOptions, state);
         const looks = `${designOptionsKeyOf(options)}:${this.colourMetallic()}:${this.colourRoughness(BABYLONJS_MATERIAL_DEFAULTS.ROUGHNESS.OCCT)}`;
         if (previous && state && plan.posesOnly && state.looks === looks) {
             this.poseDesign(state, plan.placements);
@@ -1576,7 +1586,7 @@ export class DrawHelper extends DrawHelperCore {
         const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, ANALYSIS_COLOR_SIZE);
         return analysisColors
             ? this.analysedMesh(mesh, analysisColors, options.faceOpacity, zOffset)
-            : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset, options.shownIn);
+            : this.lookedMesh(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), options.faceOpacity, zOffset, options.shownIn, appearance?.decals);
     }
 
     private partIsoCurves(mesh: DrawableShapeMesh, options: Resolved.Draw.DrawOcctShapeOptions): BABYLON.GreasedLineMesh | undefined {
@@ -1604,8 +1614,8 @@ export class DrawHelper extends DrawHelperCore {
         return shownIn === undefined ? this.context.scene.useRightHandedSystem !== true : shownIn === Inputs.Base.coordinateSystemEnum.leftHanded;
     }
 
-    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number, shownIn: Inputs.Base.coordinateSystemEnum | undefined): BABYLON.Mesh {
-        const { positions, normals, indices, uvs, looks: drawn, faceRanges } = lookedMeshOf(source, looks, { reverseWinding: true, leftHanded: this.shownLeftHanded(shownIn) });
+    private lookedMesh(source: DrawableShapeMesh, looks: readonly LookGroup[], faceOpacity: number, zOffset: number, shownIn: Inputs.Base.coordinateSystemEnum | undefined, decals: readonly Models.OCCT.DesignBuiltDecal[] = []): BABYLON.Mesh {
+        const { positions, normals, indices, uvs, looks: drawn, decals: decalSpans = [], faceRanges } = lookedMeshOf(source, looks, { reverseWinding: true, leftHanded: this.shownLeftHanded(shownIn) }, decals);
         const mesh = new BABYLON.Mesh(this.generateEntityId("lookedSurface"), this.context.scene);
         const vertexData = new BABYLON.VertexData();
         vertexData.positions = positions;
@@ -1615,10 +1625,30 @@ export class DrawHelper extends DrawHelperCore {
             vertexData.uvs = uvs;
         }
         vertexData.applyToMesh(mesh, false);
-        this.wearLooks(mesh, drawn, drawn.map(look => this.lookMaterial(look.group.look, faceOpacity, zOffset)));
+        const lookMaterials = drawn.map(look => this.lookMaterial(look.group.look, faceOpacity, zOffset));
+        this.wearLooks(mesh, [...drawn, ...decalSpans], [...lookMaterials, ...decalSpans.map(span => this.decalMaterial(span.decal, faceOpacity, zOffset))]);
         mesh.isPickable = false;
         mesh.metadata = { faceRanges };
         return mesh;
+    }
+
+    private decalMaterial(decal: ImageDecal, faceOpacity: number, zOffset: number): BABYLON.PBRMetallicRoughnessMaterial {
+        const opacity = (decal.opacity ?? 1) * faceOpacity;
+        const decalZOffset = zOffset - 1;
+        return this.getOrCreateMaterial(`decal:${textureKeyOf(decal.image, "srgb")}`, opacity, decalZOffset, () => {
+            const material = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("decalMaterial"), this.context.scene);
+            material.baseColor = BABYLON.Color3.White();
+            material.metallic = MATERIAL_DEFAULTS.METALNESS.DECAL;
+            material.roughness = MATERIAL_DEFAULTS.ROUGHNESS.DECAL;
+            material.alpha = opacity;
+            material.alphaMode = BABYLONJS_MATERIAL_DEFAULTS.ALPHA_MODE;
+            material.transparencyMode = BABYLON.PBRMaterial.PBRMATERIAL_ALPHABLEND;
+            material.backFaceCulling = true;
+            material.doubleSided = false;
+            material.zOffset = decalZOffset;
+            wearDecalImage(material, decal, this.lookTextures, this.context.scene);
+            return material;
+        });
     }
 
     private analysedMesh(source: DrawableShapeMesh, colors: readonly number[][], faceOpacity: number, zOffset: number): BABYLON.Mesh {

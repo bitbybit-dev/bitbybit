@@ -1,3 +1,5 @@
+import * as BABYLON from "@babylonjs/core";
+
 /**
  * BabylonJS-specific constants for DrawHelper implementation.
  * Re-exports shared constants from core and adds BabylonJS-specific values.
@@ -25,8 +27,8 @@ export const BABYLONJS_MATERIAL_DEFAULTS = {
         OCCT: 0.6,
         MANIFOLD: 0.6,
     },
-    /** Default alpha mode for transparent materials */
-    ALPHA_MODE: 1,
+    /** How a see-through material blends: over what is behind it by its alpha, as the other renderers blend */
+    ALPHA_MODE: BABYLON.Constants.ALPHA_COMBINE,
 } as const;
 
 export const EDGE_WIDTH_REFERENCE_SIZE = 10;

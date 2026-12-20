@@ -16,8 +16,9 @@ import { computeVertexNormals, creasedVertices } from "./helpers/mesh/mesh-norma
 import { windingComponents, windingRepairs } from "./helpers/mesh/mesh-orientation";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
 import { mappedUvs, placedUvs, rightHandedTwin, rightHandedTwinFrame } from "./helpers/mesh/mesh-uvs";
+import { decalMeshOf } from "./helpers/mesh/mesh-decals";
 import type { BitbybitSettings } from "../kernel-calls/settings";
-import { checkedFrame } from "./helpers/geometry/input-checks";
+import { checkedChoice, checkedFrame } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
 
 const TRIANGLE_CORNERS = 3;
@@ -31,6 +32,8 @@ const POINT_SIZE = 3;
 const MAX_CREASE_ANGLE = 180;
 const UV_SIZE = 2;
 const FACE_UV_MAPPINGS: ReadonlySet<string> = new Set([Inputs.Base.uvMappingEnum.surface, Inputs.Base.uvMappingEnum.uv]);
+const UV_MAPPINGS: readonly Inputs.Base.uvMappingEnum[] = Object.values(Inputs.Base.uvMappingEnum);
+const GROUND_FRAME: Inputs.Base.Frame = { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] };
 
 function arraysOf(mesh: Inputs.Base.Mesh3): MeshArrays {
     const positions = mesh.flat(2);
@@ -70,13 +73,24 @@ function indexedOf(mesh: unknown): MeshArrays {
     return { positions: positions as number[], indices: indices as number[] };
 }
 
-function uvAxesOf(frame: Inputs.Base.Frame | undefined, leftHanded: boolean): FrameAxes {
-    if (frame === undefined) {
-        return GROUND_AXES;
-    }
+function placedAxesOf(frame: unknown, leftHanded: boolean): FrameAxes {
     const checked = checkedFrame(frame, "frame");
     const placed = leftHanded ? rightHandedTwinFrame(checked) : checked;
     return squareFrame(placed.origin, placed.normal, placed.direction) as FrameAxes;
+}
+
+function uvAxesOf(frame: Inputs.Base.Frame | undefined, leftHanded: boolean): FrameAxes {
+    if (frame === undefined) {
+        return leftHanded ? placedAxesOf(GROUND_FRAME, true) : GROUND_AXES;
+    }
+    return placedAxesOf(frame, leftHanded);
+}
+
+function checkedNormals(normals: unknown, positions: readonly number[]): number[] | undefined {
+    if (normals !== undefined && (!Array.isArray(normals) || normals.length !== positions.length || !normals.every(Number.isFinite))) {
+        throw new InputError("`mesh` holds `normals` that are not finite numbers, three for each point.", "mesh");
+    }
+    return normals as number[] | undefined;
 }
 
 function checkedPair(value: unknown, property: string, positive: boolean): [number, number] {
@@ -843,9 +857,10 @@ export class MeshBitByBit {
     }
 
     /**
-     * Lays texture coordinates on a mesh, as one face, in model units; `auto` treats a flat mesh as
-     * `box`, a curved one as `surface`. v runs down the image; `size` is one copy's span. Left-handed
-     * systems mirror the mesh first, like files.
+     * Lays texture coordinates on a mesh, as one face, in model units.
+     *
+     * `auto` treats a flat mesh as `box` and a curved one as `surface`. v runs down the image.
+     * Left-handed systems mirror the mesh and the frame first, like files.
      * Example: a 600 mm floor square, box, size [600, 600] -> u from 0 to 1
      * @param inputs - The mesh, the mapping, its frame and where the image goes
      * @returns Two texture coordinates per point, in the mesh's order
@@ -860,16 +875,15 @@ export class MeshBitByBit {
      */
     mappedUvs(inputs: Inputs.Mesh.MappedUvsDto): number[] {
         const resolved = resolveDto(Inputs.Mesh.MappedUvsDto, inputs) as Resolved.Mesh.MappedUvsDto;
+        const mapping = checkedChoice(resolved.mapping, UV_MAPPINGS, "mapping");
         const { positions, indices } = indexedOf(resolved.mesh);
-        const { normals, uvs } = resolved.mesh;
-        if (normals !== undefined && (!Array.isArray(normals) || normals.length !== positions.length || !normals.every(Number.isFinite))) {
-            throw new InputError("`mesh` holds `normals` that are not finite numbers, three for each point.", "mesh");
-        }
+        const normals = checkedNormals(resolved.mesh.normals, positions);
+        const { uvs } = resolved.mesh;
         if (uvs !== undefined && (!Array.isArray(uvs) || uvs.length !== positions.length / POINT_SIZE * UV_SIZE || !uvs.every(Number.isFinite))) {
             throw new InputError("`mesh` holds `uvs` that are not finite numbers, two for each point.", "mesh");
         }
-        if (uvs === undefined && FACE_UV_MAPPINGS.has(resolved.mapping)) {
-            throw new InputError(`The \`${resolved.mapping}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
+        if (uvs === undefined && FACE_UV_MAPPINGS.has(mapping)) {
+            throw new InputError(`The \`${mapping}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
         }
         if (!Number.isFinite(resolved.rotation)) {
             throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
@@ -877,7 +891,49 @@ export class MeshBitByBit {
         const offset = checkedPair(resolved.offset, "offset", false);
         const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
         const face = { positions, indices, normals, uvs };
-        const mapped = mappedUvs(leftHanded ? rightHandedTwin(face) : face, resolved.mapping, uvAxesOf(resolved.frame, leftHanded));
+        const mapped = mappedUvs(leftHanded ? rightHandedTwin(face) : face, mapping, uvAxesOf(resolved.frame, leftHanded));
         return resolved.size === undefined ? mapped : placedUvs(mapped, { size: checkedPair(resolved.size, "size", true), rotation: resolved.rotation, offset });
+    }
+
+    /**
+     * Makes a decal: the part of a mesh inside a box round a frame, with an image laid across it.
+     *
+     * Like a sticker, it leaves out the triangles facing away. Left-handed systems mirror the mesh
+     * first.
+     * Example: a 2 by 2 plate, a decal of size [1, 1] at its middle -> a 1 by 1 square
+     * @param inputs - The mesh, and the decal's frame, size, turn, depth and lift
+     * @returns The decal as an indexed mesh with normals and texture coordinates
+     * @group indexed
+     * @shortname decal mesh
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const decal = bitbybit.mesh.decalMesh({ mesh: indexed, frame: { origin: [0, 0, 10], normal: [0, 0, 1], direction: [1, 0, 0] }, size: [40, 20] });
+     * ```
+     */
+    decalMesh(inputs: Inputs.Mesh.DecalMeshDto): Inputs.Base.IndexedMesh {
+        const resolved = resolveDto(Inputs.Mesh.DecalMeshDto, inputs) as Resolved.Mesh.DecalMeshDto;
+        const { positions, indices } = indexedOf(resolved.mesh);
+        const normals = checkedNormals(resolved.mesh.normals, positions);
+        const size = checkedPair(resolved.size, "size", true);
+        const depth = resolved.depth ?? Math.max(...size);
+        if (!Number.isFinite(depth) || depth <= 0) {
+            throw new InputError("`depth` is not a positive number.", "depth");
+        }
+        if (!Number.isFinite(resolved.rotation)) {
+            throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
+        }
+        if (!Number.isFinite(resolved.lift) || resolved.lift < 0) {
+            throw new InputError("`lift` is not a number of at least 0.", "lift");
+        }
+        const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
+        const face = { positions, indices, normals };
+        const decal = decalMeshOf(leftHanded ? rightHandedTwin(face) : face, placedAxesOf(resolved.frame, leftHanded), { size, depth, rotation: resolved.rotation, lift: resolved.lift });
+        if (!leftHanded) {
+            return { positions: decal.positions, indices: decal.indices, normals: decal.normals, uvs: decal.uvs };
+        }
+        const back = rightHandedTwin(decal);
+        return { positions: Array.from(back.positions), indices: Array.from(back.indices), normals: Array.from(back.normals ?? []), uvs: decal.uvs };
     }
 }

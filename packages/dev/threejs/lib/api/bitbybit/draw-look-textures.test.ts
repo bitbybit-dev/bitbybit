@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
-import type { MeshPhysicalMaterial, Object3D, Texture } from "three";
-import { BatchedMesh, Mesh, NoColorSpace, RepeatWrapping, SRGBColorSpace, Scene } from "three";
+import type { Object3D, Texture } from "three";
+import { BatchedMesh, ImageLoader, Mesh, MeshPhysicalMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Scene } from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
-import { Tag } from "@bitbybit-dev/core";
+import { CACHE_CONFIG, Tag, standInImageLinkOf } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
@@ -13,6 +13,7 @@ import { Context } from "../context";
 import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 const SIDE = 2;
 
@@ -39,6 +40,8 @@ const wood: Models.OCCT.DesignBuiltMaps = {
     emissive: { url: "https://example.com/wood-glow.png" },
 };
 
+const linked = (text: string): Models.OCCT.DesignBuiltMaps => ({ size: [SIDE, SIDE], baseColor: { url: `data:image/png;base64,${text}` } });
+const broken: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: { url: "https://example.com/broken.png" }, emissive: { url: "https://example.com/broken.png" } };
 const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
 
 const surfaceOf = (group: Object3D): Mesh => group.children.find((child): child is Mesh => child instanceof Mesh && !(child instanceof LineSegments2))!;
@@ -57,7 +60,7 @@ describe("drawing shapes whose looks draw images in three.js", () => {
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, context, new Tag(context));
+        draw = new Draw(drawHelper, context, new Tag(context), testLook());
         const workerCall: Mock = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => floorBuffers())));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });
@@ -92,7 +95,7 @@ describe("drawing shapes whose looks draw images in three.js", () => {
         // Arrange
         const image = { size: [SIDE, SIDE] as Inputs.Base.Vector2, baseColor: { url: "https://example.com/oak.png", sha256: "bb" } };
         const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps: image, faces: [] } }, options: options() });
-        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: { ...image, baseColor: { url: "https://cdn.example.com/oak.png", sha256: "bb" } }, faces: [] } }, options: options() });
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: { ...image, baseColor: { url: "https://example.com/oak.png", sha256: "BB" } }, faces: [] } }, options: options() });
         const texture = materialOf(red).map!;
         const disposed = vi.fn();
         texture.addEventListener("dispose", disposed);
@@ -106,6 +109,84 @@ describe("drawing shapes whose looks draw images in three.js", () => {
         expect(materialOf(blue).map).toBe(texture);
         expect(afterFirst).toBe(0);
         expect(disposed).toHaveBeenCalledTimes(1);
+    });
+
+    it("should let go of the material of the data-link image asked for longest ago once more such materials are kept than allowed, with its texture", async () => {
+        // Arrange
+        const drawLinked = async (text: string): Promise<MeshPhysicalMaterial> => materialOf(await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() }));
+        const kept = await drawLinked("QUFBQQ==");
+        const dropped = await drawLinked("QkJCQg==");
+        const disposed = { kept: vi.fn(), dropped: vi.fn(), droppedTexture: vi.fn() };
+        kept.addEventListener("dispose", disposed.kept);
+        dropped.addEventListener("dispose", disposed.dropped);
+        dropped.map!.addEventListener("dispose", disposed.droppedTexture);
+        for (let filler = 2; filler < CACHE_CONFIG.MAX_DATA_LINK_MATERIALS; filler++) {
+            drawHelper["dataLinkMaterials"].used(`filler:"data:image/png;base64,${filler}"`);
+        }
+
+        // Act
+        await drawLinked("QUFBQQ==");
+        await drawLinked("Q0NDQw==");
+
+        // Assert
+        expect([disposed.dropped.mock.calls.length, disposed.droppedTexture.mock.calls.length, disposed.kept.mock.calls.length]).toStrictEqual([1, 1, 0]);
+        expect([...drawHelper["materialCache"].values()].includes(dropped)).toBe(false);
+    });
+
+    it("should forget the material of a data-link image the full material cache lets go of", async () => {
+        // Arrange
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        drawHelper["materialCache"].clear();
+        await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked("QUFBQQ=="), faces: [] } }, options: options() });
+        const kept = drawHelper["dataLinkMaterials"].size;
+        for (let filler = drawHelper["materialCache"].size; filler < CACHE_CONFIG.MAX_MATERIALS; filler++) {
+            drawHelper["materialCache"].set(`filler-${filler}`, new MeshPhysicalMaterial());
+        }
+
+        // Act
+        drawHelper["getOrCreateMaterial"]("#eeeeee", 1, 0, () => new MeshPhysicalMaterial());
+
+        // Assert
+        expect([kept, drawHelper["dataLinkMaterials"].size]).toStrictEqual([1, 0]);
+    });
+
+    it("should draw an image that fails to load as the stand-in of each slot it is in, each slot with a texture of its own", async () => {
+        // Arrange
+        const loaded = new Map<string, HTMLImageElement>();
+        const load = vi.spyOn(ImageLoader.prototype, "load").mockImplementation((url: string, onLoad?: (image: HTMLImageElement) => void, _onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): HTMLImageElement => {
+            const image = document.createElement("img");
+            loaded.set(url, image);
+            queueMicrotask(() => url.startsWith("data:") ? onLoad?.(image) : onError?.(new Error("offline")));
+            return image;
+        });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: broken, faces: [] } }, options: options() });
+        const material = materialOf(drawn);
+        await vi.waitFor(() => expect(loaded.size).toBe(3));
+        load.mockRestore();
+
+        // Assert
+        expect([material.map!.image, material.emissiveMap!.image]).toStrictEqual([loaded.get(standInImageLinkOf("baseColor")), loaded.get(standInImageLinkOf("emissive"))]);
+        expect(material.map).not.toBe(material.emissiveMap);
+    });
+
+    it("should let go of a material's images once, however often the material is disposed", async () => {
+        // Arrange
+        const image = { size: [SIDE, SIDE] as Inputs.Base.Vector2, baseColor: { url: "https://example.com/oak.png" } };
+        const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps: image, faces: [] } }, options: options() });
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: image, faces: [] } }, options: options() });
+        const texture = materialOf(red).map!;
+        const disposed = vi.fn();
+        texture.addEventListener("dispose", disposed);
+
+        // Act
+        materialOf(red).dispose();
+        materialOf(red).dispose();
+
+        // Assert
+        expect(disposed).not.toHaveBeenCalled();
+        expect(materialOf(blue).map).toBe(texture);
     });
 
     it("should lay coordinates on the faces of a design build's textured part, in its batch", async () => {

@@ -1482,9 +1482,10 @@ export namespace Base {
      * How texture coordinates are laid on a face. `auto` projects a flat face along the frame axis
      * closest to its normal and scales a curved face's own parameters to model units; `planar`
      * projects along the frame's Z axis; `box` along the frame axis closest to the face's normal;
-     * `cylindrical` and `spherical` wrap round the frame's Z axis and its origin; `surface` scales the
-     * face's own parameters to model units; `triplanar`, which a renderer blends with no coordinates,
-     * gives the `box` ones; `uv` keeps the coordinates the mesh carries.
+     * `cylindrical` and `spherical` wrap round the frame's Z axis and its origin, and a face that
+     * closes all the way round needs its points split where the image's edges meet; `surface` scales
+     * the face's own parameters to model units; `triplanar`, which a renderer blends with no
+     * coordinates, gives the `box` ones; `uv` keeps the coordinates the mesh carries.
      * @beta
      */
     export enum uvMappingEnum {

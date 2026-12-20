@@ -950,6 +950,37 @@ describe("design assemblies", () => {
             expect(built.structure!.parts[0]).toEqual(expect.objectContaining({ faceColors: [{ indexes: top, colorRgba: { r: 1, g: 0, b: 0, a: 1 } }] }));
         });
 
+        it("should hand a face whose material gives no colour the default white with that material's finish, not the part's colour", () => {
+            // Arrange
+            const brushed: Part = {
+                ...plate,
+                materials: [{ id: "brushed", appearance: { metallic: 0.8 } }],
+                parts: [{ id: "plate", name: "Plate", body: "plate", appearance: { color: "#336699", faces: [{ faces: { of: "plate", role: "end" }, material: "brushed" }] } }],
+            };
+
+            // Act
+            const built = occt.design.build({ document: onePlate, documents: [brushed] });
+
+            // Assert
+            const top = built.parts[0]!.appearance!.faces[0]!.indexes;
+            expect(built.structure!.parts[0]).toEqual(expect.objectContaining({ faceColors: [{ indexes: top, colorRgba: { r: 1, g: 1, b: 1, a: 1 }, metallic: 0.8 }] }));
+        });
+
+        it("should leave a face whose material gives no colour to look like the rest of a part that has no colour either", () => {
+            // Arrange
+            const brushed: Part = {
+                ...plate,
+                materials: [{ id: "brushed", appearance: { metallic: 0.8 } }],
+                parts: [{ id: "plate", name: "Plate", body: "plate", appearance: { faces: [{ faces: { of: "plate", role: "end" }, material: "brushed" }] } }],
+            };
+
+            // Act
+            const built = occt.design.build({ document: onePlate, documents: [brushed] });
+
+            // Assert
+            expect(Object.keys(built.structure!.parts[0]!).sort()).toEqual(["id", "name", "shape"]);
+        });
+
         it("should leave out the finish of a part that has no colour to carry it", () => {
             // Arrange
             const colourless: Part = { ...plate, parts: [{ id: "plate", name: "Plate", body: "plate", appearance: { metallic: 0.3, faces: [] } }] };

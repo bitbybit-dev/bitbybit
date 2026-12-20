@@ -17,6 +17,8 @@ export const MATERIAL_DEFAULTS = {
         OCCT: 0.4,
         /** For Manifold shapes */
         MANIFOLD: 0.5,
+        /** For decals, printed images laid on faces */
+        DECAL: 0,
     },
     
     /** Roughness values for PBR materials (inverse of gloss) */
@@ -29,6 +31,8 @@ export const MATERIAL_DEFAULTS = {
         OCCT: 0.8,
         /** For Manifold shapes */
         MANIFOLD: 0.7,
+        /** For decals, printed images laid on faces */
+        DECAL: 0.5,
     },
 
     /** Gloss values for PBR materials (PlayCanvas uses gloss instead of roughness) */
@@ -41,6 +45,8 @@ export const MATERIAL_DEFAULTS = {
         OCCT: 0.2,
         /** For Manifold shapes */
         MANIFOLD: 0.3,
+        /** For decals, printed images laid on faces */
+        DECAL: 0.5,
     },
 } as const;
 
@@ -102,6 +108,8 @@ export const DEFAULT_COLORS = {
 export const CACHE_CONFIG = {
     /** Maximum number of materials to cache per scene */
     MAX_MATERIALS: 1000,
+    /** Maximum number of cached materials whose images are data links, such as the images text decals are drawn into */
+    MAX_DATA_LINK_MATERIALS: 128,
     /** Precision for alpha value comparison (decimal places) */
     ALPHA_PRECISION: 4,
 } as const;

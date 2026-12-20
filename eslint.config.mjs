@@ -41,6 +41,7 @@ const NO_JSDOC = { jsDoc: "none" };
 const GENERATED = [
     "packages/dev/*-worker/lib/api/**",
     "packages/dev/*/lib/api/dto-registry.ts",
+    "packages/dev/core/lib/api/bitbybit/look-presets.constants.ts",
     "packages/dev/*/lib/api/resolved-inputs/**",
     "packages/dev/cad-cloud-sdk/src/types/schema-exports.ts",
     "packages/dev/cad-cloud-sdk/src/types/pipeline-operations.ts",

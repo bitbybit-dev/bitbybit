@@ -251,10 +251,15 @@ export class MockMaterialPluginBase {
     }
 }
 
+export const MockConstants = {
+    ALPHA_ADD: 1,
+    ALPHA_COMBINE: 2,
+};
+
 export class MockMaterial {
     name: string;
     alpha = 1;
-    alphaMode = 1;
+    alphaMode = MockConstants.ALPHA_COMBINE;
     backFaceCulling = true;
     doubleSided = false;
     zOffset = 0;
@@ -637,6 +642,7 @@ function extractMinAndMax(positions: ArrayLike<number>, start: number, count: nu
 export function createBabylonJSMock() {
     return {
         extractMinAndMax,
+        Constants: MockConstants,
         Vector3: MockVector3,
         Color3: MockColor3,
         Color4: MockColor4,
@@ -801,6 +807,7 @@ export function createSceneHelperMock() {
     return {
         Engine: MockEngine,
         Scene: MockBabylonScene,
+        Constants: MockConstants,
         Vector3: MockVector3,
         Color3: MockColor3,
         Color4: MockColor4,

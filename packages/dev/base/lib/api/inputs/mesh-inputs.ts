@@ -455,8 +455,8 @@ export namespace Mesh {
         /**
          * How far the image is turned, in degrees counterclockwise as the mesh is seen from outside.
          * @default 0
-         * @minimum -360
-         * @maximum 360
+         * @minimum -Infinity
+         * @maximum Infinity
          * @step 1
          */
         rotation?: number | undefined = 0;
@@ -465,6 +465,60 @@ export namespace Mesh {
          * @default [0, 0]
          */
         offset?: Base.Vector2 | undefined = [0, 0];
+    }
+    /**
+     * A mesh and the frame, size and depth of a decal laid on it, for `mesh.decalMesh`.
+     * @beta
+     */
+    export class DecalMeshDto {
+        constructor(mesh?: Base.IndexedMesh, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, depth?: number, lift?: number) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (size !== undefined) { this.size = size; }
+            if (rotation !== undefined) { this.rotation = rotation; }
+            if (depth !== undefined) { this.depth = depth; }
+            if (lift !== undefined) { this.lift = lift; }
+        }
+        /**
+         * The mesh the decal is laid on, with `normals` where it is curved.
+         * @default undefined
+         */
+        mesh!: Base.IndexedMesh;
+        /**
+         * Where the decal sits: its middle at the origin, seen from the side the normal points to,
+         * with the image's right along the direction.
+         * @default undefined
+         */
+        frame!: Base.Frame;
+        /**
+         * The width and height the image covers, in model units.
+         * @default undefined
+         */
+        size!: Base.Vector2;
+        /**
+         * How far the image is turned, in degrees counterclockwise as seen from the side the
+         * normal points to.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 1
+         */
+        rotation?: number | undefined = 0;
+        /**
+         * How deep the decal reaches through the mesh, in model units, half in front of the frame
+         * and half behind; left out, the larger of the width and the height.
+         * @default undefined
+         * @optional true
+         */
+        depth?: number | undefined;
+        /**
+         * How far the decal stands off the mesh along its normals, in model units, so it is drawn
+         * over the mesh rather than in it.
+         * @default 0
+         * @minimum 0
+         * @step 0.01
+         */
+        lift?: number | undefined = 0;
     }
     /**
      * A grid of points, row by row, for `mesh.fromPointGrid`.

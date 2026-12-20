@@ -16,7 +16,7 @@ import type { Tag } from "@bitbybit-dev/core";
 import type { Context } from "../context";
 import * as Inputs from "../inputs";
 import { MockScene, MockMesh, MockGreasedLineMesh, instanceOf } from "../__mocks__/babylonjs.mock";
-import { createDrawHelperMocks, partialMock } from "../__mocks__/test-helpers";
+import { createDrawHelperMocks, partialMock, testLook } from "../__mocks__/test-helpers";
 
 const IDENTITY_TRANSFORM: Inputs.JSCAD.JSCADMat4 = [
     1, 0, 0, 0,
@@ -282,7 +282,7 @@ describe("Draw unit tests", () => {
             
         } as any;
 
-        draw = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext);
+        draw = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext, testLook());
         drawPrivate = privateMethodsOf(draw);
 
         spyManager = {
@@ -1414,14 +1414,14 @@ describe("Draw unit tests", () => {
 
     describe("Multiple instances", () => {
         it("should create independent Draw instances", () => {
-            const draw2 = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext);
+            const draw2 = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext, testLook());
             
             expect(draw).not.toBe(draw2);
             expect(draw.context).toBe(draw2.context);
         });
 
         it("should handle different entities independently", () => {
-            const draw2 = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext);
+            const draw2 = new Draw(partialMock<DrawHelper>(mockDrawHelper), partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext, testLook());
             
             const mockMesh1 = createMockMesh("mesh1");
             const mockMesh2 = createMockMesh("mesh2");
@@ -3536,7 +3536,7 @@ describe("Draw unit tests", () => {
         const drawWithRealHelper = (): Draw => {
             const mocks = createDrawHelperMocks();
             const helper = new DrawHelper(mocks.mockContext, mocks.mockSolidText, mocks.mockVector, mocks.mockJscadWorkerManager, mocks.mockManifoldWorkerManager, mocks.mockOccWorkerManager);
-            return new Draw(helper, partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext);
+            return new Draw(helper, partialMock<BabylonNode>(mockNode), partialMock<Tag>(mockTag), mockContext, testLook());
         };
 
         it("handleOcctShape should draw the entity it is given when the options it redraws with name another", async () => {

@@ -104,7 +104,6 @@ const DISTINCT_SHARE_OF_SIZE = 1e-7;
 
 const ALONG_SINE = 1e-9;
 
-const EDGE_MIDDLE = 0.5;
 
 /**
  * The frame on the one flat face `reference` names on `body`, as CAD tools place a sketch on a face:
@@ -236,7 +235,7 @@ export function circleCentre(reference: Models.OCCT.DesignEdgeReference, body: B
 }
 
 /**
- * The frame at the middle of the one edge `reference` names on `body`: its origin there, its x axis
+ * The frame halfway along the one edge `reference` names on `body`: its origin there, its x axis
  * along the edge, and its normal the normal there of the face of the reference's first set that the
  * edge lies on.
  */
@@ -248,19 +247,25 @@ export function edgeFrame(reference: Models.OCCT.DesignEdgeReference, body: Body
     const index = found.edges[0]!;
     const faceIndex = found.first.length === 1 ? found.first[0]! : found.first.find(face => run.occt.select.edges.between({ shape: body.shape, indexes: [face], otherIndexes: found.second }).includes(index))!;
     const edge = run.occt.shapes.edge.getEdge({ shape: body.shape, index });
-    const face = run.occt.shapes.face.getFace({ shape: body.shape, index: faceIndex });
     try {
-        const origin = tripleOf(run.occt.shapes.edge.pointOnEdgeAtParam({ shape: edge, param: EDGE_MIDDLE }));
-        const direction = tripleOf(run.occt.shapes.edge.tangentOnEdgeAtParam({ shape: edge, param: EDGE_MIDDLE }));
-        const normal = tripleOf(run.occt.shapes.face.frameNearestPoint({ shape: face, point: origin }).normal);
-        const frame = squaredFrame(origin, normal, direction, run.base);
-        if (frame === undefined) {
-            throw new DesignProblem(path, "the edge runs along the normal of its face");
+        const half = run.occt.shapes.edge.getEdgeLength({ shape: edge }) / 2;
+        const origin = tripleOf(run.occt.shapes.edge.pointOnEdgeAtLength({ shape: edge, length: half }));
+        const along = run.occt.shapes.edge.tangentOnEdgeAtLength({ shape: edge, length: half });
+        const reversed = run.occt.shapes.shape.getOrientation({ shape: edge }) === Inputs.OCCT.topAbsOrientationEnum.reversed;
+        const direction = tripleOf(reversed ? run.base.vector.neg({ vector: along }) : along);
+        const face = run.occt.shapes.face.getFace({ shape: body.shape, index: faceIndex });
+        try {
+            const normal = tripleOf(run.occt.shapes.face.frameNearestPoint({ shape: face, point: origin }).normal);
+            const frame = squaredFrame(origin, normal, direction, run.base);
+            if (frame === undefined) {
+                throw new DesignProblem(path, "the edge runs along the normal of its face");
+            }
+            return frame;
+        } finally {
+            release(face);
         }
-        return frame;
     } finally {
         release(edge);
-        release(face);
     }
 }
 
@@ -274,6 +279,31 @@ export function connectorFrame(connector: Models.OCCT.DesignConnector, body: Bod
         ? axisCrossing(connector.axis, connector.on, body, pointer(path, "axis"), pointer(path, "on"), run)
         : connector.centre !== undefined ? circleCentre(connector.centre, body, pointer(path, "centre"), run) : connector.origin;
     return faceFrame(connector.on, origin, connector.direction, body, path, "on", run);
+}
+
+/**
+ * The frame a decal sits in: where the faces it is laid on come nearest its `origin`, the document's
+ * origin when it is left out, facing out of the face there, with its x axis along `direction` laid
+ * into the face, or along the world axis a connector takes on a face square to one.
+ */
+export function decalFrame(decal: Models.OCCT.DesignDecal, faces: readonly number[], body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
+    const point: Inputs.Base.Point3 = decal.origin === undefined ? [0, 0, 0] : pointOf(decal.origin, run.parameters, pointer(path, "origin"));
+    const nearest = faces.map(index => {
+        const face = run.occt.shapes.face.getFace({ shape: body.shape, index });
+        try {
+            return run.occt.shapes.face.frameNearestPoint({ shape: face, point });
+        } finally {
+            release(face);
+        }
+    }).reduce((best, frame) => run.base.point.distance({ startPoint: frame.origin, endPoint: point }) < run.base.point.distance({ startPoint: best.origin, endPoint: point }) ? frame : best);
+    const origin = tripleOf(nearest.origin);
+    const normal = tripleOf(nearest.normal);
+    const direction = decal.direction === undefined ? defaultDirection(normal, path) : directionOf(decal.direction, run.parameters, pointer(path, "direction"));
+    const frame = squaredFrame(origin, normal, direction, run.base);
+    if (frame === undefined) {
+        throw new DesignProblem(pointer(path, "direction"), "the direction runs along the face's normal where the decal sits");
+    }
+    return frame;
 }
 
 /**

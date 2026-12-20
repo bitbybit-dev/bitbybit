@@ -30,6 +30,8 @@ const HIGHEST_RISE = 15;
 const SHELF_LENGTH = 800;
 const LONGER_SHELF = 1200;
 const SHELF_THICKNESS = 18;
+const SHELF_LABEL = { text: "SHELF 01", color: "#2b1d12", background: "#ffffff", backgroundOpacity: 0, align: "center", lineSpacing: 1.4, letterSpacing: 0, padding: 0.1, strokeWidth: 0.12, resolution: 1024 };
+const SHELF_LABEL_SIZE = [160, 12];
 const PORTS_APART = Math.PI * (LARGEST_PORT * LARGEST_PORT - SMALLEST_PORT * SMALLEST_PORT) * CLOSED_CORNER_THICKNESS;
 
 interface GuideRecord {
@@ -70,7 +72,7 @@ describe("the design documents guide", () => {
         expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "shelf.design.json", "hinge.design.json"]);
     });
 
-    it("should show a plywood shelf whose walnut top keeps its grain's scale when the shelf is made longer", () => {
+    it("should show a plywood shelf whose walnut top keeps its grain's scale when the shelf is made longer, and whose label in the built-in font stays centered on its front edge", () => {
         // Arrange
         const document = documents.get("shelf.design.json")!;
         const builtAt = (length: number): Models.OCCT.DesignBuildResult<TopoDS_Shape> => occt.design.build({ document, parameters: { length } });
@@ -81,7 +83,7 @@ describe("the design documents guide", () => {
 
         // Assert
         expect(issues).toEqual([]);
-        builds.forEach(result => {
+        builds.forEach((result, index) => {
             const part = result.parts[0]!;
             const look = part.appearance!;
             expect(result.issues).toEqual([]);
@@ -95,6 +97,14 @@ describe("the design documents guide", () => {
             top.delete();
             expect(box.center[1]).toBeCloseTo(SHELF_THICKNESS, DEGREE_PLACES);
             expect(box.size[1]).toBeCloseTo(0, DEGREE_PLACES);
+            expect(look.decals).toEqual([{ id: "label", text: SHELF_LABEL, faces: [expect.any(Number)], frame: expect.any(Object), size: SHELF_LABEL_SIZE }]);
+            const label = look.decals![0]!;
+            const front = occt.shapes.face.getFace({ shape: part.shape, index: label.faces[0]! });
+            const frontBox = occt.analysis.measure.tightBoundingBox({ shape: front });
+            front.delete();
+            const length = [SHELF_LENGTH, LONGER_SHELF][index]!;
+            expect([...label.frame.origin, ...label.frame.normal, ...label.frame.direction].map(value => base.math.roundToDecimals({ number: value, decimalPlaces: DEGREE_PLACES }) + 0)).toEqual([length / 2, SHELF_THICKNESS / 2, 0, 0, 0, 1, 1, 0, 0]);
+            expect([frontBox.center[2], frontBox.size[2]].map(value => base.math.roundToDecimals({ number: value, decimalPlaces: DEGREE_PLACES }) + 0)).toEqual([0, 0]);
         });
     });
 

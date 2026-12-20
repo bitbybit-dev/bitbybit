@@ -102,9 +102,25 @@
             "internal": "the adaptive surface mesher behind nurbs.surface.toMesh and the IFC builder's NURBS faces"
         }
     },
+    "files/base64.ts": {
+        "base64Of": {
+            "internal": "file-format plumbing: the base64 text of a PNG data link, behind text.textImage"
+        }
+    },
     "files/crc32.ts": {
         "crc32": {
             "internal": "file-format plumbing behind io's readers, not geometry"
+        }
+    },
+    "files/deflate.ts": {
+        "adler32": {
+            "internal": "file-format plumbing: the compressed image data of a PNG file, behind text.textImage"
+        },
+        "deflateRaw": {
+            "internal": "file-format plumbing: the compressed image data of a PNG file, behind text.textImage"
+        },
+        "zlibDeflated": {
+            "internal": "file-format plumbing: the compressed image data of a PNG file, behind text.textImage"
         }
     },
     "files/drawing/drawing-budget.ts": {
@@ -443,6 +459,14 @@
             "internal": "file-format plumbing behind the mesh readers: the matrix a coordinate system and an up axis ask for, not geometry"
         }
     },
+    "files/png.ts": {
+        "pngLinkOf": {
+            "exposedAs": "text.textImage"
+        },
+        "pngOf": {
+            "internal": "file-format plumbing: the PNG file behind text.textImage's data link and core's decal text images"
+        }
+    },
     "files/stl-axes.ts": {
         "stlAxesInFile": {
             "internal": "file-format plumbing behind the STL writers: which axis map a coordinate system and an up axis ask for, not geometry"
@@ -617,6 +641,17 @@
     "files/svg/svg-xml.ts": {
         "parseXml": {
             "internal": "the SVG reader behind occt.svg.loadSVG and occt.svg.loadSVGStructured, which builds its scene into shapes"
+        }
+    },
+    "files/truetype.ts": {
+        "trueTypeFontOf": {
+            "internal": "file-format plumbing: a TrueType font read behind text.textImage"
+        },
+        "trueTypeGlyph": {
+            "internal": "file-format plumbing: a TrueType font's glyphs and advances, read behind text.textImage"
+        },
+        "trueTypeGlyphIndex": {
+            "internal": "file-format plumbing: a TrueType font's character map, read behind text.textImage"
         }
     },
     "files/work-budget.ts": {
@@ -1127,6 +1162,11 @@
         },
         "vectorAt": {
             "internal": "a vector read out of a flat list of x, y and z at an index, for hot paths over buffers"
+        }
+    },
+    "mesh/mesh-decals.ts": {
+        "decalMeshOf": {
+            "exposedAs": "mesh.decalMesh"
         }
     },
     "mesh/mesh-measures.ts": {
@@ -2144,6 +2184,36 @@
         },
         "strokeTextStrokes": {
             "internal": "file-format plumbing: a line of drawing text measured and drawn in font units, behind io.drawing.textSize and io.drawing.textStrokes"
+        }
+    },
+    "text/text-image-png.ts": {
+        "textImagePngOf": {
+            "exposedAs": "text.textImage"
+        }
+    },
+    "text/text-image-raster.ts": {
+        "accumulateEdge": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        },
+        "accumulationOf": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        },
+        "fillCoverage": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        },
+        "outlinePolygon": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        },
+        "pixelsOf": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        },
+        "strokeCoverage": {
+            "internal": "image plumbing: text outlines and strokes turned into pixels, behind text.textImage"
+        }
+    },
+    "text/text-image.ts": {
+        "textImage": {
+            "internal": "image plumbing: text placed and turned into pixels, behind text.textImage"
         }
     },
     "text/wording.ts": {

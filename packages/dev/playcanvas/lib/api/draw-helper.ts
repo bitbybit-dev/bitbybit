@@ -1,10 +1,10 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, TextureCache, lookMapsKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
-import { releaseLookImages, wearLookImages } from "./look-textures";
+import { DrawHelperCore, DataLinkMaterials, TextureCache, decalMeshesOf, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { releaseDecalImage, releaseLookImages, wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { FaceLook, FaceRange, LookImage, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
+import type { DecalMesh, FaceLook, FaceRange, ImageDecal, LookImage, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { Vector } from "@bitbybit-dev/base";
@@ -13,7 +13,7 @@ import type { JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
 import * as pc from "playcanvas";
-import { DEFAULT_COLORS, CACHE_CONFIG } from "./constants";
+import { DEFAULT_COLORS, CACHE_CONFIG, MATERIAL_DEFAULTS } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import type { InstancedPointsEntity, PointsLook } from "./draw-helper-types";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
@@ -64,8 +64,10 @@ export class DrawHelper extends DrawHelperCore {
     private readonly materialCache = new Map<string, pc.StandardMaterial>();
 
     private readonly lookTextures = new TextureCache<pc.Texture>(texture => texture.destroy());
+    private readonly dataLinkMaterials = new DataLinkMaterials();
 
     private readonly lookImages = new Map<pc.StandardMaterial, LookImage[]>();
+    private readonly decalImages = new Map<pc.StandardMaterial, Models.OCCT.DesignBuiltImage>();
 
     private readonly designStates = new WeakMap<pc.Entity, DesignDrawState>();
 
@@ -897,8 +899,9 @@ export class DrawHelper extends DrawHelperCore {
     async drawShapeWithAppearance(entity: Inputs.Draw.ShapeWithAppearance, options: Inputs.Draw.DrawOcctShapeOptions): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         const [mesh] = await this.meshShapesForLooks([entity.shape], resolved);
+        const drawable = await this.decalTexts.withTextImages(entity);
         const analysed = this.withSurfaceAnalysisRange(resolved, [mesh!]);
-        const shapeGroup = this.lookedShapeEntity(mesh!, entity.appearance, analysed);
+        const shapeGroup = this.lookedShapeEntity(mesh!, drawable.appearance, analysed);
         this.context.scene.addChild(shapeGroup);
         return this.keepSurfaceAnalysisRange(shapeGroup, analysed);
     }
@@ -967,7 +970,8 @@ export class DrawHelper extends DrawHelperCore {
         const meshes = await this.meshShapesForLooks(entities.map(entity => entity.shape), resolved);
         const pooled = this.withSurfaceAnalysisRange(resolved, meshes);
         const container = new pc.Entity(this.generateEntityId("shapesWithAppearanceContainer"));
-        entities.forEach((entity, index) => {
+        const drawable = await this.decalTexts.allWithTextImages(entities);
+        drawable.forEach((entity, index) => {
             container.addChild(this.lookedShapeEntity(meshes[index]!, entity.appearance, pooled));
         });
         this.context.scene.addChild(container);
@@ -991,7 +995,7 @@ export class DrawHelper extends DrawHelperCore {
         const state = previous ? this.designStates.get(previous) : undefined;
         const meshing = this.meshingTextOf(options);
         const planOptions = { ...options, meshing };
-        const plan = designDrawPlanOf<Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSectionPart<Inputs.OCCT.TopoDSShapePointer>>(build, planOptions, state);
+        const plan = designDrawPlanOf<Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSectionPart<Inputs.OCCT.TopoDSShapePointer>>(await this.decalTexts.buildWithTextImages(build), planOptions, state);
         if (previous && state && plan.posesOnly) {
             this.poseDesign(state, plan.placements);
             return previous;
@@ -1098,9 +1102,10 @@ export class DrawHelper extends DrawHelperCore {
 
     private partFaces(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions, zOffset: number): pc.Entity {
         const analysisColors = this.surfaceAnalysisColors(mesh, options.faceColour, options.analysisMin, options.analysisMax, ANALYSIS_COLOR_SIZE);
+        const leftHanded = options.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded;
         return analysisColors
             ? this.analysedEntity(mesh, analysisColors, options.faceOpacity, zOffset)
-            : this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), { leftHanded: options.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded }), options.faceOpacity, zOffset);
+            : this.lookedEntity(lookMeshesOf(mesh, lookGroupsOf(appearance, mesh.faceList.map(face => face.faceIndex), options.faceColour), { leftHanded }), options.faceOpacity, zOffset, decalMeshesOf(mesh, appearance?.decals, leftHanded));
     }
 
     private partIsoCurves(mesh: DrawableShapeMesh, options: Resolved.Draw.DrawOcctShapeOptions): pc.Entity | undefined {
@@ -1121,24 +1126,29 @@ export class DrawHelper extends DrawHelperCore {
         return this.drawPolylines(undefined, mesh.edgeList.map(edge => edge.vertexCoord.filter(point => point !== undefined)), false, options.edgeWidth, options.edgeOpacity, colors);
     }
 
-    private lookedEntity(lookMeshes: readonly LookMesh[], faceOpacity: number, zOffset: number): pc.Entity {
+    private lookedEntity(lookMeshes: readonly LookMesh[], faceOpacity: number, zOffset: number, decals: readonly DecalMesh[] = []): pc.Entity {
         const drawn = lookMeshes.filter(look => look.indices.length > 0);
         const entity: LookedEntity = new pc.Entity(this.generateEntityId("lookedSurface"));
         entity.addComponent("render", {
-            meshInstances: drawn.map(look => {
-                const mesh = new pc.Mesh(this.context.app.graphicsDevice);
-                mesh.setPositions(look.positions);
-                mesh.setNormals(look.normals);
-                if (look.uvs) {
-                    mesh.setUvs(0, look.uvs);
-                }
-                mesh.setIndices(look.indices);
-                mesh.update(pc.PRIMITIVE_TRIANGLES);
-                return new pc.MeshInstance(mesh, this.lookMaterial(look.group.look, faceOpacity, zOffset));
-            }),
+            meshInstances: [
+                ...drawn.map(look => new pc.MeshInstance(this.surfaceMesh(look), this.lookMaterial(look.group.look, faceOpacity, zOffset))),
+                ...decals.map(decal => new pc.MeshInstance(this.surfaceMesh(decal), this.decalMaterial(decal.decal, faceOpacity, zOffset))),
+            ],
         });
-        entity.faceRanges = drawn.map(look => look.faceRanges);
+        entity.faceRanges = [...drawn.map(look => look.faceRanges), ...decals.map(decal => decal.faceRanges)];
         return entity;
+    }
+
+    private surfaceMesh(source: Pick<LookMesh, "positions" | "normals" | "indices" | "uvs">): pc.Mesh {
+        const mesh = new pc.Mesh(this.context.app.graphicsDevice);
+        mesh.setPositions(source.positions);
+        mesh.setNormals(source.normals);
+        if (source.uvs) {
+            mesh.setUvs(0, source.uvs);
+        }
+        mesh.setIndices(source.indices);
+        mesh.update(pc.PRIMITIVE_TRIANGLES);
+        return mesh;
     }
 
     private analysedEntity(source: DrawableShapeMesh, colors: readonly number[][], faceOpacity: number, zOffset: number): pc.Entity {
@@ -1217,6 +1227,28 @@ export class DrawHelper extends DrawHelperCore {
             if (images.length > 0) {
                 this.lookImages.set(material, images);
             }
+            material.update();
+            return material;
+        });
+    }
+
+    private decalMaterial(decal: ImageDecal, faceOpacity: number, zOffset: number): pc.StandardMaterial {
+        const opacity = (decal.opacity ?? 1) * faceOpacity;
+        const decalZOffset = zOffset - 1;
+        return this.getOrCreateMaterial(`decal:${textureKeyOf(decal.image, "srgb")}`, opacity, decalZOffset, () => {
+            const material = new pc.StandardMaterial();
+            material.name = this.generateEntityId("decalMaterial");
+            material.diffuse = new pc.Color(1, 1, 1);
+            material.metalness = MATERIAL_DEFAULTS.METALNESS.DECAL;
+            material.useMetalness = true;
+            material.gloss = MATERIAL_DEFAULTS.GLOSS.DECAL;
+            material.opacity = opacity;
+            material.blendType = pc.BLEND_NORMAL;
+            material.depthWrite = false;
+            material.depthBias = decalZOffset;
+            material.slopeDepthBias = decalZOffset;
+            wearDecalImage(material, decal, this.lookTextures, this.context.app.graphicsDevice);
+            this.decalImages.set(material, decal.image);
             material.update();
             return material;
         });
@@ -1921,25 +1953,33 @@ export class DrawHelper extends DrawHelperCore {
 
         const cached = this.materialCache.get(key);
         if (cached) {
+            this.dataLinkMaterials.used(key);
             return cached;
         }
 
         if (this.materialCache.size >= CACHE_CONFIG.MAX_MATERIALS) {
             const firstKey = this.materialCache.keys().next().value!;
-            const material = this.materialCache.get(firstKey);
-            if (material && material.destroy) {
-                material.destroy();
-            }
-            if (material) {
-                this.releaseImagesOf(material);
-            }
-            this.materialCache.delete(firstKey);
-            console.warn(`Material cache full, evicted: ${firstKey}`);
+            this.evictMaterial(firstKey);
+            console.warn(`Material cache full, evicted: ${materialKeyForLog(firstKey)}`);
         }
 
         const material = createFn();
         this.materialCache.set(key, material);
+        const stale = this.dataLinkMaterials.used(key);
+        if (stale !== undefined) {
+            this.evictMaterial(stale);
+        }
         return material;
+    }
+
+    private evictMaterial(key: string): void {
+        const material = this.materialCache.get(key);
+        if (material !== undefined) {
+            material.destroy();
+            this.releaseImagesOf(material);
+        }
+        this.materialCache.delete(key);
+        this.dataLinkMaterials.forget(key);
     }
 
     /**
@@ -1954,11 +1994,13 @@ export class DrawHelper extends DrawHelperCore {
                     material.destroy();
                 }
             } catch (error) {
-                console.warn(`Error disposing material ${key}:`, error);
+                console.warn(`Error disposing material ${materialKeyForLog(key)}:`, error);
             }
         });
         this.materialCache.clear();
+        this.dataLinkMaterials.clear();
         this.lookImages.clear();
+        this.decalImages.clear();
         this.lookTextures.clear();
 
         this.entityIdCounter = 0;
@@ -1969,6 +2011,11 @@ export class DrawHelper extends DrawHelperCore {
     private releaseImagesOf(material: pc.StandardMaterial): void {
         releaseLookImages(this.lookImages.get(material) ?? [], this.lookTextures);
         this.lookImages.delete(material);
+        const decalImage = this.decalImages.get(material);
+        if (decalImage !== undefined) {
+            releaseDecalImage(decalImage, this.lookTextures);
+            this.decalImages.delete(material);
+        }
     }
 
     private wrapPolylineInGroup(

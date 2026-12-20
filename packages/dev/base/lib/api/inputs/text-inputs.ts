@@ -490,5 +490,128 @@ export namespace Text {
          */
         centerOnOrigin?: boolean | undefined = false;
     }
+    /**
+     * Text and how it looks for `text.textImage`, which draws it into a PNG image of the given size:
+     * in the built-in line font, or in a TrueType font file.
+     * @beta
+     */
+    export class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base.Color, background?: Base.Color, backgroundOpacity?: number, align?: Base.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number) {
+            if (text !== undefined) { this.text = text; }
+            if (font !== undefined) { this.font = font; }
+            if (width !== undefined) { this.width = width; }
+            if (height !== undefined) { this.height = height; }
+            if (color !== undefined) { this.color = color; }
+            if (background !== undefined) { this.background = background; }
+            if (backgroundOpacity !== undefined) { this.backgroundOpacity = backgroundOpacity; }
+            if (align !== undefined) { this.align = align; }
+            if (lineSpacing !== undefined) { this.lineSpacing = lineSpacing; }
+            if (letterSpacing !== undefined) { this.letterSpacing = letterSpacing; }
+            if (padding !== undefined) { this.padding = padding; }
+            if (fit !== undefined) { this.fit = fit; }
+            if (letterHeight !== undefined) { this.letterHeight = letterHeight; }
+            if (strokeWidth !== undefined) { this.strokeWidth = strokeWidth; }
+        }
+        /**
+         * The text to draw; a line break starts a new line.
+         * @default Hello World
+         */
+        text?: string | undefined = "Hello World";
+        /**
+         * The bytes of a TrueType font (.ttf) to draw the text in; left out, the built-in line font is
+         * used. CFF (.otf) fonts and font collections are refused.
+         * @default undefined
+         * @optional true
+         */
+        font?: Uint8Array | undefined;
+        /**
+         * The width of the image, in pixels.
+         * @default 512
+         * @minimum 1
+         * @maximum 4096
+         * @step 1
+         */
+        width?: number | undefined = 512;
+        /**
+         * The height of the image, in pixels.
+         * @default 256
+         * @minimum 1
+         * @maximum 4096
+         * @step 1
+         */
+        height?: number | undefined = 256;
+        /**
+         * The color the letters are drawn in, as a hex color.
+         * @default #000000
+         */
+        color?: Base.Color | undefined = "#000000";
+        /**
+         * The color behind the text, shown as far as `backgroundOpacity` says.
+         * @default #ffffff
+         */
+        background?: Base.Color | undefined = "#ffffff";
+        /**
+         * How much of the background shows, from 0 (a transparent image with only the text) to 1.
+         * @default 0
+         * @minimum 0
+         * @maximum 1
+         * @step 0.1
+         */
+        backgroundOpacity?: number | undefined = 0;
+        /**
+         * How lines of different length line up: at their left edge, their center or their right
+         * edge.
+         * @default center
+         */
+        align?: Base.horizontalAlignEnum | undefined = Base.horizontalAlignEnum.center;
+        /**
+         * The distance between lines as a multiple of the letter height.
+         * @default 1.4
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        lineSpacing?: number | undefined = 1.4;
+        /**
+         * Extra space between characters as a multiple of the letter height; 0 uses the font's own
+         * spacing.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.05
+         */
+        letterSpacing?: number | undefined = 0;
+        /**
+         * The empty margin round the text when it is fitted, as a share of the image's shorter side.
+         * @default 0.1
+         * @minimum 0
+         * @maximum 0.5
+         * @step 0.01
+         */
+        padding?: number | undefined = 0.1;
+        /**
+         * When true, the text is as large as fits inside the padding; when false, its capital
+         * letters are `letterHeight` pixels tall, cut at the image's edges.
+         * @default true
+         */
+        fit?: boolean | undefined = true;
+        /**
+         * The height of a capital letter, in pixels, when the text is not fitted.
+         * @default 64
+         * @minimum 0
+         * @maximum 4096
+         * @step 1
+         */
+        letterHeight?: number | undefined = 64;
+        /**
+         * The width of the line font's strokes as a multiple of the letter height; a TrueType font
+         * draws its own shapes and ignores it.
+         * @default 0.12
+         * @minimum 0
+         * @maximum 1
+         * @step 0.01
+         */
+        strokeWidth?: number | undefined = 0.12;
+    }
 
 }

@@ -10,6 +10,7 @@ import { Context } from "../context";
 import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 const QUADS = [[[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]]];
 const NORMALS = [[0, 0, -1], [0, 0, 1], [0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0]];
@@ -54,7 +55,7 @@ describe("drawing the meshes of a recipe in PlayCanvas", () => {
         context.scene = app.root;
         const jscadWorkerManager = new JSCADWorkerManager();
         const drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), new OCCTWorkerManager());
-        draw = new Draw(drawHelper, context, new Tag(context));
+        draw = new Draw(drawHelper, context, new Tag(context), testLook());
     });
 
     afterEach(() => {

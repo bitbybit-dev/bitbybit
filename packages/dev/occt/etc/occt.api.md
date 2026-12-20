@@ -2372,6 +2372,8 @@ interface DesignApis {
 interface DesignAppearance {
     // (undocumented)
     color?: DesignText;
+    // @beta
+    decals?: DesignDecal[];
     // (undocumented)
     edgeColor?: DesignText;
     // (undocumented)
@@ -2536,6 +2538,8 @@ interface DesignBuildResult<T> {
 interface DesignBuiltAppearance {
     // (undocumented)
     color?: string;
+    // @beta
+    decals?: DesignBuiltDecal[];
     // (undocumented)
     edgeColor?: string;
     // (undocumented)
@@ -2594,6 +2598,52 @@ interface DesignBuiltConnector {
     id: string;
 }
 
+// @beta
+interface DesignBuiltDecal {
+    // (undocumented)
+    faces: number[];
+    // (undocumented)
+    frame: Base.Frame;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    image?: DesignBuiltImage;
+    // (undocumented)
+    opacity?: number;
+    // (undocumented)
+    rotation?: number;
+    // (undocumented)
+    size: Base.Vector2;
+    // (undocumented)
+    text?: DesignBuiltDecalText;
+}
+
+// @beta
+interface DesignBuiltDecalText {
+    // (undocumented)
+    align: `${Base.horizontalAlignEnum}`;
+    // (undocumented)
+    background: string;
+    // (undocumented)
+    backgroundOpacity: number;
+    // (undocumented)
+    color: string;
+    // (undocumented)
+    font?: DesignBuiltFont;
+    // (undocumented)
+    letterSpacing: number;
+    // (undocumented)
+    lineSpacing: number;
+    // (undocumented)
+    padding: number;
+    // (undocumented)
+    resolution: number;
+    // (undocumented)
+    strokeWidth: number;
+    // (undocumented)
+    text: string;
+}
+
 // @public
 interface DesignBuiltEdgeAppearance {
     // (undocumented)
@@ -2624,6 +2674,14 @@ interface DesignBuiltFaceAppearance {
     opacity?: number;
     // (undocumented)
     roughness?: number;
+}
+
+// @beta
+interface DesignBuiltFont {
+    // (undocumented)
+    sha256?: string;
+    // (undocumented)
+    url: string;
 }
 
 // @beta
@@ -2909,6 +2967,54 @@ export type DesignCrashDetails = {
     readonly feature: string;
     readonly path: string;
 };
+
+// @beta
+interface DesignDecal {
+    // (undocumented)
+    asset?: string;
+    // (undocumented)
+    direction?: DesignPoint;
+    // (undocumented)
+    id: string;
+    // (undocumented)
+    on: DesignFaceReference;
+    // (undocumented)
+    opacity?: DesignNumber;
+    // (undocumented)
+    origin?: DesignPoint;
+    // (undocumented)
+    rotation?: DesignNumber;
+    // (undocumented)
+    size: [DesignNumber, DesignNumber];
+    // (undocumented)
+    text?: DesignDecalText;
+}
+
+// @beta
+interface DesignDecalText {
+    // (undocumented)
+    align?: `${Base.horizontalAlignEnum}`;
+    // (undocumented)
+    background?: string;
+    // (undocumented)
+    backgroundOpacity?: number;
+    // (undocumented)
+    color?: string;
+    // (undocumented)
+    font?: string;
+    // (undocumented)
+    letterSpacing?: number;
+    // (undocumented)
+    lineSpacing?: number;
+    // (undocumented)
+    padding?: number;
+    // (undocumented)
+    resolution?: number;
+    // (undocumented)
+    strokeWidth?: number;
+    // (undocumented)
+    text: string;
+}
 
 // @public
 type DesignDocument = DesignPartDocument | DesignAssemblyDocument;
@@ -10182,6 +10288,16 @@ namespace Mesh {
         angle?: number | undefined;
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class DecalMeshDto {
+        constructor(mesh?: Base.IndexedMesh, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, depth?: number, lift?: number);
+        depth?: number | undefined;
+        frame: Base.Frame;
+        lift?: number | undefined;
+        mesh: Base.IndexedMesh;
+        rotation?: number | undefined;
+        size: Base.Vector2;
+    }
     class FrustumDto {
         constructor(center?: Base.Point3, direction?: Base.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
         bottomRadius?: number | undefined;
@@ -10288,6 +10404,8 @@ namespace Mesh {
 namespace Mesh_2 {
     // (undocumented)
     type CreasedNormalsDto = WithDefaults<Inputs_3.Mesh.CreasedNormalsDto, "angle">;
+    // (undocumented)
+    type DecalMeshDto = WithDefaults<Inputs_3.Mesh.DecalMeshDto, "rotation" | "lift">;
     // (undocumented)
     type FrustumDto = WithDefaults<Inputs_3.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
@@ -10917,6 +11035,8 @@ declare namespace OCCT {
         DesignWeightedImage,
         DesignMaps,
         DesignMapping,
+        DesignDecalText,
+        DesignDecal,
         DesignIssue,
         DesignFeatureReport,
         DesignRepair,
@@ -10926,6 +11046,9 @@ declare namespace OCCT {
         DesignBuiltMapping,
         DesignBuiltFaceAppearance,
         DesignBuiltAppearance,
+        DesignBuiltFont,
+        DesignBuiltDecalText,
+        DesignBuiltDecal,
         DesignBuiltEdgeAppearance,
         DesignBuiltMaterial,
         DesignBuiltPart,
@@ -20358,6 +20481,24 @@ namespace Text_2 {
         text?: string | undefined;
         values?: string[] | undefined;
     }
+    // @beta
+    class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base.Color, background?: Base.Color, backgroundOpacity?: number, align?: Base.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number);
+        align?: Base.horizontalAlignEnum | undefined;
+        background?: Base.Color | undefined;
+        backgroundOpacity?: number | undefined;
+        color?: Base.Color | undefined;
+        fit?: boolean | undefined;
+        font?: Uint8Array | undefined;
+        height?: number | undefined;
+        letterHeight?: number | undefined;
+        letterSpacing?: number | undefined;
+        lineSpacing?: number | undefined;
+        padding?: number | undefined;
+        strokeWidth?: number | undefined;
+        text?: string | undefined;
+        width?: number | undefined;
+    }
     class TextIndexDto {
         constructor(text?: string, index?: number);
         index?: number | undefined;
@@ -20459,6 +20600,8 @@ namespace Text_4 {
     type TextDto = WithDefaults<Inputs_3.Text.TextDto, "text">;
     // (undocumented)
     type TextFormatDto = WithDefaults<Inputs_3.Text.TextFormatDto, "text" | "values">;
+    // (undocumented)
+    type TextImageDto = WithDefaults<Inputs_3.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
     // (undocumented)
     type TextIndexDto = WithDefaults<Inputs_3.Text.TextIndexDto, "text" | "index">;
     // (undocumented)

@@ -10,6 +10,7 @@ import { Context } from "../context";
 import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 type Section = Models.OCCT.HatchedSection<Inputs.OCCT.TopoDSShapePointer>;
 type MetaEntity = pc.Entity & { bitbybitMeta?: Inputs.Draw.BitByBitMeta };
@@ -62,7 +63,7 @@ describe("drawing a hatched section in PlayCanvas", () => {
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         const drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, context, new Tag(context));
+        draw = new Draw(drawHelper, context, new Tag(context), testLook());
         workerCall = vi.fn();
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });

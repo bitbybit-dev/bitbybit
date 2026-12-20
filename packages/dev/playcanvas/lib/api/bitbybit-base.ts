@@ -123,7 +123,7 @@ export class BitByBitBase {
         this.subd = shared.subd;
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.playcanvas = new PlayCanvas(this.context, drawHelper);
-        this.draw = new Draw(drawHelper, this.context, this.tag);
+        this.draw = new Draw(drawHelper, this.context, this.tag, shared.look);
     }
 
     /**

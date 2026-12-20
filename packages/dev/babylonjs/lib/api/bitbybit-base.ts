@@ -127,7 +127,8 @@ export class BitByBitBase {
             drawHelper,
             this.babylon.node,
             this.tag,
-            this.context);
+            this.context,
+            shared.look);
     }
 
     /**

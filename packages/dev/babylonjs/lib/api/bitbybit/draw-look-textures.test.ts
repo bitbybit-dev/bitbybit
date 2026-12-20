@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import * as BABYLON from "@babylonjs/core";
-import { Tag } from "@bitbybit-dev/core";
+import { CACHE_CONFIG, Tag, standInImageLinkOf } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
@@ -12,6 +12,7 @@ import * as Inputs from "../inputs";
 import { meshBuffersOf } from "../__mocks__/mesh-buffers";
 import { BabylonNode } from "./babylon/node";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 const SIDE = 2;
 
@@ -38,6 +39,8 @@ const wood: Models.OCCT.DesignBuiltMaps = {
     emissive: { url: "https://example.com/wood-glow.png" },
 };
 
+const linked = (text: string): Models.OCCT.DesignBuiltMaps => ({ size: [SIDE, SIDE], baseColor: { url: `data:image/png;base64,${text}` } });
+const broken: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: { url: "https://example.com/broken.png" }, emissive: { url: "https://example.com/broken.png" } };
 const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
 
 const surfaceOf = (drawn: BABYLON.Mesh): BABYLON.Mesh => drawn.getChildMeshes(true).find((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh)!;
@@ -59,7 +62,7 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const workerCall: Mock = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => floorBuffers())));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });
@@ -102,7 +105,7 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         // Arrange
         const image = { size: [SIDE, SIDE] as Inputs.Base.Vector2, baseColor: { url: "https://example.com/oak.png", sha256: "bb" } };
         const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps: image, faces: [] } }, options: options() });
-        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: { ...image, baseColor: { url: "https://cdn.example.com/oak.png", sha256: "bb" } }, faces: [] } }, options: options() });
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: { ...image, baseColor: { url: "https://example.com/oak.png", sha256: "BB" } }, faces: [] } }, options: options() });
         const [redMaterial, blueMaterial] = [surfaceOf(red).material!, surfaceOf(blue).material!] as BABYLON.PBRMetallicRoughnessMaterial[];
         const texture = redMaterial!.baseTexture!;
 
@@ -115,6 +118,66 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         expect(blueMaterial!.baseTexture).toBe(texture);
         expect(afterFirst).toBe(true);
         expect(scene.textures.includes(texture)).toBe(false);
+    });
+
+    it("should let go of the material of the data-link image asked for longest ago once more such materials are kept than allowed, with its texture", async () => {
+        // Arrange
+        const drawLinked = async (text: string): Promise<BABYLON.PBRMetallicRoughnessMaterial> => surfaceOf(await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() })).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const kept = await drawLinked("QUFBQQ==");
+        const dropped = await drawLinked("QkJCQg==");
+        const droppedTexture = dropped.baseTexture!;
+        for (let filler = 2; filler < CACHE_CONFIG.MAX_DATA_LINK_MATERIALS; filler++) {
+            drawHelper["dataLinkMaterials"].used(`filler:"data:image/png;base64,${filler}"`);
+        }
+
+        // Act
+        await drawLinked("QUFBQQ==");
+        await drawLinked("Q0NDQw==");
+
+        // Assert
+        expect(scene.materials.includes(dropped)).toBe(false);
+        expect(scene.textures.includes(droppedTexture)).toBe(false);
+        expect(scene.materials.includes(kept)).toBe(true);
+        expect(scene.textures.includes(kept.baseTexture!)).toBe(true);
+    });
+
+    it("should forget the material of a data-link image once it is disposed elsewhere, so it holds no place among the kept ones", async () => {
+        // Arrange
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked("QUFBQQ=="), faces: [] } }, options: options() });
+        const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const kept = drawHelper["dataLinkMaterials"].size;
+
+        // Act
+        material.dispose();
+
+        // Assert
+        expect([kept, drawHelper["dataLinkMaterials"].size]).toStrictEqual([1, 0]);
+    });
+
+    it("should draw an image that fails to load as the stand-in of each slot it is in, each slot with a texture of its own", async () => {
+        // Arrange
+        const create = engine.createTexture.bind(engine);
+        vi.spyOn(engine, "createTexture").mockImplementation((...args: Parameters<BABYLON.NullEngine["createTexture"]>) => {
+            const made = create(...args);
+            if (args[0] === broken.baseColor!.url) {
+                const onError = args[6];
+                made.isReady = false;
+                queueMicrotask(() => {
+                    made.onErrorObservable.notifyObservers({ message: "offline" });
+                    onError?.("offline", undefined);
+                });
+            }
+            return made;
+        });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: broken, faces: [] } }, options: options() });
+        const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const textures = [material.baseTexture as BABYLON.Texture, material.emissiveTexture as BABYLON.Texture];
+
+        // Assert
+        await vi.waitFor(() => expect(textures.map(texture => texture.url)).toStrictEqual([standInImageLinkOf("baseColor"), standInImageLinkOf("emissive")]));
+        expect(textures[0]).not.toBe(textures[1]);
     });
 
     it("should give the same normal image a texture of its own for each strength", async () => {

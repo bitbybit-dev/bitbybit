@@ -6,7 +6,8 @@ import * as THREEJS from "three";
 import type { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
-import type { Vector } from "@bitbybit-dev/base";
+import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
+import { Look } from "@bitbybit-dev/core";
 import type * as Inputs from "../inputs";
 import { twoTrianglesBuffers } from "./mesh-buffers";
 
@@ -252,4 +253,9 @@ export function createOrbitCameraMocks() {
 
 export function flatOf(attribute: THREEJS.BufferAttribute | THREEJS.InterleavedBufferAttribute): number[] {
     return Array.from("data" in attribute ? attribute.data.array : attribute.array);
+}
+
+export function testLook(): Look {
+    const math = new MathBitByBit();
+    return new Look(math, new Vector(math, new GeometryHelper()));
 }

@@ -83,3 +83,28 @@ export const DESIGN_SKETCH_PLANES = {
 } as const;
 
 export const FILTER_POINT_KINDS: ReadonlySet<string> = new Set(["point", "point2", "point3", "vector2", "vector3"]);
+
+export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const FONT_MEDIA_TYPES: readonly string[] = ["font/ttf"];
+export const IMAGE_MEDIA_TYPES: readonly string[] = ["image/png", "image/jpeg", "image/webp", "image/ktx2"];
+export const ASSET_URI_SCHEMES: readonly string[] = ["https", "http", "data"];
+export const GLTF_DEFAULT_BASE_COLOR = "#ffffff";
+export const MAP_STRENGTHS = {
+    normal: { most: Infinity, range: "a strength is from 0" },
+    orm: { most: 1, range: "an occlusion strength is from 0 to 1" },
+} as const;
+export const DECAL_TEXT_KEYS = ["text", "font", "color", "background", "backgroundOpacity", "align", "lineSpacing", "letterSpacing", "padding", "strokeWidth", "resolution"] as const;
+export const DECAL_TEXT_MOST_STROKE = 1;
+
+/** The values a decal's text record takes where it leaves one out. */
+export const DECAL_TEXT_DEFAULTS = {
+    color: "#000000",
+    background: "#ffffff",
+    backgroundOpacity: 0,
+    align: "center",
+    lineSpacing: 1.4,
+    letterSpacing: 0,
+    padding: 0.1,
+    strokeWidth: 0.12,
+    resolution: 1024,
+} as const;

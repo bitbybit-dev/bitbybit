@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import * as BABYLON from "@babylonjs/core";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { Tag } from "@bitbybit-dev/core";
-import { createMockJSCADText, createMockWorkerManagers, type MockWorkerManagers } from "./__mocks__/test-helpers";
+import { createMockJSCADText, createMockWorkerManagers, type MockWorkerManagers, testLook } from "./__mocks__/test-helpers";
 import { Context } from "./context";
 import { DrawHelper } from "./draw-helper";
 import { BabylonNode } from "./bitbybit/babylon/node";
@@ -358,7 +358,7 @@ describe("Babylon drawing redrawn again and again", () => {
 
     it("should hold as many meshes, materials, geometries and textures once a grid is drawn and disposed as before it was drawn", () => {
         // Arrange
-        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const before = sceneCounts();
         const grid = draw.drawGridMesh(new Inputs.Draw.SceneDrawGridMeshDto());
 
@@ -371,7 +371,7 @@ describe("Babylon drawing redrawn again and again", () => {
 
     it("should keep the grid's material while a clone of the grid still wears it", () => {
         // Arrange
-        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const grid = draw.drawGridMesh(new Inputs.Draw.SceneDrawGridMeshDto());
         const clone = grid.clone();
 
@@ -384,7 +384,7 @@ describe("Babylon drawing redrawn again and again", () => {
 
     it("should hold as many meshes, materials, geometries and textures after redrawing a node as after drawing it once", () => {
         // Arrange
-        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const node = new BABYLON.TransformNode("node", scene);
         draw.drawAny({ entity: node });
         const once = sceneCounts();
@@ -401,7 +401,7 @@ describe("Babylon drawing redrawn again and again", () => {
 
     it("should hold as many meshes, materials, geometries and textures after redrawing a list of nodes as after drawing it once", () => {
         // Arrange
-        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const nodes = [new BABYLON.TransformNode("first", scene), new BABYLON.TransformNode("second", scene)];
         draw.drawAny({ entity: nodes });
         const once = sceneCounts();
@@ -418,7 +418,7 @@ describe("Babylon drawing redrawn again and again", () => {
 
     it("should hold as many meshes, materials, geometries and textures after an updatable frame drawing is redrawn with frames that cannot be squared as before it was drawn", () => {
         // Arrange
-        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        const draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         const updatableFrames = draw.optionsFrame({ updatable: true });
         draw.drawAny({ entity: WORLD_FRAME, options: updatableFrames });
         const before = sceneCounts();

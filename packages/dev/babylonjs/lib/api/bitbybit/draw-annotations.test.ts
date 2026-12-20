@@ -11,6 +11,7 @@ import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import { BabylonNode } from "./babylon/node";
 import { Draw } from "./draw";
+import { testLook } from "../__mocks__/test-helpers";
 
 type Point3 = Inputs.Base.Point3;
 
@@ -80,7 +81,7 @@ describe("drawing a document's annotations in BabylonJS", () => {
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
         const drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context);
+        draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
         workerCall = vi.fn((method: string) => Promise.resolve(method === "docToMesh" ? documentMesh() : pmi()));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });

@@ -3626,7 +3626,8 @@ export class Draw extends DrawCore {
     drawHelper: DrawHelper,
     node: BabylonNode,
     tag: Tag_3,
-    context: Context);
+    context: Context,
+    look: Look_3);
     readonly context: Context;
     createPBRMaterial(inputs: Inputs_3.Draw.GenericPBRMaterialDto): BABYLON_2.PBRMetallicRoughnessMaterial;
     createTexture(inputs: Inputs_3.Draw.GenericTextureDto): BABYLON_2.Texture;
@@ -3641,6 +3642,8 @@ export class Draw extends DrawCore {
     readonly drawHelper: DrawHelper;
     protected drawResolved(inputs: Inputs_3.Draw.DrawAny): Inputs_3.Draw.DrawnAny<BABYLON_2.Mesh>;
     protected drawResolvedAsync(inputs: Inputs_3.Draw.DrawAny): Promise<Inputs_3.Draw.DrawnAny<BABYLON_2.Mesh>>;
+    // Warning: (ae-forgotten-export) The symbol "Look_3" needs to be exported by the entry point index.d.ts
+    readonly look: Look_3;
     readonly node: BabylonNode;
     // @beta
     optionsAnnotations(inputs: Inputs_3.Draw.DrawAnnotationsOptions): Inputs_3.Draw.DrawAnnotationsOptions;
@@ -3969,7 +3972,7 @@ namespace Draw_2 {
         minInstances?: number | undefined;
         roughness?: number | undefined;
     }
-    type Entity = number[] | Base_3.Point3 | Base_3.Line3 | Base_3.Segment3 | Base_3.Polyline3 | Base_3.Frame | Base_3.VerbCurve | Base_3.VerbSurface | Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance | Models_2.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.TDocStdDocumentPointer | Models_2.OCCT.DocumentAnnotations | Models_2.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.DecomposedMeshDto | Inputs_3.Manifold.ManifoldPointer | Inputs_3.Manifold.CrossSectionPointer | Inputs_3.Manifold.DecomposedManifoldMeshDto | Inputs_3.Manifold.RecipeMeshesDto | Base_3.IndexedMesh | Inputs_3.JSCAD.JSCADEntity | Inputs_3.Tag.TagDto | CustomGeometryDrawable | CustomOverlayDrawable | BABYLON_2.TransformNode | number[][] | Base_3.Point3[] | Base_3.Line3[] | Base_3.Segment3[] | Base_3.Polyline3[] | Base_3.Frame[] | Base_3.VerbCurve[] | Base_3.VerbSurface[] | Inputs_3.OCCT.TopoDSShapePointer[] | ShapeWithAppearance[] | (Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance)[] | Inputs_3.OCCT.DecomposedMeshDto[] | Inputs_3.Manifold.ManifoldPointer[] | Inputs_3.Manifold.CrossSectionPointer[] | Inputs_3.Manifold.DecomposedManifoldMeshDto[] | Base_3.IndexedMesh[] | Inputs_3.JSCAD.JSCADEntity[] | Inputs_3.Tag.TagDto[] | BABYLON_2.TransformNode[];
+    type Entity = number[] | Base_3.Point3 | Base_3.Line3 | Base_3.Segment3 | Base_3.Polyline3 | Base_3.Frame | Base_3.VerbCurve | Base_3.VerbSurface | Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance | Models.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.TDocStdDocumentPointer | Models.OCCT.DocumentAnnotations | Models.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer> | Inputs_3.OCCT.DecomposedMeshDto | Inputs_3.Manifold.ManifoldPointer | Inputs_3.Manifold.CrossSectionPointer | Inputs_3.Manifold.DecomposedManifoldMeshDto | Inputs_3.Manifold.RecipeMeshesDto | Base_3.IndexedMesh | Inputs_3.JSCAD.JSCADEntity | Inputs_3.Tag.TagDto | CustomGeometryDrawable | CustomOverlayDrawable | BABYLON_2.TransformNode | number[][] | Base_3.Point3[] | Base_3.Line3[] | Base_3.Segment3[] | Base_3.Polyline3[] | Base_3.Frame[] | Base_3.VerbCurve[] | Base_3.VerbSurface[] | Inputs_3.OCCT.TopoDSShapePointer[] | ShapeWithAppearance[] | (Inputs_3.OCCT.TopoDSShapePointer | ShapeWithAppearance)[] | Inputs_3.OCCT.DecomposedMeshDto[] | Inputs_3.Manifold.ManifoldPointer[] | Inputs_3.Manifold.CrossSectionPointer[] | Inputs_3.Manifold.DecomposedManifoldMeshDto[] | Base_3.IndexedMesh[] | Inputs_3.JSCAD.JSCADEntity[] | Inputs_3.Tag.TagDto[] | BABYLON_2.TransformNode[];
     class GenericPBRMaterialDto {
         constructor(name?: string, baseColor?: Base_3.Color, metallic?: number, roughness?: number, alpha?: number, emissiveColor?: Base_3.Color, emissiveIntensity?: number, zOffset?: number, zOffsetUnits?: number, baseColorTexture?: Base_3.Texture, metallicRoughnessTexture?: Base_3.Texture, normalTexture?: Base_3.Texture, emissiveTexture?: Base_3.Texture, occlusionTexture?: Base_3.Texture, alphaMode?: alphaModeEnum, alphaCutoff?: number, doubleSided?: boolean, wireframe?: boolean, unlit?: boolean);
         alpha?: number | undefined;
@@ -4047,8 +4050,8 @@ namespace Draw_2 {
         width?: number | undefined;
     }
     interface ShapeWithAppearance {
-        // Warning: (ae-forgotten-export) The symbol "Models_2" needs to be exported by the entry point index.d.ts
-        appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
+        // Warning: (ae-forgotten-export) The symbol "Models" needs to be exported by the entry point index.d.ts
+        appearance?: Models.OCCT.DesignBuiltAppearance | undefined;
         shape: Inputs_3.OCCT.TopoDSShapePointer;
     }
 }
@@ -4113,7 +4116,7 @@ export class DrawHelper extends DrawHelperCore {
     createOrUpdateSurfacesMesh(meshDataConverted: readonly MeshPart[], mesh: BABYLON_2.Mesh | undefined, updatable: boolean, material: BABYLON_2.PBRMetallicRoughnessMaterial, addToScene: boolean, hidden: boolean): BABYLON_2.Mesh;
     dispose(): void;
     // @beta
-    documentAnnotations(document: Inputs_3.OCCT.TDocStdDocumentPointer, options: Resolved_2.Draw.DrawOcctShapeOptions & DocumentDrawing): Promise<Models_2.OCCT.DocumentAnnotations>;
+    documentAnnotations(document: Inputs_3.OCCT.TDocStdDocumentPointer, options: Resolved_2.Draw.DrawOcctShapeOptions & DocumentDrawing): Promise<Models.OCCT.DocumentAnnotations>;
     // Warning: (ae-forgotten-export) The symbol "DocumentDrawing" needs to be exported by the entry point index.d.ts
     //
     // @beta
@@ -4126,13 +4129,13 @@ export class DrawHelper extends DrawHelperCore {
     drawCurve(inputs: Inputs_3.Verb.DrawCurveDto<BABYLON_2.GreasedLineMesh>): BABYLON_2.GreasedLineMesh;
     // (undocumented)
     drawCurves(inputs: Inputs_3.Verb.DrawCurvesDto<BABYLON_2.GreasedLineMesh>): BABYLON_2.GreasedLineMesh;
-    drawDesignBuild(build: Models_2.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer>, drawOptions: Inputs_3.Draw.DrawOcctShapeOptions, previous?: BABYLON_2.Mesh): Promise<BABYLON_2.Mesh>;
+    drawDesignBuild(build: Models.OCCT.DesignBuildResult<Inputs_3.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSection<Inputs_3.OCCT.TopoDSShapePointer>, drawOptions: Inputs_3.Draw.DrawOcctShapeOptions, previous?: BABYLON_2.Mesh): Promise<BABYLON_2.Mesh>;
     // @beta
-    drawDocumentAnnotations(annotations: Models_2.OCCT.DocumentAnnotations, options: Resolved_2.Draw.DrawOcctShapeOptions & DocumentDrawing): BABYLON_2.Mesh;
+    drawDocumentAnnotations(annotations: Models.OCCT.DocumentAnnotations, options: Resolved_2.Draw.DrawOcctShapeOptions & DocumentDrawing): BABYLON_2.Mesh;
     // Warning: (ae-forgotten-export) The symbol "HatchedSectionDrawing" needs to be exported by the entry point index.d.ts
     //
     // @beta
-    drawHatchedSection(section: Models_2.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer>, options: Resolved_2.Draw.DrawOcctShapeOptions & HatchedSectionDrawing): BABYLON_2.Mesh;
+    drawHatchedSection(section: Models.OCCT.HatchedSection<Inputs_3.OCCT.TopoDSShapePointer>, options: Resolved_2.Draw.DrawOcctShapeOptions & HatchedSectionDrawing): BABYLON_2.Mesh;
     // @beta
     drawIndexedMesh(mesh: Inputs_3.Base.IndexedMesh, options: Inputs_3.Draw.DrawManifoldOrCrossSectionOptions): BABYLON_2.Mesh | undefined;
     // @beta
@@ -6021,10 +6024,11 @@ declare namespace Inputs {
         Asset,
         CSV,
         JSON_2 as JSON,
+        Look,
         JSCAD,
         Manifold,
         IFC,
-        OCCT,
+        OCCT_2 as OCCT,
         Tag,
         Time,
         Verb,
@@ -6038,10 +6042,10 @@ declare namespace Inputs {
         Logic,
         Math_2 as Math,
         Mesh,
-        Point,
+        Point_2 as Point,
         Polyline,
         Recipes,
-        Text_2 as Text,
+        Text_3 as Text,
         Transforms,
         Vector,
         BabylonCamera_2 as BabylonCamera,
@@ -7546,6 +7550,151 @@ namespace Logic_2 {
     type ValueGateDto<T> = WithDefaults<Inputs_8.Logic.ValueGateDto<T>, "boolean">;
 }
 
+// @beta
+namespace Look {
+    class ApplyToShapeDto<T> {
+        constructor(shape?: T, look?: Models.OCCT.DesignBuiltAppearance);
+        look: Models.OCCT.DesignBuiltAppearance;
+        shape: T;
+    }
+    enum materialCategoryEnum {
+        // (undocumented)
+        fabric = "fabric",
+        // (undocumented)
+        leather = "leather",
+        // (undocumented)
+        metal = "metal",
+        // (undocumented)
+        paper = "paper",
+        // (undocumented)
+        plastic = "plastic",
+        // (undocumented)
+        stone = "stone",
+        // (undocumented)
+        wood = "wood"
+    }
+    class MaterialPresetDto {
+        constructor(preset?: materialPresetEnum, unit?: Base.unitOfLengthEnum, scale?: number, rotation?: number);
+        preset?: materialPresetEnum | undefined;
+        rotation?: number | undefined;
+        scale?: number | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+    enum materialPresetEnum {
+        // (undocumented)
+        aluminum = "aluminum",
+        // (undocumented)
+        ash = "ash",
+        // (undocumented)
+        bambooMat = "bamboo-mat",
+        // (undocumented)
+        blackLeather = "black-leather",
+        // (undocumented)
+        blackMarble = "black-marble",
+        // (undocumented)
+        blackPlastic = "black-plastic",
+        // (undocumented)
+        blackSteel = "black-steel",
+        // (undocumented)
+        brownLeather = "brown-leather",
+        // (undocumented)
+        brushedSteel = "brushed-steel",
+        // (undocumented)
+        canvas = "canvas",
+        // (undocumented)
+        carbonFiber = "carbon-fiber",
+        // (undocumented)
+        cardboard = "cardboard",
+        // (undocumented)
+        carpet = "carpet",
+        // (undocumented)
+        cherry = "cherry",
+        // (undocumented)
+        chrome = "chrome",
+        // (undocumented)
+        concrete = "concrete",
+        // (undocumented)
+        cork = "cork",
+        // (undocumented)
+        corrugatedSteel = "corrugated-steel",
+        // (undocumented)
+        diamondPlate = "diamond-plate",
+        // (undocumented)
+        felt = "felt",
+        // (undocumented)
+        gold = "gold",
+        // (undocumented)
+        granite = "granite",
+        // (undocumented)
+        knit = "knit",
+        // (undocumented)
+        lightConcrete = "light-concrete",
+        // (undocumented)
+        linen = "linen",
+        // (undocumented)
+        maple = "maple",
+        // (undocumented)
+        oak = "oak",
+        // (undocumented)
+        osb = "osb",
+        // (undocumented)
+        paper = "paper",
+        // (undocumented)
+        parquet = "parquet",
+        // (undocumented)
+        pine = "pine",
+        // (undocumented)
+        plaster = "plaster",
+        // (undocumented)
+        redLeather = "red-leather",
+        // (undocumented)
+        rubber = "rubber",
+        // (undocumented)
+        rustedIron = "rusted-iron",
+        // (undocumented)
+        rusticPlanks = "rustic-planks",
+        // (undocumented)
+        saddleLeather = "saddle-leather",
+        // (undocumented)
+        satinSteel = "satin-steel",
+        // (undocumented)
+        scratchedAluminum = "scratched-aluminum",
+        // (undocumented)
+        suede = "suede",
+        // (undocumented)
+        teak = "teak",
+        // (undocumented)
+        terrazzo = "terrazzo",
+        // (undocumented)
+        texturedPlastic = "textured-plastic",
+        // (undocumented)
+        upholstery = "upholstery",
+        // (undocumented)
+        walnut = "walnut",
+        // (undocumented)
+        whiteMarble = "white-marble",
+        // (undocumented)
+        whitePlastic = "white-plastic",
+        // (undocumented)
+        whiteTiles = "white-tiles"
+    }
+    class MaterialPresetInfoDto {
+        constructor(preset?: materialPresetEnum, unit?: Base.unitOfLengthEnum);
+        preset?: materialPresetEnum | undefined;
+        unit?: Base.unitOfLengthEnum | undefined;
+    }
+}
+
+// @public
+namespace Look_2 {
+    // (undocumented)
+    type ApplyToShapeDto<T> = Inputs_4.Look.ApplyToShapeDto<T>;
+    // (undocumented)
+    type MaterialPresetDto = WithDefaults<Inputs_4.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    // (undocumented)
+    type MaterialPresetInfoDto = WithDefaults<Inputs_4.Look.MaterialPresetInfoDto, "preset" | "unit">;
+}
+
 // @public
 namespace Manifold {
     // @beta
@@ -8542,6 +8691,16 @@ namespace Mesh {
         angle?: number | undefined;
         mesh: Base.IndexedMesh;
     }
+    // @beta
+    class DecalMeshDto {
+        constructor(mesh?: Base.IndexedMesh, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, depth?: number, lift?: number);
+        depth?: number | undefined;
+        frame: Base.Frame;
+        lift?: number | undefined;
+        mesh: Base.IndexedMesh;
+        rotation?: number | undefined;
+        size: Base.Vector2;
+    }
     class FrustumDto {
         constructor(center?: Base.Point3, direction?: Base.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
         bottomRadius?: number | undefined;
@@ -8649,6 +8808,8 @@ namespace Mesh_2 {
     // (undocumented)
     type CreasedNormalsDto = WithDefaults<Inputs_8.Mesh.CreasedNormalsDto, "angle">;
     // (undocumented)
+    type DecalMeshDto = WithDefaults<Inputs_8.Mesh.DecalMeshDto, "rotation" | "lift">;
+    // (undocumented)
     type FrustumDto = WithDefaults<Inputs_8.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
     type IcosphereDto = WithDefaults<Inputs_8.Mesh.IcosphereDto, "center" | "radius" | "detail">;
@@ -8687,7 +8848,7 @@ namespace Mesh_2 {
 }
 
 // @public
-namespace OCCT {
+namespace OCCT_2 {
     // @beta
     class AddDocumentPmiDto<T> {
         constructor(document?: T, dimensions?: PmiDimensionDto[], datums?: PmiDatumDto[], tolerances?: PmiToleranceDto[]);
@@ -9049,11 +9210,11 @@ namespace OCCT {
         returnCompound?: boolean | undefined;
     }
     class BuildAssemblyDocumentDto<T, D> {
-        // Warning: (ae-forgotten-export) The symbol "Models" needs to be exported by the entry point index.d.ts
-        constructor(structure?: Models.OCCT.AssemblyStructureDef<T>, existingDocument?: D, sourceDocuments?: D[]);
+        // Warning: (ae-forgotten-export) The symbol "Models_2" needs to be exported by the entry point index.d.ts
+        constructor(structure?: Models_2.OCCT.AssemblyStructureDef<T>, existingDocument?: D, sourceDocuments?: D[]);
         existingDocument?: D | undefined;
         sourceDocuments?: D[] | undefined;
-        structure: Models.OCCT.AssemblyStructureDef<T>;
+        structure: Models_2.OCCT.AssemblyStructureDef<T>;
     }
     // @beta
     class BuildRecipeDocumentDto {
@@ -9250,12 +9411,12 @@ namespace OCCT {
         inOrderClosed = "inOrderClosed"
     }
     class CombineAssemblyStructureDto<T> {
-        constructor(parts?: Models.OCCT.AssemblyPartDef<T>[], nodes?: Models.OCCT.AssemblyNodeDef[], removals?: string[], partUpdates?: Models.OCCT.AssemblyPartUpdateDef<T>[], clearDocument?: boolean, loadedParts?: Models.OCCT.AssemblyLoadedPartDef[]);
+        constructor(parts?: Models_2.OCCT.AssemblyPartDef<T>[], nodes?: Models_2.OCCT.AssemblyNodeDef[], removals?: string[], partUpdates?: Models_2.OCCT.AssemblyPartUpdateDef<T>[], clearDocument?: boolean, loadedParts?: Models_2.OCCT.AssemblyLoadedPartDef[]);
         clearDocument?: boolean | undefined;
-        loadedParts?: Models.OCCT.AssemblyLoadedPartDef[] | undefined;
-        nodes?: Models.OCCT.AssemblyNodeDef[] | undefined;
-        parts?: Models.OCCT.AssemblyPartDef<T>[] | undefined;
-        partUpdates?: Models.OCCT.AssemblyPartUpdateDef<T>[] | undefined;
+        loadedParts?: Models_2.OCCT.AssemblyLoadedPartDef[] | undefined;
+        nodes?: Models_2.OCCT.AssemblyNodeDef[] | undefined;
+        parts?: Models_2.OCCT.AssemblyPartDef<T>[] | undefined;
+        partUpdates?: Models_2.OCCT.AssemblyPartUpdateDef<T>[] | undefined;
         removals?: string[] | undefined;
     }
     class CompareShapesDto<T> {
@@ -9654,33 +9815,33 @@ namespace OCCT {
         shape: T;
     }
     class DesignBuildDto<T> {
-        constructor(document?: Models.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean, nets?: boolean, cages?: boolean);
+        constructor(document?: Models_2.OCCT.DesignDocument, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, documents?: Models_2.OCCT.DesignDocument[], rebind?: designRebindEnum, outcomes?: Models_2.OCCT.DesignSuppliedOutcome<T>[], sketches?: boolean, nets?: boolean, cages?: boolean);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         cages?: boolean | undefined;
         configuration?: string | undefined;
-        document: Models.OCCT.DesignDocument;
-        documents?: Models.OCCT.DesignDocument[] | undefined;
+        document: Models_2.OCCT.DesignDocument;
+        documents?: Models_2.OCCT.DesignDocument[] | undefined;
         nets?: boolean | undefined;
-        outcomes?: Models.OCCT.DesignSuppliedOutcome<T>[] | undefined;
+        outcomes?: Models_2.OCCT.DesignSuppliedOutcome<T>[] | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
         rebind?: designRebindEnum | undefined;
         sketches?: boolean | undefined;
     }
     class DesignClashesDto {
-        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]);
+        constructor(document?: Models_2.OCCT.DesignDocument, documents?: Models_2.OCCT.DesignDocument[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, clearance?: number, minimumVolume?: number, allowed?: [string, string][]);
         allowed?: [string, string][] | undefined;
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         clearance?: number | undefined;
         configuration?: string | undefined;
-        document: Models.OCCT.DesignDocument;
-        documents?: Models.OCCT.DesignDocument[] | undefined;
+        document: Models_2.OCCT.DesignDocument;
+        documents?: Models_2.OCCT.DesignDocument[] | undefined;
         minimumVolume?: number | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
     }
     class DesignDocumentDto {
-        constructor(document?: Models.OCCT.DesignDocument, documents?: Models.OCCT.DesignDocument[]);
-        document: Models.OCCT.DesignDocument;
-        documents?: Models.OCCT.DesignDocument[] | undefined;
+        constructor(document?: Models_2.OCCT.DesignDocument, documents?: Models_2.OCCT.DesignDocument[]);
+        document: Models_2.OCCT.DesignDocument;
+        documents?: Models_2.OCCT.DesignDocument[] | undefined;
     }
     class DesignFromStepDto {
         constructor(step?: string | Uint8Array | ArrayBuffer, name?: string, seed?: string, folder?: string, unit?: Base.unitOfLengthEnum);
@@ -9691,10 +9852,10 @@ namespace OCCT {
         unit?: Base.unitOfLengthEnum | undefined;
     }
     class DesignProbeFilletDto {
-        constructor(document?: Models.OCCT.DesignDocument, feature?: string, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, maxAttempts?: number);
+        constructor(document?: Models_2.OCCT.DesignDocument, feature?: string, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, maxAttempts?: number);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         configuration?: string | undefined;
-        document: Models.OCCT.DesignDocument;
+        document: Models_2.OCCT.DesignDocument;
         feature: string;
         maxAttempts?: number | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
@@ -9706,19 +9867,19 @@ namespace OCCT {
         report = "report"
     }
     class DesignReferenceForDto {
-        constructor(document?: Models.OCCT.DesignDocument, body?: string, faces?: number[], edges?: number[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, nudge?: boolean);
+        constructor(document?: Models_2.OCCT.DesignDocument, body?: string, faces?: number[], edges?: number[], configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, nudge?: boolean);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
         body: string;
         configuration?: string | undefined;
-        document: Models.OCCT.DesignDocument;
+        document: Models_2.OCCT.DesignDocument;
         edges?: number[] | undefined;
         faces?: number[] | undefined;
         nudge?: boolean | undefined;
         parameters?: Record<string, number | string | boolean> | undefined;
     }
     class DesignSectionDto<T> {
-        constructor(build?: Models.OCCT.DesignSectionSource<T>, frame?: Base.Frame, cut?: boolean, tolerance?: number);
-        build: Models.OCCT.DesignSectionSource<T>;
+        constructor(build?: Models_2.OCCT.DesignSectionSource<T>, frame?: Base.Frame, cut?: boolean, tolerance?: number);
+        build: Models_2.OCCT.DesignSectionSource<T>;
         cut?: boolean | undefined;
         frame: Base.Frame;
         tolerance?: number | undefined;
@@ -9731,8 +9892,8 @@ namespace OCCT {
         strategy?: booleanStrategyEnum | undefined;
     }
     class DifferentialGrowthCurveDto<F, T> {
-        constructor(face?: F, start?: T, spacing?: number, steps?: number, length?: number, seed?: number, curves?: patternCurvesEnum, tolerance?: number, startRadius?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
-        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        constructor(face?: F, start?: T, spacing?: number, steps?: number, length?: number, seed?: number, curves?: patternCurvesEnum, tolerance?: number, startRadius?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
+        affectors?: Models_2.OCCT.PatternAffector<T>[] | undefined;
         combine?: patternCombineEnum | undefined;
         curves?: patternCurvesEnum | undefined;
         face: F;
@@ -11252,8 +11413,8 @@ namespace OCCT {
         smooth = "smooth"
     }
     class PatternFieldDto<T> {
-        constructor(points?: Base.Point3[], affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
-        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        constructor(points?: Base.Point3[], affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum, from?: number, to?: number);
+        affectors?: Models_2.OCCT.PatternAffector<T>[] | undefined;
         combine?: patternCombineEnum | undefined;
         from?: number | undefined;
         points: Base.Point3[];
@@ -11585,7 +11746,7 @@ namespace OCCT {
         teeth?: number | undefined;
     }
     class ReactionDiffusionContoursDto<F, T> extends ReactionDiffusionSharedDto<T> {
-        constructor(face?: F, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(face?: F, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         curves?: patternCurvesEnum | undefined;
         face: F;
         margin?: number | undefined;
@@ -11593,11 +11754,11 @@ namespace OCCT {
         tolerance?: number | undefined;
     }
     class ReactionDiffusionFieldDto<F, T> extends ReactionDiffusionSharedDto<T> {
-        constructor(face?: F, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(face?: F, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         face: F;
     }
     class ReactionDiffusionPerforateDto<F, T> extends ReactionDiffusionSharedDto<T> {
-        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, minimumWeb?: number, circles?: boolean, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, minimumWeb?: number, circles?: boolean, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         circles?: boolean | undefined;
         curves?: patternCurvesEnum | undefined;
         face: F;
@@ -11626,7 +11787,7 @@ namespace OCCT {
         spots = "spots"
     }
     class ReactionDiffusionRegionsDto<F, T> extends ReactionDiffusionSharedDto<T> {
-        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(face?: F, phase?: reactionDiffusionPhaseEnum, curves?: patternCurvesEnum, margin?: number, tolerance?: number, minimumArea?: number, preset?: reactionDiffusionPresetEnum, spacing?: number, steps?: number, seed?: number, level?: number, feed?: number, kill?: number, gradePreset?: reactionDiffusionPresetEnum, gradeFeed?: number, gradeKill?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         curves?: patternCurvesEnum | undefined;
         face: F;
         margin?: number | undefined;
@@ -11635,7 +11796,7 @@ namespace OCCT {
         tolerance?: number | undefined;
     }
     abstract class ReactionDiffusionSharedDto<T> {
-        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        affectors?: Models_2.OCCT.PatternAffector<T>[] | undefined;
         combine?: patternCombineEnum | undefined;
         feed?: number | undefined;
         gradeFeed?: number | undefined;
@@ -12206,7 +12367,7 @@ namespace OCCT {
         up = "up"
     }
     class SheetMetalBendDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, offset?: number, bendRadius?: number, kFactor?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, offset?: number, bendRadius?: number, kFactor?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
@@ -12216,7 +12377,7 @@ namespace OCCT {
         kFactor?: number | undefined;
         name?: string | undefined;
         offset?: number | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         position?: sheetMetalFoldPositionEnum | undefined;
         to: Base.Point3;
     }
@@ -12231,11 +12392,11 @@ namespace OCCT {
         outsideTangents = "outsideTangents"
     }
     class SheetMetalBendLinesDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, kind?: sheetMetalBendLineEnum, bend?: string, lift?: number);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, kind?: sheetMetalBendLineEnum, bend?: string, lift?: number);
         bend?: string | undefined;
         kind?: sheetMetalBendLineEnum | undefined;
         lift?: number | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
     }
     class SheetMetalBendTableRowDto {
         constructor(thickness?: number, radius?: number, angle?: number, gives?: sheetMetalBendTableValueEnum, value?: number);
@@ -12254,13 +12415,13 @@ namespace OCCT {
         kFactor = "kFactor"
     }
     class SheetMetalCloseCornerDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, firstInsideFace?: F, firstEndFace?: F, secondInsideFace?: F, secondEndFace?: F, kind?: sheetMetalClosureEnum, gap?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, firstInsideFace?: F, firstEndFace?: F, secondInsideFace?: F, secondEndFace?: F, kind?: sheetMetalClosureEnum, gap?: number, name?: string);
         firstEndFace: F;
         firstInsideFace: F;
         gap?: number | undefined;
         kind?: sheetMetalClosureEnum | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         secondEndFace: F;
         secondInsideFace: F;
     }
@@ -12273,14 +12434,14 @@ namespace OCCT {
         underlap = "underlap"
     }
     class SheetMetalColorByKindDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, regionColor?: Base.Color, bendColor?: Base.Color, formedColor?: Base.Color, formColor?: Base.Color, wallColor?: Base.Color, insideColor?: Base.Color, outsideColor?: Base.Color, edgeColor?: Base.Color, tangentEdgeColor?: Base.Color);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, regionColor?: Base.Color, bendColor?: Base.Color, formedColor?: Base.Color, formColor?: Base.Color, wallColor?: Base.Color, insideColor?: Base.Color, outsideColor?: Base.Color, edgeColor?: Base.Color, tangentEdgeColor?: Base.Color);
         bendColor?: Base.Color | undefined;
         edgeColor?: Base.Color | undefined;
         formColor?: Base.Color | undefined;
         formedColor?: Base.Color | undefined;
         insideColor?: Base.Color | undefined;
         outsideColor?: Base.Color | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         regionColor?: Base.Color | undefined;
         tangentEdgeColor?: Base.Color | undefined;
         wallColor?: Base.Color | undefined;
@@ -12325,35 +12486,35 @@ namespace OCCT {
         round = "round"
     }
     class SheetMetalCutDto<T, F, W> {
-        constructor(part?: Models.OCCT.SheetPart<T>, face?: F, profiles?: W[], depth?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, face?: F, profiles?: W[], depth?: number, name?: string);
         depth?: number | undefined;
         face: F;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         profiles: W[];
     }
     class SheetMetalEdgeBetweenDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, first?: string, second?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, first?: string, second?: string);
         first: string;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         second: string;
     }
     class SheetMetalEdgeNearestDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, region?: string, point?: Base.Point3);
-        part: Models.OCCT.SheetPart<T>;
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, point?: Base.Point3);
+        part: Models_2.OCCT.SheetPart<T>;
         point: Base.Point3;
         region: string;
     }
     class SheetMetalEdgeTowardDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
         direction: Base.Vector3;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         region: string;
     }
     class SheetMetalEndFaceTowardDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string, direction?: Base.Vector3);
         direction: Base.Vector3;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         region: string;
     }
     enum sheetMetalFixedSideEnum {
@@ -12363,7 +12524,7 @@ namespace OCCT {
         right = "right"
     }
     class SheetMetalFlangeDto<T, F, E, W> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, extentStart?: number, extentEnd?: number, startSideAngle?: number, startSideOffset?: number, endSideAngle?: number, endSideOffset?: number, taperFrom?: sheetMetalTaperFromEnum, profile?: SheetMetalFlangeSegmentDto[], outline?: W, bendRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
@@ -12380,7 +12541,7 @@ namespace OCCT {
         lengthReference?: sheetMetalLengthReferenceEnum | undefined;
         name?: string | undefined;
         outline?: W | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         position?: sheetMetalFlangePositionEnum | undefined;
         profile?: SheetMetalFlangeSegmentDto[] | undefined;
         relief?: sheetMetalReliefEnum | undefined;
@@ -12401,7 +12562,7 @@ namespace OCCT {
         materialOutside = "materialOutside"
     }
     class SheetMetalFlangesDto<T, F, E> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edges?: E[], angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, gap?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, bendRadius?: number, kFactor?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edges?: E[], angle?: number, length?: number, direction?: sheetMetalBendDirectionEnum, lengthReference?: sheetMetalLengthReferenceEnum, position?: sheetMetalFlangePositionEnum, gap?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, bendRadius?: number, kFactor?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         cornerRelief?: sheetMetalCornerReliefEnum | undefined;
@@ -12414,7 +12575,7 @@ namespace OCCT {
         length?: number | undefined;
         lengthReference?: sheetMetalLengthReferenceEnum | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         position?: sheetMetalFlangePositionEnum | undefined;
     }
     class SheetMetalFlangeSegmentDto {
@@ -12430,7 +12591,7 @@ namespace OCCT {
         centerline = "centerline"
     }
     class SheetMetalFormDto<T, F, W> {
-        constructor(part?: Models.OCCT.SheetPart<T>, face?: F, kind?: sheetMetalFormEnum, points?: Base.Point3[], curves?: W[], along?: Base.Vector3, direction?: sheetMetalBendDirectionEnum, length?: number, width?: number, height?: number, depth?: number, diameter?: number, draft?: number, angle?: number, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, face?: F, kind?: sheetMetalFormEnum, points?: Base.Point3[], curves?: W[], along?: Base.Vector3, direction?: sheetMetalBendDirectionEnum, length?: number, width?: number, height?: number, depth?: number, diameter?: number, draft?: number, angle?: number, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
         along?: Base.Vector3 | undefined;
         angle?: number | undefined;
         bendRadius?: number | undefined;
@@ -12446,7 +12607,7 @@ namespace OCCT {
         kind?: sheetMetalFormEnum | undefined;
         length?: number | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         points?: Base.Point3[] | undefined;
         width?: number | undefined;
     }
@@ -12465,17 +12626,17 @@ namespace OCCT {
         louver = "louver"
     }
     class SheetMetalGussetDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, across?: string, positions?: number[], width?: number, depth?: number, bendRadius?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, across?: string, positions?: number[], width?: number, depth?: number, bendRadius?: number, name?: string);
         across: string;
         bendRadius?: number | undefined;
         depth?: number | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         positions: number[];
         width?: number | undefined;
     }
     class SheetMetalHemDto<T, F, E> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, edge?: E, style?: sheetMetalHemStyleEnum, length?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalHemPositionEnum, gap?: number, radius?: number, angle?: number, extentStart?: number, extentEnd?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, startCornerRelief?: sheetMetalCornerReliefEnum, startCornerReliefSize?: number, endCornerRelief?: sheetMetalCornerReliefEnum, endCornerReliefSize?: number, name?: string);
         angle?: number | undefined;
         direction?: sheetMetalBendDirectionEnum | undefined;
         edge: E;
@@ -12488,7 +12649,7 @@ namespace OCCT {
         kFactor?: number | undefined;
         length?: number | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         position?: sheetMetalHemPositionEnum | undefined;
         radius?: number | undefined;
         relief?: sheetMetalReliefEnum | undefined;
@@ -12517,10 +12678,10 @@ namespace OCCT {
         teardrop = "teardrop"
     }
     class SheetMetalJoinDto<T, F, E> {
-        constructor(first?: Models.OCCT.SheetPart<T>, firstInsideFace?: F, firstEdge?: E, second?: Models.OCCT.SheetPart<T>, secondInsideFace?: F, secondEdge?: E, bendRadius?: number, endRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
+        constructor(first?: Models_2.OCCT.SheetPart<T>, firstInsideFace?: F, firstEdge?: E, second?: Models_2.OCCT.SheetPart<T>, secondInsideFace?: F, secondEdge?: E, bendRadius?: number, endRadius?: number, kFactor?: number, relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, name?: string);
         bendRadius?: number | undefined;
         endRadius?: number | undefined;
-        first: Models.OCCT.SheetPart<T>;
+        first: Models_2.OCCT.SheetPart<T>;
         firstEdge: E;
         firstInsideFace: F;
         kFactor?: number | undefined;
@@ -12528,12 +12689,12 @@ namespace OCCT {
         relief?: sheetMetalReliefEnum | undefined;
         reliefDepth?: number | undefined;
         reliefWidth?: number | undefined;
-        second: Models.OCCT.SheetPart<T>;
+        second: Models_2.OCCT.SheetPart<T>;
         secondEdge: E;
         secondInsideFace: F;
     }
     class SheetMetalLanceDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, depth?: number, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, depth?: number, angle?: number, direction?: sheetMetalBendDirectionEnum, position?: sheetMetalFoldPositionEnum, fixed?: sheetMetalFixedSideEnum, kerf?: number, bendRadius?: number, kFactor?: number, name?: string);
         angle?: number | undefined;
         bendRadius?: number | undefined;
         depth?: number | undefined;
@@ -12544,7 +12705,7 @@ namespace OCCT {
         kerf?: number | undefined;
         kFactor?: number | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         position?: sheetMetalFoldPositionEnum | undefined;
         to: Base.Point3;
     }
@@ -12582,8 +12743,8 @@ namespace OCCT {
         outside = "outside"
     }
     class SheetMetalPartDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>);
-        part: Models.OCCT.SheetPart<T>;
+        constructor(part?: Models_2.OCCT.SheetPart<T>);
+        part: Models_2.OCCT.SheetPart<T>;
     }
     class SheetMetalPlateDto<F> extends SheetMetalStartSharedDto {
         constructor(face?: F, thickness?: number, side?: sheetMetalPlateSideEnum, bendRadius?: number, kFactor?: number, bendTable?: SheetMetalBendTableRowDto[], relief?: sheetMetalReliefEnum, reliefWidth?: number, reliefDepth?: number, cornerRelief?: sheetMetalCornerReliefEnum, cornerReliefSize?: number, minimumFlange?: number, minimumRadius?: number, name?: string);
@@ -12600,8 +12761,8 @@ namespace OCCT {
         front = "front"
     }
     class SheetMetalRegionDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, region?: string);
-        part: Models.OCCT.SheetPart<T>;
+        constructor(part?: Models_2.OCCT.SheetPart<T>, region?: string);
+        part: Models_2.OCCT.SheetPart<T>;
         region: string;
     }
     enum sheetMetalReliefEnum {
@@ -12615,32 +12776,32 @@ namespace OCCT {
         tear = "tear"
     }
     class SheetMetalRipDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, gap?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, from?: Base.Point3, to?: Base.Point3, gap?: number, name?: string);
         from: Base.Point3;
         gap?: number | undefined;
         insideFace: F;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         to: Base.Point3;
     }
     class SheetMetalRipEdgeDto<T, E> {
-        constructor(part?: Models.OCCT.SheetPart<T>, edge?: E, gap?: number, name?: string);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, edge?: E, gap?: number, name?: string);
         edge: E;
         gap?: number | undefined;
         name?: string | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
     }
     class SheetMetalRoleDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, role?: string);
-        part: Models.OCCT.SheetPart<T>;
+        constructor(part?: Models_2.OCCT.SheetPart<T>, role?: string);
+        part: Models_2.OCCT.SheetPart<T>;
         role: string;
     }
     class SheetMetalRoundCornersDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, size?: number, kind?: sheetMetalCornerKindEnum, style?: sheetMetalCornerStyleEnum, at?: Base.Point3[]);
         at?: Base.Point3[] | undefined;
         insideFace: F;
         kind?: sheetMetalCornerKindEnum | undefined;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         size?: number | undefined;
         style?: sheetMetalCornerStyleEnum | undefined;
     }
@@ -12667,9 +12828,9 @@ namespace OCCT {
         thickness?: number | undefined;
     }
     class SheetMetalTabDto<T, F> {
-        constructor(part?: Models.OCCT.SheetPart<T>, insideFace?: F, tab?: F);
+        constructor(part?: Models_2.OCCT.SheetPart<T>, insideFace?: F, tab?: F);
         insideFace: F;
-        part: Models.OCCT.SheetPart<T>;
+        part: Models_2.OCCT.SheetPart<T>;
         tab: F;
     }
     enum sheetMetalTaperFromEnum {
@@ -12679,8 +12840,8 @@ namespace OCCT {
         tangent = "tangent"
     }
     class SheetMetalTransformDto<T> {
-        constructor(part?: Models.OCCT.SheetPart<T>, transformation?: Base.TransformMatrix | Base.TransformMatrixes);
-        part: Models.OCCT.SheetPart<T>;
+        constructor(part?: Models_2.OCCT.SheetPart<T>, transformation?: Base.TransformMatrix | Base.TransformMatrixes);
+        part: Models_2.OCCT.SheetPart<T>;
         transformation: Base.TransformMatrix | Base.TransformMatrixes;
     }
     // @beta
@@ -12781,8 +12942,8 @@ namespace OCCT {
         to?: Base.Point2 | undefined;
     }
     class SketchPenDto {
-        constructor(commands?: Models.OCCT.SketchCommand[], start?: Base.Point2, frame?: Base.Frame, makeFace?: boolean);
-        commands: Models.OCCT.SketchCommand[];
+        constructor(commands?: Models_2.OCCT.SketchCommand[], start?: Base.Point2, frame?: Base.Frame, makeFace?: boolean);
+        commands: Models_2.OCCT.SketchCommand[];
         frame?: Base.Frame | undefined;
         makeFace?: boolean | undefined;
         start?: Base.Point2 | undefined;
@@ -13470,15 +13631,15 @@ namespace OCCT {
         random = "random"
     }
     class VoronoiSeeds2dDto<F, T> extends VoronoiSeedsSharedDto<T> {
-        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(face?: F, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         face: F;
     }
     class VoronoiSeeds3dDto<T> extends VoronoiSeedsSharedDto<T> {
-        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
+        constructor(shape?: T, method?: voronoiSeedMethodEnum, count?: number, spacing?: number, jitter?: number, maxSpacing?: number, minSpacing?: number, relax?: number, seed?: number, fieldResolution?: number, affectors?: Models_2.OCCT.PatternAffector<T>[], combine?: patternCombineEnum);
         shape: T;
     }
     abstract class VoronoiSeedsSharedDto<T> {
-        affectors?: Models.OCCT.PatternAffector<T>[] | undefined;
+        affectors?: Models_2.OCCT.PatternAffector<T>[] | undefined;
         combine?: patternCombineEnum | undefined;
         count?: number | undefined;
         fieldResolution?: number | undefined;
@@ -14660,6 +14821,8 @@ namespace OCCT_3 {
     type UnionDto<T> = WithDefaults<Inputs_2.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
+    // @deprecated (undocumented)
+    type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     // (undocumented)
     type VoronoiBeams2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
@@ -14672,6 +14835,8 @@ namespace OCCT_3 {
     type VoronoiCompSolidDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiCompSolidDto<T>, "weights" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
     type VoronoiDelaunay2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiDelaunay2dDto<F>, "weights" | "output" | "outsideSeeds" | "coincidentSeeds">;
+    // @deprecated (undocumented)
+    type VoronoiFieldDto<T> = PatternFieldDto<T>;
     // (undocumented)
     type VoronoiFoamDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFoamDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "windows" | "windowScale" | "windowInset" | "wallWindows" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
@@ -14709,7 +14874,7 @@ namespace OCCT_3 {
 }
 
 // @public
-namespace Point {
+namespace Point_2 {
     class ArcThroughThreePointsDto {
         constructor(start?: Base.Point3, middle?: Base.Point3, end?: Base.Point3, segments?: number);
         end: Base.Point3;
@@ -15161,6 +15326,7 @@ declare namespace Resolved {
         Asset_2 as Asset,
         CSV_2 as CSV,
         JSON_3 as JSON,
+        Look_2 as Look,
         JSCAD_2 as JSCAD,
         Manifold_2 as Manifold,
         IFC_2 as IFC,
@@ -15267,7 +15433,7 @@ export interface TagInterface {
 }
 
 // @public
-namespace Text_2 {
+namespace Text_3 {
     class TextConcatDto {
         constructor(texts?: string[]);
         texts?: string[] | undefined;
@@ -15280,6 +15446,24 @@ namespace Text_2 {
         constructor(text?: string, values?: string[]);
         text?: string | undefined;
         values?: string[] | undefined;
+    }
+    // @beta
+    class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base.Color, background?: Base.Color, backgroundOpacity?: number, align?: Base.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number);
+        align?: Base.horizontalAlignEnum | undefined;
+        background?: Base.Color | undefined;
+        backgroundOpacity?: number | undefined;
+        color?: Base.Color | undefined;
+        fit?: boolean | undefined;
+        font?: Uint8Array | undefined;
+        height?: number | undefined;
+        letterHeight?: number | undefined;
+        letterSpacing?: number | undefined;
+        lineSpacing?: number | undefined;
+        padding?: number | undefined;
+        strokeWidth?: number | undefined;
+        text?: string | undefined;
+        width?: number | undefined;
     }
     class TextIndexDto {
         constructor(text?: string, index?: number);
@@ -15375,6 +15559,8 @@ namespace Text_4 {
     type TextDto = WithDefaults<Inputs_8.Text.TextDto, "text">;
     // (undocumented)
     type TextFormatDto = WithDefaults<Inputs_8.Text.TextFormatDto, "text" | "values">;
+    // (undocumented)
+    type TextImageDto = WithDefaults<Inputs_8.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
     // (undocumented)
     type TextIndexDto = WithDefaults<Inputs_8.Text.TextIndexDto, "text" | "index">;
     // (undocumented)

@@ -28,9 +28,9 @@ frame axes, arcs, polygons, paths, triangulation, sparse rows, input checks), `m
 `bitbybit.nurbs`, one theme per file), `subd/` (the cage connectivity, subdivision rules and limit
 masks behind `bitbybit.subd`), `curves/` (NURBS evaluation and curve forms in the point lists
 the IFC builder and the drawing model carry, run on `nurbs/`; adaptive surface meshing), `color/`,
-`text/` (the stroke font: glyphs, composed accents, advances and ink; the wording of counts) and `files/` (zip, gzip,
-inflate, crc32, glb, stl, and the drawing model with its DXF and SVG writers and readers, whose
-public classes are the `io` service). A helper never sits loose beside
+`text/` (the stroke font: glyphs, composed accents, advances and ink; text drawn into an image; the wording of
+counts) and `files/` (zip, gzip, inflate, deflate, crc32, base64, glb, stl, png, the TrueType font reader, and the
+drawing model with its DXF and SVG writers and readers, whose public classes are the `io` service). A helper never sits loose beside
 them. The helper itself is not public API, the service method that wraps it is: base is the toolbox
 people building 3D apps reach for, so a generic helper is exposed (DTO, JSDoc, example) and a service
 never keeps a second copy of the arithmetic. `lib/api/services/helpers/exposure.json` records for

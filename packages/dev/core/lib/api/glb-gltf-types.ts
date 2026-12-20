@@ -87,6 +87,18 @@ export interface GltfTextureSource {
     source: number;
 }
 
+export interface GltfSamplerOut {
+    magFilter: number;
+    minFilter: number;
+    wrapS: number;
+    wrapT: number;
+}
+
+export interface GltfImageSource {
+    source: number;
+    extension: string | undefined;
+}
+
 export interface GltfTextureOut {
     sampler: number;
     source?: number;

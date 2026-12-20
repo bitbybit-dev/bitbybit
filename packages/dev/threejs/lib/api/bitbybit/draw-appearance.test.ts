@@ -12,7 +12,7 @@ import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker/lib";
 import { mockOCCTBoxDecomposedMesh, mockOCCTBoxMeshBuffers } from "../__mocks__/test-data";
 import { meshBuffersOf } from "../__mocks__/mesh-buffers";
 import type { KeptDesignMesh } from "@bitbybit-dev/core";
-import { partialMock } from "../__mocks__/test-helpers";
+import { partialMock, testLook } from "../__mocks__/test-helpers";
 import { Context } from "../context";
 import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
@@ -112,7 +112,7 @@ describe("drawing shapes with their appearance and design builds", () => {
         occtWorkerManager = new OCCTWorkerManager();
         const vector = new Vector(new MathBitByBit(), new GeometryHelper());
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), vector, jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
-        draw = new Draw(drawHelper, context, new Tag(context));
+        draw = new Draw(drawHelper, context, new Tag(context), testLook());
         workerCall = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => mockOCCTBoxMeshBuffers())));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });

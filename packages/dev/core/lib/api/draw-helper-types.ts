@@ -67,6 +67,7 @@ export interface LookMeshMerge extends Pick<MeshMerge, "flipNormals" | "reverseW
      * Whether the scene shows the numbers in a left-handed system, as a default Babylon.js scene
      * does: the images of the looks are then laid as on the model mirrored across its YZ plane, as
      * a file written from it holds it, so they read the right way round there.
+     * Experimental: its shape may still change.
      * @beta
      */
     readonly leftHanded?: boolean;

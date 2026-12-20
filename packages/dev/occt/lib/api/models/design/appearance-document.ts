@@ -1,5 +1,5 @@
 import type { Base } from "../../inputs";
-import type { DesignEdgeReference, DesignFrame, DesignNumber } from "./document";
+import type { DesignEdgeReference, DesignFaceReference, DesignFrame, DesignNumber, DesignPoint } from "./document";
 
 /**
  * An image a look draws: `asset`, the id of one of the document's assets. The build hands on the
@@ -13,7 +13,7 @@ export interface DesignImage {
 
 /**
  * An image a look draws, with how strongly: `strength` scales a normal map's bumps and how dark an
- * occlusion map shades, from 0, 1 when left out.
+ * occlusion map shades, from 0 (at most 1 for an occlusion map), 1 when left out.
  * @beta
  */
 export interface DesignWeightedImage extends DesignImage {
@@ -55,4 +55,56 @@ export interface DesignMapping {
     mode: `${Base.uvMappingEnum}`;
     frame?: DesignFrame;
     align?: DesignEdgeReference;
+}
+
+/**
+ * Text a decal draws in place of an image, as large as fits the decal's size inside `padding`, a
+ * share of its shorter side from 0 to 0.5, 0.1 when left out. `text` is plain text of at most 10000
+ * characters, a line break starting a new line. `font` is the id of one of the document's TrueType
+ * font assets (`font/ttf`); left out, the built-in line font draws the text, its strokes
+ * `strokeWidth` of the letter height wide, from 0 to 1, 0.12 when left out. `color` is the letters'
+ * color, black when left out, and `background` the color behind them, white when left out, shown
+ * as far as `backgroundOpacity` says, from 0, the default, to 1. `align` lines up lines of
+ * different length, `center` when left out; `lineSpacing`, 1.4 when left out, and `letterSpacing`,
+ * 0 when left out, are multiples of the letter height. `resolution` is how many pixels the image
+ * takes along the decal's longer side, a whole number from 16 to 4096, 1024 when left out. Every
+ * value is written as it is, never as an expression.
+ * @beta
+ */
+export interface DesignDecalText {
+    text: string;
+    font?: string;
+    color?: string;
+    background?: string;
+    backgroundOpacity?: number;
+    align?: `${Base.horizontalAlignEnum}`;
+    lineSpacing?: number;
+    letterSpacing?: number;
+    padding?: number;
+    strokeWidth?: number;
+    resolution?: number;
+}
+
+/**
+ * An image laid on faces of a part like a sticker: `asset`, the id of one of the document's image
+ * assets, or `text`, text drawn into the image, exactly one of the two, on the faces `on` names. It
+ * is centered where those faces come nearest `origin`, the document's origin when left out, facing
+ * out of the face there, with the image's right along `direction` laid into the face; `direction`
+ * may be left out where the face there faces along a world axis (it is then X, or Y on a face facing
+ * along X). `size` is the width and height the image covers in the document's length unit,
+ * `rotation` turns it counterclockwise in degrees, and `opacity`, from 0 to 1, fades it, 1 when left
+ * out. It bends round curved faces and follows its faces through rebuilds as references do. Only a
+ * part's look takes decals.
+ * @beta
+ */
+export interface DesignDecal {
+    id: string;
+    asset?: string;
+    text?: DesignDecalText;
+    on: DesignFaceReference;
+    origin?: DesignPoint;
+    direction?: DesignPoint;
+    size: [DesignNumber, DesignNumber];
+    rotation?: DesignNumber;
+    opacity?: DesignNumber;
 }

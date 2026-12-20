@@ -1,7 +1,7 @@
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type * as Models from "../../api/models";
 import { cleanedUpOnError, DesignProblem, pointer } from "./problems";
-import { connectorFrame, contextOf, edgeFrame, unitOfDocument } from "./helpers";
+import { connectorFrame, contextOf, decalFrame, edgeFrame, unitOfDocument } from "./helpers";
 import { connectorMembers } from "./connectors";
 import { resolveEdges, resolveFaces } from "./references";
 import * as Inputs from "../../api/inputs";
@@ -11,12 +11,11 @@ import { bodyKey } from "./state";
 import { designFrameOf } from "./placement";
 import { declaredValues, numberOf, parametersIn, propertyValue, textOf } from "./values";
 import { buildKeyOf, itemKeyOf, versionOf } from "./identity";
-import { DIMENSIONS } from "./constants";
+import { DECAL_TEXT_DEFAULTS, DIMENSIONS, HEX_COLOR, MAP_STRENGTHS } from "./constants";
 import { builtSheetOf, gaugeOf } from "./sheet-features";
 import { isSheetStart } from "./sheet-kinds";
 import type { SheetStartFeature } from "./sheet-types";
 
-const COLOR = /^#[0-9a-fA-F]{6}$/;
 
 const Z_UP_GROUND: Inputs.Base.Frame = { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] };
 
@@ -45,7 +44,7 @@ function propertiesOf(properties: Models.OCCT.DesignProperties | undefined, path
 
 function colourOf(value: Models.OCCT.DesignText, path: string, run: DesignRun): string {
     const colour = textOf(value, run.parameters, path);
-    if (!COLOR.test(colour)) {
+    if (!HEX_COLOR.test(colour)) {
         throw new DesignProblem(path, `a colour is #rrggbb, not ${JSON.stringify(colour)}`);
     }
     return colour;
@@ -62,11 +61,7 @@ function lookOf(look: Look, path: string, run: DesignRun, ground: Inputs.Base.Fr
     for (const key of ["metallic", "roughness", "opacity"] as const) {
         const value = look[key];
         if (value !== undefined) {
-            const number = numberOf(value, run.parameters, pointer(path, key));
-            if (number < 0 || number > 1) {
-                throw new DesignProblem(pointer(path, key), `${key} is from 0 to 1, not ${number}`);
-            }
-            built[key] = number;
+            built[key] = shareOf(value, key, path, run);
         }
     }
     if (look.emissiveStrength !== undefined) {
@@ -89,31 +84,58 @@ function twoNumbersOf(pair: readonly [Models.OCCT.DesignNumber, Models.OCCT.Desi
     return [numberOf(pair[0], run.parameters, pointer(path, 0)), numberOf(pair[1], run.parameters, pointer(path, 1))];
 }
 
-function imageOf(image: Models.OCCT.DesignImage, run: DesignRun): Models.OCCT.DesignBuiltImage {
-    const asset = run.declaredAssets.find(declared => declared.id === image.asset)!;
+function assetFileOf(id: string, run: DesignRun): Models.OCCT.DesignBuiltImage {
+    const asset = run.declaredAssets.find(declared => declared.id === id)!;
     return { url: asset.uri, ...(asset.sha256 === undefined ? {} : { sha256: asset.sha256 }) };
 }
 
-function weightedImageOf(image: Models.OCCT.DesignWeightedImage, path: string, run: DesignRun): Models.OCCT.DesignBuiltWeightedImage {
+function imageOf(image: Models.OCCT.DesignImage, run: DesignRun): Models.OCCT.DesignBuiltImage {
+    return assetFileOf(image.asset, run);
+}
+
+function decalTextOf(text: Models.OCCT.DesignDecalText, run: DesignRun): Models.OCCT.DesignBuiltDecalText {
+    const { font, ...values } = text;
+    const given = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Omit<Models.OCCT.DesignDecalText, "font">;
+    return { ...DECAL_TEXT_DEFAULTS, ...given, ...(font === undefined ? {} : { font: assetFileOf(font, run) }) };
+}
+
+function decalPictureOf(decal: Models.OCCT.DesignDecal, run: DesignRun): Pick<Models.OCCT.DesignBuiltDecal, "image" | "text"> {
+    return decal.text === undefined ? { image: assetFileOf(decal.asset!, run) } : { text: decalTextOf(decal.text, run) };
+}
+
+function weightedImageOf(image: Models.OCCT.DesignWeightedImage, key: keyof typeof MAP_STRENGTHS, path: string, run: DesignRun): Models.OCCT.DesignBuiltWeightedImage {
     const built = imageOf(image, run);
     if (image.strength === undefined) {
         return built;
     }
     const strength = numberOf(image.strength, run.parameters, pointer(path, "strength"));
-    if (strength < 0) {
-        throw new DesignProblem(pointer(path, "strength"), `a strength is from 0, not ${strength}`);
+    const limit = MAP_STRENGTHS[key];
+    if (strength < 0 || strength > limit.most) {
+        throw new DesignProblem(pointer(path, "strength"), `${limit.range}, not ${strength}`);
     }
     return { ...built, strength };
 }
 
-function mapsOf(maps: Models.OCCT.DesignMaps, path: string, run: DesignRun): Models.OCCT.DesignBuiltMaps {
-    const size = twoNumbersOf(maps.size, pointer(path, "size"), run);
+function sizeOf(pair: readonly [Models.OCCT.DesignNumber, Models.OCCT.DesignNumber], path: string, run: DesignRun): Inputs.Base.Vector2 {
+    const size = twoNumbersOf(pair, path, run);
     size.forEach((side, index) => {
         if (side <= 0) {
-            throw new DesignProblem(pointer(path, "size", index), `a size is above 0, not ${side}`);
+            throw new DesignProblem(pointer(path, index), `a size is above 0, not ${side}`);
         }
     });
-    const built: Models.OCCT.DesignBuiltMaps = { size };
+    return size;
+}
+
+function shareOf(value: Models.OCCT.DesignNumber, key: string, path: string, run: DesignRun): number {
+    const number = numberOf(value, run.parameters, pointer(path, key));
+    if (number < 0 || number > 1) {
+        throw new DesignProblem(pointer(path, key), `${key} is from 0 to 1, not ${number}`);
+    }
+    return number;
+}
+
+function mapsOf(maps: Models.OCCT.DesignMaps, path: string, run: DesignRun): Models.OCCT.DesignBuiltMaps {
+    const built: Models.OCCT.DesignBuiltMaps = { size: sizeOf(maps.size, pointer(path, "size"), run) };
     if (maps.rotation !== undefined) {
         built.rotation = numberOf(maps.rotation, run.parameters, pointer(path, "rotation"));
     }
@@ -129,7 +151,7 @@ function mapsOf(maps: Models.OCCT.DesignMaps, path: string, run: DesignRun): Mod
     for (const key of ["normal", "orm"] as const) {
         const image = maps[key];
         if (image !== undefined) {
-            built[key] = weightedImageOf(image, pointer(path, key), run);
+            built[key] = weightedImageOf(image, key, pointer(path, key), run);
         }
     }
     return built;
@@ -140,6 +162,18 @@ function mappingOf(mapping: Models.OCCT.DesignMapping, path: string, run: Design
         ? edgeFrame(mapping.align, body, pointer(path, "align"), run)
         : mapping.frame === undefined ? ground : designFrameOf(mapping.frame, run.parameters, pointer(path, "frame"), run.base);
     return { mode: mapping.mode, ...(frame === undefined ? {} : { frame }) };
+}
+
+function decalOf(decal: Models.OCCT.DesignDecal, path: string, body: BodyState, run: DesignRun): Models.OCCT.DesignBuiltDecal {
+    const faces = resolveFaces(decal.on, contextOf(body, run), pointer(path, "on"));
+    const built: Models.OCCT.DesignBuiltDecal = { id: decal.id, ...decalPictureOf(decal, run), faces, frame: decalFrame(decal, faces, body, path, run), size: sizeOf(decal.size, pointer(path, "size"), run) };
+    if (decal.rotation !== undefined) {
+        built.rotation = numberOf(decal.rotation, run.parameters, pointer(path, "rotation"));
+    }
+    if (decal.opacity !== undefined) {
+        built.opacity = shareOf(decal.opacity, "opacity", path, run);
+    }
+    return built;
 }
 
 function groundOf(document: Models.OCCT.DesignPartDocument): Inputs.Base.Frame | undefined {
@@ -217,9 +251,14 @@ function appearanceOf(part: Models.OCCT.DesignPart, partPath: string, material: 
         }));
         return resolved === undefined ? [] : [resolved];
     });
+    const decalEntries = part.appearance?.decals;
+    const decals = (decalEntries ?? []).flatMap((entry, index) => {
+        const resolved = attempt(issues, () => decalOf(entry, pointer(partPath, "appearance", "decals", index), body, run));
+        return resolved === undefined ? [] : [resolved];
+    });
     const merged: BuiltLook = { ...fromMaterial, ...fromPart };
     const look = withGroundMapping(merged, ground, merged.maps !== undefined || faces.some(face => face.material === undefined && face.maps !== undefined));
-    return { ...look, faces, ...(edgeEntries === undefined ? {} : { edges }) };
+    return { ...look, faces, ...(edgeEntries === undefined ? {} : { edges }), ...(decalEntries === undefined ? {} : { decals }) };
 }
 
 function declaredParts(document: Models.OCCT.DesignPartDocument, run: DesignRun): Models.OCCT.DesignPart[] {

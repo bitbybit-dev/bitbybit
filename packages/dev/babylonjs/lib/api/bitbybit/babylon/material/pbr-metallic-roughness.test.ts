@@ -59,6 +59,14 @@ describe("BabylonMaterialPbrMetallicRoughness", () => {
             expect(material.zOffset).toBe(3);
         });
 
+        it("should blend a see-through material over what is behind it by its alpha rather than add its colour to it", () => {
+            // Act
+            const material = materialFor((inputs) => { inputs.alpha = 0.5; });
+
+            // Assert
+            expect([material.alpha, material.alphaMode]).toStrictEqual([0.5, BABYLON.Constants.ALPHA_COMBINE]);
+        });
+
         it("should emit light of its own only when it was given an emissive colour", () => {
             // Act
             const emitting = materialFor((inputs) => { inputs.emissiveColor = "#00ff00"; });

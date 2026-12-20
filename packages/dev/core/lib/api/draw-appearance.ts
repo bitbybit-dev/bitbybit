@@ -3,6 +3,8 @@ import type * as Models from "./models";
 import { mergedMeshBuffers } from "./mesh-buffers";
 import type { LookMeshMerge, MeshMerge, MeshPart } from "./draw-helper-types";
 import { lookMapsKeyOf, lookUvsOf } from "./draw-look-maps";
+import { decalMeshesOf } from "./draw-decals";
+import type { DecalMesh, DecalSpan } from "./draw-decals-types";
 
 /**
  * A kernel shape with the looks to draw it in: a base look for the whole shape and groups of faces
@@ -36,11 +38,13 @@ export interface FaceLook {
     emissiveStrength?: number | undefined;
     /**
      * The images the faces draw.
+     * Experimental: its shape may still change.
      * @beta
      */
     maps?: Models.OCCT.DesignBuiltMaps | undefined;
     /**
      * How the images are laid on the faces.
+     * Experimental: its shape may still change.
      * @beta
      */
     mapping?: Models.OCCT.DesignBuiltMapping | undefined;
@@ -83,9 +87,10 @@ export interface LookSpan {
 }
 
 /**
- * The faces of every look in one set of flat arrays a renderer uploads, look after look, with where
- * each look and each face's triangles are. `uvs`, two numbers per vertex, is there only when a look
- * draws images, and holds zeros on the faces of the looks that draw none.
+ * The faces of every look in one set of flat arrays a renderer uploads, look after look, then the
+ * decals, with where each look, each decal and each face's triangles are. `uvs`, two numbers per
+ * vertex, is there only when a look draws images or a decal is drawn, and holds zeros on the faces
+ * of the looks that draw none.
  */
 export interface LookedMesh {
     positions: Float32Array;
@@ -94,6 +99,12 @@ export interface LookedMesh {
     uvs?: Float32Array | undefined;
     looks: LookSpan[];
     faceRanges: FaceRange[];
+    /**
+     * Where each decal sits, after the looks; there only when a decal is drawn.
+     * Experimental: its shape may still change.
+     * @beta
+     */
+    decals?: DecalSpan[] | undefined;
 }
 
 /** Where the segments of one edge sit among the segments of a shape: `start` and `count` in segments. */
@@ -260,9 +271,10 @@ function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
  * look that no face wears. A look whose own values give a base color image and no color is white,
  * one giving an occlusion-roughness-metalness image and no metalness or roughness takes 1 for
  * them, and one giving an emissive image and no emissive color gives off white, so the images show
- * as they are; a look that gives no images takes those of the part, with their mapping. An entry
- * that names the `material` its faces wear lies over `fallbackColor` instead, taking nothing of the
- * part's look.
+ * as they are; a look that gives no images takes those of the part, with their mapping, and one
+ * that gives images of its own takes only the values the part gives, not those its images give it.
+ * An entry that names the `material` its faces wear lies over `fallbackColor` instead, taking
+ * nothing of the part's look.
  * @param appearance - The appearance of the shape, or undefined for one look in `fallbackColor`
  * @param faces - The indexes of the faces the mesh has
  * @param fallbackColor - The color of faces the appearance gives none
@@ -271,9 +283,10 @@ function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
 export function lookGroupsOf(appearance: Models.OCCT.DesignBuiltAppearance | undefined, faces: readonly number[], fallbackColor: string): LookGroup[] {
     const plain: FaceLook = { color: fallbackColor, opacity: 1 };
     const base = lookOver(appearance, plain);
+    const bare = appearance?.maps === undefined ? base : lookOver({ ...appearance, maps: undefined }, plain);
     const lookOfFace = new Map<number, FaceLook>();
     for (const entry of appearance?.faces ?? []) {
-        const look = lookOver(entry, entry.material === undefined ? base : plain);
+        const look = lookOver(entry, entry.material !== undefined ? plain : entry.maps === undefined ? base : bare);
         for (const face of entry.indexes) {
             lookOfFace.set(face, look);
         }
@@ -434,17 +447,21 @@ export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[],
  * an engine that reads them clockwise; with `flipNormals` the normals are turned round, as the back
  * of the faces needs them, and otherwise they stay as the faces give them. When a look draws images
  * the mesh carries texture coordinates, laid as `lookUvsOf` lays them, the same on either side, for
- * a left-handed scene with `leftHanded`.
+ * a left-handed scene with `leftHanded`. The `decals` follow the looks, laid as `decalMeshesOf` lays
+ * them and wound as the faces are, each with its span, and their triangles join the ranges of the
+ * faces they lie on, so what finds a face by a triangle finds the face under a decal.
  * @param mesh - The mesh whose faces are merged
  * @param groups - The looks and their faces
  * @param winding - Whether to wind every triangle the other way, whether to turn the normals round and whether to lay images for a left-handed scene
- * @returns The merged mesh, the span of each look it holds and the range of each face
+ * @param decals - The decals to draw on the faces, none when left out
+ * @returns The merged mesh, the span of each look and decal it holds and the range of each face
  */
-export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding: LookMeshMerge = {}): LookedMesh {
+export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding: LookMeshMerge = {}, decals: readonly Models.OCCT.DesignBuiltDecal[] = []): LookedMesh {
     const faces = facesOfLooks(mesh, groups);
     const drawn = groups.flatMap((group, at) => faces[at]!.some(face => face.triIndexes.length > 0) ? [{ group, faces: faces[at]! }] : []);
     const drawnFaces = drawn.flatMap(look => look.faces);
-    const { positions, normals, indices } = mergedMeshBuffers(drawnFaces.map(meshPartOf), winding);
+    const decalMeshes = decalMeshesOf(mesh, decals, winding.leftHanded === true);
+    const { positions, normals, indices, uvs: decalUvs } = mergedMeshBuffers([...drawnFaces.map(meshPartOf), ...decalMeshes], winding);
     let vertexStart = 0;
     let indexStart = 0;
     const looks = drawn.map((look): LookSpan => {
@@ -459,8 +476,23 @@ export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[],
         indexStart += span.indexCount;
         return span;
     });
-    const uvs = lookUvsOf(drawn.map(look => ({ look: look.group.look, faces: look.faces })), winding.leftHanded === true);
-    return { positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), looks, faceRanges: faceRangesOf(drawnFaces) };
+    const decalSpans = decalMeshes.map((decal): DecalSpan => {
+        const span = { decal: decal.decal, vertexStart, vertexCount: decal.positions.length / POSITION_SIZE, indexStart, indexCount: decal.indices.length };
+        vertexStart += span.vertexCount;
+        indexStart += span.indexCount;
+        return span;
+    });
+    const lookUvs = lookUvsOf(drawn.map(look => ({ look: look.group.look, faces: look.faces })), winding.leftHanded === true);
+    if (decalUvs !== undefined && lookUvs !== undefined) {
+        decalUvs.set(lookUvs);
+    }
+    const uvs = decalUvs ?? lookUvs;
+    const faceRanges = [...faceRangesOf(drawnFaces), ...decalFaceRangesOf(decalMeshes, decalSpans)];
+    return { positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), looks, faceRanges, ...(decalSpans.length === 0 ? {} : { decals: decalSpans }) };
+}
+
+function decalFaceRangesOf(decals: readonly DecalMesh[], spans: readonly DecalSpan[]): FaceRange[] {
+    return decals.flatMap((decal, at) => decal.faceRanges.map(range => ({ ...range, start: range.start + spans[at]!.indexStart })));
 }
 
 /**

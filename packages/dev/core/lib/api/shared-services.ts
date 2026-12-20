@@ -11,6 +11,7 @@ import { Time } from "./bitbybit/time";
 import { Asset } from "./bitbybit/asset";
 import { JSONBitByBit } from "./bitbybit/json";
 import { CSVBitByBit } from "./bitbybit/csv";
+import { Look } from "./bitbybit/look";
 import { Verb } from "./bitbybit/verb/verb";
 import { OCCTW } from "./bitbybit/occt/occt";
 import { IFCW } from "./bitbybit/ifc/ifc";
@@ -61,6 +62,7 @@ export function createSharedServices(context: ContextBase): SharedServices {
         logic: base.logic,
         json: new JSONBitByBit(context),
         csv: new CSVBitByBit(),
+        look: new Look(base.math, base.vector),
         text: base.textService,
         dates: base.dates,
         mesh: base.mesh,

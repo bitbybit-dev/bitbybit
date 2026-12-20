@@ -10,7 +10,7 @@ import { JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker/lib";
 import type { MeshBasicMaterial } from "three";
 import { Group, InstancedMesh, Mesh, MeshPhongMaterial, Scene } from "three";
-import { flatOf, partialMock } from "../__mocks__/test-helpers";
+import { flatOf, partialMock, testLook } from "../__mocks__/test-helpers";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import * as THREE from "three";
 import * as Inputs from "../inputs";
@@ -55,7 +55,7 @@ describe("Draw unit tests", () => {
         const drawHelper = new DrawHelper(context, solidText, vector, jscadWorkerManager, manifoldWorkerManager, occtWorkerManager);
         context.scene = new Scene();
         tag = new Tag(context);
-        draw = new Draw(drawHelper, context, tag);
+        draw = new Draw(drawHelper, context, tag, testLook());
     });
 
     describe("Draw point and points tests", () => {
@@ -1074,7 +1074,7 @@ describe("Draw unit tests", () => {
             context.scene = scene;
             const jscad = new JSCADWorkerManager();
             const helper = new DrawHelper(context, new JSCADText(jscad), new Vector(new MathBitByBit(), new GeometryHelper()), jscad, new ManifoldWorkerManager(), new OCCTWorkerManager());
-            indexedDraw = new Draw(helper, context, new Tag(context));
+            indexedDraw = new Draw(helper, context, new Tag(context), testLook());
         });
 
         const surfaceOf = (group: THREE.Object3D): THREE.Mesh => group.children[0] as THREE.Mesh;

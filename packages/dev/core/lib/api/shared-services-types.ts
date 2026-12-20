@@ -8,6 +8,7 @@ import type { Time } from "./bitbybit/time";
 import type { Asset } from "./bitbybit/asset";
 import type { JSONBitByBit } from "./bitbybit/json";
 import type { CSVBitByBit } from "./bitbybit/csv";
+import type { Look } from "./bitbybit/look";
 import type { Verb } from "./bitbybit/verb/verb";
 import type { OCCTW } from "./bitbybit/occt/occt";
 import type { IFCW } from "./bitbybit/ifc/ifc";
@@ -40,6 +41,7 @@ export interface SharedServices {
     logic: Logic;
     json: JSONBitByBit;
     csv: CSVBitByBit;
+    look: Look;
     text: TextBitByBit;
     dates: Dates;
     mesh: MeshBitByBit;

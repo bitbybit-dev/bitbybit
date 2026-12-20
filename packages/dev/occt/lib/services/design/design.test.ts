@@ -1325,7 +1325,7 @@ describe("OCCT design documents", () => {
             expect(veneered!.faces[0]!.mapping).toEqual({ mode: "auto", frame: zGround });
         });
 
-        it("should report a size not above 0, a negative strength and a frame whose direction lies along its normal, and keep the material's look", () => {
+        it("should report a size not above 0, a negative strength, an occlusion strength above 1 and a frame whose direction lies along its normal, and keep the material's look", () => {
             // Arrange
             const check = { asset: "check" };
             const document: Document = {
@@ -1336,6 +1336,8 @@ describe("OCCT design documents", () => {
                     { id: "flat", body: "plate", material: "steel", appearance: { color: "#ff0000", maps: { size: [100, "height - 10"], baseColor: check } } },
                     { id: "dull", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], normal: { ...check, strength: "-height" } } } },
                     { id: "edgewise", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], baseColor: check }, mapping: { mode: "planar", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [0, 0, 2] } } } },
+                    { id: "shaded", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], orm: { ...check, strength: 2 } } } },
+                    { id: "bumpy", body: "plate", material: "steel", appearance: { maps: { size: [100, 100], normal: { ...check, strength: 3 } } } },
                 ],
             };
 
@@ -1343,11 +1345,13 @@ describe("OCCT design documents", () => {
             const result = occt.design.build({ document });
 
             // Assert
-            expect(result.parts.map(part => part.appearance)).toEqual([0, 1, 2].map(() => ({ color: "#808080", faces: [] })));
+            expect(result.parts.slice(0, 4).map(part => part.appearance)).toEqual([0, 1, 2, 3].map(() => ({ color: "#808080", faces: [] })));
+            expect(result.parts[4]!.appearance!.maps!.normal).toEqual({ url: "textures/check.png", strength: 3 });
             expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([
                 ["/parts/0/appearance/maps/size/1", "a size is above 0, not 0"],
                 ["/parts/1/appearance/maps/normal/strength", "a strength is from 0, not -10"],
                 ["/parts/2/appearance/mapping/frame/direction", "the direction lies along the normal: the x axis needs a direction across it"],
+                ["/parts/3/appearance/maps/orm/strength", "an occlusion strength is from 0 to 1, not 2"],
             ]);
         });
 

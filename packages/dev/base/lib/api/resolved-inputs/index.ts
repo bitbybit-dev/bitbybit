@@ -297,6 +297,7 @@ export namespace Math {
  */
 export namespace Mesh {
     export type CreasedNormalsDto = WithDefaults<Inputs.Mesh.CreasedNormalsDto, "angle">;
+    export type DecalMeshDto = WithDefaults<Inputs.Mesh.DecalMeshDto, "rotation" | "lift">;
     export type FrustumDto = WithDefaults<Inputs.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     export type IcosphereDto = WithDefaults<Inputs.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     export type IndexedMeshDto = Inputs.Mesh.IndexedMeshDto;
@@ -482,6 +483,7 @@ export namespace Text {
     export type TextConcatDto = WithDefaults<Inputs.Text.TextConcatDto, "texts">;
     export type TextDto = WithDefaults<Inputs.Text.TextDto, "text">;
     export type TextFormatDto = WithDefaults<Inputs.Text.TextFormatDto, "text" | "values">;
+    export type TextImageDto = WithDefaults<Inputs.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
     export type TextIndexDto = WithDefaults<Inputs.Text.TextIndexDto, "text" | "index">;
     export type TextJoinDto = WithDefaults<Inputs.Text.TextJoinDto, "separator">;
     export type TextPadDto = WithDefaults<Inputs.Text.TextPadDto, "text" | "length" | "padString">;

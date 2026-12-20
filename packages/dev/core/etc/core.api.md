@@ -15,13 +15,13 @@ export interface AnnotationsDrawing {
     readonly positions: number[];
 }
 
-// Warning: (ae-forgotten-export) The symbol "Models_3" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "Models_2" needs to be exported by the entry point index.d.ts
 //
 // @beta
-export function annotationsDrawingOf(annotations: readonly Models_3.OCCT.DocumentAnnotation[], filled: boolean): AnnotationsDrawing;
+export function annotationsDrawingOf(annotations: readonly Models_2.OCCT.DocumentAnnotation[], filled: boolean): AnnotationsDrawing;
 
 // @beta
-export function annotationsInView(annotations: Models_3.OCCT.DocumentAnnotations, view: string | undefined): Models_3.OCCT.DocumentAnnotation[];
+export function annotationsInView(annotations: Models_2.OCCT.DocumentAnnotations, view: string | undefined): Models_2.OCCT.DocumentAnnotation[];
 
 // @public
 export class Asset {
@@ -283,6 +283,7 @@ export interface BitByBitWorkerManagers {
 // @public
 export const CACHE_CONFIG: {
     readonly MAX_MATERIALS: 1000;
+    readonly MAX_DATA_LINK_MATERIALS: 128;
     readonly ALPHA_PRECISION: 4;
 };
 
@@ -670,6 +671,15 @@ export class CSVBitByBit {
     queryRowsByValue<T = Record<string, string | number>>(inputs: Inputs_7.CSV.QueryRowsByValueDto): T[];
 }
 
+// @beta
+export class DataLinkMaterials {
+    constructor(most?: number);
+    clear(): void;
+    forget(key: string): void;
+    get size(): number;
+    used(key: string): string | undefined;
+}
+
 // @public
 namespace Dates {
     class CreateDateDto {
@@ -764,6 +774,56 @@ namespace Dates_2 {
     type DateYearDto = WithDefaults<Inputs_6.Dates.DateYearDto, "year">;
 }
 
+// @beta
+export function decalFontUrlsOf(items: readonly WithDecals[]): string[];
+
+// @beta
+export interface DecalMesh {
+    // (undocumented)
+    decal: ImageDecal;
+    // (undocumented)
+    faceRanges: FaceRange[];
+    // (undocumented)
+    indices: Uint32Array;
+    // (undocumented)
+    normals: Float32Array;
+    // (undocumented)
+    positions: Float32Array;
+    // (undocumented)
+    uvs: Float32Array;
+}
+
+// @beta
+export function decalMeshesOf(mesh: LookMeshSource, decals: readonly Models_2.OCCT.DesignBuiltDecal[] | undefined, leftHanded: boolean): DecalMesh[];
+
+// @beta
+export interface DecalSpan {
+    // (undocumented)
+    decal: ImageDecal;
+    // (undocumented)
+    indexCount: number;
+    // (undocumented)
+    indexStart: number;
+    // (undocumented)
+    vertexCount: number;
+    // (undocumented)
+    vertexStart: number;
+}
+
+// @beta
+export class DecalTextImages {
+    constructor(readFont?: FontReader);
+    allWithTextImages<T extends WithDecals>(items: readonly T[]): Promise<T[]>;
+    buildWithTextImages<B extends WithPartDecals>(build: B): Promise<B>;
+    withTextImages<T extends WithDecals>(item: T): Promise<T>;
+}
+
+// @beta
+export function decalTextPixelsOf(size: Base_2.Vector2, resolution: number): Base_2.Vector2;
+
+// @beta
+export function decalTextPngOf(text: Models_2.OCCT.DesignBuiltDecalText, size: Base_2.Vector2, font: Uint8Array | undefined): Uint8Array;
+
 // Warning: (ae-forgotten-export) The symbol "DtoConstructor" needs to be exported by the entry point index.d.ts
 //
 // @beta
@@ -806,7 +866,7 @@ export interface DesignDrawMemory<T extends DesignMesh> {
 // @public
 export interface DesignDrawnPart {
     // (undocumented)
-    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
     // (undocumented)
     shape?: {
         hash?: unknown;
@@ -843,6 +903,9 @@ export function designGlbOf(design: GlbDesign): Uint8Array;
 
 // @beta
 export function designImageUrlsOf(design: Pick<GlbDesign, "parts" | "variants">): string[];
+
+// @beta
+export function designKtx2TwinsOf(design: Pick<GlbDesign, "parts" | "variants">): Models_2.OCCT.DesignBuiltImage[];
 
 // @public
 export interface DesignLookOptions {
@@ -1087,14 +1150,14 @@ export class DrawCore {
     detectDecomposedMesh(entity: unknown): entity is Inputs_7.OCCT.DecomposedMeshDto;
     // (undocumented)
     detectDecomposedMeshes(entity: unknown): entity is Inputs_7.OCCT.DecomposedMeshDto[];
-    detectDesignBuild(entity: unknown): entity is Models_3.OCCT.DesignBuildResult<Inputs_7.OCCT.TopoDSShapePointer> | Models_3.OCCT.DesignSection<Inputs_7.OCCT.TopoDSShapePointer>;
+    detectDesignBuild(entity: unknown): entity is Models_2.OCCT.DesignBuildResult<Inputs_7.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_7.OCCT.TopoDSShapePointer>;
     // @beta
-    detectDocumentAnnotations(entity: unknown): entity is Models_3.OCCT.DocumentAnnotations;
+    detectDocumentAnnotations(entity: unknown): entity is Models_2.OCCT.DocumentAnnotations;
     detectFrame(entity: unknown): entity is Inputs_7.Base.Frame;
     // (undocumented)
     detectFrames(entity: unknown): entity is Inputs_7.Base.Frame[];
     // @beta
-    detectHatchedSection(entity: unknown): entity is Models_3.OCCT.HatchedSection<Inputs_7.OCCT.TopoDSShapePointer>;
+    detectHatchedSection(entity: unknown): entity is Models_2.OCCT.HatchedSection<Inputs_7.OCCT.TopoDSShapePointer>;
     // @beta
     detectIndexedMesh(entity: unknown): entity is Inputs_7.Base.IndexedMesh;
     // @beta
@@ -1219,6 +1282,8 @@ export class DrawHelperCore {
     computeFaceMiddlePos(vertexCoordVec: number[][]): number[];
     protected computeNormals(positions: number[], indices: number[]): number[];
     protected computePolylineSignature(polylinePoints: Base.Vector3[][]): string;
+    // @beta
+    protected decalTexts: DecalTextImages;
     protected drawableMeshParts(parts: readonly MeshPart[]): MeshPart[];
     protected expandToFlatShaded(positions: number[], indices: number[]): {
         positions: number[];
@@ -1249,6 +1314,8 @@ export class DrawHelperCore {
     protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: 3 | 4): number[][] | undefined;
     // @beta
     surfaceAnalysisRangeOf(drawn: object): SurfaceAnalysisRange | undefined;
+    // @beta
+    useDecalFontReader(readFont: FontReader): void;
     // Warning: (ae-forgotten-export) The symbol "Vector_3" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -1346,7 +1413,7 @@ export type DtoOf<T> = DtoConstructor<{
 }>;
 
 // @public
-export function edgeColorsOf(appearance: Models_3.OCCT.DesignBuiltAppearance | undefined, edges: readonly number[], fallbackColor: string): string[];
+export function edgeColorsOf(appearance: Models_2.OCCT.DesignBuiltAppearance | undefined, edges: readonly number[], fallbackColor: string): string[];
 
 // @public
 export interface EdgeRange {
@@ -2185,9 +2252,9 @@ export interface FaceLook {
     // (undocumented)
     emissiveStrength?: number | undefined;
     // @beta
-    mapping?: Models_3.OCCT.DesignBuiltMapping | undefined;
+    mapping?: Models_2.OCCT.DesignBuiltMapping | undefined;
     // @beta
-    maps?: Models_3.OCCT.DesignBuiltMaps | undefined;
+    maps?: Models_2.OCCT.DesignBuiltMaps | undefined;
     // (undocumented)
     metallic?: number | undefined;
     // (undocumented)
@@ -2211,6 +2278,9 @@ export interface FlatTriangles {
     readonly indices: number[];
     readonly positions: number[];
 }
+
+// @beta
+export type FontReader = (url: string, signal?: AbortSignal) => Promise<Uint8Array>;
 
 // @public
 namespace Frame {
@@ -2485,7 +2555,7 @@ export interface GlbDesignMaterial {
 
 // @beta
 export interface GlbDesignPart {
-    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
     id: string;
     material?: GlbDesignMaterial | undefined;
     name: string;
@@ -2504,7 +2574,7 @@ export interface GlbDesignVariant {
 
 // @beta
 export interface GlbDesignVariantPart {
-    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
     id: string;
     material?: GlbDesignMaterial | undefined;
 }
@@ -2536,7 +2606,7 @@ export interface HatchedSectionDrawing extends DrawnEdges {
 }
 
 // @beta
-export function hatchedSectionDrawingOf<T>(section: Models_3.OCCT.HatchedSection<T>, tolerance: number): HatchesDrawing;
+export function hatchedSectionDrawingOf<T>(section: Models_2.OCCT.HatchedSection<T>, tolerance: number): HatchesDrawing;
 
 // @beta
 export function hatchedSectionDrawOptionsOf<S extends object, C extends HatchedSectionOptionClasses>(shape: S, options: unknown, classes: C & DeclaringEvery<C, HatchedSectionPieces>): S & HatchedSectionDrawing;
@@ -3362,6 +3432,17 @@ export class IFCWGeometry extends IFCGeometry {
     toStep(inputs: Inputs_7.IFC.GeometryToStepDto<Inputs_7.IFC.IfcModelPointer>): Promise<Uint8Array>;
 }
 
+// @beta
+export type ImageDecal = Models_2.OCCT.DesignBuiltDecal & {
+    image: Models_2.OCCT.DesignBuiltImage;
+};
+
+// @beta
+export function imageDecalOf(decal: Models_2.OCCT.DesignBuiltDecal, image: Models_2.OCCT.DesignBuiltImage): ImageDecal;
+
+// @beta
+export type ImageUse = LookImageSlot | "decal";
+
 // @public
 export interface InitBitByBitOptions extends WorkerOptions_2 {
     conventions?: number | undefined;
@@ -3399,6 +3480,7 @@ declare namespace Inputs {
         Asset_2 as Asset,
         CSV,
         JSON_2 as JSON,
+        Look_2 as Look,
         Tag_2 as Tag,
         Time_2 as Time,
         Verb_2 as Verb,
@@ -3755,6 +3837,9 @@ export function isConventionSensitive(path: string, more?: readonly string[]): b
 
 // @beta
 export function isDrawableSheetPart(value: unknown): value is DrawableSheetPart;
+
+// @beta
+export function isLookDecals(value: unknown): boolean;
 
 // @beta
 export function isLookMapping(value: unknown): boolean;
@@ -4504,6 +4589,9 @@ export interface KeptDesignMesh<T = DesignMesh> {
 // @public
 export function keptMeshKeyOf(shapeHash: string, meshing: string): string;
 
+// @beta
+export function ktx2TwinOf(image: Models_2.OCCT.DesignBuiltImage): Models_2.OCCT.DesignBuiltImage | undefined;
+
 // @public
 export interface LabelledFace {
     // (undocumented)
@@ -4959,8 +5047,164 @@ export enum LogLevel {
     WARN = 2
 }
 
+// @beta
+export class Look {
+    // Warning: (ae-forgotten-export) The symbol "MathBitByBit" needs to be exported by the entry point index.d.ts
+    constructor(math: MathBitByBit, vector: Vector_3);
+    applyToShape(inputs: Inputs_7.Look.ApplyToShapeDto<Inputs_7.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
+    materialPreset(inputs: Inputs_7.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
+    materialPresetInfo(inputs: Inputs_7.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
+}
+
+// @beta
+namespace Look_2 {
+    class ApplyToShapeDto<T> {
+        constructor(shape?: T, look?: Models_2.OCCT.DesignBuiltAppearance);
+        look: Models_2.OCCT.DesignBuiltAppearance;
+        shape: T;
+    }
+    enum materialCategoryEnum {
+        // (undocumented)
+        fabric = "fabric",
+        // (undocumented)
+        leather = "leather",
+        // (undocumented)
+        metal = "metal",
+        // (undocumented)
+        paper = "paper",
+        // (undocumented)
+        plastic = "plastic",
+        // (undocumented)
+        stone = "stone",
+        // (undocumented)
+        wood = "wood"
+    }
+    class MaterialPresetDto {
+        constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum, scale?: number, rotation?: number);
+        preset?: materialPresetEnum | undefined;
+        rotation?: number | undefined;
+        scale?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+    enum materialPresetEnum {
+        // (undocumented)
+        aluminum = "aluminum",
+        // (undocumented)
+        ash = "ash",
+        // (undocumented)
+        bambooMat = "bamboo-mat",
+        // (undocumented)
+        blackLeather = "black-leather",
+        // (undocumented)
+        blackMarble = "black-marble",
+        // (undocumented)
+        blackPlastic = "black-plastic",
+        // (undocumented)
+        blackSteel = "black-steel",
+        // (undocumented)
+        brownLeather = "brown-leather",
+        // (undocumented)
+        brushedSteel = "brushed-steel",
+        // (undocumented)
+        canvas = "canvas",
+        // (undocumented)
+        carbonFiber = "carbon-fiber",
+        // (undocumented)
+        cardboard = "cardboard",
+        // (undocumented)
+        carpet = "carpet",
+        // (undocumented)
+        cherry = "cherry",
+        // (undocumented)
+        chrome = "chrome",
+        // (undocumented)
+        concrete = "concrete",
+        // (undocumented)
+        cork = "cork",
+        // (undocumented)
+        corrugatedSteel = "corrugated-steel",
+        // (undocumented)
+        diamondPlate = "diamond-plate",
+        // (undocumented)
+        felt = "felt",
+        // (undocumented)
+        gold = "gold",
+        // (undocumented)
+        granite = "granite",
+        // (undocumented)
+        knit = "knit",
+        // (undocumented)
+        lightConcrete = "light-concrete",
+        // (undocumented)
+        linen = "linen",
+        // (undocumented)
+        maple = "maple",
+        // (undocumented)
+        oak = "oak",
+        // (undocumented)
+        osb = "osb",
+        // (undocumented)
+        paper = "paper",
+        // (undocumented)
+        parquet = "parquet",
+        // (undocumented)
+        pine = "pine",
+        // (undocumented)
+        plaster = "plaster",
+        // (undocumented)
+        redLeather = "red-leather",
+        // (undocumented)
+        rubber = "rubber",
+        // (undocumented)
+        rustedIron = "rusted-iron",
+        // (undocumented)
+        rusticPlanks = "rustic-planks",
+        // (undocumented)
+        saddleLeather = "saddle-leather",
+        // (undocumented)
+        satinSteel = "satin-steel",
+        // (undocumented)
+        scratchedAluminum = "scratched-aluminum",
+        // (undocumented)
+        suede = "suede",
+        // (undocumented)
+        teak = "teak",
+        // (undocumented)
+        terrazzo = "terrazzo",
+        // (undocumented)
+        texturedPlastic = "textured-plastic",
+        // (undocumented)
+        upholstery = "upholstery",
+        // (undocumented)
+        walnut = "walnut",
+        // (undocumented)
+        whiteMarble = "white-marble",
+        // (undocumented)
+        whitePlastic = "white-plastic",
+        // (undocumented)
+        whiteTiles = "white-tiles"
+    }
+    class MaterialPresetInfoDto {
+        constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum);
+        preset?: materialPresetEnum | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+}
+
+// @public
+namespace Look_3 {
+    // (undocumented)
+    type ApplyToShapeDto<T> = Inputs_7.Look.ApplyToShapeDto<T>;
+    // (undocumented)
+    type MaterialPresetDto = WithDefaults<Inputs_7.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    // (undocumented)
+    type MaterialPresetInfoDto = WithDefaults<Inputs_7.Look.MaterialPresetInfoDto, "preset" | "unit">;
+}
+
 // @public
 export interface LookedMesh {
+    // @beta
+    decals?: DecalSpan[] | undefined;
     // (undocumented)
     faceRanges: FaceRange[];
     // (undocumented)
@@ -4976,7 +5220,7 @@ export interface LookedMesh {
 }
 
 // @public
-export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding?: LookMeshMerge): LookedMesh;
+export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[], winding?: LookMeshMerge, decals?: readonly Models_2.OCCT.DesignBuiltDecal[]): LookedMesh;
 
 // @beta
 export function lookedShapesOf(entities: readonly ShapeWithAppearance[], looked: readonly unknown[]): ShapeWithAppearance[];
@@ -4992,7 +5236,7 @@ export interface LookGroup {
 }
 
 // @public
-export function lookGroupsOf(appearance: Models_3.OCCT.DesignBuiltAppearance | undefined, faces: readonly number[], fallbackColor: string): LookGroup[];
+export function lookGroupsOf(appearance: Models_2.OCCT.DesignBuiltAppearance | undefined, faces: readonly number[], fallbackColor: string): LookGroup[];
 
 // @public
 export function lookGroupsOfColors(colorGroups: Readonly<Record<string, readonly number[]>>, faces: readonly number[], fallbackColor: string): LookGroup[];
@@ -5002,7 +5246,7 @@ export interface LookImage {
     // (undocumented)
     colorSpace: TextureColorSpace;
     // (undocumented)
-    image: Models_3.OCCT.DesignBuiltImage;
+    image: Models_2.OCCT.DesignBuiltImage;
     // (undocumented)
     slot: LookImageSlot;
     // (undocumented)
@@ -5013,10 +5257,26 @@ export interface LookImage {
 export type LookImageSlot = "baseColor" | "normal" | "orm" | "emissive";
 
 // @beta
-export function lookImagesOf(maps: Models_3.OCCT.DesignBuiltMaps | undefined): LookImage[];
+export function lookImagesOf(maps: Models_2.OCCT.DesignBuiltMaps | undefined): LookImage[];
 
 // @beta
 export function lookMapsKeyOf(look: MappedLook): string;
+
+// @beta
+export interface LookMaterialPresetInfo {
+    // (undocumented)
+    category: `${Inputs_7.Look.materialCategoryEnum}`;
+    // (undocumented)
+    name: string;
+    // (undocumented)
+    preset: `${Inputs_7.Look.materialPresetEnum}`;
+    // (undocumented)
+    size: Inputs_7.Base.Vector2;
+    // (undocumented)
+    source: string;
+    // (undocumented)
+    thumbnail: Models_2.OCCT.DesignBuiltImage;
+}
 
 // @public
 export interface LookMesh {
@@ -5793,9 +6053,9 @@ export interface MappedFaces {
 // @beta
 export interface MappedLook {
     // (undocumented)
-    mapping?: Models_3.OCCT.DesignBuiltMapping | undefined;
+    mapping?: Models_2.OCCT.DesignBuiltMapping | undefined;
     // (undocumented)
-    maps?: Models_3.OCCT.DesignBuiltMaps | undefined;
+    maps?: Models_2.OCCT.DesignBuiltMaps | undefined;
 }
 
 // @public
@@ -5807,23 +6067,29 @@ export const MATERIAL_DEFAULTS: {
         readonly JSCAD: 0.4;
         readonly OCCT: 0.4;
         readonly MANIFOLD: 0.5;
+        readonly DECAL: 0;
     };
     readonly ROUGHNESS: {
         readonly SURFACE: 0.7;
         readonly JSCAD: 0.6;
         readonly OCCT: 0.8;
         readonly MANIFOLD: 0.7;
+        readonly DECAL: 0.5;
     };
     readonly GLOSS: {
         readonly SURFACE: 0.3;
         readonly JSCAD: 0.4;
         readonly OCCT: 0.2;
         readonly MANIFOLD: 0.3;
+        readonly DECAL: 0.5;
     };
 };
 
 // @public
 export type MaterialDefaults = typeof MATERIAL_DEFAULTS;
+
+// @beta
+export function materialKeyForLog(key: string): string;
 
 // @public
 namespace Math_2 {
@@ -6158,6 +6424,16 @@ namespace Mesh {
         angle?: number | undefined;
         mesh: Base_2.IndexedMesh;
     }
+    // @beta
+    class DecalMeshDto {
+        constructor(mesh?: Base_2.IndexedMesh, frame?: Base_2.Frame, size?: Base_2.Vector2, rotation?: number, depth?: number, lift?: number);
+        depth?: number | undefined;
+        frame: Base_2.Frame;
+        lift?: number | undefined;
+        mesh: Base_2.IndexedMesh;
+        rotation?: number | undefined;
+        size: Base_2.Vector2;
+    }
     class FrustumDto {
         constructor(center?: Base_2.Point3, direction?: Base_2.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
         bottomRadius?: number | undefined;
@@ -6264,6 +6540,8 @@ namespace Mesh {
 namespace Mesh_2 {
     // (undocumented)
     type CreasedNormalsDto = WithDefaults<Inputs_6.Mesh.CreasedNormalsDto, "angle">;
+    // (undocumented)
+    type DecalMeshDto = WithDefaults<Inputs_6.Mesh.DecalMeshDto, "rotation" | "lift">;
     // (undocumented)
     type FrustumDto = WithDefaults<Inputs_6.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
@@ -12319,6 +12597,8 @@ namespace OCCT_3 {
     type UnionDto<T> = WithDefaults<Inputs_2.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
+    // @deprecated (undocumented)
+    type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     // (undocumented)
     type VoronoiBeams2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
@@ -12331,6 +12611,8 @@ namespace OCCT_3 {
     type VoronoiCompSolidDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiCompSolidDto<T>, "weights" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
     type VoronoiDelaunay2dDto<F> = WithDefaults<Inputs_2.OCCT.VoronoiDelaunay2dDto<F>, "weights" | "output" | "outsideSeeds" | "coincidentSeeds">;
+    // @deprecated (undocumented)
+    type VoronoiFieldDto<T> = PatternFieldDto<T>;
     // (undocumented)
     type VoronoiFoamDto<T> = WithDefaults<Inputs_2.OCCT.VoronoiFoamDto<T>, "weights" | "sizes" | "shrink" | "scale" | "inset" | "windows" | "windowScale" | "windowInset" | "wallWindows" | "outsideSeeds" | "coincidentSeeds">;
     // (undocumented)
@@ -12413,6 +12695,9 @@ export interface PlacementSource {
         id: string;
     }[];
 }
+
+// @beta
+export function pngLinkOf(png: Uint8Array): string;
 
 // @public
 namespace Point {
@@ -13004,6 +13289,7 @@ declare namespace Resolved {
         Asset_3 as Asset,
         CSV_2 as CSV,
         JSON_3 as JSON,
+        Look_3 as Look,
         Tag_3 as Tag,
         Time_3 as Time,
         Verb_3 as Verb
@@ -13015,7 +13301,7 @@ export function samePlacements(first: ReadonlyMap<string, readonly PartPlacement
 
 // @public
 export interface ShapeWithAppearance {
-    appearance?: Models_3.OCCT.DesignBuiltAppearance | undefined;
+    appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
     shape: Inputs_7.OCCT.TopoDSShapePointer;
 }
 
@@ -13054,6 +13340,9 @@ export interface SheetPieces {
 
 // @beta
 export function sheetPlainOptionsOf<S extends DrawSheetPieces>(options: S): S & SheetFaceColour;
+
+// @beta
+export function standInImageLinkOf(use: ImageUse): string;
 
 // @beta
 export const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[];
@@ -13166,6 +13455,24 @@ namespace Text_2 {
         text?: string | undefined;
         values?: string[] | undefined;
     }
+    // @beta
+    class TextImageDto {
+        constructor(text?: string, font?: Uint8Array, width?: number, height?: number, color?: Base_2.Color, background?: Base_2.Color, backgroundOpacity?: number, align?: Base_2.horizontalAlignEnum, lineSpacing?: number, letterSpacing?: number, padding?: number, fit?: boolean, letterHeight?: number, strokeWidth?: number);
+        align?: Base_2.horizontalAlignEnum | undefined;
+        background?: Base_2.Color | undefined;
+        backgroundOpacity?: number | undefined;
+        color?: Base_2.Color | undefined;
+        fit?: boolean | undefined;
+        font?: Uint8Array | undefined;
+        height?: number | undefined;
+        letterHeight?: number | undefined;
+        letterSpacing?: number | undefined;
+        lineSpacing?: number | undefined;
+        padding?: number | undefined;
+        strokeWidth?: number | undefined;
+        text?: string | undefined;
+        width?: number | undefined;
+    }
     class TextIndexDto {
         constructor(text?: string, index?: number);
         index?: number | undefined;
@@ -13261,6 +13568,8 @@ namespace Text_4 {
     // (undocumented)
     type TextFormatDto = WithDefaults<Inputs_6.Text.TextFormatDto, "text" | "values">;
     // (undocumented)
+    type TextImageDto = WithDefaults<Inputs_6.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
+    // (undocumented)
     type TextIndexDto = WithDefaults<Inputs_6.Text.TextIndexDto, "text" | "index">;
     // (undocumented)
     type TextJoinDto = WithDefaults<Inputs_6.Text.TextJoinDto, "separator">;
@@ -13293,9 +13602,9 @@ namespace Text_4 {
 // @beta
 export class TextureCache<T> {
     constructor(dispose: (texture: T) => void);
-    acquire(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, create: (url: string) => T, variant?: string): T;
+    acquire(image: Models_2.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, create: (url: string) => T, variant?: string): T;
     clear(): void;
-    release(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): void;
+    release(image: Models_2.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): void;
     get size(): number;
 }
 
@@ -13303,7 +13612,7 @@ export class TextureCache<T> {
 export type TextureColorSpace = "srgb" | "linear";
 
 // @beta
-export function textureKeyOf(image: Models_3.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): string;
+export function textureKeyOf(image: Models_2.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): string;
 
 // @public
 export class Time {
@@ -13599,7 +13908,6 @@ namespace Vector_2 {
 // @public @deprecated
 export class Verb {
     // Warning: (ae-forgotten-export) The symbol "GeometryHelper" needs to be exported by the entry point index.d.ts
-    // Warning: (ae-forgotten-export) The symbol "MathBitByBit" needs to be exported by the entry point index.d.ts
     constructor(context: ContextBase, geometryHelper: GeometryHelper, math: MathBitByBit);
     // (undocumented)
     readonly curve: VerbCurve;
@@ -14340,6 +14648,16 @@ export class VerbSurfaceSweep {
 
 // @public
 export function waitForKernelInitialization(managers: BitByBitWorkerManagers, options: WorkerOptions_2): Promise<InitKernelsResult>;
+
+// @beta
+export interface WithDecals {
+    appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
+}
+
+// @beta
+export interface WithPartDecals {
+    parts: readonly WithDecals[];
+}
 
 // @public
 export type WorkerArchitecture = "32" | "64" | "64-mt";

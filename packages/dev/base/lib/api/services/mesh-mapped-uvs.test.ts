@@ -109,6 +109,24 @@ describe("mesh: mapped uvs", () => {
         expect(tidy(right!)).toStrictEqual([0, 0, 1, 0, 1, -1, 0, -1]);
     });
 
+    it("should take the ground as the frame left out, in either coordinate system as if it were given", () => {
+        // Arrange
+        const ground: Inputs.Base.Frame = { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] };
+        const wall: Inputs.Base.IndexedMesh = { positions: [SIDE, 0, SIDE, SIDE, 0, 0, SIDE, SIDE, 0, SIDE, SIDE, SIDE], indices: [0, 1, 2, 0, 2, 3], normals: [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0] };
+        const floor: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, SIDE, 0, 0, SIDE, 0, -SIDE, 0, 0, -SIDE], indices: [0, 1, 2, 0, 2, 3], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0] };
+        const systems = [Inputs.Base.coordinateSystemEnum.leftHanded, Inputs.Base.coordinateSystemEnum.rightHanded];
+        const mappings = [Inputs.Base.uvMappingEnum.planar, Inputs.Base.uvMappingEnum.box];
+
+        // Act
+        const pairs = systems.flatMap(system => [wall, floor].flatMap(mesh => mappings.map(mapping => [
+            tidy(inSystem(system).mesh.mappedUvs({ mesh, mapping, size: [SIDE, SIDE] })),
+            tidy(inSystem(system).mesh.mappedUvs({ mesh, mapping, size: [SIDE, SIDE], frame: ground })),
+        ])));
+
+        // Assert
+        expect(pairs.map(([leftOut]) => leftOut)).toStrictEqual(pairs.map(([, given]) => given));
+    });
+
     it("should leave the mesh it reads as it was", () => {
         // Arrange
         const mesh = frontWall();
@@ -126,6 +144,7 @@ describe("mesh: mapped uvs", () => {
         ["uvs of the wrong length", { mesh: { ...frontWall(), uvs: [0, 0, 1] } }, "mesh", "`uvs`"],
         ["surface on a mesh with no uvs", { mesh: { ...frontWall(), uvs: undefined }, mapping: Inputs.Base.uvMappingEnum.surface }, "mesh", "`surface`"],
         ["uv on a mesh with no uvs", { mesh: { ...frontWall(), uvs: undefined }, mapping: Inputs.Base.uvMappingEnum.uv }, "mesh", "`uv`"],
+        ["a mapping it does not know", { mesh: frontWall(), mapping: "spiral" }, "mapping", "`mapping`"],
         ["a rotation that is not a number", { mesh: frontWall(), rotation: Number.NaN }, "rotation", "`rotation`"],
         ["an offset of one number", { mesh: frontWall(), offset: [1] }, "offset", "`offset`"],
         ["a size of zero", { mesh: frontWall(), size: [0, SIDE] as Inputs.Base.Vector2 }, "size", "positive"],

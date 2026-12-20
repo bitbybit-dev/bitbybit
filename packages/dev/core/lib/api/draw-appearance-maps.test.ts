@@ -67,6 +67,22 @@ describe("the looks of faces that draw images", () => {
         ]);
     });
 
+    it("should give a face entry with images of its own only the values the part gives, not those the part's images give it", () => {
+        // Arrange
+        const rich: Models.OCCT.DesignBuiltMaps = { size: [1, 1], baseColor: { url: "oak.png" }, orm: { url: "orm.png" }, emissive: { url: "glow.png" } };
+        const appearance = { roughness: 0.3, maps: rich, mapping: { mode: "box" as const }, faces: [{ indexes: [1], maps: steel }, { indexes: [2], maps: glow }] };
+
+        // Act
+        const groups = lookGroupsOf(appearance, [0, 1, 2], "#ff0000");
+
+        // Assert
+        expect(groups.map(group => group.look)).toStrictEqual([
+            { color: "#ffffff", metallic: 1, roughness: 0.3, opacity: 1, emissive: "#ffffff", maps: rich, mapping: { mode: "box" } },
+            { color: "#ffffff", roughness: 0.3, opacity: 1, maps: steel, mapping: { mode: "box" } },
+            { color: "#ff0000", roughness: 0.3, opacity: 1, emissive: "#ffffff", maps: glow, mapping: { mode: "box" } },
+        ]);
+    });
+
     it("should read an occlusion-roughness-metalness image as it is when the look gives no metalness or roughness, and scale it by those it gives", () => {
         // Arrange
         const orm: Models.OCCT.DesignBuiltMaps = { size: [1, 1], orm: { url: "orm.png" } };
@@ -82,13 +98,13 @@ describe("the looks of faces that draw images", () => {
 
     it("should group faces by their images as well as their values, and keep the key of a look that draws none", () => {
         // Arrange
-        const appearance = { faces: [{ indexes: [0], maps: oak }, { indexes: [1], maps: steel }, { indexes: [2], maps: { ...oak, baseColor: { url: "elsewhere.png", sha256: "ab12" } } }] };
+        const appearance = { faces: [{ indexes: [0], maps: oak }, { indexes: [1], maps: steel }, { indexes: [2], maps: { ...oak, baseColor: { url: "oak.png", sha256: "AB12" } } }, { indexes: [4], maps: { ...oak, baseColor: { url: "elsewhere.png", sha256: "ab12" } } }] };
 
         // Act
-        const groups = lookGroupsOf(appearance, [0, 1, 2, 3], "#ff0000");
+        const groups = lookGroupsOf(appearance, [0, 1, 2, 3, 4], "#ff0000");
 
         // Assert
-        expect(groups.map(group => group.faces)).toStrictEqual([[3], [0, 2], [1]]);
+        expect(groups.map(group => group.faces)).toStrictEqual([[3], [0, 2], [1], [4]]);
         expect(groups[0]!.key).toBe("#ff0000|||1||");
         expect(groups[1]!.key.startsWith("#ffffff|||1|||")).toBe(true);
     });

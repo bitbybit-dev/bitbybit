@@ -152,6 +152,58 @@ export interface DesignBuiltAppearance {
     mapping?: DesignBuiltMapping;
     faces: DesignBuiltFaceAppearance[];
     edges?: DesignBuiltEdgeAppearance[];
+    /**
+     * Images laid on faces like stickers.
+     * @beta
+     */
+    decals?: DesignBuiltDecal[];
+}
+
+/**
+ * A font a built text decal draws in: its `url`, and its SHA-256 as lowercase hexadecimal when known.
+ * @beta
+ */
+export interface DesignBuiltFont {
+    url: string;
+    sha256?: string;
+}
+
+/**
+ * The text a built decal draws, with every value its record leaves out filled in, as
+ * `DesignDecalText` describes them; `font` is there only when the record names one.
+ * @beta
+ */
+export interface DesignBuiltDecalText {
+    text: string;
+    font?: DesignBuiltFont;
+    color: string;
+    background: string;
+    backgroundOpacity: number;
+    align: `${Base.horizontalAlignEnum}`;
+    lineSpacing: number;
+    letterSpacing: number;
+    padding: number;
+    strokeWidth: number;
+    resolution: number;
+}
+
+/**
+ * An image laid on built faces like a sticker: the faces as `shapes.face.getFaces` numbers them, and
+ * the `frame`, `size` and `rotation` `mesh.decalMesh` lays the image with on their triangles; the
+ * frame's origin is the image's middle, its normal faces out of the face there and its direction is
+ * the image's right. It has `image`, or `text` to draw into the image first, never both. `opacity`
+ * fades it, 1 when left out.
+ * @beta
+ */
+export interface DesignBuiltDecal {
+    id: string;
+    image?: DesignBuiltImage;
+    text?: DesignBuiltDecalText;
+    faces: number[];
+    frame: Base.Frame;
+    size: Base.Vector2;
+    rotation?: number;
+    opacity?: number;
 }
 
 /**

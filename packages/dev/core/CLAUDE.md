@@ -104,6 +104,12 @@ does not, so keying meshes by id would show the old shape after such an edit. `d
 and `detectDesignBuild` check the shape of what arrives - integer face and edge indexes, colours as
 strings, a 16-number world matrix per component - because the drawers trust it from there on.
 
+`bitbybit.draw.look` (`lib/api/bitbybit/look.ts`, built here and handed to each renderer's `Draw`)
+makes looks of the texture library's material presets and dresses a shape in a look. Its table, `lib/api/bitbybit/look-presets.constants.ts`, is generated from the
+library's index, never edited by hand: the SHA-256 of each file is
+what the texture cache and a design document trust. A preset folder never changes once published,
+so a new image is a new folder version, and `look.test.ts` holds the table to the preset enum.
+
 ## Handedness
 
 JSCAD geometry is right-handed; OCCT and Manifold geometry is left-handed. What decides how a surface

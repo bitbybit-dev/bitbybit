@@ -5,6 +5,7 @@ import * as Inputs from "../../../inputs";
 import type { Color } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../../resolved-inputs";
+import { BABYLONJS_MATERIAL_DEFAULTS } from "../../../constants";
 
 /**
  * Physically based materials of the metallic-roughness kind, the standard way to describe a real
@@ -42,7 +43,7 @@ export class BabylonMaterialPbrMetallicRoughness {
         mat.alpha = resolved.alpha;
         mat.backFaceCulling = resolved.backFaceCulling;
         mat.zOffset = resolved.zOffset;
-        mat.alphaMode = 1;
+        mat.alphaMode = BABYLONJS_MATERIAL_DEFAULTS.ALPHA_MODE;
         if(resolved.emissiveColor){
             mat.emissiveColor = BABYLON.Color3.FromHexString(resolved.emissiveColor);
         }
