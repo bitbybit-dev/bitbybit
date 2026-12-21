@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import type { BufferGeometry, MeshPhysicalMaterial, Object3D, Texture } from "three";
-import { BatchedMesh, ClampToEdgeWrapping, Mesh, RepeatWrapping, SRGBColorSpace, Scene, TextureLoader } from "three";
+import { BatchedMesh, ClampToEdgeWrapping, ImageLoader, Mesh, RepeatWrapping, SRGBColorSpace, Scene } from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { Tag } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -150,7 +150,7 @@ describe("drawing the decals of shapes in three.js", () => {
 
     it("should draw a decal's text as the PNG it is drawn into, on a shape and on a design build's part, laid as an image decal is laid", async () => {
         // Arrange
-        const load = vi.spyOn(TextureLoader.prototype, "load");
+        const load = vi.spyOn(ImageLoader.prototype, "load");
 
         // Act
         const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { faces: [], decals: [lettered()] } }, options: options() });

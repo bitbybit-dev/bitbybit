@@ -3,7 +3,7 @@ import type { ReadGlb, ReadGltf } from "./glb-reading-types";
 const GLB_HEADER_SIZE = 12;
 const CHUNK_HEADER_SIZE = 8;
 const COMPONENT_SIZES: Readonly<Record<number, number>> = { 5123: 2, 5125: 4, 5126: 4 };
-const TYPE_SIZES: Readonly<Record<string, number>> = { SCALAR: 1, VEC2: 2, VEC3: 3 };
+const TYPE_SIZES: Readonly<Record<string, number>> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 
 export function readGlb(bytes: Uint8Array): ReadGlb {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

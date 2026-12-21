@@ -307,6 +307,20 @@ export function lookGroupsOf(appearance: Models.OCCT.DesignBuiltAppearance | und
 }
 
 /**
+ * The look of a shape drawn as one surface, such as a Manifold solid: the appearance's own values
+ * over `fallbackColor`, as `lookGroupsOf` gives its base look. Its `faces`, `edges` and `decals`
+ * are not read.
+ * Experimental: what it takes and returns may still change.
+ * @param appearance - The appearance
+ * @param fallbackColor - The color when the appearance gives none
+ * @returns The look
+ * @beta
+ */
+export function baseLookOf(appearance: Models.OCCT.DesignBuiltAppearance, fallbackColor: string): FaceLook {
+    return lookOver(appearance, { color: fallbackColor, opacity: 1 });
+}
+
+/**
  * The looks of a mesh made from an assembly document, from its color groups: a key of eight hex
  * digits (`#rrggbbaa`) gives its last two as the opacity. Faces in no group take `fallbackColor`.
  * @param colorGroups - The faces of each color, as `docToMesh` returns them

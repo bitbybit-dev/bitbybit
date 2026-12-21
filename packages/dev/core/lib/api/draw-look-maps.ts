@@ -1,8 +1,9 @@
 import { Base as BaseTypes, isRecord } from "@bitbybit-dev/base";
-import { GROUND_AXES, isFrameShaped, squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
+import { GROUND_FRAME, isFrameShaped, squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { FrameAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { UvFace } from "@bitbybit-dev/base/lib/api/services/helpers/helper-types";
-import { mappedUvs, placedUvs, rightHandedTwin, rightHandedTwinFrame } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-uvs";
+import { cornerUvs, mappedUvs, placedUvs, rightHandedTwin, rightHandedTwinFrame, twinCornersBack } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-uvs";
+import { laidMesh } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-laid";
 import { pngLinkOf, pngOf } from "@bitbybit-dev/base/lib/api/services/helpers/files/png";
 import { CACHE_CONFIG } from "./constants";
 import { LOOK_MATERIAL_PRESETS } from "./bitbybit/look-presets.constants";
@@ -10,6 +11,7 @@ import { LOOK_PRESET_FILES, LOOK_PRESET_TWIN_FILES } from "./bitbybit/look.const
 import type { LookPresetTwin } from "./bitbybit/look-presets-types";
 import type * as Models from "./models";
 import type { CachedTexture, ImageUse, LookImage, MappedFace, MappedFaces, MappedLook, TextureColorSpace } from "./draw-look-maps-types";
+import type { ManifoldMeshAttributes } from "./draw-helper-types";
 
 const UV_SIZE = 2;
 const POSITION_SIZE = 3;
@@ -144,12 +146,10 @@ export function lookMapsKeyOf(look: MappedLook): string {
 }
 
 function axesOf(frame: BaseTypes.Frame | undefined, leftHanded: boolean): FrameAxes {
-    if (frame === undefined) {
-        return GROUND_AXES;
-    }
-    const placed = leftHanded ? rightHandedTwinFrame(frame) : frame;
+    const given = frame ?? GROUND_FRAME;
+    const placed = leftHanded ? rightHandedTwinFrame(given) : given;
     const axes = squareFrame(placed.origin, placed.normal, placed.direction);
-    return typeof axes === "string" ? GROUND_AXES : axes;
+    return typeof axes === "string" ? axesOf(undefined, leftHanded) : axes;
 }
 
 function faceUvsOf(face: MappedFace, maps: Models.OCCT.DesignBuiltMaps, mapping: Models.OCCT.DesignBuiltMapping | undefined, leftHanded: boolean): number[] {
@@ -169,8 +169,9 @@ function faceUvsOf(face: MappedFace, maps: Models.OCCT.DesignBuiltMaps, mapping:
  * per point, laid as the look's `mapping` says (`auto` when it gives none) and placed as its `maps`
  * say, each face on its own, and zeros on the faces of a look that draws no images. A face whose
  * normals or own parameters do not fit its points is laid without them. For a scene that shows the
- * numbers left-handed they are laid as on the faces mirrored across the YZ plane, as a file written
- * from them holds them, so the images read the right way round there.
+ * numbers left-handed they are laid as on the faces mirrored across the YZ plane, the mapping's
+ * frame with them (the ground when it gives none), as a file written from them holds them, so the
+ * images read the right way round there.
  * Experimental: what it takes and returns may still change.
  * @param looks - The looks and their faces
  * @param leftHanded - Whether the scene shows the numbers in a left-handed system
@@ -193,6 +194,36 @@ export function lookUvsOf(looks: readonly MappedFaces[], leftHanded: boolean): F
         }
     }
     return uvs;
+}
+
+/**
+ * A solid's mesh with the texture coordinates a look's images need. Coordinates the mesh carries
+ * are placed as the look's `maps` say. A mesh without them gets them laid as the look's `mapping`
+ * says, then placed, and is split and creased at `minSharpAngle` as `mesh.mappedMesh` does, laid
+ * on its twin in a left-handed scene as `lookUvsOf` lays them. A look without images keeps the mesh.
+ * Experimental: what it takes and returns may still change.
+ * @param mesh - The positions, normals, triangles and any coordinates of the solid
+ * @param look - The images and how they are laid
+ * @param leftHanded - Whether the scene shows the numbers in a left-handed system
+ * @param minSharpAngle - The angle in degrees above which an edge stays sharp, for a mesh laid here
+ * @returns The mesh to draw
+ * @beta
+ */
+export function lookedSolidMeshOf(mesh: ManifoldMeshAttributes, look: MappedLook, leftHanded: boolean, minSharpAngle: number): ManifoldMeshAttributes {
+    const { maps, mapping } = look;
+    if (maps === undefined) {
+        return mesh;
+    }
+    const placement = { size: maps.size, rotation: maps.rotation ?? 0, offset: maps.offset ?? NO_OFFSET };
+    if (mesh.uvs !== undefined) {
+        return { ...mesh, uvs: Float32Array.from(placedUvs(mesh.uvs, placement)) };
+    }
+    const face: UvFace = { positions: mesh.positions, indices: mesh.indices };
+    const mode = mapping?.mode ?? BaseTypes.uvMappingEnum.auto;
+    const axes = axesOf(mapping?.frame, leftHanded);
+    const corners = leftHanded ? twinCornersBack(cornerUvs(rightHandedTwin(face), mode, axes)) : cornerUvs(face, mode, axes);
+    const laid = laidMesh(mesh.positions, mesh.indices, placedUvs(corners, placement), minSharpAngle);
+    return { positions: Float32Array.from(laid.positions), normals: Float32Array.from(laid.normals), indices: laid.indices, uvs: Float32Array.from(laid.uvs) };
 }
 
 /**
@@ -405,4 +436,21 @@ export function standInImageLinkOf(use: ImageUse): string {
     const link = pngLinkOf(pngOf({ width: 1, height: 1, pixels: Uint8Array.from(STAND_IN_PIXELS[use]) }));
     standInLinks.set(use, link);
     return link;
+}
+
+/**
+ * The links a renderer loads an image of a look from, each tried when the one before it fails: the
+ * image's KTX2 twin (`ktx2TwinOf`) when the renderer reads KTX2 and the texture library keeps one,
+ * then the image itself, then the stand-in that leaves the surface as it would look without the
+ * image (`standInImageLinkOf`).
+ * Experimental: what it takes and returns may still change.
+ * @param image - The image
+ * @param use - What the image is drawn as
+ * @param readsKtx2 - Whether the renderer reads KTX2 images
+ * @returns The links, the stand-in last
+ * @beta
+ */
+export function imageSourcesOf(image: Models.OCCT.DesignBuiltImage, use: ImageUse, readsKtx2: boolean): string[] {
+    const twin = readsKtx2 ? ktx2TwinOf(image) : undefined;
+    return [...(twin === undefined ? [] : [twin.url]), image.url, standInImageLinkOf(use)];
 }

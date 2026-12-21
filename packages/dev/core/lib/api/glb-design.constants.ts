@@ -14,6 +14,7 @@ export const SHORT_INDEX_LIMIT = 65536;
 export const ALIGNMENT = 4;
 export const POSITION_SIZE = 3;
 export const UV_SIZE = 2;
+export const TANGENT_SIZE = 4;
 export const CHANNEL_MAX = 255;
 export const MILLIMETRES_PER_METRE = 1000;
 export const Z_UP_TO_Y_UP = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2];

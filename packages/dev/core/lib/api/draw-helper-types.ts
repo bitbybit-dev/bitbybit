@@ -24,7 +24,8 @@ export interface ManifoldVertexData {
 }
 
 /**
- * A mesh ready to draw: positions, normals and triangles.
+ * A mesh ready to draw: positions, normals and triangles, and texture coordinates when it carries
+ * them.
  */
 export interface ManifoldMeshAttributes {
     /** Three numbers per vertex. */
@@ -33,6 +34,8 @@ export interface ManifoldMeshAttributes {
     readonly normals: Float32Array;
     /** Three vertex indices per triangle. */
     readonly indices: Uint32Array;
+    /** Two numbers per vertex, u then v, when the mesh carries them after its normals. */
+    readonly uvs?: Float32Array | undefined;
 }
 
 /**

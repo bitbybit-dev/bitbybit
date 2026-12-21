@@ -3901,6 +3901,17 @@ export namespace Mesh {
         mesh: Base.IndexedMesh;
     }
     // @beta
+    export class MappedMeshDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
+    // @beta
     export class MappedUvsDto {
         constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
         frame?: Base.Frame | undefined;
@@ -3995,6 +4006,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_2.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedMeshDto = WithDefaults<Inputs_2.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)

@@ -1,8 +1,8 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, DataLinkMaterials, TextureCache, decalMeshesOf, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
-import { releaseDecalImage, releaseLookImages, wearDecalImage, wearLookImages } from "./look-textures";
+import { DrawHelperCore, DataLinkMaterials, TextureCache, TextureTwins, decalMeshesOf, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, solidLookMeshesOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { releaseDecalImage, releaseLookImages, repointLookSlots, wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { DecalMesh, FaceLook, FaceRange, ImageDecal, LookImage, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -63,7 +63,11 @@ export class DrawHelper extends DrawHelperCore {
 
     private readonly materialCache = new Map<string, pc.StandardMaterial>();
 
-    private readonly lookTextures = new TextureCache<pc.Texture>(texture => texture.destroy());
+    private readonly lookTwins = new TextureTwins<pc.Texture, pc.StandardMaterial>(repointLookSlots);
+    private readonly lookTextures = new TextureCache<pc.Texture>(texture => {
+        this.lookTwins.forget(texture);
+        texture.destroy();
+    });
     private readonly dataLinkMaterials = new DataLinkMaterials();
 
     private readonly lookImages = new Map<pc.StandardMaterial, LookImage[]>();
@@ -1223,7 +1227,7 @@ export class DrawHelper extends DrawHelperCore {
             }
             material.depthBias = zOffset;
             material.slopeDepthBias = zOffset;
-            const images = wearLookImages(material, look, this.lookTextures, this.context.app.graphicsDevice);
+            const images = wearLookImages(material, look, this.lookTextures, this.context.app.graphicsDevice, this.lookTwins, this.context.readsKtx2 ? this.context.app.assets : undefined);
             if (images.length > 0) {
                 this.lookImages.set(material, images);
             }
@@ -1795,48 +1799,54 @@ export class DrawHelper extends DrawHelperCore {
         return container;
     }
 
+    private manifoldMaterial(options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): pc.StandardMaterial {
+        return this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
+            const mat = new pc.StandardMaterial();
+            mat.name = this.generateEntityId("pbrManifold");
+            mat.diffuse = this.hexToColor(options.faceColour);
+            mat.metalness = 0.5;
+            mat.gloss = 0.3;
+            mat.opacity = options.faceOpacity;
+            mat.update();
+            return mat;
+        });
+    }
+
     private handleDecomposedManifold(
         decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][],
         options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): pc.Entity | undefined {
         if ((decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto).vertProperties) {
             const decomposedMesh = decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto;
             if (decomposedMesh.triVerts.length !== 0) {
-                const { positions, normals, indices } = this.manifoldMeshAttributes(decomposedMesh, this.manifoldSharpAngle(options));
-
-                const mesh = new pc.Mesh(this.context.app.graphicsDevice);
-                mesh.setPositions(positions);
-                mesh.setIndices(indices);
-                mesh.setNormals(normals);
-                mesh.update(pc.PRIMITIVE_TRIANGLES);
+                const sharpAngle = this.manifoldSharpAngle(options);
+                const attributes = this.manifoldMeshAttributes(decomposedMesh, sharpAngle);
+                const parts = options.faceMaterial === undefined
+                    ? solidLookMeshesOf(attributes, decomposedMesh, { base: options.look, parts: options.partLooks ?? [] }, options.faceColour, false, sharpAngle)
+                    : [{ ...attributes, look: undefined }];
 
                 const group = new pc.Entity(this.generateEntityId("manifoldMesh"));
 
-                let material: pc.StandardMaterial;
-                if (options.faceMaterial === undefined) {
-                    material = this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
-                        const mat = new pc.StandardMaterial();
-                        mat.name = this.generateEntityId("pbrManifold");
-                        mat.diffuse = this.hexToColor(options.faceColour);
-                        mat.metalness = 0.5;
-                        mat.gloss = 0.3;
-                        mat.opacity = options.faceOpacity;
-                        mat.update();
-                        return mat;
-                    });
-                } else {
-                    material = options.faceMaterial;
-                }
-
-                const meshInstance = new pc.MeshInstance(mesh, material);
+                const meshInstances = parts.map(({ positions, normals, indices, uvs, look }) => {
+                    const mesh = new pc.Mesh(this.context.app.graphicsDevice);
+                    mesh.setPositions(positions);
+                    mesh.setIndices(indices);
+                    mesh.setNormals(normals);
+                    if (uvs) {
+                        mesh.setUvs(0, uvs);
+                    }
+                    mesh.update(pc.PRIMITIVE_TRIANGLES);
+                    const material = options.faceMaterial ?? (look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(look, options.faceOpacity, 0));
+                    return new pc.MeshInstance(mesh, material);
+                });
                 const childEntity = new pc.Entity(this.generateEntityId("manifoldMeshChild"));
                 childEntity.addComponent("render", {
-                    meshInstances: [meshInstance]
+                    meshInstances
                 });
                 group.addChild(childEntity);
 
                 if (options.drawTwoSided !== false) {
                     const backFaceMesh = this.createBackFaceMesh(
-                        [{ positions, indices, normals }],
+                        parts.map(({ positions, indices, normals }) => ({ positions, indices, normals })),
                         options.backFaceColour || DEFAULT_COLORS.BACK_FACE,
                         options.backFaceOpacity,
                         0
@@ -2009,6 +2019,7 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private releaseImagesOf(material: pc.StandardMaterial): void {
+        this.lookTwins.takeOff(material);
         releaseLookImages(this.lookImages.get(material) ?? [], this.lookTextures);
         this.lookImages.delete(material);
         const decalImage = this.decalImages.get(material);

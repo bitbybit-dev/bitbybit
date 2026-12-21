@@ -155,6 +155,35 @@ describe("Look", () => {
         });
     });
 
+    describe("forPart", () => {
+        it("should pair the id of an original solid with the look of its part, keeping the look as it is", () => {
+            // Arrange
+            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+
+            // Act
+            const pair = look.forPart({ originalID: 0, look: steel });
+
+            // Assert
+            expect(pair).toStrictEqual({ originalID: 0, look: steel });
+            expect(pair.look).toBe(steel);
+        });
+
+        it("should refuse an id that is no whole number of at least 0, and a missing look", () => {
+            // Arrange
+            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+
+            // Act
+            const negative = (): unknown => look.forPart({ originalID: -1, look: steel });
+            const fraction = (): unknown => look.forPart({ originalID: 1.5, look: steel });
+            const noLook = (): unknown => look.forPart(new Inputs.Look.PartLookDto(3));
+
+            // Assert
+            expect(negative).toThrow("`originalID` must be the id of an original solid, a whole number of at least 0, got -1");
+            expect(fraction).toThrow("got 1.5");
+            expect(noLook).toThrow("`look` must be a look, such as one `draw.look.materialPreset` makes");
+        });
+    });
+
     describe("the preset table", () => {
         it("should hold one row for each preset the enum names, with known kinds, sizes and hashes", () => {
             // Arrange

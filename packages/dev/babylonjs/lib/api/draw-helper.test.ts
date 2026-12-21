@@ -1993,6 +1993,31 @@ describe("DrawHelper unit tests", () => {
             expect(Array.from(applied[0]!.normals)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
         });
 
+        it("should upload the texture coordinates a solid carries after its normals", async () => {
+            // Arrange
+            (mockManifoldWorkerManager.genericCallToWorkerPromise as Mock).mockResolvedValue({
+                numProp: 8,
+                vertProperties: new Float32Array([0, 0, 0, 0, 0, 1, 0.5, 0.25, 1, 0, 0, 0, 0, 1, 1.5, 0.25, 0, 1, 0, 0, 0, 1, 0.5, 1.25]),
+                triVerts: new Uint32Array([0, 1, 2]),
+            });
+            const inputs = new Inputs.Manifold.DrawManifoldOrCrossSectionDto<Inputs.Manifold.ManifoldPointer | Inputs.Manifold.CrossSectionPointer, BABYLON.PBRMetallicRoughnessMaterial>();
+            inputs.manifoldOrCrossSection = { hash: 123, type: "manifold-shape" };
+            inputs.drawTwoSided = false;
+            const applied: MockVertexData[] = [];
+            const spy = vi.spyOn(MockVertexData.prototype, "applyToMesh").mockImplementation(function (this: MockVertexData, mesh: MockMesh) {
+                applied.push(this);
+                mesh._vertexData = this;
+            });
+
+            // Act
+            await drawHelper.drawManifoldOrCrossSection(inputs);
+            spy.mockRestore();
+
+            // Assert
+            expect(Array.from(applied[0]!.positions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+            expect(Array.from(applied[0]!.uvs)).toEqual([0.5, 0.25, 1.5, 0.25, 0.5, 1.25]);
+        });
+
         it("should draw manifold or cross section", async () => {
             (mockManifoldWorkerManager.genericCallToWorkerPromise as Mock).mockResolvedValue({
                 vertProperties: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),

@@ -489,6 +489,7 @@ namespace Color_2 {
 export class Context extends ContextBase {
     // (undocumented)
     app: pc_2.AppBase;
+    readsKtx2: boolean;
     // (undocumented)
     scene: pc_2.Entity;
 }
@@ -720,8 +721,7 @@ namespace Dates_2 {
 //
 // @public
 export class Draw extends DrawCore {
-    constructor(drawHelper: DrawHelper, context: Context, tag: Tag_3,
-    look: Look_3);
+    constructor(drawHelper: DrawHelper, context: Context, tag: Tag_3, look: Look_3);
     // (undocumented)
     readonly context: Context;
     createPBRMaterial(inputs: Inputs_3.Draw.GenericPBRMaterialDto): pc_2.StandardMaterial;
@@ -899,7 +899,8 @@ namespace Draw_2 {
         verbSurfaces = "verbSurfaces"
     }
     class DrawManifoldOrCrossSectionOptions {
-        constructor(faceOpacity?: number, faceMaterial?: Base_3.Material, faceColour?: Base_3.Color, crossSectionColour?: Base_3.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base_3.Color, backFaceOpacity?: number, minSharpAngle?: number);
+        // Warning: (ae-forgotten-export) The symbol "Models" needs to be exported by the entry point index.d.ts
+        constructor(faceOpacity?: number, faceMaterial?: Base_3.Material, faceColour?: Base_3.Color, crossSectionColour?: Base_3.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base_3.Color, backFaceOpacity?: number, minSharpAngle?: number, look?: Models.OCCT.DesignBuiltAppearance, partLooks?: Inputs_3.Look.PartLookDto[]);
         backFaceColour?: Base_3.Color | undefined;
         backFaceOpacity?: number | undefined;
         computeNormals?: boolean | undefined;
@@ -910,7 +911,11 @@ namespace Draw_2 {
         faceColour?: Base_3.Color | undefined;
         faceMaterial?: Base_3.Material | undefined;
         faceOpacity?: number | undefined;
+        // @beta
+        look?: Models.OCCT.DesignBuiltAppearance | undefined;
         minSharpAngle?: number | undefined;
+        // @beta
+        partLooks?: Inputs_3.Look.PartLookDto[] | undefined;
     }
     // @beta
     class DrawMeshingOptions {
@@ -1093,7 +1098,6 @@ namespace Draw_2 {
         trilinear = "trilinear"
     }
     interface ShapeWithAppearance {
-        // Warning: (ae-forgotten-export) The symbol "Models" needs to be exported by the entry point index.d.ts
         appearance?: Models.OCCT.DesignBuiltAppearance | undefined;
         shape: Inputs_3.OCCT.TopoDSShapePointer;
     }
@@ -4685,6 +4689,11 @@ namespace Look {
         preset?: materialPresetEnum | undefined;
         unit?: Base.unitOfLengthEnum | undefined;
     }
+    class PartLookDto {
+        constructor(originalID?: number, look?: Models.OCCT.DesignBuiltAppearance);
+        look: Models.OCCT.DesignBuiltAppearance;
+        originalID: number;
+    }
 }
 
 // @public
@@ -4695,6 +4704,8 @@ namespace Look_2 {
     type MaterialPresetDto = WithDefaults<Inputs_4.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
     // (undocumented)
     type MaterialPresetInfoDto = WithDefaults<Inputs_4.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    // (undocumented)
+    type PartLookDto = Inputs_4.Look.PartLookDto;
 }
 
 // @public
@@ -4931,6 +4942,17 @@ namespace Manifold {
         manifold: T;
         numProp?: number | undefined;
         propFunc: (newProp: number[], position: Base.Vector3, oldProp: number[]) => void;
+    }
+    // @beta
+    class ManifoldSetUvsDto<T> {
+        constructor(manifold?: T, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        manifold: T;
+        mapping?: Base.uvMappingEnum | undefined;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
     }
     class ManifoldSimplifyDto<T> {
         constructor(manifold?: T, tolerance?: number);
@@ -5276,6 +5298,8 @@ namespace Manifold_2 {
     type ManifoldsDto<T> = Inputs_6.Manifold.ManifoldsDto<T>;
     // (undocumented)
     type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs_6.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
+    // (undocumented)
+    type ManifoldSetUvsDto<T> = WithDefaults<Inputs_6.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type ManifoldSimplifyDto<T> = Inputs_6.Manifold.ManifoldSimplifyDto<T>;
     // (undocumented)
@@ -5723,6 +5747,17 @@ namespace Mesh {
         mesh: Base.IndexedMesh;
     }
     // @beta
+    class MappedMeshDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
+    // @beta
     class MappedUvsDto {
         constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
         frame?: Base.Frame | undefined;
@@ -5817,6 +5852,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_8.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_8.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedMeshDto = WithDefaults<Inputs_8.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_8.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)

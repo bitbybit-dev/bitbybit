@@ -39,7 +39,7 @@ export const CONVENTION_CHANGES: readonly ConventionChange[] = [
     },
     {
         level: 1,
-        entries: ["mesh.mappedUvs", "mesh.decalMesh"],
+        entries: ["mesh.mappedUvs", "mesh.mappedMesh", "mesh.decalMesh", "manifold.manifold.operations.setUvs"],
         change: "Images laid on meshes: the right way round in a left-handed scene, Babylon.js's default, as they are in a right-handed one.",
     },
     {

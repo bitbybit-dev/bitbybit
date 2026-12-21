@@ -367,4 +367,25 @@ export class ManifoldOperations {
     setProperties(inputs: Inputs.Manifold.ManifoldSetPropertiesDto<Inputs.Manifold.ManifoldPointer>): Promise<Inputs.Manifold.ManifoldPointer> {
         return this.manifoldWorkerManager.genericCallToWorkerPromise("manifold.operations.setProperties", inputs);
     }
+
+    /**
+     * Lays texture coordinates on a solid and stores them, with normals, in its vertex properties.
+     *
+     * Each vertex then carries a position, a normal, then u and v. Booleans keep them, and a part
+     * that carries none gets zeros. Mappings lay them as `mesh.mappedMesh` does, in the system
+     * `manifold.settings` sets.
+     * @param inputs - The solid, the mapping and where the image goes
+     * @returns The solid with normals and texture coordinates
+     * @group adjustments
+     * @shortname set uvs
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const textured = await bitbybit.manifold.manifold.operations.setUvs({ manifold: shape, mapping: Bit.Inputs.Base.uvMappingEnum.box, size: [10, 10] });
+     * ```
+     */
+    setUvs(inputs: Inputs.Manifold.ManifoldSetUvsDto<Inputs.Manifold.ManifoldPointer>): Promise<Inputs.Manifold.ManifoldPointer> {
+        return this.manifoldWorkerManager.genericCallToWorkerPromise("manifold.operations.setUvs", inputs);
+    }
 }

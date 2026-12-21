@@ -1050,6 +1050,18 @@ describe("Draw unit tests", () => {
             expect(res.userData["type"]).toBe(Inputs.Draw.drawingTypes.manifold);
         });
 
+        it("should upload the texture coordinates a Manifold mesh carries after its normals", async () => {
+            // Arrange
+            const mesh = { numProp: 8, vertProperties: new Float32Array([0, 0, 0, 0, 0, 1, 0.5, 0.25, 1, 0, 0, 0, 0, 1, 1.5, 0.25, 0, 1, 0, 0, 0, 1, 0.5, 1.25]), triVerts: new Uint32Array([0, 1, 2]) };
+
+            // Act
+            const res = await draw.drawAnyAsync({ entity: mesh, options: { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), drawTwoSided: false } });
+
+            // Assert
+            const surface = res.children[0] as THREE.Mesh;
+            expect(Array.from(surface.geometry.getAttribute("uv").array)).toEqual([0.5, 0.25, 1.5, 0.25, 0.5, 1.25]);
+        });
+
         it("should draw a list of Manifold meshes into one container", async () => {
             // Arrange
             const mesh = { numProp: 3, vertProperties: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), triVerts: new Uint32Array([0, 1, 2]) };

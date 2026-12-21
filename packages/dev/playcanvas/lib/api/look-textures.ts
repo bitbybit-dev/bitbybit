@@ -1,16 +1,17 @@
 import * as pc from "playcanvas";
-import { lookImagesOf, standInImageLinkOf } from "@bitbybit-dev/core";
-import type { FaceLook, ImageDecal, ImageUse, LookImage, TextureCache, TextureColorSpace } from "@bitbybit-dev/core";
+import { ktx2TwinOf, lookImagesOf, standInImageLinkOf } from "@bitbybit-dev/core";
+import type { FaceLook, ImageDecal, ImageUse, LoadedTwin, LookImage, TextureCache, TextureColorSpace, TextureTwins } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 
 const DECAL_VARIANT = "decal";
+const LOOK_SLOTS = ["diffuseMap", "normalMap", "aoMap", "glossMap", "metalnessMap", "emissiveMap"] as const;
 
 function destroyed(texture: pc.Texture): boolean {
     return (texture.device as pc.GraphicsDevice | null) === null;
 }
 
-function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.GraphicsDevice, use: ImageUse): pc.Texture {
-    const texture = new pc.Texture(device, {
+function emptyTexture(url: string, colorSpace: TextureColorSpace, device: pc.GraphicsDevice): pc.Texture {
+    return new pc.Texture(device, {
         name: url,
         addressU: pc.ADDRESS_REPEAT,
         addressV: pc.ADDRESS_REPEAT,
@@ -18,6 +19,9 @@ function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.Gra
         srgb: colorSpace === "srgb",
         mipmaps: true,
     });
+}
+
+function loadImageInto(texture: pc.Texture, url: string, use: ImageUse): void {
     const standIn = standInImageLinkOf(use);
     const image = new Image();
     image.crossOrigin = "anonymous";
@@ -34,7 +38,55 @@ function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.Gra
         }
     };
     image.src = url;
+}
+
+function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.GraphicsDevice, use: ImageUse): pc.Texture {
+    const texture = emptyTexture(url, colorSpace, device);
+    loadImageInto(texture, url, use);
     return texture;
+}
+
+function loadedTwin(assets: pc.AssetRegistry, url: string, colorSpace: TextureColorSpace): Promise<LoadedTwin<pc.Texture>> {
+    return new Promise((resolve, reject) => {
+        const asset = new pc.Asset(url, "texture", { url }, { srgb: colorSpace === "srgb" });
+        const letGo = (): void => {
+            assets.remove(asset);
+            asset.unload();
+        };
+        asset.once("load", () => resolve({ texture: asset.resource as pc.Texture, dispose: letGo }));
+        asset.once("error", (error: unknown) => {
+            letGo();
+            reject(new Error(`the KTX2 image at ${url} did not load`, { cause: error }));
+        });
+        assets.add(asset);
+        assets.load(asset);
+    });
+}
+
+function lookTexture(entry: LookImage, device: pc.GraphicsDevice, twins: TextureTwins<pc.Texture, pc.StandardMaterial>, assets: pc.AssetRegistry | undefined): pc.Texture {
+    const twin = ktx2TwinOf(entry.image);
+    if (assets === undefined || twin === undefined) {
+        return imageTexture(entry.image.url, entry.colorSpace, device, entry.slot);
+    }
+    const texture = emptyTexture(entry.image.url, entry.colorSpace, device);
+    twins.load(texture, loadedTwin(assets, twin.url, entry.colorSpace), () => loadImageInto(texture, entry.image.url, entry.slot));
+    return texture;
+}
+
+/**
+ * Puts a texture in every image slot of a look's material that holds another, so the material
+ * shows a twin that has loaded in place of the texture it wore.
+ * @param material - The look's material
+ * @param from - The texture it wore
+ * @param to - The texture to wear instead
+ */
+export function repointLookSlots(material: pc.StandardMaterial, from: pc.Texture, to: pc.Texture): void {
+    for (const slot of LOOK_SLOTS) {
+        if (material[slot] === from) {
+            material[slot] = to;
+        }
+    }
+    material.update();
 }
 
 /**
@@ -44,17 +96,23 @@ function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.Gra
  * look's metalness and roughness as factors. PlayCanvas materials say nothing when they are
  * destroyed, so the images come back for the caller to release then.
  * Each slot reads its image through a texture of its own, and an image that fails to load is
- * replaced by one that leaves the surface as it would look without it.
+ * replaced by one that leaves the surface as it would look without it. With an asset registry to
+ * load KTX2 through, an image of the texture library loads from its KTX2 twin, and from the image
+ * if the twin fails.
  * @param material - The look's material
  * @param look - The look
  * @param textures - The cache the textures are shared through
  * @param device - The device the textures load into
+ * @param twins - The KTX2 twins of the cached textures
+ * @param assets - The registry KTX2 twins load through, when the application reads KTX2
  * @returns The images the material took, to release when it is destroyed
  */
-export function wearLookImages(material: pc.StandardMaterial, look: FaceLook, textures: TextureCache<pc.Texture>, device: pc.GraphicsDevice): LookImage[] {
+export function wearLookImages(material: pc.StandardMaterial, look: FaceLook, textures: TextureCache<pc.Texture>, device: pc.GraphicsDevice, twins: TextureTwins<pc.Texture, pc.StandardMaterial>, assets: pc.AssetRegistry | undefined): LookImage[] {
     const images = lookImagesOf(look.maps);
     for (const entry of images) {
-        const texture = textures.acquire(entry.image, entry.colorSpace, url => imageTexture(url, entry.colorSpace, device, entry.slot), entry.slot);
+        const cached = textures.acquire(entry.image, entry.colorSpace, () => lookTexture(entry, device, twins, assets), entry.slot);
+        twins.wear(cached, material);
+        const texture = twins.shown(cached);
         if (entry.slot === "baseColor") {
             material.diffuseMap = texture;
         } else if (entry.slot === "normal") {

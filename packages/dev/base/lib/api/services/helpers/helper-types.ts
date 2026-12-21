@@ -158,6 +158,14 @@ export interface UvFace {
     readonly uvs?: ArrayLike<number> | undefined;
 }
 
+export interface LaidMesh {
+    readonly positions: Float64Array;
+    readonly normals: Float64Array;
+    readonly uvs: Float64Array;
+    readonly indices: Uint32Array;
+    readonly sources: Uint32Array;
+}
+
 export interface UvPlacement {
     readonly size: readonly [number, number];
     readonly rotation: number;

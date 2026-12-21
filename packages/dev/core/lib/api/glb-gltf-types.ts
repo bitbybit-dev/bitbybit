@@ -65,7 +65,7 @@ export interface GltfAccessor {
     bufferView: number;
     componentType: number;
     count: number;
-    type: "SCALAR" | "VEC2" | "VEC3";
+    type: "SCALAR" | "VEC2" | "VEC3" | "VEC4";
     min?: number[];
     max?: number[];
 }

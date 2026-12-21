@@ -68,6 +68,7 @@ export namespace Look {
     export type ApplyToShapeDto<T> = Inputs.Look.ApplyToShapeDto<T>;
     export type MaterialPresetDto = WithDefaults<Inputs.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
     export type MaterialPresetInfoDto = WithDefaults<Inputs.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    export type PartLookDto = Inputs.Look.PartLookDto;
 }
 
 /**

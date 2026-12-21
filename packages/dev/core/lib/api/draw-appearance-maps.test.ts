@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { lookGroupsOf, lookedMeshOf, lookMeshesOf } from "./draw-appearance";
+import { baseLookOf, lookGroupsOf, lookedMeshOf, lookMeshesOf } from "./draw-appearance";
 import type * as Models from "./models";
 
 const square = (faceIndex: number, z: number) => ({
@@ -14,6 +14,18 @@ const steel: Models.OCCT.DesignBuiltMaps = { size: [2, 2], baseColor: { url: "st
 const glow: Models.OCCT.DesignBuiltMaps = { size: [1, 1], emissive: { url: "glow.png" } };
 
 const tidy = (uvs: Float32Array | undefined): number[] => [...(uvs ?? [])].map(value => Math.round(value * 1e6) / 1e6 + 0);
+
+describe("the look of a shape drawn as one surface", () => {
+    it("should take the appearance's own values over the fallback color, reading none of its face entries", () => {
+        // Act
+        const imaged = baseLookOf({ maps: oak, mapping: { mode: "box" }, roughness: 0.4, faces: [{ indexes: [0], color: "#00ff00" }] }, "#ff0000");
+        const plain = baseLookOf({ faces: [] }, "#FF0000");
+
+        // Assert
+        expect(imaged).toStrictEqual({ color: "#ffffff", opacity: 1, roughness: 0.4, maps: oak, mapping: { mode: "box" } });
+        expect(plain).toStrictEqual({ color: "#ff0000", opacity: 1 });
+    });
+});
 
 describe("the looks of faces that draw images", () => {
     it("should draw a part's base color image white when the part gives no color, and tinted by the color it gives", () => {

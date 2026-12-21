@@ -14,6 +14,7 @@ const FLAT_DEGREES = 0.5;
 const FLAT_COSINE = Math.cos(radiansOf(FLAT_DEGREES));
 const NO_AREA = 1e-300;
 const LEVEL_COSINE = 1e-9;
+const ON_AXIS = 1e-9;
 
 const pointCount = (face: UvFace): number => face.positions.length / CORNERS;
 
@@ -244,6 +245,84 @@ export const mappedUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes): nu
         default:
             return boxUvs(face, axes);
     }
+};
+
+const spreadToCorners = (face: UvFace, uvs: ArrayLike<number>): Float64Array => {
+    const corners = new Float64Array(face.indices.length * UV_SIZE);
+    for (let corner = 0; corner < face.indices.length; corner++) {
+        corners[corner * UV_SIZE] = uvs[face.indices[corner]! * UV_SIZE]!;
+        corners[corner * UV_SIZE + 1] = uvs[face.indices[corner]! * UV_SIZE + 1]!;
+    }
+    return corners;
+};
+
+const boxCornerUvs = (face: UvFace, axes: FrameAxes): Float64Array => {
+    const corners = new Float64Array(face.indices.length * UV_SIZE);
+    for (let at = 0; at + 2 < face.indices.length; at += CORNERS) {
+        const positions = [0, 1, 2].flatMap(corner => vectorAt(face.positions, face.indices[at + corner]!));
+        corners.set(boxUvs({ positions, indices: [0, 1, 2] }, axes), at * UV_SIZE);
+    }
+    return corners;
+};
+
+const wrappedCornerUvs = (face: UvFace, axes: FrameAxes, spherical: boolean): Float64Array => {
+    const points = localPoints(face, axes);
+    const radius = mean(points.map(point => spherical ? length3(point) : Math.hypot(point[0], point[1])));
+    const corners = new Float64Array(face.indices.length * UV_SIZE);
+    for (let at = 0; at + 2 < face.indices.length; at += CORNERS) {
+        const triangle = [0, 1, 2].map(corner => points[face.indices[at + corner]!]!);
+        const onAxis = triangle.map(([x, y]) => !(Math.hypot(x, y) > ON_AXIS * radius));
+        const turns = triangle.map(([x, y]) => Math.atan2(y, x));
+        const around = turns.filter((_, corner) => !onAxis[corner]);
+        const crossesCut = around.length > 0 && Math.max(...around) - Math.min(...around) > Math.PI;
+        const kept = turns.map(turn => crossesCut && turn < 0 ? turn + FULL_TURN : turn);
+        const axisTurn = mean(kept.filter((_, corner) => !onAxis[corner]));
+        triangle.forEach(([x, y, z], corner) => {
+            corners[(at + corner) * UV_SIZE] = (onAxis[corner] ? axisTurn : kept[corner]!) * radius;
+            corners[(at + corner) * UV_SIZE + 1] = spherical ? -Math.atan2(z, Math.hypot(x, y)) * radius : -z;
+        });
+    }
+    return corners;
+};
+
+/**
+ * Model-unit texture coordinates of a whole mesh, such as a solid's, two for each corner of each
+ * triangle in the mesh's order, so a point can take different ones in different triangles. `box`,
+ * `auto` and `triplanar` project each triangle along the frame axis its own normal is closest to.
+ * `cylindrical` and `spherical` measure as `cylindricalUvs` and `sphericalUvs` do, at the mesh's
+ * mean distance, and cut the image on the half-plane behind the frame's X axis: the corners of a
+ * triangle across it that lie below the X axis are taken a turn on, and a corner on the frame's Z
+ * axis takes the mean turn of its triangle's other corners. `planar`, `surface` and `uv` give each
+ * corner its point's coordinates, the last two read from the mesh's own.
+ */
+export const cornerUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes): Float64Array => {
+    switch (mapping) {
+        case "planar":
+        case "surface":
+        case "uv":
+            return spreadToCorners(face, mappedUvs(face, mapping, axes));
+        case "cylindrical":
+            return wrappedCornerUvs(face, axes, false);
+        case "spherical":
+            return wrappedCornerUvs(face, axes, true);
+        default:
+            return boxCornerUvs(face, axes);
+    }
+};
+
+/**
+ * Corner coordinates laid on a left-handed model's right-handed twin, put back in the order of the
+ * model's own corners: the twin winds each triangle the other way, so its second and third corners
+ * are the model's third and second.
+ */
+export const twinCornersBack = (corners: ArrayLike<number>): Float64Array => {
+    const back = new Float64Array(corners.length);
+    for (let corner = 0; corner * UV_SIZE < corners.length; corner++) {
+        const twin = corner - corner % CORNERS + (CORNERS - corner % CORNERS) % CORNERS;
+        back[corner * UV_SIZE] = corners[twin * UV_SIZE]!;
+        back[corner * UV_SIZE + 1] = corners[twin * UV_SIZE + 1]!;
+    }
+    return back;
 };
 
 /**

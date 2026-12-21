@@ -1,15 +1,17 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
 import type { Object3D, Texture } from "three";
-import { BatchedMesh, ImageLoader, Mesh, MeshPhysicalMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Scene } from "three";
+import { BatchedMesh, CompressedTexture, ImageLoader, Mesh, MeshPhysicalMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Scene } from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { CACHE_CONFIG, Tag, standInImageLinkOf } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
+import { LOOK_MATERIAL_PRESETS } from "@bitbybit-dev/core/lib/api/bitbybit/look-presets.constants";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker/lib";
 import { meshBuffersOf } from "../__mocks__/mesh-buffers";
 import { Context } from "../context";
+import type { KTX2TextureLoader } from "../context-types";
 import { DrawHelper } from "../draw-helper";
 import * as Inputs from "../inputs";
 import { Draw } from "./draw";
@@ -41,6 +43,27 @@ const wood: Models.OCCT.DesignBuiltMaps = {
 };
 
 const linked = (text: string): Models.OCCT.DesignBuiltMaps => ({ size: [SIDE, SIDE], baseColor: { url: `data:image/png;base64,${text}` } });
+const oakHome = "https://git-cdn.bitbybit.dev/v4.6.1/textures/materials/oak/v1";
+const oak: Models.OCCT.DesignBuiltMaps = {
+    size: [SIDE, SIDE],
+    baseColor: { url: `${oakHome}/base-color.jpg`, sha256: LOOK_MATERIAL_PRESETS.oak.sha256.baseColor },
+    orm: { url: `${oakHome}/orm.jpg`, sha256: LOOK_MATERIAL_PRESETS.oak.sha256.orm, strength: 0.8 },
+};
+
+interface TwinLoader {
+    loader: KTX2TextureLoader;
+    asked: string[];
+}
+
+const twinLoader = (failing: ReadonlySet<string> = new Set()): TwinLoader => {
+    const asked: string[] = [];
+    const loadAsync = (url: string): Promise<CompressedTexture> => {
+        asked.push(url);
+        return failing.has(url) ? Promise.reject(new Error("offline")) : Promise.resolve(new CompressedTexture([], SIDE, SIDE));
+    };
+    return { asked, loader: { loadAsync } };
+};
+
 const broken: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: { url: "https://example.com/broken.png" }, emissive: { url: "https://example.com/broken.png" } };
 const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
 
@@ -53,9 +76,10 @@ const tidy = (values: ArrayLike<number> | undefined): number[] => Array.from(val
 describe("drawing shapes whose looks draw images in three.js", () => {
     let draw: Draw;
     let drawHelper: DrawHelper;
+    let context: Context;
 
     beforeEach(() => {
-        const context = new Context();
+        context = new Context();
         context.scene = new Scene();
         const jscadWorkerManager = new JSCADWorkerManager();
         const occtWorkerManager = new OCCTWorkerManager();
@@ -169,6 +193,105 @@ describe("drawing shapes whose looks draw images in three.js", () => {
         // Assert
         expect([material.map!.image, material.emissiveMap!.image]).toStrictEqual([loaded.get(standInImageLinkOf("baseColor")), loaded.get(standInImageLinkOf("emissive"))]);
         expect(material.map).not.toBe(material.emissiveMap);
+    });
+
+    it("should put a library image's KTX2 twin in each slot it fills once the loader has loaded it, and load other images from themselves", async () => {
+        // Arrange
+        const twins = twinLoader();
+        context.ktx2Loader = twins.loader;
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: { ...oak, emissive: { url: "https://example.com/oak-glow.png" } }, faces: [] } }, options: options() });
+
+        // Assert
+        const material = materialOf(drawn);
+        await vi.waitFor(() => expect(material.map).toBeInstanceOf(CompressedTexture));
+        const [color, orm] = [material.map!, material.roughnessMap!];
+        expect(twins.asked).toStrictEqual([`${oakHome}/base-color.ktx2`, `${oakHome}/orm.ktx2`]);
+        expect([material.aoMap, material.metalnessMap]).toStrictEqual([orm, orm]);
+        expect(orm).toBeInstanceOf(CompressedTexture);
+        expect([color.colorSpace, orm.colorSpace]).toStrictEqual([SRGBColorSpace, NoColorSpace]);
+        expect([color.wrapS, color.wrapT, orm.wrapS, orm.wrapT]).toStrictEqual([RepeatWrapping, RepeatWrapping, RepeatWrapping, RepeatWrapping]);
+        expect([color.flipY, orm.flipY]).toStrictEqual([false, false]);
+        expect(material.emissiveMap).not.toBeInstanceOf(CompressedTexture);
+    });
+
+    it("should load a library image from itself when no KTX2 loader is given", async () => {
+        // Arrange
+        const asked: string[] = [];
+        const load = vi.spyOn(ImageLoader.prototype, "load").mockImplementation((url: string): HTMLImageElement => {
+            asked.push(url);
+            return document.createElement("img");
+        });
+
+        // Act
+        await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: oak, faces: [] } }, options: options() });
+        load.mockRestore();
+
+        // Assert
+        expect(asked).toStrictEqual([`${oakHome}/base-color.jpg`, `${oakHome}/orm.jpg`]);
+    });
+
+    it("should read a library image from its JPEG when its twin fails to load, and draw the stand-in when that fails too", async () => {
+        // Arrange
+        const twins = twinLoader(new Set([`${oakHome}/base-color.ktx2`, `${oakHome}/orm.ktx2`]));
+        context.ktx2Loader = twins.loader;
+        const loaded = new Map<string, HTMLImageElement>();
+        const load = vi.spyOn(ImageLoader.prototype, "load").mockImplementation((url: string, onLoad?: (image: HTMLImageElement) => void, _onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): HTMLImageElement => {
+            const image = document.createElement("img");
+            loaded.set(url, image);
+            queueMicrotask(() => url === `${oakHome}/orm.jpg` ? onError?.(new Error("offline")) : onLoad?.(image));
+            return image;
+        });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: oak, faces: [] } }, options: options() });
+        const material = materialOf(drawn);
+        await vi.waitFor(() => expect(loaded.size).toBe(3));
+        load.mockRestore();
+
+        // Assert
+        expect([material.map!.image, material.roughnessMap!.image]).toStrictEqual([loaded.get(`${oakHome}/base-color.jpg`), loaded.get(standInImageLinkOf("orm"))]);
+        expect(material.map).not.toBeInstanceOf(CompressedTexture);
+    });
+
+    it("should put a twin that has loaded on a material made later at once, and dispose the twin with its texture", async () => {
+        // Arrange
+        context.ktx2Loader = twinLoader().loader;
+        const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps: oak, faces: [] } }, options: options() });
+        await vi.waitFor(() => expect(materialOf(red).map).toBeInstanceOf(CompressedTexture));
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps: oak, faces: [] } }, options: options() });
+        const twin = materialOf(red).map!;
+        const disposed = vi.fn();
+        twin.addEventListener("dispose", disposed);
+
+        // Act
+        const shared = materialOf(blue).map;
+        drawHelper.dispose();
+
+        // Assert
+        expect(shared).toBe(twin);
+        expect(disposed).toHaveBeenCalledTimes(1);
+    });
+
+    it("should leave a material disposed before the twin loaded on the texture it wore", async () => {
+        // Arrange
+        let arrive: (texture: CompressedTexture) => void = () => undefined;
+        context.ktx2Loader = { loadAsync: (): Promise<CompressedTexture> => new Promise(resolve => {
+            arrive = resolve;
+        }) };
+        const maps: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: oak.baseColor! };
+        const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps, faces: [] } }, options: options() });
+        const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps, faces: [] } }, options: options() });
+        const worn = materialOf(red).map;
+        materialOf(red).dispose();
+
+        // Act
+        arrive(new CompressedTexture([], SIDE, SIDE));
+
+        // Assert
+        await vi.waitFor(() => expect(materialOf(blue).map).toBeInstanceOf(CompressedTexture));
+        expect(materialOf(red).map).toBe(worn);
     });
 
     it("should let go of a material's images once, however often the material is disposed", async () => {

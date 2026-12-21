@@ -2,10 +2,11 @@ import { hexChannels } from "@bitbybit-dev/base/lib/api/services/helpers/color/c
 import { srgbToLinear } from "@bitbybit-dev/base/lib/api/services/helpers/color/color-space";
 import { glbFileOf } from "@bitbybit-dev/base/lib/api/services/helpers/files/glb";
 import { millimetresPerUnitOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/lengths";
+import { vertexTangentsInto } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-tangents";
 import { DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
 import {
     ALIGNMENT, ARRAY_BUFFER, CHANNEL_MAX, CLAMP_TO_EDGE, ELEMENT_ARRAY_BUFFER, EMISSIVE_STRENGTH, FLOAT, GENERATOR, IDENTITY, IMAGE_KINDS, LINEAR, LINEAR_MIPMAP_LINEAR, MATERIALS_VARIANTS,
-    MATRIX_SIZE, MILLIMETRES_PER_METRE, POSITION_SIZE, REPEAT, ROOT_NAME, SHORT_INDEX_LIMIT, TEXTURE_BASISU, UNSIGNED_INT, UNSIGNED_SHORT, UV_SIZE, Z_UP_TO_Y_UP,
+    MATRIX_SIZE, MILLIMETRES_PER_METRE, POSITION_SIZE, REPEAT, ROOT_NAME, SHORT_INDEX_LIMIT, TANGENT_SIZE, TEXTURE_BASISU, UNSIGNED_INT, UNSIGNED_SHORT, UV_SIZE, Z_UP_TO_Y_UP,
 } from "./glb-design.constants";
 import { lookGroupsOf, lookMeshesOf } from "./draw-appearance";
 import type { FaceLook, LookGroup, LookMesh, LookMeshSource } from "./draw-appearance";
@@ -15,7 +16,7 @@ import type { DecalMesh } from "./draw-decals-types";
 import { decalFontUrlsOf, decalTextPngOf, imageDecalOf, pngLinkOf } from "./decal-text";
 import type { ImageDecal } from "./decal-text-types";
 import { checkDrawableMesh } from "./mesh-checks";
-import type { GlbDesign, GlbDesignComponent, GlbDesignPart, GlbDesignVariantPart } from "./glb-design-types";
+import type { GlbDesign, GlbDesignComponent, GlbDesignImageUse, GlbDesignPart, GlbDesignVariantPart } from "./glb-design-types";
 import type {
     DressedGroup, NamedDressing, GltfAccessor, GltfBounds, GltfBufferView, GltfImageOut, GltfImageSource, GltfMaterial, GltfMeshOut, GltfNodeOut, GltfPrimitive, GltfSamplerOut, GltfTextureInfo,
     GltfTextureOut, ImageKind,
@@ -61,8 +62,8 @@ function isIdentity(matrix: readonly number[]): boolean {
     return matrix.length === IDENTITY.length && matrix.every((value, index) => value === IDENTITY[index]);
 }
 
-function imagesOf(maps: Models.OCCT.DesignBuiltMaps | undefined): Models.OCCT.DesignBuiltImage[] {
-    return lookImagesOf(maps).map(entry => entry.image);
+function imageUsesOf(maps: Models.OCCT.DesignBuiltMaps | undefined): GlbDesignImageUse[] {
+    return lookImagesOf(maps).map(entry => ({ image: entry.image, use: entry.slot }));
 }
 
 /**
@@ -100,11 +101,38 @@ export function designKtx2TwinsOf(design: Pick<GlbDesign, "parts" | "variants">)
     return [...twins.values()];
 }
 
-function designImagesOf(design: Pick<GlbDesign, "parts" | "variants">): Models.OCCT.DesignBuiltImage[] {
+/**
+ * The PNG and JPEG images a design's looks and decals draw that the texture library keeps no KTX2
+ * twin of (`ktx2TwinOf`), each once in the order `designImageUrlsOf` gives them, with what it is
+ * drawn as where it first appears. They are the images a caller compresses for the GPU itself and
+ * hands to `designGlbOf` through `ktx2Twins`, a normal map in a way that keeps its directions. An
+ * image whose bytes `images` lacks or holds in another format is left out.
+ * Experimental: what it takes and returns may still change.
+ * @param design - The parts of the design and the bytes of its images
+ * @returns The images, empty when none needs a twin of its own
+ * @beta
+ */
+export function designKtx2SourcesOf(design: Pick<GlbDesign, "parts" | "variants" | "images">): GlbDesignImageUse[] {
+    const sources = new Map<string, GlbDesignImageUse>();
+    designImageUsesOf(design).forEach(entry => {
+        const bytes = design.images?.get(entry.image.url);
+        const kind = bytes === undefined ? undefined : imageKindOf(bytes);
+        if (kind !== undefined && kind.extension === undefined && ktx2TwinOf(entry.image) === undefined && !sources.has(entry.image.url)) {
+            sources.set(entry.image.url, entry);
+        }
+    });
+    return [...sources.values()];
+}
+
+function designImageUsesOf(design: Pick<GlbDesign, "parts" | "variants">): GlbDesignImageUse[] {
     const parts = [...design.parts, ...(design.variants ?? []).flatMap(variant => variant.parts)];
-    const looks = parts.flatMap(part => [part.appearance, ...part.appearance?.faces ?? []].flatMap(look => imagesOf(look?.maps)));
-    const decals = design.parts.flatMap(part => (part.appearance?.decals ?? []).flatMap(decal => decal.image === undefined ? [] : [decal.image]));
+    const looks = parts.flatMap(part => [part.appearance, ...part.appearance?.faces ?? []].flatMap(look => imageUsesOf(look?.maps)));
+    const decals = design.parts.flatMap(part => (part.appearance?.decals ?? []).flatMap((decal): GlbDesignImageUse[] => decal.image === undefined ? [] : [{ image: decal.image, use: "decal" }]));
     return [...looks, ...decals];
+}
+
+function designImagesOf(design: Pick<GlbDesign, "parts" | "variants">): Models.OCCT.DesignBuiltImage[] {
+    return designImageUsesOf(design).map(entry => entry.image);
 }
 
 function fontBytesOf(text: Models.OCCT.DesignBuiltDecalText, images: ReadonlyMap<string, Uint8Array> | undefined): Uint8Array | undefined {
@@ -160,6 +188,10 @@ function dressedGroupsOf(dressings: readonly (readonly LookGroup[])[]): DressedG
         }
     }
     return [...dressed.values()];
+}
+
+function drawsNormalMap(look: FaceLook): boolean {
+    return lookImagesOf(look.maps).some(({ slot }) => slot === "normal");
 }
 
 function textureInfoOf(index: number, texCoord: number): GltfTextureInfo {
@@ -264,6 +296,7 @@ class GlbWriter {
             NORMAL: this.accessor(look.normals, "VEC3", ARRAY_BUFFER),
         };
         const placements: string[] = [];
+        const placedUvs: Float32Array[] = [];
         const texCoordOf = (group: LookGroup): number => {
             const placement = placementKeyOf(group.look);
             if (placement.length === 0) {
@@ -273,10 +306,21 @@ class GlbWriter {
                 const uvs = group === dressings[0]!.group ? look.uvs : lookMeshesOf(mesh, [{ ...look.group, look: group.look }])[0]!.uvs;
                 attributes[`TEXCOORD_${placements.length}`] = this.accessor(uvs!, "VEC2", ARRAY_BUFFER);
                 placements.push(placement);
+                placedUvs.push(uvs!);
             }
             return placements.indexOf(placement);
         };
-        const materials = dressings.map(({ group, name }) => this.materialOf(group, name, texCoordOf(group)));
+        const worn = dressings.map(({ group, name }) => {
+            const texCoord = texCoordOf(group);
+            return { texCoord, material: this.materialOf(group, name, texCoord), normalMapped: drawsNormalMap(group.look) };
+        });
+        const materials = worn.map(each => each.material);
+        const normalTexCoords = new Set(worn.flatMap(each => each.normalMapped ? [each.texCoord] : []));
+        if (normalTexCoords.size === 1) {
+            const [texCoord] = normalTexCoords;
+            const tangents = vertexTangentsInto(look.positions, look.normals, placedUvs[texCoord!]!, look.indices, new Float32Array(vertices * TANGENT_SIZE));
+            attributes["TANGENT"] = this.accessor(tangents, "VEC4", ARRAY_BUFFER);
+        }
         const indices = vertices < SHORT_INDEX_LIMIT ? Uint16Array.from(look.indices) : look.indices;
         const primitive: GltfPrimitive = { attributes, indices: this.accessor(indices, "SCALAR", ELEMENT_ARRAY_BUFFER), material: materials[0]! };
         if (materials.length > 1) {
@@ -332,7 +376,7 @@ class GlbWriter {
 
     private accessor(array: Float32Array | Uint16Array | Uint32Array, type: GltfAccessor["type"], target: number, bounds?: GltfBounds): number {
         const componentType = array instanceof Float32Array ? FLOAT : array instanceof Uint16Array ? UNSIGNED_SHORT : UNSIGNED_INT;
-        const size = type === "VEC3" ? POSITION_SIZE : type === "VEC2" ? UV_SIZE : 1;
+        const size = type === "VEC4" ? TANGENT_SIZE : type === "VEC3" ? POSITION_SIZE : type === "VEC2" ? UV_SIZE : 1;
         this.accessors.push({ bufferView: this.view(bytesOf(array), target), componentType, count: array.length / size, type, ...bounds });
         return this.accessors.length - 1;
     }
@@ -415,8 +459,10 @@ class GlbWriter {
     }
 
     private twinOf(image: Models.OCCT.DesignBuiltImage): number | undefined {
-        const twin = ktx2TwinOf(image);
-        if (twin === undefined || this.design.images?.get(twin.url) === undefined) {
+        const library = ktx2TwinOf(image);
+        const given = this.design.ktx2Twins?.get(image.url);
+        const twin = library !== undefined && this.design.images?.get(library.url) !== undefined ? library : given === undefined ? undefined : { url: given };
+        if (twin === undefined) {
             return undefined;
         }
         const made = this.imageOf(twin);
@@ -544,7 +590,10 @@ const listed = <T>(key: string, items: readonly T[]): Record<string, readonly T[
  * `EXT_texture_webp` and `KHR_texture_basisu` extensions, which the file then requires. Each of the
  * design's `variants` becomes a `KHR_materials_variants` variant: faces a variant dresses apart get
  * primitives of their own, every primitive names the material of each variant, and a variant that
- * lays its images differently reads them from texture coordinates of its own. The root node stands
+ * lays its images differently reads them from texture coordinates of its own. A primitive whose
+ * normal maps, in the design and its variants, read one set of texture coordinates carries tangents
+ * worked out from them as `mesh.tangents` gives them, so every viewer shades the maps alike; one
+ * whose normal maps read two sets carries none, and viewers work tangents out. The root node stands
  * the design on glTF's Y up and scales it to metres. A part's decals follow its looks as primitives
  * of their own, laid as `decalMeshesOf` lays them, each with a blended material that draws its
  * image, the same in every variant. A text decal's text is drawn into a PNG image first, in the

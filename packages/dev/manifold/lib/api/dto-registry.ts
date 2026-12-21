@@ -30,6 +30,7 @@ const Manifold_ManifoldRefineLengthDto: DtoConstraints = { manifold: k.required(
 const Manifold_ManifoldRefineToleranceDto: DtoConstraints = { manifold: k.required(k.opaque), tolerance: k.between(k.number, { min: 0 }) };
 const Manifold_ManifoldsDto: DtoConstraints = { manifolds: k.required(k.list(k.opaque)) };
 const Manifold_ManifoldSetPropertiesDto: DtoConstraints = { manifold: k.required(k.opaque), numProp: k.between(k.number, { min: 0 }), propFunc: k.required(k.opaque) };
+const Manifold_ManifoldSetUvsDto: DtoConstraints = { manifold: k.required(k.opaque), mapping: k.oneOf(["auto", "planar", "box", "cylindrical", "spherical", "surface", "triplanar", "uv"]), frame: k.opaque, size: k.vector2, rotation: k.number, offset: k.vector2, angle: k.between(k.number, { min: 0, max: 180 }) };
 const Manifold_ManifoldSimplifyDto: DtoConstraints = { manifold: k.required(k.opaque), tolerance: k.between(k.number, { min: 0 }) };
 const Manifold_ManifoldsMinGapDto: DtoConstraints = { manifold1: k.required(k.opaque), manifold2: k.required(k.opaque), searchLength: k.between(k.number, { min: 0 }) };
 const Manifold_ManifoldSmoothByNormalsDto: DtoConstraints = { manifold: k.required(k.opaque), normalIdx: k.between(k.number, { min: 0 }) };
@@ -173,6 +174,7 @@ export const manifoldDtoRegistry: DtoRegistry = {
     "manifold.operations.reserveIds": { dto: Inputs.Manifold.CountDto, constraints: Manifold_CountDto },
     "manifold.operations.setProperties": { dto: Inputs.Manifold.ManifoldSetPropertiesDto, constraints: Manifold_ManifoldSetPropertiesDto },
     "manifold.operations.setTolerance": { dto: Inputs.Manifold.ManifoldRefineToleranceDto, constraints: Manifold_ManifoldRefineToleranceDto },
+    "manifold.operations.setUvs": { dto: Inputs.Manifold.ManifoldSetUvsDto, constraints: Manifold_ManifoldSetUvsDto },
     "manifold.operations.simplify": { dto: Inputs.Manifold.ManifoldSimplifyDto, constraints: Manifold_ManifoldSimplifyDto },
     "manifold.operations.slice": { dto: Inputs.Manifold.SliceDto, constraints: Manifold_SliceDto },
     "manifold.operations.smoothByNormals": { dto: Inputs.Manifold.ManifoldSmoothByNormalsDto, constraints: Manifold_ManifoldSmoothByNormalsDto },

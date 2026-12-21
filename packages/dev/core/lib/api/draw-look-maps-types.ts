@@ -74,3 +74,15 @@ export interface CachedTexture<T> {
     texture: T;
     users: number;
 }
+
+/**
+ * A texture loaded from an image's KTX2 twin, with what lets it go.
+ * Experimental: its shape may still change.
+ * @beta
+ */
+export interface LoadedTwin<T> {
+    /** The texture the twin loaded into. */
+    texture: T;
+    /** Lets the texture go, with whatever the renderer loaded it through. */
+    dispose: () => void;
+}

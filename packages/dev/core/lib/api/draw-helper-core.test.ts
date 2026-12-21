@@ -357,6 +357,24 @@ describe("DrawHelperCore Manifold shading", () => {
         expect(Array.from(mesh.indices)).toEqual([0, 1, 2]);
     });
 
+    it("should read the texture coordinates a mesh carries after its normals", () => {
+        // Act
+        const mesh = shader().attributes(9, [0, 0, 0, 0, 0, 1, 0.5, 0.25, 7, 1, 0, 0, 0, 0, 1, 1.5, 0.25, 7, 0, 1, 0, 0, 0, 1, 0.5, 1.25, 7], [0, 1, 2]);
+
+        // Assert
+        expect(Array.from(mesh.positions)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+        expect(Array.from(mesh.normals)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+        expect(Array.from(mesh.uvs ?? [])).toEqual([0.5, 0.25, 1.5, 0.25, 0.5, 1.25]);
+    });
+
+    it("should give no texture coordinates to a mesh that carries only positions and normals", () => {
+        // Act
+        const mesh = shader().attributes(7, [0, 0, 0, 0, 0, 1, 9, 1, 0, 0, 0, 0, 1, 9, 0, 1, 0, 0, 0, 1, 9], [0, 1, 2]);
+
+        // Assert
+        expect(mesh.uvs).toBeUndefined();
+    });
+
     it("should compute the normals by the same rule when an older worker sends none, keeping a cube's edges sharp", () => {
         // Arrange
         const corners = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1];

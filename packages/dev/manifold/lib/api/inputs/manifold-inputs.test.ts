@@ -31,6 +31,7 @@ const DTOS: [string, AnyDto][] = [
     ["ManifoldSmoothByNormalsDto", Inputs.Manifold.ManifoldSmoothByNormalsDto<unknown>],
     ["ManifoldSimplifyDto", Inputs.Manifold.ManifoldSimplifyDto<unknown>],
     ["ManifoldSetPropertiesDto", Inputs.Manifold.ManifoldSetPropertiesDto<unknown>],
+    ["ManifoldSetUvsDto", Inputs.Manifold.ManifoldSetUvsDto<unknown>],
     ["ManifoldSmoothOutDto", Inputs.Manifold.ManifoldSmoothOutDto<unknown>],
     ["HullPointsDto", Inputs.Manifold.HullPointsDto<unknown>],
     ["SliceDto", Inputs.Manifold.SliceDto<unknown>],

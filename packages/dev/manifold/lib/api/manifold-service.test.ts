@@ -163,6 +163,59 @@ describe("Manifold unit tests", () => {
             expect([...corners].every((corner) => corner.split(",").every((value) => Math.abs(Math.abs(Number(value)) - CUBE_SIZE / 2) < 1e-6))).toBe(true);
         });
 
+        it("should keep the texture coordinates a solid carries with each vertex", () => {
+            // Arrange
+            const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
+            const textured = manifold.manifold.operations.setUvs({ manifold: cube, mapping: Inputs.Base.uvMappingEnum.box, size: [CUBE_SIZE, CUBE_SIZE] });
+            const rowsOf = (mesh: Manifold3DMesh): string[] => Array.from({ length: mesh.vertProperties.length / mesh.numProp }, (_, vertex) => Array.from(mesh.vertProperties.subarray(vertex * mesh.numProp, (vertex + 1) * mesh.numProp)).map((value) => value.toFixed(5)).join());
+
+            // Act
+            const decomposed = manifold.decomposeManifoldOrCrossSection({ manifoldOrCrossSection: textured, minSharpAngle: 40 }) as Manifold3DMesh;
+
+            // Assert
+            expect(decomposed.numProp).toBe(8);
+            expect(rowsOf(decomposed).sort()).toStrictEqual(rowsOf(textured.getMesh()).sort());
+        });
+
+        it("should keep the triangles in order with the runs that say which original solid each came from", () => {
+            // Arrange
+            const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
+            const sphere = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(CUBE_SIZE * 0.7, 24));
+            const moved = manifold.manifold.transforms.translate({ manifold: sphere, vector: [CUBE_SIZE / 2, 0, 0] });
+            const joined = manifold.manifold.booleans.unionTwo({ manifold1: cube, manifold2: moved });
+            const source = joined.getMesh();
+            const cornersOf = (mesh: Manifold3DMesh): string[] => Array.from(mesh.triVerts, (vertex) => [0, 1, 2].map((axis) => mesh.vertProperties[vertex * mesh.numProp + axis]!.toFixed(6)).join());
+
+            // Act
+            const decomposed = manifold.decomposeManifoldOrCrossSection({ manifoldOrCrossSection: joined, minSharpAngle: 40 }) as Manifold3DMesh;
+
+            // Assert
+            expect(Array.from(decomposed.runOriginalID)).toStrictEqual([cube.originalID(), sphere.originalID()]);
+            expect(Array.from(decomposed.runIndex)).toStrictEqual(Array.from(source.runIndex));
+            expect(Array.from(decomposed.runTransform)).toStrictEqual(Array.from(source.runTransform));
+            expect(Array.from(decomposed.faceID)).toStrictEqual(Array.from(source.faceID));
+            expect(cornersOf(decomposed)).toStrictEqual(cornersOf(source));
+        });
+
+        it("should shade a solid smoothly across a seam in its texture coordinates", () => {
+            // Arrange
+            const sphere = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(CUBE_SIZE, 24));
+            const textured = manifold.manifold.operations.setUvs({ manifold: sphere, mapping: Inputs.Base.uvMappingEnum.spherical });
+
+            // Act
+            const decomposed = manifold.decomposeManifoldOrCrossSection({ manifoldOrCrossSection: textured, minSharpAngle: 40 }) as Manifold3DMesh;
+
+            // Assert
+            const normalsAt = new Map<string, Set<string>>();
+            for (let vertex = 0; vertex < decomposed.vertProperties.length / 8; vertex++) {
+                const values = Array.from(decomposed.vertProperties.subarray(vertex * 8, vertex * 8 + 6)).map((value) => value.toFixed(5));
+                const position = values.slice(0, 3).join();
+                normalsAt.set(position, new Set([...(normalsAt.get(position) ?? []), values.slice(3).join()]));
+            }
+            expect(normalsAt.size).toBeLessThan(decomposed.vertProperties.length / 8);
+            expect([...normalsAt.values()].every((normals) => normals.size === 1)).toBe(true);
+        });
+
         it("should refuse a sharp angle that is not a finite angle of at least 0", () => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));

@@ -45,8 +45,10 @@ export class ManifoldBitByBit {
      * Turns a solid into plain mesh data, or a cross-section into its polygons, ready for drawing
      * or export.
      *
-     * `normalIdx` names the channel holding normals the solid carries. With `minSharpAngle`, normals
-     * follow each position, smooth across flatter edges and split across sharper ones.
+     * `normalIdx` names the channel holding the solid's normals. With `minSharpAngle`, normals are
+     * smooth across flatter edges and split across sharper ones; later channels, such as the
+     * coordinates `operations.setUvs` lays, stay with each vertex, and `runOriginalID` still names
+     * each triangle's original solid.
      * @param inputs - The solid or cross-section and the optional normal channel
      * @returns The mesh data of a solid, or the polygons of a cross-section
      * @group decompose

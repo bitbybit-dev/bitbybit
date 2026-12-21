@@ -4,12 +4,13 @@ import { Inputs as BaseInputs } from "@bitbybit-dev/base";
 import { Recipes } from "@bitbybit-dev/base";
 import type * as Inputs from "../../inputs";
 import type * as Resolved from "../../resolved-inputs";
-import { creasedMeshData, positionsOf } from "../mesh-data";
+import { creasedMeshData } from "../mesh-data";
 import { executeRecipeNodes } from "./recipe-executor";
 import { mirrorIntoModel, placedAmongMirrored, turnedFromZUp, turnedZtoY } from "./recipe-placing";
 
 const IDENTITY: Base.TransformMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const NO_MESH = -1;
+const POSITIONS_ONLY = 3;
 function placedBy(matrix: Base.TransformMatrix, zUp: boolean): Base.TransformMatrix {
     return zUp ? turnedZtoY(matrix) : [...matrix] as Base.TransformMatrix;
 }
@@ -19,13 +20,11 @@ function meshOf(solid: Manifold3D.Manifold, minSharpAngle: number, mirror: Base.
         return undefined;
     }
     if (mirror === undefined) {
-        const plain = solid.getMesh();
-        return creasedMeshData(positionsOf(plain), plain.triVerts, minSharpAngle);
+        return creasedMeshData(solid.getMesh(), minSharpAngle);
     }
     const mirrored = solid.transform(mirror);
     try {
-        const plain = mirrored.getMesh();
-        return creasedMeshData(positionsOf(plain), plain.triVerts, minSharpAngle);
+        return creasedMeshData(mirrored.getMesh(), minSharpAngle);
     } finally {
         mirrored.delete();
     }
@@ -61,7 +60,7 @@ export function recipeMeshes(wasm: Manifold3D.ManifoldToplevel, recipes: Recipes
             return;
         }
         const placement = placements[failed[at]!]!;
-        placement.mesh = meshes.push(creasedMeshData(surface.positions, surface.indices, options.minSharpAngle)) - 1;
+        placement.mesh = meshes.push(creasedMeshData({ numProp: POSITIONS_ONLY, vertProperties: surface.positions, triVerts: surface.indices }, options.minSharpAngle)) - 1;
         placement.matrix = mirror === undefined ? placedBy(IDENTITY, zUp) : [...IDENTITY];
     });
     return { meshes, placements };

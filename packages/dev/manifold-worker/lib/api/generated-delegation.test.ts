@@ -116,6 +116,7 @@ const DELEGATIONS: [string, (manifold: ManifoldBitByBit) => unknown][] = [
     ["manifold.operations.reserveIds", (m) => m.manifold.operations.reserveIds(asInputs())],
     ["manifold.operations.setProperties", (m) => m.manifold.operations.setProperties(asInputs())],
     ["manifold.operations.setTolerance", (m) => m.manifold.operations.setTolerance(asInputs())],
+    ["manifold.operations.setUvs", (m) => m.manifold.operations.setUvs(asInputs())],
     ["manifold.operations.simplify", (m) => m.manifold.operations.simplify(asInputs())],
     ["manifold.operations.slice", (m) => m.manifold.operations.slice(asInputs())],
     ["manifold.operations.smoothByNormals", (m) => m.manifold.operations.smoothByNormals(asInputs())],

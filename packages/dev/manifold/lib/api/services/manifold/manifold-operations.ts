@@ -1,7 +1,9 @@
 import * as Inputs from "../../inputs";
 import type * as Manifold3D from "manifold-3d";
+import type { BaseBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { meshDataWithUvs, positionsOf, uvsOf } from "../mesh-data";
 
 /**
  * Changing Manifold solids beyond booleans: wrapping them in a convex hull, slicing and projecting
@@ -13,9 +15,11 @@ import type * as Resolved from "../../resolved-inputs";
 export class ManifoldOperations {
 
     private manifold: Manifold3D.ManifoldToplevel;
+    private base: BaseBitByBit;
 
-    constructor(wasm: Manifold3D.ManifoldToplevel) {
+    constructor(wasm: Manifold3D.ManifoldToplevel, base: BaseBitByBit) {
         this.manifold = wasm;
+        this.base = base;
     }
 
     /**
@@ -382,5 +386,47 @@ export class ManifoldOperations {
     setProperties(inputs: Inputs.Manifold.ManifoldSetPropertiesDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ManifoldSetPropertiesDto, inputs) as Resolved.Manifold.ManifoldSetPropertiesDto<Manifold3D.Manifold>;
         return resolved.manifold.setProperties(resolved.numProp, resolved.propFunc);
+    }
+
+    /**
+     * Lays texture coordinates on a solid and stores them, with normals, in its vertex properties.
+     *
+     * Each vertex then carries a position, a normal, then u and v. Booleans keep them, and a part
+     * that carries none gets zeros. Mappings lay them as `mesh.mappedMesh` does, in the system
+     * `manifold.settings` sets.
+     * @param inputs - The solid, the mapping and where the image goes
+     * @returns The solid with normals and texture coordinates
+     * @group adjustments
+     * @shortname set uvs
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const textured = await bitbybit.manifold.manifold.operations.setUvs({ manifold: shape, mapping: Bit.Inputs.Base.uvMappingEnum.box, size: [10, 10] });
+     * ```
+     */
+    setUvs(inputs: Inputs.Manifold.ManifoldSetUvsDto<Manifold3D.Manifold>): Manifold3D.Manifold {
+        const resolved = resolveDto(Inputs.Manifold.ManifoldSetUvsDto, inputs) as Resolved.Manifold.ManifoldSetUvsDto<Manifold3D.Manifold>;
+        const source = resolved.manifold.getMesh();
+        const uvs = uvsOf(source);
+        const laid = this.base.mesh.mappedMesh({
+            mesh: { positions: Array.from(positionsOf(source)), indices: Array.from(source.triVerts), ...(uvs === undefined ? {} : { uvs }) },
+            mapping: resolved.mapping,
+            frame: resolved.frame,
+            size: resolved.size,
+            rotation: resolved.rotation,
+            offset: resolved.offset,
+            angle: resolved.angle,
+        });
+        const mesh = new this.manifold.Mesh({
+            ...meshDataWithUvs(laid.positions, laid.normals!, laid.uvs!, laid.indices),
+            runIndex: source.runIndex,
+            runOriginalID: source.runOriginalID,
+            runTransform: source.runTransform,
+            faceID: source.faceID,
+            tolerance: source.tolerance,
+        });
+        mesh.merge();
+        return new this.manifold.Manifold(mesh);
     }
 }

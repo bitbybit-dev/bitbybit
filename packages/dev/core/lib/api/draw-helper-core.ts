@@ -15,6 +15,8 @@ import { linearDeterminant } from "@bitbybit-dev/base/lib/api/services/helpers/g
 import * as Inputs from "./inputs";
 
 const POSITION_SIZE = 3;
+const WITH_NORMALS = POSITION_SIZE * 2;
+const UV_SIZE = 2;
 
 /**
  * Mesh data structure for geometry processing
@@ -570,19 +572,20 @@ export class DrawHelperCore {
     }
 
     /**
-     * Turns a Manifold mesh into positions, normals and triangles to draw. The normals are the ones
-     * the worker computed after each position; a worker from a release before it could do so sends
-     * none, and they are then computed here by the same rule, smooth across edges flatter than
-     * `minSharpAngle`.
+     * Turns a Manifold mesh into positions, normals and triangles to draw, with texture coordinates
+     * when the mesh carries them after its normals. The normals are the ones the worker computed
+     * after each position; a worker from a release before it could do so sends none, and they are
+     * then computed here by the same rule, smooth across edges flatter than `minSharpAngle`.
      * @param mesh - The mesh as the worker sent it
      * @param minSharpAngle - The angle in degrees above which an edge stays sharp
-     * @returns The positions, normals and triangle indices
+     * @returns The positions, normals, triangle indices and texture coordinates
      */
     protected manifoldMeshAttributes(mesh: ManifoldVertexData, minSharpAngle: number): ManifoldMeshAttributes {
         const numProp = mesh.numProp || POSITION_SIZE;
         const count = mesh.vertProperties.length / numProp;
         const positions = numProp === POSITION_SIZE ? mesh.vertProperties : new Float32Array(count * POSITION_SIZE);
-        const normals = numProp >= POSITION_SIZE * 2 ? new Float32Array(count * POSITION_SIZE) : undefined;
+        const normals = numProp >= WITH_NORMALS ? new Float32Array(count * POSITION_SIZE) : undefined;
+        const uvs = numProp >= WITH_NORMALS + UV_SIZE ? new Float32Array(count * UV_SIZE) : undefined;
         if (numProp !== POSITION_SIZE) {
             for (let vertex = 0; vertex < count; vertex++) {
                 for (let axis = 0; axis < POSITION_SIZE; axis++) {
@@ -591,9 +594,16 @@ export class DrawHelperCore {
                         normals[vertex * POSITION_SIZE + axis] = mesh.vertProperties[vertex * numProp + POSITION_SIZE + axis]!;
                     }
                 }
+                if (uvs) {
+                    uvs[vertex * UV_SIZE] = mesh.vertProperties[vertex * numProp + WITH_NORMALS]!;
+                    uvs[vertex * UV_SIZE + 1] = mesh.vertProperties[vertex * numProp + WITH_NORMALS + 1]!;
+                }
             }
         }
-        return normals ? { positions, normals, indices: mesh.triVerts } : creasedMesh(positions, mesh.triVerts, minSharpAngle);
+        if (!normals) {
+            return creasedMesh(positions, mesh.triVerts, minSharpAngle);
+        }
+        return uvs ? { positions, normals, indices: mesh.triVerts, uvs } : { positions, normals, indices: mesh.triVerts };
     }
 
     /**

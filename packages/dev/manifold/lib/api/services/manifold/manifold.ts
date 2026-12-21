@@ -5,6 +5,7 @@ import { ManifoldOperations } from "./manifold-operations";
 import { ManifoldTransforms } from "./manifold-transforms";
 import { ManifoldEvaluate } from "./manifold-evaluate";
 import type * as Inputs from "../../inputs";
+import type { BaseBitByBit } from "@bitbybit-dev/base";
 
 /**
  * Solids in the Manifold kernel: `shapes` builds cubes, spheres, cylinders and solids from meshes,
@@ -23,10 +24,10 @@ export class Manifold {
     public transforms: ManifoldTransforms;
     public evaluate: ManifoldEvaluate;
 
-    constructor(wasm: Manifold3D.ManifoldToplevel) {
+    constructor(wasm: Manifold3D.ManifoldToplevel, base: BaseBitByBit) {
         this.shapes = new ManifoldShapes(wasm);
         this.booleans = new ManifoldBooleans(wasm);
-        this.operations = new ManifoldOperations(wasm);
+        this.operations = new ManifoldOperations(wasm, base);
         this.transforms = new ManifoldTransforms(wasm);
         this.evaluate = new ManifoldEvaluate(wasm);
     }

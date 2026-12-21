@@ -5253,8 +5253,10 @@ export interface OperationParams {
      * Turns a solid into plain mesh data, or a cross-section into its polygons, ready for drawing
      * or export.
      *
-     * `normalIdx` names the channel holding normals the solid carries. With `minSharpAngle`, normals
-     * follow each position, smooth across flatter edges and split across sharper ones.
+     * `normalIdx` names the channel holding the solid's normals. With `minSharpAngle`, normals are
+     * smooth across flatter edges and split across sharper ones; later channels, such as the
+     * coordinates `operations.setUvs` lays, stay with each vertex, and `runOriginalID` still names
+     * each triangle's original solid.
      */
     "manifold.decomposeManifoldOrCrossSection": {
         /** The solid or cross-section to turn into plain data. */
@@ -5262,8 +5264,8 @@ export interface OperationParams {
         /** The property channel holding the normals of a solid, when it carries them. */
         normalIdx?: number | PipelineRef;
         /**
-         * When given, a solid's mesh carries normals after its positions, and edges sharper than this,
-         * in degrees, keep a normal on each side; 0 shades every face flat.
+         * When given, normals follow the positions, split across edges sharper than this, in degrees; 0
+         * shades flat. Later channels, such as texture coordinates, stay with each vertex.
          */
         minSharpAngle?: number | PipelineRef;
     };
@@ -5279,8 +5281,8 @@ export interface OperationParams {
         /** One normal channel per shape, for the solids that carry normals. */
         normalIdx?: number[] | PipelineRef;
         /**
-         * When given, each solid's mesh carries normals after its positions, and edges sharper than
-         * this, in degrees, keep a normal on each side; 0 shades every face flat.
+         * When given, each solid's normals follow its positions, split across edges sharper than this,
+         * in degrees; 0 shades flat. Later channels, such as texture coordinates, stay with each vertex.
          */
         minSharpAngle?: number | PipelineRef;
     };

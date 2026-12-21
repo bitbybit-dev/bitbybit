@@ -467,6 +467,69 @@ export namespace Mesh {
         offset?: Base.Vector2 | undefined = [0, 0];
     }
     /**
+     * An indexed mesh taken as a whole, such as a solid's, the mapping that lays texture coordinates
+     * on it, where an image goes on them and the angle of its sharp edges, for `mesh.mappedMesh`.
+     * @beta
+     */
+    export class MappedMeshDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (mapping !== undefined) { this.mapping = mapping; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (size !== undefined) { this.size = size; }
+            if (rotation !== undefined) { this.rotation = rotation; }
+            if (offset !== undefined) { this.offset = offset; }
+            if (angle !== undefined) { this.angle = angle; }
+        }
+        /**
+         * The mesh, with `uvs` where the mapping reads its own coordinates. Its `normals` are not
+         * read: the result's come from `angle`.
+         * @default undefined
+         */
+        mesh!: Base.IndexedMesh;
+        /**
+         * How the coordinates are laid on the mesh. `auto` and `triplanar` lay `box`.
+         * @default auto
+         */
+        mapping?: Base.uvMappingEnum | undefined = Base.uvMappingEnum.auto;
+        /**
+         * The frame mappings use: `planar` looks along its normal, `cylindrical` and `spherical`
+         * wrap round it, `box` picks its axes; left out, the Y-up ground.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+        /**
+         * The width and height one copy of the image covers on the mesh, in model units; left out,
+         * the coordinates stay in model units.
+         * @default undefined
+         * @optional true
+         */
+        size?: Base.Vector2 | undefined;
+        /**
+         * How far the image is turned, in degrees counterclockwise as the mesh is seen from outside.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 1
+         */
+        rotation?: number | undefined = 0;
+        /**
+         * How far the image is moved, right and up along its own sides, in model units.
+         * @default [0, 0]
+         */
+        offset?: Base.Vector2 | undefined = [0, 0];
+        /**
+         * Triangles that turn from each other by more than this, in degrees, keep a sharp edge
+         * between them; 0 shades every triangle flat and 180 smooths across every edge.
+         * @default 30
+         * @minimum 0
+         * @maximum 180
+         * @step 1
+         */
+        angle?: number | undefined = 30;
+    }
+    /**
      * A mesh and the frame, size and depth of a decal laid on it, for `mesh.decalMesh`.
      * @beta
      */

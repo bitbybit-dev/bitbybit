@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { DrawCore } from "./draw-core";
 import { CACHE_CONFIG } from "./constants";
 import { inflateRaw } from "@bitbybit-dev/base/lib/api/services/helpers/files/inflate";
-import { DataLinkMaterials, TextureCache, isLookDecals, isLookMapping, isLookMaps, ktx2TwinOf, lookImagesOf, lookMapsKeyOf, lookUvsOf, materialKeyForLog, standInImageLinkOf, textureKeyOf } from "./draw-look-maps";
+import { DataLinkMaterials, TextureCache, imageSourcesOf, isLookDecals, isLookMapping, isLookMaps, ktx2TwinOf, lookImagesOf, lookMapsKeyOf, lookUvsOf, materialKeyForLog, standInImageLinkOf, textureKeyOf } from "./draw-look-maps";
 import { LOOK_MATERIAL_PRESETS } from "./bitbybit/look-presets.constants";
 import type * as Inputs from "./inputs";
 import type * as Models from "./models";
@@ -244,14 +244,30 @@ describe("the texture coordinates of a look's faces", () => {
     it("should measure a projection whose frame has no direction of its own on the ground, as one given no frame", () => {
         // Arrange
         const flat = { origin: [SIDE, 0, 0] as Inputs.Base.Point3, normal: [0, 0, 0] as Inputs.Base.Vector3, direction: [0, 1, 0] as Inputs.Base.Vector3 };
-        const unframed = lookUvsOf([{ look: { maps: oak, mapping: { mode: "planar" } }, faces: [ground()] }], false);
+        const unframed = [false, true].map(leftHanded => tidy(lookUvsOf([{ look: { maps: oak, mapping: { mode: "planar" } }, faces: [ground()] }], leftHanded)));
 
         // Act
-        const uvs = lookUvsOf([{ look: { maps: oak, mapping: { mode: "planar", frame: flat } }, faces: [ground()] }], false);
+        const uvs = [false, true].map(leftHanded => tidy(lookUvsOf([{ look: { maps: oak, mapping: { mode: "planar", frame: flat } }, faces: [ground()] }], leftHanded)));
 
         // Assert
-        expect(tidy(uvs)).toStrictEqual(tidy(unframed));
-        expect(tidy(uvs)).toStrictEqual([0, 0, 1, 0, 1, -1, 0, -1]);
+        expect(uvs).toStrictEqual(unframed);
+        expect(uvs).toStrictEqual([[0, 0, 1, 0, 1, -1, 0, -1], [0, 0, 1, 0, 1, 1, 0, 1]]);
+    });
+
+    it("should take the ground as the frame left out, in either handedness as if it were given, on a wall and on the ground", () => {
+        // Arrange
+        const frame = { origin: [0, 0, 0] as Inputs.Base.Point3, normal: [0, 1, 0] as Inputs.Base.Vector3, direction: [1, 0, 0] as Inputs.Base.Vector3 };
+        const modes = ["planar", "box"] as const;
+        const cases = [false, true].flatMap(leftHanded => [wallFacingX, ground].flatMap(face => modes.map(mode => ({ leftHanded, face, mode }))));
+
+        // Act
+        const pairs = cases.map(({ leftHanded, face, mode }) => [
+            tidy(lookUvsOf([{ look: { maps: oak, mapping: { mode } }, faces: [face()] }], leftHanded)),
+            tidy(lookUvsOf([{ look: { maps: oak, mapping: { mode, frame } }, faces: [face()] }], leftHanded)),
+        ]);
+
+        // Assert
+        expect(pairs.map(([leftOut]) => leftOut)).toStrictEqual(pairs.map(([, given]) => given));
     });
 
     it("should lay a box image upright on a wall facing +X when no frame is given, along minus Z in a right-handed scene and along Z in a left-handed one", () => {
@@ -495,5 +511,20 @@ describe("the KTX2 twins of the texture library's images", () => {
 
         // Assert
         expect(twins).toStrictEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    });
+
+    it("should load a library image from its twin first when the renderer reads KTX2, then from the image, then from the stand-in", () => {
+        // Arrange
+        const image = { url: `${home}/normal.jpg`, sha256: oak.sha256.normal };
+
+        // Act
+        const sources = [imageSourcesOf(image, "normal", true), imageSourcesOf(image, "normal", false), imageSourcesOf({ url: "https://example.com/oak.jpg" }, "decal", true)];
+
+        // Assert
+        expect(sources).toStrictEqual([
+            [`${home}/normal.ktx2`, `${home}/normal.jpg`, standInImageLinkOf("normal")],
+            [`${home}/normal.jpg`, standInImageLinkOf("normal")],
+            ["https://example.com/oak.jpg", standInImageLinkOf("decal")],
+        ]);
     });
 });

@@ -128,6 +128,40 @@ export class Look {
         return { shape: inputs.shape, appearance: inputs.look };
     }
 
+    /**
+     * Pairs a look with an original Manifold solid, so a solid made from it by booleans draws the
+     * part from it in that look.
+     *
+     * Read the id with `manifold.evaluate.originalID` from the solid as made: a moved or joined one
+     * reports -1, though its faces keep the id. The Manifold drawing options take the pairs as
+     * `partLooks`.
+     * @param inputs - The id of the original solid and the look of its part
+     * @returns The pair, ready for `partLooks`
+     * @group shapes
+     * @shortname look for part
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const steel = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Look.materialPresetEnum.brushedSteel });
+     * const plate = await bitbybit.manifold.manifold.shapes.cube({ center: true, size: 100 });
+     * const boss = await bitbybit.manifold.manifold.shapes.sphere({ radius: 40, circularSegments: 32 });
+     * const bossId = await bitbybit.manifold.manifold.evaluate.originalID({ manifold: boss });
+     * const joined = await bitbybit.manifold.manifold.booleans.unionTwo({ manifold1: plate, manifold2: boss });
+     * const options = bitbybit.draw.optionsManifoldShapeMaterial({ faceColour: "#d0d0d0", partLooks: [bitbybit.draw.look.forPart({ originalID: bossId, look: steel })] });
+     * await bitbybit.draw.drawAnyAsync({ entity: joined, options });
+     * ```
+     */
+    forPart(inputs: Inputs.Look.PartLookDto): Inputs.Look.PartLookDto {
+        if (!Number.isInteger(inputs.originalID) || inputs.originalID < 0) {
+            throw new InputError(`\`originalID\` must be the id of an original solid, a whole number of at least 0, got ${inputs.originalID}`, "originalID");
+        }
+        if (!isRecord(inputs.look)) {
+            throw new InputError("`look` must be a look, such as one `draw.look.materialPreset` makes", "look");
+        }
+        return { originalID: inputs.originalID, look: inputs.look };
+    }
+
     private rowOf(preset: string): LookMaterialPresetRow {
         const row = PRESET_ROWS.get(preset);
         if (row === undefined) {

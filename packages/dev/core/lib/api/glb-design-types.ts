@@ -1,5 +1,6 @@
 import type * as Models from "./models";
 import type { LookMeshSource } from "./draw-appearance";
+import type { ImageUse } from "./draw-look-maps-types";
 
 /**
  * The material a part of a design is made of, as a glb file names its look after it.
@@ -96,6 +97,12 @@ export interface GlbDesign {
     meshes: ReadonlyMap<string, LookMeshSource>;
     /** The bytes of every image the looks draw and every font the text decals name, by the url the look gives (`designImageUrlsOf` lists them). */
     images?: ReadonlyMap<string, Uint8Array> | undefined;
+    /**
+     * KTX2 twins made for images the texture library keeps none of (`designKtx2SourcesOf` lists them): by the url of
+     * an image the looks or decals draw, the url of its twin, whose bytes are among `images`. Each goes in beside its
+     * image as the library's twins do.
+     */
+    ktx2Twins?: ReadonlyMap<string, string> | undefined;
     /** The name of the file's root node. */
     name?: string | undefined;
     /** The color of the faces an appearance gives no color, as a hex color. */
@@ -106,4 +113,15 @@ export interface GlbDesign {
      * variant lays its images differently.
      */
     variants?: readonly GlbDesignVariant[] | undefined;
+}
+
+/**
+ * An image a design draws, with what it is drawn as: the slot of a look it goes in, or a decal.
+ * @beta
+ */
+export interface GlbDesignImageUse {
+    /** The image. */
+    image: Models.OCCT.DesignBuiltImage;
+    /** What it is drawn as. */
+    use: ImageUse;
 }

@@ -4005,6 +4005,17 @@ namespace Mesh {
         mesh: Base.IndexedMesh;
     }
     // @beta
+    class MappedMeshDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
+    // @beta
     class MappedUvsDto {
         constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
         frame?: Base.Frame | undefined;
@@ -4100,6 +4111,8 @@ namespace Mesh_2 {
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
     // (undocumented)
+    type MappedMeshDto = WithDefaults<Inputs_2.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
+    // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
     type MeshDto = Inputs_2.Mesh.MeshDto;
@@ -4147,6 +4160,8 @@ export class MeshBitByBit {
     icosphere(inputs: Inputs_2.Mesh.IcosphereDto): Inputs_2.Base.Mesh3;
     isPointInside(inputs: Inputs_2.Mesh.MeshPointDto): boolean;
     // @beta
+    mappedMesh(inputs: Inputs_2.Mesh.MappedMeshDto): Inputs_2.Base.IndexedMesh;
+    // @beta
     mappedUvs(inputs: Inputs_2.Mesh.MappedUvsDto): number[];
     meshesWithin(inputs: Inputs_2.Mesh.MeshesWithinDto): boolean;
     meshMeshIntersectionPoints(inputs: Inputs_2.Mesh.MeshMeshToleranceDto): Inputs_2.Base.Point3[][];
@@ -4156,6 +4171,8 @@ export class MeshBitByBit {
     signedDistanceToPlane(inputs: Inputs_2.Mesh.SignedDistanceFromPlaneToPointDto): number;
     signedVolume(inputs: Inputs_2.Mesh.MeshDto): number;
     smoothNormals(inputs: Inputs_2.Mesh.IndexedMeshDto): Inputs_2.Base.IndexedMesh;
+    // @beta
+    tangents(inputs: Inputs_2.Mesh.IndexedMeshDto): number[];
     toIndexed(inputs: Inputs_2.Mesh.MeshToIndexedDto): Inputs_2.Base.IndexedMesh;
     triangleTriangleIntersection(inputs: Inputs_2.Mesh.TriangleTriangleToleranceDto): Inputs_2.Base.Segment3 | undefined;
     triangulateLoops(inputs: Inputs_2.Mesh.TriangulateLoopsDto): Inputs_2.Base.Mesh3;

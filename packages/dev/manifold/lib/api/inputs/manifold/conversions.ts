@@ -68,8 +68,8 @@ export class DecomposeManifoldOrCrossSectionDto<T> {
      */
     normalIdx?: number | undefined;
     /**
-     * When given, a solid's mesh carries normals after its positions, and edges sharper than this,
-     * in degrees, keep a normal on each side; 0 shades every face flat.
+     * When given, normals follow the positions, split across edges sharper than this, in degrees; 0
+     * shades flat. Later channels, such as texture coordinates, stay with each vertex.
      * @default undefined
      * @optional true
      * @minimum 0
@@ -122,8 +122,8 @@ export class DecomposeManifoldsOrCrossSectionsDto<T> {
      */
     normalIdx?: number[] | undefined;
     /**
-     * When given, each solid's mesh carries normals after its positions, and edges sharper than
-     * this, in degrees, keep a normal on each side; 0 shades every face flat.
+     * When given, each solid's normals follow its positions, split across edges sharper than this,
+     * in degrees; 0 shades flat. Later channels, such as texture coordinates, stay with each vertex.
      * @default undefined
      * @optional true
      * @minimum 0

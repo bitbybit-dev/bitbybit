@@ -41,6 +41,7 @@ export namespace Manifold {
     export type ManifoldRefineToleranceDto<T> = WithDefaults<Inputs.Manifold.ManifoldRefineToleranceDto<T>, "tolerance">;
     export type ManifoldsDto<T> = Inputs.Manifold.ManifoldsDto<T>;
     export type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
+    export type ManifoldSetUvsDto<T> = WithDefaults<Inputs.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
     export type ManifoldSimplifyDto<T> = Inputs.Manifold.ManifoldSimplifyDto<T>;
     export type ManifoldsMinGapDto<T> = WithDefaults<Inputs.Manifold.ManifoldsMinGapDto<T>, "searchLength">;
     export type ManifoldSmoothByNormalsDto<T> = WithDefaults<Inputs.Manifold.ManifoldSmoothByNormalsDto<T>, "normalIdx">;

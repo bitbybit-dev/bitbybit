@@ -301,6 +301,7 @@ export namespace Mesh {
     export type FrustumDto = WithDefaults<Inputs.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     export type IcosphereDto = WithDefaults<Inputs.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     export type IndexedMeshDto = Inputs.Mesh.IndexedMeshDto;
+    export type MappedMeshDto = WithDefaults<Inputs.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     export type MappedUvsDto = WithDefaults<Inputs.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     export type MeshDto = Inputs.Mesh.MeshDto;
     export type MeshesWithinDto = WithDefaults<Inputs.Mesh.MeshesWithinDto, "distance">;

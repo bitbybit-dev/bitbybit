@@ -229,7 +229,7 @@ export namespace Draw {
         /**
          * Provide options without default values
          */
-        constructor(faceOpacity?: number, faceMaterial?: Base.Material, faceColour?: Base.Color, crossSectionColour?: Base.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base.Color, backFaceOpacity?: number, minSharpAngle?: number) {
+        constructor(faceOpacity?: number, faceMaterial?: Base.Material, faceColour?: Base.Color, crossSectionColour?: Base.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base.Color, backFaceOpacity?: number, minSharpAngle?: number, look?: Models.OCCT.DesignBuiltAppearance, partLooks?: Inputs.Look.PartLookDto[]) {
             if (faceOpacity !== undefined) { this.faceOpacity = faceOpacity; }
             if (faceMaterial !== undefined) { this.faceMaterial = faceMaterial; }
             if (faceColour !== undefined) { this.faceColour = faceColour; }
@@ -241,6 +241,8 @@ export namespace Draw {
             if (backFaceColour !== undefined) { this.backFaceColour = backFaceColour; }
             if (backFaceOpacity !== undefined) { this.backFaceOpacity = backFaceOpacity; }
             if (minSharpAngle !== undefined) { this.minSharpAngle = minSharpAngle; }
+            if (look !== undefined) { this.look = look; }
+            if (partLooks !== undefined) { this.partLooks = partLooks; }
         }
         /**
          * How opaque the faces are, from 0 to 1, though this renderer draws them opaque whatever the
@@ -317,6 +319,22 @@ export namespace Draw {
          * @step 0.1
          */
         backFaceOpacity?: number | undefined = 1;
+        /**
+         * A look for the faces, such as `draw.look.materialPreset` makes, in place of `faceColour`;
+         * its images use a solid's own coordinates, or its mapping lays them. `faceMaterial` wins.
+         * @default undefined
+         * @optional true
+         * @beta
+         */
+        look?: Models.OCCT.DesignBuiltAppearance | undefined;
+        /**
+         * Looks for the parts of a solid made by booleans, as `draw.look.forPart` pairs them with
+         * original solids' ids; other parts wear `look`, and `faceMaterial` wins over all.
+         * @default undefined
+         * @optional true
+         * @beta
+         */
+        partLooks?: Inputs.Look.PartLookDto[] | undefined;
     }
     /**
      * Built by `draw.optionsOcctShape` for OCCT shapes: meshing, which faces, edges, vertices and

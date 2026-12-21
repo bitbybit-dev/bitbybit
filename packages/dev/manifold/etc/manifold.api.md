@@ -2794,6 +2794,17 @@ export namespace Manifold {
         numProp?: number | undefined;
         propFunc: (newProp: number[], position: Base.Vector3, oldProp: number[]) => void;
     }
+    // @beta
+    export class ManifoldSetUvsDto<T> {
+        constructor(manifold?: T, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        manifold: T;
+        mapping?: Base.uvMappingEnum | undefined;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
     export class ManifoldSimplifyDto<T> {
         constructor(manifold?: T, tolerance?: number);
         manifold: T;
@@ -3138,6 +3149,8 @@ namespace Manifold_2 {
     type ManifoldsDto<T> = Inputs.Manifold.ManifoldsDto<T>;
     // (undocumented)
     type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
+    // (undocumented)
+    type ManifoldSetUvsDto<T> = WithDefaults<Inputs.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type ManifoldSimplifyDto<T> = Inputs.Manifold.ManifoldSimplifyDto<T>;
     // (undocumented)
@@ -3620,6 +3633,17 @@ export namespace Mesh {
         mesh: Base.IndexedMesh;
     }
     // @beta
+    export class MappedMeshDto {
+        constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base.Frame | undefined;
+        mapping?: Base.uvMappingEnum | undefined;
+        mesh: Base.IndexedMesh;
+        offset?: Base.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base.Vector2 | undefined;
+    }
+    // @beta
     export class MappedUvsDto {
         constructor(mesh?: Base.IndexedMesh, mapping?: Base.uvMappingEnum, frame?: Base.Frame, size?: Base.Vector2, rotation?: number, offset?: Base.Vector2);
         frame?: Base.Frame | undefined;
@@ -3714,6 +3738,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_2.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedMeshDto = WithDefaults<Inputs_2.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)

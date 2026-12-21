@@ -1206,6 +1206,20 @@ describe("Draw unit tests", () => {
             expect(res.bitbybitMeta.type).toBe(Inputs.Draw.drawingTypes.manifold);
         });
 
+        it("should upload the texture coordinates a Manifold mesh carries after its normals", async () => {
+            // Arrange
+            const mesh = { numProp: 8, vertProperties: new Float32Array([0, 0, 0, 0, 0, 1, 0.5, 0.25, 1, 0, 0, 0, 0, 1, 1.5, 0.25, 0, 1, 0, 0, 0, 1, 0.5, 1.25]), triVerts: new Uint32Array([0, 1, 2]) };
+            const setUvs = vi.spyOn(pc.Mesh.prototype, "setUvs");
+
+            // Act
+            await draw.drawAnyAsync({ entity: mesh, options: { ...new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), drawTwoSided: false } });
+            const uploaded = setUvs.mock.calls.map(([channel, uvs]) => [channel, ...Array.from(uvs)]);
+            setUvs.mockRestore();
+
+            // Assert
+            expect(uploaded).toEqual([[0, 0.5, 0.25, 1.5, 0.25, 0.5, 1.25]]);
+        });
+
         it("should draw a list of Manifold meshes into one container", async () => {
             // Arrange
             const mesh = { numProp: 3, vertProperties: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), triVerts: new Uint32Array([0, 1, 2]) };

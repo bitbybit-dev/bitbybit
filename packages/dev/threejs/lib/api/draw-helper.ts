@@ -1,8 +1,8 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, DataLinkMaterials, TextureCache, lookMapsKeyOf, materialKeyForLog, textureKeyOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
-import { wearDecalImage, wearLookImages } from "./look-textures";
+import { DrawHelperCore, DataLinkMaterials, TextureCache, TextureTwins, lookMapsKeyOf, materialKeyForLog, textureKeyOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { repointLookSlots, wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { ColoredMesh, EdgeRange, EdgeSegments, FaceLook, FaceRange, ImageDecal, LookGroup, LookMesh, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -79,7 +79,11 @@ export class DrawHelper extends DrawHelperCore {
 
     private readonly materialCache = new Map<string, THREEJS.MeshPhysicalMaterial>();
 
-    private readonly lookTextures = new TextureCache<THREEJS.Texture>(texture => texture.dispose());
+    private readonly lookTwins = new TextureTwins<THREEJS.Texture, THREEJS.MeshPhysicalMaterial>(repointLookSlots);
+    private readonly lookTextures = new TextureCache<THREEJS.Texture>(texture => {
+        this.lookTwins.forget(texture);
+        texture.dispose();
+    });
     private readonly dataLinkMaterials = new DataLinkMaterials();
 
     private readonly unlitMaterialCache = new Map<string, THREEJS.MeshBasicMaterial>();
@@ -740,7 +744,7 @@ export class DrawHelper extends DrawHelperCore {
             }
             material.polygonOffset = true;
             material.polygonOffsetFactor = zOffset;
-            wearLookImages(material, look, this.lookTextures);
+            wearLookImages(material, look, this.lookTextures, this.lookTwins, this.context.ktx2Loader);
             return material;
         });
     }
@@ -1944,6 +1948,19 @@ export class DrawHelper extends DrawHelperCore {
         return container;
     }
 
+    private manifoldMaterial(options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): THREEJS.MeshPhysicalMaterial {
+        return this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
+            const mat = new THREEJS.MeshPhysicalMaterial();
+            mat.name = this.generateEntityId("manifoldMaterial");
+            mat.color = new THREEJS.Color(options.faceColour);
+            mat.metalness = MATERIAL_DEFAULTS.METALNESS.MANIFOLD;
+            mat.roughness = MATERIAL_DEFAULTS.ROUGHNESS.MANIFOLD;
+            mat.opacity = options.faceOpacity;
+            mat.alphaTest = 1;
+            return mat;
+        });
+    }
+
     private handleDecomposedManifold(
         decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][],
         options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): THREEJS.Group | undefined {
@@ -1951,29 +1968,28 @@ export class DrawHelper extends DrawHelperCore {
             const decomposedMesh = decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto;
             if (decomposedMesh.triVerts.length !== 0) {
                 const geometry = new THREEJS.BufferGeometry();
-                const { positions, normals, indices } = this.manifoldMeshAttributes(decomposedMesh, this.manifoldSharpAngle(options));
+                const sharpAngle = this.manifoldSharpAngle(options);
+                const attributes = this.manifoldMeshAttributes(decomposedMesh, sharpAngle);
+                const { positions, normals, indices, uvs, looks } = options.faceMaterial === undefined
+                    ? lookedSolidOf(attributes, decomposedMesh, { base: options.look, parts: options.partLooks ?? [] }, options.faceColour, false, sharpAngle)
+                    : { ...attributes, looks: [] };
                 geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, 3));
                 geometry.setAttribute("normal", new THREEJS.BufferAttribute(normals, NORMAL_ITEM_SIZE));
+                if (uvs) {
+                    geometry.setAttribute("uv", new THREEJS.BufferAttribute(uvs, UV_ITEM_SIZE));
+                }
                 geometry.setIndex(new THREEJS.BufferAttribute(indices, 1));
 
                 const group = new THREEJS.Group();
                 group.name = this.generateEntityId("manifoldMesh");
 
-                let material: THREEJS.MeshPhysicalMaterial;
-                if (options.faceMaterial === undefined) {
-                    material = this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
-                        const mat = new THREEJS.MeshPhysicalMaterial();
-                        mat.name = this.generateEntityId("manifoldMaterial");
-                        mat.color = new THREEJS.Color(options.faceColour);
-                        mat.metalness = MATERIAL_DEFAULTS.METALNESS.MANIFOLD;
-                        mat.roughness = MATERIAL_DEFAULTS.ROUGHNESS.MANIFOLD;
-                        mat.opacity = options.faceOpacity;
-                        mat.alphaTest = 1;
-                        return mat;
-                    });
-                } else {
-                    material = options.faceMaterial as THREEJS.MeshPhysicalMaterial;
+                const materials = options.faceMaterial !== undefined
+                    ? [options.faceMaterial as THREEJS.MeshPhysicalMaterial]
+                    : looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, 0));
+                if (materials.length > 1) {
+                    looks.forEach((span, materialIndex) => geometry.addGroup(span.indexStart, span.indexCount, materialIndex));
                 }
+                const material = materials.length === 1 ? materials[0]! : materials;
 
                 const mesh = new THREEJS.Mesh(geometry, material);
                 mesh.castShadow = true;

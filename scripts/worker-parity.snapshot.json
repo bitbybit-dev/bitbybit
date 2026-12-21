@@ -993,6 +993,7 @@
     "manifold.operations.reserveIds",
     "manifold.operations.setProperties",
     "manifold.operations.setTolerance",
+    "manifold.operations.setUvs",
     "manifold.operations.simplify",
     "manifold.operations.slice",
     "manifold.operations.smoothByNormals",

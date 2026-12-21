@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vite
 import * as BABYLON from "@babylonjs/core";
 import { CACHE_CONFIG, Tag, standInImageLinkOf } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
+import { LOOK_MATERIAL_PRESETS } from "@bitbybit-dev/core/lib/api/bitbybit/look-presets.constants";
 import { GeometryHelper, MathBitByBit, Vector } from "@bitbybit-dev/base";
 import { JSCADText, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
@@ -40,6 +41,12 @@ const wood: Models.OCCT.DesignBuiltMaps = {
 };
 
 const linked = (text: string): Models.OCCT.DesignBuiltMaps => ({ size: [SIDE, SIDE], baseColor: { url: `data:image/png;base64,${text}` } });
+const oakHome = "https://git-cdn.bitbybit.dev/v4.6.1/textures/materials/oak/v1";
+const oak: Models.OCCT.DesignBuiltMaps = {
+    size: [SIDE, SIDE],
+    baseColor: { url: `${oakHome}/base-color.jpg`, sha256: LOOK_MATERIAL_PRESETS.oak.sha256.baseColor },
+    normal: { url: `${oakHome}/normal.jpg`, sha256: LOOK_MATERIAL_PRESETS.oak.sha256.normal },
+};
 const broken: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: { url: "https://example.com/broken.png" }, emissive: { url: "https://example.com/broken.png" } };
 const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
 
@@ -178,6 +185,71 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         // Assert
         await vi.waitFor(() => expect(textures.map(texture => texture.url)).toStrictEqual([standInImageLinkOf("baseColor"), standInImageLinkOf("emissive")]));
         expect(textures[0]).not.toBe(textures[1]);
+    });
+
+    it("should load an image of the texture library from its KTX2 twin, and another image from itself", async () => {
+        // Act
+        const orm = { url: "https://example.com/oak-orm.png" };
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: { ...oak, orm }, faces: [] } }, options: options() });
+
+        // Assert
+        const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const textures = [material.baseTexture, material.normalTexture, material.metallicRoughnessTexture] as BABYLON.Texture[];
+        expect(textures.map(texture => texture.url)).toStrictEqual([`${oakHome}/base-color.ktx2`, `${oakHome}/normal.ktx2`, orm.url]);
+    });
+
+    it("should fall back from a twin that fails to load to its image, and from an image that fails too to the stand-in", async () => {
+        // Arrange
+        const failing = new Set([`${oakHome}/base-color.ktx2`, `${oakHome}/normal.ktx2`, `${oakHome}/normal.jpg`]);
+        const create = engine.createTexture.bind(engine);
+        vi.spyOn(engine, "createTexture").mockImplementation((...args: Parameters<BABYLON.NullEngine["createTexture"]>) => {
+            const made = create(...args);
+            if (args[0] !== null && failing.has(args[0])) {
+                const onError = args[6];
+                made.isReady = false;
+                queueMicrotask(() => {
+                    made.onErrorObservable.notifyObservers({ message: "offline" });
+                    onError?.("offline", undefined);
+                });
+            }
+            return made;
+        });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: oak, faces: [] } }, options: options() });
+
+        // Assert
+        const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const textures = [material.baseTexture, material.normalTexture] as BABYLON.Texture[];
+        await vi.waitFor(() => expect(textures.map(texture => texture.url)).toStrictEqual([`${oakHome}/base-color.jpg`, standInImageLinkOf("normal")]));
+    });
+
+    it("should move a texture whose image fails to the next source only while it is in use, though another texture reads the same image", async () => {
+        // Arrange
+        const pending: BABYLON.InternalTexture[] = [];
+        const create = engine.createTexture.bind(engine);
+        vi.spyOn(engine, "createTexture").mockImplementation((...args: Parameters<BABYLON.NullEngine["createTexture"]>) => {
+            const made = create(...args);
+            if (args[0] === `${oakHome}/normal.ktx2`) {
+                made.isReady = false;
+                pending.push(made);
+            }
+            return made;
+        });
+        const bumpy = (strength: number): Models.OCCT.DesignBuiltAppearance => ({ maps: { size: [SIDE, SIDE], normal: { ...oak.normal!, strength } }, faces: [] });
+        const soft = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: bumpy(0.5) }, options: options() });
+        const hard = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: bumpy(2) }, options: options() });
+        const normalOf = (drawn: BABYLON.Mesh): BABYLON.Texture => (surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial).normalTexture as BABYLON.Texture;
+        const [softNormal, hardNormal] = [normalOf(soft), normalOf(hard)];
+        surfaceOf(soft).material!.dispose();
+
+        // Act
+        pending.forEach(texture => texture.onErrorObservable.notifyObservers({ message: "offline" }));
+
+        // Assert
+        await vi.waitFor(() => expect(hardNormal.url).toBe(`${oakHome}/normal.jpg`));
+        expect(pending).toHaveLength(1);
+        expect(softNormal.url).toBe(`${oakHome}/normal.ktx2`);
     });
 
     it("should give the same normal image a texture of its own for each strength", async () => {

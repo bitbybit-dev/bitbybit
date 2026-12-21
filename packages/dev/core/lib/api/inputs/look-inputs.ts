@@ -162,4 +162,29 @@ export namespace Look {
          */
         look!: Models.OCCT.DesignBuiltAppearance;
     }
+    /**
+     * Feeds `draw.look.forPart` with the id of an original Manifold solid and the look a solid made
+     * from it draws that part in; in `partLooks` the last pair naming an id wins.
+     * @beta
+     */
+    export class PartLookDto {
+        constructor(originalID?: number, look?: Models.OCCT.DesignBuiltAppearance) {
+            if (originalID !== undefined) { this.originalID = originalID; }
+            if (look !== undefined) { this.look = look; }
+        }
+        /**
+         * The id of the original solid, as `manifold.evaluate.originalID` reads it from the solid as
+         * it was made, before it was moved or joined.
+         * @default undefined
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1
+         */
+        originalID!: number;
+        /**
+         * How the faces that came from the original solid are drawn.
+         * @default undefined
+         */
+        look!: Models.OCCT.DesignBuiltAppearance;
+    }
 }

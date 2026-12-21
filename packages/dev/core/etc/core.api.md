@@ -238,6 +238,9 @@ export namespace Base {
     export type verticalAlignmentEnum = Base_2.verticalAlignmentEnum;
 }
 
+// @beta
+export function baseLookOf(appearance: Models_2.OCCT.DesignBuiltAppearance, fallbackColor: string): FaceLook;
+
 // @public
 export namespace BaseTypes {
     export class CurveCurveIntersection {
@@ -903,6 +906,9 @@ export function designGlbOf(design: GlbDesign): Uint8Array;
 
 // @beta
 export function designImageUrlsOf(design: Pick<GlbDesign, "parts" | "variants">): string[];
+
+// @beta
+export function designKtx2SourcesOf(design: Pick<GlbDesign, "parts" | "variants" | "images">): GlbDesignImageUse[];
 
 // @beta
 export function designKtx2TwinsOf(design: Pick<GlbDesign, "parts" | "variants">): Models_2.OCCT.DesignBuiltImage[];
@@ -2530,6 +2536,7 @@ export interface GlbDesign {
     components?: readonly GlbDesignComponent[] | undefined;
     faceColor?: string | undefined;
     images?: ReadonlyMap<string, Uint8Array> | undefined;
+    ktx2Twins?: ReadonlyMap<string, string> | undefined;
     meshes: ReadonlyMap<string, LookMeshSource>;
     name?: string | undefined;
     parts: readonly GlbDesignPart[];
@@ -2545,6 +2552,12 @@ export interface GlbDesignComponent {
     parent?: string | undefined;
     part?: string | undefined;
     path: string;
+}
+
+// @beta
+export interface GlbDesignImageUse {
+    image: Models_2.OCCT.DesignBuiltImage;
+    use: ImageUse;
 }
 
 // @beta
@@ -3439,6 +3452,9 @@ export type ImageDecal = Models_2.OCCT.DesignBuiltDecal & {
 
 // @beta
 export function imageDecalOf(decal: Models_2.OCCT.DesignBuiltDecal, image: Models_2.OCCT.DesignBuiltImage): ImageDecal;
+
+// @beta
+export function imageSourcesOf(image: Models_2.OCCT.DesignBuiltImage, use: ImageUse, readsKtx2: boolean): string[];
 
 // @beta
 export type ImageUse = LookImageSlot | "decal";
@@ -4944,6 +4960,12 @@ namespace Lists_2 {
     type SubListDto<T> = WithDefaults<Inputs_6.Lists.SubListDto<T>, "indexStart" | "indexEnd" | "clone">;
 }
 
+// @beta
+export interface LoadedTwin<T> {
+    dispose: () => void;
+    texture: T;
+}
+
 // @public
 namespace Logic {
     class BooleanDto {
@@ -5052,6 +5074,7 @@ export class Look {
     // Warning: (ae-forgotten-export) The symbol "MathBitByBit" needs to be exported by the entry point index.d.ts
     constructor(math: MathBitByBit, vector: Vector_3);
     applyToShape(inputs: Inputs_7.Look.ApplyToShapeDto<Inputs_7.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
+    forPart(inputs: Inputs_7.Look.PartLookDto): Inputs_7.Look.PartLookDto;
     materialPreset(inputs: Inputs_7.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
     materialPresetInfo(inputs: Inputs_7.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
 }
@@ -5189,6 +5212,11 @@ namespace Look_2 {
         preset?: materialPresetEnum | undefined;
         unit?: Base_2.unitOfLengthEnum | undefined;
     }
+    class PartLookDto {
+        constructor(originalID?: number, look?: Models_2.OCCT.DesignBuiltAppearance);
+        look: Models_2.OCCT.DesignBuiltAppearance;
+        originalID: number;
+    }
 }
 
 // @public
@@ -5199,6 +5227,8 @@ namespace Look_3 {
     type MaterialPresetDto = WithDefaults<Inputs_7.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
     // (undocumented)
     type MaterialPresetInfoDto = WithDefaults<Inputs_7.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    // (undocumented)
+    type PartLookDto = Inputs_7.Look.PartLookDto;
 }
 
 // @public
@@ -5224,6 +5254,18 @@ export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[],
 
 // @beta
 export function lookedShapesOf(entities: readonly ShapeWithAppearance[], looked: readonly unknown[]): ShapeWithAppearance[];
+
+// @beta
+export interface LookedSolidMesh extends ManifoldMeshAttributes {
+    // (undocumented)
+    looks: SolidLookSpan[];
+}
+
+// @beta
+export function lookedSolidMeshOf(mesh: ManifoldMeshAttributes, look: MappedLook, leftHanded: boolean, minSharpAngle: number): ManifoldMeshAttributes;
+
+// @beta
+export function lookedSolidOf(mesh: ManifoldMeshAttributes, runs: SolidRuns, looks: SolidLooks, fallbackColor: string, leftHanded: boolean, minSharpAngle: number): LookedSolidMesh;
 
 // @public
 export interface LookGroup {
@@ -5567,6 +5609,17 @@ namespace Manifold {
         manifold: T;
         numProp?: number | undefined;
         propFunc: (newProp: number[], position: Base_2.Vector3, oldProp: number[]) => void;
+    }
+    // @beta
+    class ManifoldSetUvsDto<T> {
+        constructor(manifold?: T, mapping?: Base_2.uvMappingEnum, frame?: Base_2.Frame, size?: Base_2.Vector2, rotation?: number, offset?: Base_2.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base_2.Frame | undefined;
+        manifold: T;
+        mapping?: Base_2.uvMappingEnum | undefined;
+        offset?: Base_2.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base_2.Vector2 | undefined;
     }
     class ManifoldSimplifyDto<T> {
         constructor(manifold?: T, tolerance?: number);
@@ -5913,6 +5966,8 @@ namespace Manifold_2 {
     // (undocumented)
     type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
     // (undocumented)
+    type ManifoldSetUvsDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
+    // (undocumented)
     type ManifoldSimplifyDto<T> = Inputs_4.Manifold.ManifoldSimplifyDto<T>;
     // (undocumented)
     type ManifoldsMinGapDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldsMinGapDto<T>, "searchLength">;
@@ -6015,6 +6070,7 @@ export interface ManifoldMeshAttributes {
     readonly indices: Uint32Array;
     readonly normals: Float32Array;
     readonly positions: Float32Array;
+    readonly uvs?: Float32Array | undefined;
 }
 
 // @public
@@ -6454,6 +6510,17 @@ namespace Mesh {
         mesh: Base_2.IndexedMesh;
     }
     // @beta
+    class MappedMeshDto {
+        constructor(mesh?: Base_2.IndexedMesh, mapping?: Base_2.uvMappingEnum, frame?: Base_2.Frame, size?: Base_2.Vector2, rotation?: number, offset?: Base_2.Vector2, angle?: number);
+        angle?: number | undefined;
+        frame?: Base_2.Frame | undefined;
+        mapping?: Base_2.uvMappingEnum | undefined;
+        mesh: Base_2.IndexedMesh;
+        offset?: Base_2.Vector2 | undefined;
+        rotation?: number | undefined;
+        size?: Base_2.Vector2 | undefined;
+    }
+    // @beta
     class MappedUvsDto {
         constructor(mesh?: Base_2.IndexedMesh, mapping?: Base_2.uvMappingEnum, frame?: Base_2.Frame, size?: Base_2.Vector2, rotation?: number, offset?: Base_2.Vector2);
         frame?: Base_2.Frame | undefined;
@@ -6548,6 +6615,8 @@ namespace Mesh_2 {
     type IcosphereDto = WithDefaults<Inputs_6.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
     type IndexedMeshDto = Inputs_6.Mesh.IndexedMeshDto;
+    // (undocumented)
+    type MappedMeshDto = WithDefaults<Inputs_6.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_6.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
@@ -13342,6 +13411,53 @@ export interface SheetPieces {
 export function sheetPlainOptionsOf<S extends DrawSheetPieces>(options: S): S & SheetFaceColour;
 
 // @beta
+export interface SolidLookMesh extends ManifoldMeshAttributes {
+    // (undocumented)
+    look: FaceLook | undefined;
+}
+
+// @beta
+export function solidLookMeshesOf(mesh: ManifoldMeshAttributes, runs: SolidRuns, looks: SolidLooks, fallbackColor: string, leftHanded: boolean, minSharpAngle: number): SolidLookMesh[];
+
+// @beta
+export interface SolidLooks {
+    // (undocumented)
+    base: Models_2.OCCT.DesignBuiltAppearance | undefined;
+    // (undocumented)
+    parts: readonly SolidPartLook[];
+}
+
+// @beta
+export interface SolidLookSpan {
+    // (undocumented)
+    indexCount: number;
+    // (undocumented)
+    indexStart: number;
+    // (undocumented)
+    look: FaceLook | undefined;
+    // (undocumented)
+    vertexCount: number;
+    // (undocumented)
+    vertexStart: number;
+}
+
+// @beta
+export interface SolidPartLook {
+    // (undocumented)
+    look: Models_2.OCCT.DesignBuiltAppearance;
+    // (undocumented)
+    originalID: number;
+}
+
+// @beta
+export interface SolidRuns {
+    // (undocumented)
+    runIndex?: ArrayLike<number> | undefined;
+    // (undocumented)
+    runOriginalID?: ArrayLike<number> | undefined;
+}
+
+// @beta
 export function standInImageLinkOf(use: ImageUse): string;
 
 // @beta
@@ -13613,6 +13729,16 @@ export type TextureColorSpace = "srgb" | "linear";
 
 // @beta
 export function textureKeyOf(image: Models_2.OCCT.DesignBuiltImage, colorSpace: TextureColorSpace, variant?: string): string;
+
+// @beta
+export class TextureTwins<T, M> {
+    constructor(repoint: (material: M, from: T, to: T) => void);
+    forget(texture: T): void;
+    load(texture: T, twin: Promise<LoadedTwin<T>>, fallBack: () => void): void;
+    shown(texture: T): T;
+    takeOff(material: M): void;
+    wear(texture: T, material: M): void;
+}
 
 // @public
 export class Time {

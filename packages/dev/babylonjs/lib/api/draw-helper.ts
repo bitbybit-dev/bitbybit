@@ -2,7 +2,7 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "./context";
 import { markAsBackFace } from "./back-faces";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, DataLinkMaterials, TextureCache, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, DataLinkMaterials, TextureCache, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { FaceLook, ImageDecal, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
@@ -2049,6 +2049,20 @@ export class DrawHelper extends DrawHelperCore {
         return container;
     }
 
+    private manifoldMaterial(options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): BABYLON.PBRMetallicRoughnessMaterial {
+        return this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
+            const mat = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("manifoldMaterial"), this.context.scene);
+            mat.baseColor = BABYLON.Color3.FromHexString(options.faceColour);
+            mat.metallic = this.colourMetallic();
+            mat.roughness = this.colourRoughness(BABYLONJS_MATERIAL_DEFAULTS.ROUGHNESS.MANIFOLD);
+            mat.alpha = options.faceOpacity;
+            mat.alphaMode = BABYLONJS_MATERIAL_DEFAULTS.ALPHA_MODE;
+            mat.backFaceCulling = true;
+            mat.doubleSided = false;
+            return mat;
+        });
+    }
+
     private handleDecomposedManifold(
         decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][], options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): BABYLON.Mesh | undefined {
         if ((decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto).vertProperties) {
@@ -2058,7 +2072,11 @@ export class DrawHelper extends DrawHelperCore {
 
                 const vertexData = new BABYLON.VertexData();
 
-                const { positions, normals, indices } = this.manifoldMeshAttributes(decomposedMesh, this.manifoldSharpAngle(options));
+                const sharpAngle = this.manifoldSharpAngle(options);
+                const attributes = this.manifoldMeshAttributes(decomposedMesh, sharpAngle);
+                const { positions, normals, indices, uvs, looks } = options.faceMaterial === undefined
+                    ? lookedSolidOf(attributes, decomposedMesh, { base: options.look, parts: options.partLooks ?? [] }, options.faceColour, this.shownLeftHanded(undefined), sharpAngle)
+                    : { ...attributes, looks: [] };
                 vertexData.indices = positions.length / POSITION_SIZE > SIXTEEN_BIT_VERTICES ? new Uint32Array(indices.length) : new Uint16Array(indices.length);
 
                 for (let i = 0; i < indices.length; i += 3) {
@@ -2069,23 +2087,15 @@ export class DrawHelper extends DrawHelperCore {
 
                 vertexData.positions = positions;
                 vertexData.normals = normals;
+                if (uvs) {
+                    vertexData.uvs = uvs;
+                }
                 vertexData.applyToMesh(mesh, false);
 
-                if (options.faceMaterial === undefined) {
-                    const material = this.getOrCreateMaterial(options.faceColour, options.faceOpacity, 0, () => {
-                        const mat = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("manifoldMaterial"), this.context.scene);
-                        mat.baseColor = BABYLON.Color3.FromHexString(options.faceColour);
-                        mat.metallic = this.colourMetallic();
-                        mat.roughness = this.colourRoughness(BABYLONJS_MATERIAL_DEFAULTS.ROUGHNESS.MANIFOLD);
-                        mat.alpha = options.faceOpacity;
-                        mat.alphaMode = BABYLONJS_MATERIAL_DEFAULTS.ALPHA_MODE;
-                        mat.backFaceCulling = true;
-                        mat.doubleSided = false;
-                        return mat;
-                    });
-                    mesh.material = material;
-                } else {
+                if (options.faceMaterial !== undefined) {
                     mesh.material = options.faceMaterial;
+                } else {
+                    this.wearLooks(mesh, looks, looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, 0)));
                 }
 
                 if (options.drawTwoSided !== false) {

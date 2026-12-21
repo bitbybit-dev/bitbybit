@@ -103,6 +103,9 @@ meshing options (`designMeshingTextOf`: the settings that change the mesh, not t
 does not, so keying meshes by id would show the old shape after such an edit. `detectShapeWithAppearance`
 and `detectDesignBuild` check the shape of what arrives - integer face and edge indexes, colours as
 strings, a 16-number world matrix per component - because the drawers trust it from there on.
+A Manifold mesh drawn with the `look` option wears one look, the appearance's base look
+(`baseLookOf`), in the material an OCCT face in that look wears; `lookedSolidMeshOf` places the
+coordinates the mesh carries, or lays them at draw time as `mesh.mappedMesh` does.
 
 `bitbybit.draw.look` (`lib/api/bitbybit/look.ts`, built here and handed to each renderer's `Draw`)
 makes looks of the texture library's material presets and dresses a shape in a look. Its table, `lib/api/bitbybit/look-presets.constants.ts`, is generated from the

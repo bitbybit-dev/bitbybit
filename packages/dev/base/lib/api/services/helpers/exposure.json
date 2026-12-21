@@ -742,6 +742,9 @@
         "GROUND_AXES": {
             "internal": "a constant, the ground's axes when Y points up, where texture projections work when no frame is given"
         },
+        "GROUND_FRAME": {
+            "internal": "a constant, the ground when Y points up as a frame, the frame texture projections take when none is given"
+        },
         "axesAlong": {
             "internal": "how a mesh primitive stands on a direction alone; a public frame takes the X direction its caller chooses (`frame.create`)"
         },
@@ -1169,6 +1172,11 @@
             "exposedAs": "mesh.decalMesh"
         }
     },
+    "mesh/mesh-laid.ts": {
+        "laidMesh": {
+            "exposedAs": "mesh.mappedMesh"
+        }
+    },
     "mesh/mesh-measures.ts": {
         "signedVolumeOf": {
             "exposedAs": "mesh.signedVolume"
@@ -1236,9 +1244,20 @@
             "internal": "the acceleration structure the mesh queries build; users ask the query, not for the tree"
         }
     },
+    "mesh/mesh-tangents.ts": {
+        "vertexTangents": {
+            "exposedAs": "mesh.tangents"
+        },
+        "vertexTangentsInto": {
+            "internal": "the buffer form of mesh.tangents, for the glb writer's single-precision tangent attribute"
+        }
+    },
     "mesh/mesh-uvs.ts": {
         "boxUvs": {
             "internal": "the box mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "cornerUvs": {
+            "exposedAs": "mesh.mappedMesh"
         },
         "cylindricalUvs": {
             "internal": "the cylindrical mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
@@ -1263,6 +1282,9 @@
         },
         "worldScaledSurfaceUvs": {
             "internal": "the surface mode of `mappedUvs`, reached through mesh.mappedUvs's `mapping`"
+        },
+        "twinCornersBack": {
+            "internal": "the corner order mesh.mappedMesh puts back after laying a left-handed model's twin, reached through the setting"
         }
     },
     "nurbs/basis.ts": {

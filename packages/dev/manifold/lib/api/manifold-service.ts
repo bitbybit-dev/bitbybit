@@ -4,7 +4,7 @@ import { Manifold } from "./services/manifold/manifold";
 import { CrossSection } from "./services/cross-section/cross-section";
 import { Mesh } from "./services/mesh/mesh";
 import { ManifoldRecipes } from "./services/recipes/recipes";
-import { creasedMeshData, positionsOf } from "./services/mesh-data";
+import { creasedMeshData, runsOf } from "./services/mesh-data";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { BaseBitByBit, checkedSettings } from "@bitbybit-dev/base";
 
@@ -34,7 +34,7 @@ export class ManifoldService {
     constructor(wasm: Manifold3D.ManifoldToplevel) {
         this.wasm = wasm;
         this.base = new BaseBitByBit();
-        this.manifold = new Manifold(wasm);
+        this.manifold = new Manifold(wasm, this.base);
         this.crossSection = new CrossSection(wasm, this.base);
         this.mesh = new Mesh(wasm);
         this.recipes = new ManifoldRecipes(wasm, this.base.recipes, () => this.base.settings);
@@ -43,9 +43,10 @@ export class ManifoldService {
     /**
      * The settings this kernel works by, such as the coordinate system its numbers are in. Assign
      * them once, before the calls they apply to: `manifold.settings = { coordinateSystem }`. With a
-     * coordinate system, `recipes` places what it builds in that system. A name that is no setting,
-     * or a value its setting does not take, is refused as an `InputError`. The settings read back
-     * are frozen, so they change only by assigning new ones.
+     * coordinate system, `recipes` places what it builds in that system and
+     * `manifold.operations.setUvs` lays texture coordinates as that system sees the solid. A name
+     * that is no setting, or a value its setting does not take, is refused as an `InputError`. The
+     * settings read back are frozen, so they change only by assigning new ones.
      */
     get settings(): BitbybitSettings {
         return this.base.settings;
@@ -59,8 +60,10 @@ export class ManifoldService {
      * Turns a solid into plain mesh data, or a cross-section into its polygons, ready for drawing
      * or export.
      *
-     * `normalIdx` names the channel holding normals the solid carries. With `minSharpAngle`, normals
-     * follow each position, smooth across flatter edges and split across sharper ones.
+     * `normalIdx` names the channel holding the solid's normals. With `minSharpAngle`, normals are
+     * smooth across flatter edges and split across sharper ones; later channels, such as the
+     * coordinates `operations.setUvs` lays, stay with each vertex, and `runOriginalID` still names
+     * each triangle's original solid.
      * @param inputs - The solid or cross-section and the optional normal channel
      * @returns The mesh data of a solid, or the polygons of a cross-section
      * @group decompose
@@ -80,8 +83,8 @@ export class ManifoldService {
             if (!Number.isFinite(inputs.minSharpAngle) || inputs.minSharpAngle < 0) {
                 throw new RangeError(`minSharpAngle must be a finite angle of at least 0 degrees, got ${inputs.minSharpAngle}`);
             }
-            const plain = solid.getMesh();
-            return new this.wasm.Mesh(creasedMeshData(positionsOf(plain), plain.triVerts, inputs.minSharpAngle));
+            const source = solid.getMesh();
+            return new this.wasm.Mesh({ ...creasedMeshData(source, inputs.minSharpAngle), ...runsOf(source) });
         } else {
             return (inputs.manifoldOrCrossSection as Manifold3D.CrossSection).toPolygons();
         }
