@@ -4,6 +4,7 @@ import { loftMesh } from "./recipe-loft";
 import { outlineOf, reachedThrough, releaseOutline } from "./recipe-reach";
 import { manifoldOfMesh } from "../manifold-of-mesh";
 import { mergeOpenEdges } from "../merge-open-edges";
+import { copiesNoCoarserThan, noCoarserThan } from "../solid-tolerance";
 import type { Built, CutOutline, ProfileRings } from "./recipe-types";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { asTheRecipeSays, type RootPlacing } from "./recipe-placing";
@@ -146,7 +147,7 @@ class RecipeExecutor {
         try {
             placed = this.solid(root.node).transform(this.placing(root.matrix));
             expectNoError(placed.status(), root, index);
-            return placed;
+            return noCoarserThan(placed, this.recipe.tolerance);
         } catch (thrown) {
             release(placed);
             if (!this.emptyWhenFailed) {
@@ -200,9 +201,9 @@ class RecipeExecutor {
                 return this.triangles(node, index);
             case "compound":
             case "union":
-                return this.wasm.Manifold.union(node.of.map((child) => this.solid(child)));
+                return this.joined(node.of, (solids) => this.wasm.Manifold.union(solids));
             case "intersection":
-                return this.wasm.Manifold.intersection(node.of.map((child) => this.solid(child)));
+                return this.joined(node.of, (solids) => this.wasm.Manifold.intersection(solids));
             case "revolve":
                 return this.revolve(node, index);
             case "loft":
@@ -212,6 +213,15 @@ class RecipeExecutor {
                     throw new Error(`Recipe node ${index} describes faces on exact surfaces, which this kernel does not build, and gives no fallback to build instead`);
                 }
                 return this.solid(node.fallback).translate([0, 0, 0]);
+        }
+    }
+
+    private joined(nodes: readonly number[], join: (solids: Manifold3D.Manifold[]) => Manifold3D.Manifold): Manifold3D.Manifold {
+        const copies = copiesNoCoarserThan(nodes.map((node) => this.solid(node)), this.recipe.tolerance);
+        try {
+            return join(copies);
+        } finally {
+            copies.forEach(release);
         }
     }
 
@@ -371,19 +381,34 @@ class RecipeExecutor {
         const [nx, ny, nz] = tool.normal;
         const length = Math.hypot(nx, ny, nz);
         const offset = (nx * tool.origin[0] + ny * tool.origin[1] + nz * tool.origin[2]) / length;
-        return solid.trimByPlane([-nx / length, -ny / length, -nz / length], -offset);
+        const kept = noCoarserThan(solid.translate([0, 0, 0]), this.recipe.tolerance);
+        try {
+            return kept.trimByPlane([-nx / length, -ny / length, -nz / length], -offset);
+        } finally {
+            release(kept);
+        }
+    }
+
+    private subtracted(solid: Manifold3D.Manifold, tools: readonly Manifold3D.Manifold[]): Manifold3D.Manifold {
+        const [host, ...openings] = copiesNoCoarserThan([solid, ...tools], this.recipe.tolerance);
+        let joined: Manifold3D.Manifold | undefined;
+        try {
+            joined = this.wasm.Manifold.union(openings);
+            return host!.subtract(joined);
+        } finally {
+            openings.forEach(release);
+            release(host);
+            release(joined);
+        }
     }
 
     private cut(solid: Manifold3D.Manifold, toolIndex: number, outline: CutOutline): Manifold3D.Manifold {
         const tools: Manifold3D.Manifold[] = [];
-        let reaching: Manifold3D.Manifold | undefined;
         try {
             this.reachedParts(toolIndex, outline, tools);
-            reaching = this.wasm.Manifold.union(tools);
-            return solid.subtract(reaching);
+            return this.subtracted(solid, tools);
         } finally {
             tools.forEach(release);
-            release(reaching);
         }
     }
 
@@ -426,16 +451,13 @@ class RecipeExecutor {
         }
         const outline = outlineOf(host);
         const tools: Manifold3D.Manifold[] = [];
-        let openings: Manifold3D.Manifold | undefined;
         try {
             for (const opening of built) {
                 this.reachedParts(opening, outline, tools);
             }
-            openings = this.wasm.Manifold.union(tools);
-            return host.subtract(openings);
+            return this.subtracted(host, tools);
         } finally {
             tools.forEach(release);
-            release(openings);
             releaseOutline(outline);
         }
     }

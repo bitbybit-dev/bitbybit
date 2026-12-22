@@ -90,7 +90,9 @@ export class ManifoldOperations {
      * Gives a solid a new tolerance, the rounding error it is allowed to carry, and simplifies its
      * mesh when the tolerance grows.
      *
-     * Triangles thinner than the tolerance are treated as degenerate and removed.
+     * Triangles thinner than the tolerance are treated as degenerate and removed. Moving the solid
+     * keeps its tolerance and scaling stretches it along. A boolean takes the finest tolerance of its
+     * solids, so set it on each of them.
      * @param inputs - The solid and the tolerance in model units
      * @returns The solid with the new tolerance
      * @group basic
@@ -184,7 +186,7 @@ export class ManifoldOperations {
 
     /**
      * Computes a normal for every vertex from the mesh and stores it in the first three property
-     * channels.
+     * channels, in place of what they held.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -286,8 +288,8 @@ export class ManifoldOperations {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
-     * geometry itself does not change until it is refined, and the result carries the normals used.
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; from 90 on, square edges go round
+     * too and the shape swells past its flat faces. The solid keeps its vertex properties.
      * @param inputs - The solid and the sharp angle in degrees
      * @returns The solid with smoothing tangents
      * @group adjustments

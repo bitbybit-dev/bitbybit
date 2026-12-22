@@ -5253,10 +5253,9 @@ export interface OperationParams {
      * Turns a solid into plain mesh data, or a cross-section into its polygons, ready for drawing
      * or export.
      *
-     * `normalIdx` names the channel holding the solid's normals. With `minSharpAngle`, normals are
-     * smooth across flatter edges and split across sharper ones; later channels, such as the
-     * coordinates `operations.setUvs` lays, stay with each vertex, and `runOriginalID` still names
-     * each triangle's original solid.
+     * `normalIdx` can only be 0. With `minSharpAngle`, normals are smooth across flatter edges and
+     * split across sharper ones; later channels, such as the coordinates `operations.setUvs` lays,
+     * stay with each vertex, and `runOriginalID` still names each triangle's original solid.
      */
     "manifold.decomposeManifoldOrCrossSection": {
         /** The solid or cross-section to turn into plain data. */
@@ -5276,7 +5275,7 @@ export interface OperationParams {
      * Turns several solids into mesh data, or cross-sections into polygons, as
      * `decomposeManifoldOrCrossSection` does for one.
      *
-     * `normalIdx` gives one normal channel per shape.
+     * `normalIdx` can only be 0 for each solid.
      */
     "manifold.decomposeManifoldsOrCrossSections": {
         /** The solids or cross-sections to turn into plain data, one result each. */
@@ -5509,8 +5508,8 @@ export interface OperationParams {
      * Shoots a ray segment from one point to another and lists every place it crosses the surface
      * of a solid, nearest first; an empty list when it misses.
      *
-     * A hit carries the point, the normal there, the original face id and its distance along the
-     * segment as a fraction of the segment's length.
+     * A hit carries the point, the normal, the distance as a fraction of the segment's length and the
+     * face id from the solid's source mesh, 0 without one.
      */
     "manifold.manifold.evaluate.rayCast": {
         /** The solid to cast the ray at. */
@@ -5554,7 +5553,7 @@ export interface OperationParams {
     /**
      * Turns several solids into plain mesh data, as `manifoldToMesh` does for one.
      *
-     * `normalIdx` gives one normal channel per solid.
+     * `normalIdx` can only be 0 for each solid.
      */
     "manifold.manifold.manifoldsToMeshes": {
         /** The solids to turn into mesh data, one mesh each. */
@@ -5569,8 +5568,8 @@ export interface OperationParams {
      * Turns a solid into plain mesh data: vertex properties, triangle indexes and the runs that
      * group triangles by their original shape.
      *
-     * `normalIdx` names the vertex property channel that holds normals, when the solid carries
-     * them.
+     * Normals the solid carries come along, in the first three property channels; `normalIdx` can only
+     * name the first, 0.
      */
     "manifold.manifold.manifoldToMesh": {
         /** The solid to turn into mesh data. */
@@ -5615,7 +5614,7 @@ export interface OperationParams {
     };
     /**
      * Computes a normal for every vertex from the mesh and stores it in the first three property
-     * channels.
+     * channels, in place of what they held.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -5734,7 +5733,9 @@ export interface OperationParams {
      * Gives a solid a new tolerance, the rounding error it is allowed to carry, and simplifies its
      * mesh when the tolerance grows.
      *
-     * Triangles thinner than the tolerance are treated as degenerate and removed.
+     * Triangles thinner than the tolerance are treated as degenerate and removed. Moving the solid
+     * keeps its tolerance and scaling stretches it along. A boolean takes the finest tolerance of its
+     * solids, so set it on each of them.
      */
     "manifold.manifold.operations.setTolerance": {
         /** The solid to work on. */
@@ -5794,8 +5795,8 @@ export interface OperationParams {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
-     * geometry itself does not change until it is refined, and the result carries the normals used.
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; from 90 on, square edges go round
+     * too and the shape swells past its flat faces. The solid keeps its vertex properties.
      */
     "manifold.manifold.operations.smoothOut": {
         /** The solid to mark for smoothing. */

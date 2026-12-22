@@ -10,6 +10,8 @@ const SHIFT = 5;
 const SCALE_FACTOR = 3;
 const QUARTER_TURN_DEGREES = 90;
 const OBLONG: Inputs.Base.Vector3 = [1, 2, 3];
+const FAR = 5e8;
+const LOOSE = 0.01;
 
 describe("ManifoldTransforms", () => {
     let manifold: ManifoldService;
@@ -23,6 +25,88 @@ describe("ManifoldTransforms", () => {
         manifold = await getManifold();
         cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
     }, 120_000);
+
+    describe("a solid moved far from the origin", () => {
+        const plateSize = 20;
+        const drillRadius = 3;
+        const drillSegments = 64;
+        const away: Inputs.Base.Vector3 = [FAR, FAR, 0];
+        const movedAway: Inputs.Base.TransformMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, FAR, FAR, 0, 1];
+        const turnedFirst: Inputs.Base.TransformMatrix = [0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+        const drilled = (move: (solid: Manifold3D.Manifold) => Manifold3D.Manifold): Manifold3D.Manifold => {
+            const { shapes, booleans } = manifold.manifold;
+            const plate = shapes.cube(new Inputs.Manifold.CubeDto(true, plateSize));
+            const drill = shapes.cylinder(new Inputs.Manifold.CylinderDto(3 * plateSize, drillRadius, drillRadius, drillSegments, true));
+            return booleans.subtract({ manifold1: move(plate), manifold2: move(drill) });
+        };
+
+        it.each<[string, (solid: Manifold3D.Manifold) => Manifold3D.Manifold]>([
+            ["translate", (solid) => manifold.manifold.transforms.translate({ manifold: solid, vector: away })],
+            ["translateXYZ", (solid) => manifold.manifold.transforms.translateXYZ({ manifold: solid, x: FAR, y: FAR, z: 0 })],
+            ["translateByVectors", (solid) => manifold.manifold.transforms.translateByVectors({ manifold: solid, vectors: [away] })[0]!],
+            ["transform", (solid) => manifold.manifold.transforms.transform({ manifold: solid, transform: movedAway })],
+            ["transforms", (solid) => manifold.manifold.transforms.transforms({ manifold: solid, transforms: [turnedFirst, movedAway] })],
+            ["warp", (solid) => manifold.manifold.transforms.warp({ manifold: solid, warpFunc: (vertex) => { vertex[0] += FAR; vertex[1] += FAR; } })],
+        ])("should be drilled as it is at the origin when %s moved it", (_name, move) => {
+            // Arrange
+            const atOrigin = drilled((solid) => solid);
+
+            // Act
+            const farAway = drilled(move);
+
+            // Assert
+            expect(manifold.manifold.evaluate.genus({ manifold: farAway })).toBe(1);
+            expect(volumeOf(farAway)).toBeCloseTo(volumeOf(atOrigin), 3);
+        });
+
+        it.each<[string, (solid: Manifold3D.Manifold, x: number) => Manifold3D.Manifold]>([
+            ["wrapped in its hull", (solid) => manifold.manifold.operations.hull({ manifold: solid })],
+            ["wrapped in a hull with itself", (solid) => manifold.manifold.operations.hullPoints({ points: [solid] })],
+            ["trimmed by a plane", (solid, x) => manifold.manifold.booleans.trimByPlane({ manifold: solid, normal: [1, 0, 0], originOffset: x + 1 })],
+            ["split by a plane", (solid, x) => manifold.manifold.booleans.splitByPlane({ manifold: solid, normal: [1, 0, 0], originOffset: x + 1 })[0]!],
+            ["simplified", (solid) => manifold.manifold.operations.simplify({ manifold: solid, tolerance: 0.001 })],
+        ])("should come out as it does at the origin when it is %s", (_name, change) => {
+            // Arrange
+            const ball = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(5, 24));
+
+            // Act
+            const farAway = change(manifold.manifold.transforms.translate({ manifold: ball, vector: away }), FAR);
+
+            // Assert
+            expect(volumeOf(farAway)).toBeCloseTo(volumeOf(change(ball, 0)), 1);
+        });
+    });
+
+    describe("the tolerance of a solid that is moved", () => {
+        const toleranceOf = (solid: Manifold3D.Manifold): number => manifold.manifold.evaluate.tolerance({ manifold: solid });
+        const loose = (): Manifold3D.Manifold => manifold.manifold.operations.setTolerance({ manifold: cube, tolerance: LOOSE });
+
+        it.each<[string, (solid: Manifold3D.Manifold) => Manifold3D.Manifold]>([
+            ["translated", (solid) => manifold.manifold.transforms.translate({ manifold: solid, vector: [1000, 0, 0] })],
+            ["rotated", (solid) => manifold.manifold.transforms.rotate({ manifold: solid, vector: [0, 0, 45] })],
+            ["rotated by components", (solid) => manifold.manifold.transforms.rotateXYZ({ manifold: solid, x: 45, y: 0, z: 0 })],
+            ["mirrored", (solid) => manifold.manifold.transforms.mirror({ manifold: solid, normal: [1, 1, 0] })],
+        ])("should stay as it was when the solid is %s", (_name, move) => {
+            // Act
+            const moved = move(loose());
+
+            // Assert
+            expect(toleranceOf(moved)).toBeCloseTo(LOOSE, 9);
+        });
+
+        it.each<[string, (solid: Manifold3D.Manifold) => Manifold3D.Manifold]>([
+            ["scale", (solid) => manifold.manifold.transforms.scale({ manifold: solid, vector: [1, -SCALE_FACTOR, 1] })],
+            ["scale3D", (solid) => manifold.manifold.transforms.scale3D({ manifold: solid, vector: [1, 1, SCALE_FACTOR] })],
+            ["transform", (solid) => manifold.manifold.transforms.transform({ manifold: solid, transform: [0, SCALE_FACTOR, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 7, 0, 0, 1] })],
+            ["transforms", (solid) => manifold.manifold.transforms.transforms({ manifold: solid, transforms: [[SCALE_FACTOR, 0, 0, 0, 0, SCALE_FACTOR, 0, 0, 0, 0, SCALE_FACTOR, 0, 0, 0, 0, 1], [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 7, 0, 0, 1]] })],
+        ])("should grow with the largest factor %s stretches the solid by", (_name, stretch) => {
+            // Act
+            const stretched = stretch(loose());
+
+            // Assert
+            expect(toleranceOf(stretched)).toBeCloseTo(SCALE_FACTOR * LOOSE, 9);
+        });
+    });
 
     describe("translateXYZ", () => {
         it("should move the solid without changing its volume", () => {

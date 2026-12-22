@@ -87,8 +87,8 @@ export class DecomposedManifoldMeshDto {
      */
     runTransform?: Float32Array | undefined;
     /**
-     * For each triangle, the id of the flat face it belongs to, so coplanar triangles can be
-     * grouped.
+     * For each triangle, the id of its face in the mesh the solid was made from; empty when that
+     * mesh gave none.
      * @optional true
      */
     faceID?: Uint32Array | undefined;

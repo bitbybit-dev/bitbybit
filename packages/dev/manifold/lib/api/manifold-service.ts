@@ -61,10 +61,9 @@ export class ManifoldService {
      * Turns a solid into plain mesh data, or a cross-section into its polygons, ready for drawing
      * or export.
      *
-     * `normalIdx` names the channel holding the solid's normals. With `minSharpAngle`, normals are
-     * smooth across flatter edges and split across sharper ones; later channels, such as the
-     * coordinates `operations.setUvs` lays, stay with each vertex, and `runOriginalID` still names
-     * each triangle's original solid.
+     * `normalIdx` can only be 0. With `minSharpAngle`, normals are smooth across flatter edges and
+     * split across sharper ones; later channels, such as the coordinates `operations.setUvs` lays,
+     * stay with each vertex, and `runOriginalID` still names each triangle's original solid.
      * @param inputs - The solid or cross-section and the optional normal channel
      * @returns The mesh data of a solid, or the polygons of a cross-section
      * @group decompose
@@ -78,8 +77,8 @@ export class ManifoldService {
     decomposeManifoldOrCrossSection(inputs: Inputs.Manifold.DecomposeManifoldOrCrossSectionDto<Manifold3D.Manifold | Manifold3D.CrossSection>): Manifold3D.Mesh | Manifold3D.SimplePolygon[] {
         if ((inputs.manifoldOrCrossSection as Manifold3D.Manifold).getMesh) {
             const solid = inputs.manifoldOrCrossSection as Manifold3D.Manifold;
+            expectFirstNormalChannel(inputs.normalIdx);
             if (inputs.minSharpAngle === undefined) {
-                expectFirstNormalChannel(inputs.normalIdx);
                 return solid.getMesh();
             }
             if (!Number.isFinite(inputs.minSharpAngle) || inputs.minSharpAngle < 0) {
@@ -164,7 +163,7 @@ export class ManifoldService {
      * Turns several solids into mesh data, or cross-sections into polygons, as
      * `decomposeManifoldOrCrossSection` does for one.
      *
-     * `normalIdx` gives one normal channel per shape.
+     * `normalIdx` can only be 0 for each solid.
      * @param inputs - The solids or cross-sections and the optional normal channels
      * @returns One mesh or polygon list per shape, in the same order
      * @group decompose

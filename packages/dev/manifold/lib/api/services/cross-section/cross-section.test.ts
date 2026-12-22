@@ -417,6 +417,57 @@ describe("ManifoldCrossSection", () => {
             expect(manifold.manifold.evaluate.numVert(new Inputs.Manifold.ManifoldDto(quarter))).toBe(verticesPerProfile * (steps + 1));
         });
 
+        it.each([0, 1, 2])("should leave the number of steps to the kernel when asked for %i, too few to turn a solid", (segments) => {
+            // Arrange
+            const away = manifold.crossSection.transforms.translate(new Inputs.Manifold.TranslateCrossSectionDto(manifold.crossSection.shapes.square(new Inputs.Manifold.SquareDto(false, 1)), [2, 0]));
+            const verticesPerProfile = 4;
+            const kernelSteps = 20;
+
+            // Act
+            const turned = manifold.crossSection.operations.revolve(new Inputs.Manifold.RevolveDto(away, 360, false, segments));
+
+            // Assert
+            expect(manifold.manifold.evaluate.numVert(new Inputs.Manifold.ManifoldDto(turned))).toBe(verticesPerProfile * kernelSteps);
+        });
+
+        it("should give a solid extruded from an outline drawn far from the origin a tolerance that fits its size", () => {
+            // Arrange
+            const far = 5e8;
+            const outline = manifold.crossSection.transforms.translateXY(new Inputs.Manifold.TranslateXYCrossSectionDto(square, far, far));
+            const hole = manifold.crossSection.transforms.scale2D({ crossSection: square, vector: [0.5, 0.5] });
+            const holeOutline = manifold.crossSection.transforms.translateXY(new Inputs.Manifold.TranslateXYCrossSectionDto(hole, far, far));
+            const standing = (section: Manifold3D.CrossSection, height: number): Manifold3D.Manifold =>
+                manifold.crossSection.operations.extrude({ crossSection: section, height, center: true });
+
+            // Act
+            const cut = manifold.manifold.booleans.subtract({ manifold1: standing(outline, EXTRUDE_HEIGHT), manifold2: standing(holeOutline, 2 * EXTRUDE_HEIGHT) });
+
+            // Assert
+            expect(manifold.manifold.evaluate.volume({ manifold: cut })).toBeCloseTo(0.75 * SQUARE_AREA * EXTRUDE_HEIGHT, 3);
+        });
+
+        it("should give an empty solid when the outline to extrude is empty", () => {
+            // Arrange
+            const nothing = manifold.crossSection.booleans.subtract({ crossSection1: square, crossSection2: square });
+
+            // Act
+            const solid = manifold.crossSection.operations.extrude({ crossSection: nothing, height: EXTRUDE_HEIGHT });
+
+            // Assert
+            expect(manifold.manifold.evaluate.isEmpty({ manifold: solid })).toBe(true);
+        });
+
+        it.each([true, false])("should give a solid turned from an outline drawn far along its axis a tolerance that fits its size, matching the profile or not (%s)", (matchProfile) => {
+            // Arrange
+            const outline = manifold.crossSection.transforms.translateXY(new Inputs.Manifold.TranslateXYCrossSectionDto(square, SHIFT, 5e8));
+
+            // Act
+            const turned = manifold.crossSection.operations.revolve(new Inputs.Manifold.RevolveDto(outline, 360, matchProfile, 32));
+
+            // Assert
+            expect(manifold.manifold.evaluate.tolerance({ manifold: turned })).toBeLessThan(SQUARE_SIZE / 1000);
+        });
+
         it("should stand a revolved solid up when asked to match the profile", () => {
             // Arrange
             const away = manifold.crossSection.transforms.translateXY(

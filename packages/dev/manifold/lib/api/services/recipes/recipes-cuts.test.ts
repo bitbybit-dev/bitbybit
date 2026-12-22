@@ -13,6 +13,7 @@ const LENGTH = 1000;
 const THICKNESS = 200;
 const HEIGHT = 1000;
 const HALF = THICKNESS / 2;
+const SMALL = 0.1;
 const WINDOW_WIDTH = 200;
 const WINDOW_HEIGHT = 300;
 const WINDOW_AREA = WINDOW_WIDTH * WINDOW_HEIGHT;
@@ -94,6 +95,7 @@ const WALL_AND_WINDOW: Base.RecipeNode[] = [
     { op: "polygon", points: [8, 8], holes: [] },
     { op: "extrude", profile: 2, direction: [0, 0, 1], depth: THICKNESS },
 ];
+const SMALL_WALL_AND_WINDOW = WALL_AND_WINDOW.map((node): Base.RecipeNode => node.op === "extrude" ? { ...node, depth: SMALL * node.depth } : node);
 
 describe("ManifoldRecipes.build and cuts that end within the recipe's tolerance of a face of what they cut", () => {
     let manifold: ManifoldService;
@@ -190,6 +192,71 @@ describe("ManifoldRecipes.build and cuts that end within the recipe's tolerance 
         // Assert
         expect(wall?.genus).toBe(1);
         expect(wall?.volume).toBeCloseTo(NOISY_HOST_VOLUME - joinedWidth * WINDOW_HEIGHT * (THICKNESS + 2 * NOISE), 0);
+    });
+
+    it.each<[string, (away: number) => { nodes: Base.RecipeNode[]; wall: number[] }]>([
+        ["a step moves the wall and its opening", (away) => ({
+            nodes: [
+                ...SMALL_WALL_AND_WINDOW,
+                { op: "transform", of: 1, matrix: movedBy(away, away) },
+                { op: "transform", of: 3, matrix: acrossTheWallAt(away + SMALL * 300, away + SMALL * HALF, SMALL * 400) },
+                { op: "voids", host: 4, openings: [5] },
+            ],
+            wall: CLEAN_WALL.map((drawn) => SMALL * drawn),
+        })],
+        ["the wall's own outline is drawn", (away) => ({
+            nodes: [
+                ...SMALL_WALL_AND_WINDOW,
+                { op: "transform", of: 3, matrix: acrossTheWallAt(away + SMALL * 300, away + SMALL * HALF, SMALL * 400) },
+                { op: "voids", host: 1, openings: [4] },
+            ],
+            wall: CLEAN_WALL.map((drawn) => SMALL * drawn + away),
+        })],
+    ])("should cut a window through a wall as far from the origin as map coordinates put it, where %s", (_name, drawn) => {
+        // Arrange
+        const { nodes, wall } = drawn(5e8);
+
+        // Act
+        const [cut] = built(recipeOf(nodes, [nodes.length - 1], [...wall, ...WINDOW.map((drawn) => SMALL * drawn)]));
+
+        // Assert
+        expect(cut?.genus).toBe(1);
+        expect(cut!.volume / (SMALL ** 3 * (CLEAN_HOST_VOLUME - WINDOW_AREA * THICKNESS))).toBeCloseTo(1, 4);
+    });
+
+    it.each<[string, Base.RecipeNode, number]>([
+        ["join two walls that overlap", { op: "union", of: [4, 5] }, 1.5],
+        ["keep what two walls share", { op: "intersection", of: [4, 5] }, 0.5],
+        ["clip a wall by a half-space", { op: "difference", of: 4, tools: [6] }, 0.25],
+    ])("should %s as far from the origin as map coordinates put them", (_name, node, share) => {
+        // Arrange
+        const away = 5e8;
+        const nodes: Base.RecipeNode[] = [
+            ...SMALL_WALL_AND_WINDOW,
+            { op: "transform", of: 1, matrix: movedBy(away, away) },
+            { op: "transform", of: 1, matrix: movedBy(away + SMALL * LENGTH / 2, away) },
+            { op: "halfSpace", origin: [away + SMALL * LENGTH / 4, 0, 0], normal: [1, 0, 0] },
+            node,
+        ];
+
+        // Act
+        const [solid] = built(recipeOf(nodes, [7], [...CLEAN_WALL, ...WINDOW].map((drawn) => SMALL * drawn)));
+
+        // Assert
+        expect(solid!.volume / (SMALL ** 3 * CLEAN_HOST_VOLUME)).toBeCloseTo(share, 4);
+    });
+
+    it("should give a solid its root places far from the origin no more tolerance than the recipe has", () => {
+        // Arrange
+        const recipe = recipeOf(WALL_AND_WINDOW, [1], [...CLEAN_WALL, ...WINDOW]);
+        const farRoot = { node: 1, matrix: movedBy(5e8, 0), tag: {} };
+
+        // Act
+        const [wall] = manifold.recipes.build({ recipe: { ...recipe, roots: [farRoot] } });
+
+        // Assert
+        expect(manifold.manifold.evaluate.tolerance({ manifold: wall! })).toBeCloseTo(TOLERANCE, 9);
+        wall!.delete();
     });
 
     it("should cut every part of an opening made of several items right through, when each stops just short of both faces, wherever the opening is placed", () => {

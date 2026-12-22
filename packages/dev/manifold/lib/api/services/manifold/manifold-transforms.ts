@@ -1,7 +1,13 @@
 import * as Inputs from "../../inputs/manifold-inputs";
 import type * as Manifold3D from "manifold-3d";
+import type { Base } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { keepingTolerance, stretchOf } from "../solid-tolerance";
+
+function scaled(solid: Manifold3D.Manifold, vector: Base.Vector3): Manifold3D.Manifold {
+    return keepingTolerance(solid, solid.scale(vector), Math.max(...vector.map(Math.abs)));
+}
 
 /**
  * Moving, turning, scaling, mirroring and warping Manifold solids. The kernel combines transforms
@@ -27,7 +33,7 @@ export class ManifoldTransforms {
      */
     scale3D(inputs: Inputs.Manifold.Scale3DDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.Scale3DDto, inputs) as Resolved.Manifold.Scale3DDto<Manifold3D.Manifold>;
-        return resolved.manifold.scale(resolved.vector);
+        return scaled(resolved.manifold, resolved.vector);
     }
 
     /**
@@ -45,7 +51,7 @@ export class ManifoldTransforms {
      */
     scale(inputs: Inputs.Manifold.Scale3DDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.Scale3DDto, inputs) as Resolved.Manifold.Scale3DDto<Manifold3D.Manifold>;
-        return resolved.manifold.scale(resolved.vector);
+        return scaled(resolved.manifold, resolved.vector);
     }
 
     /**
@@ -64,7 +70,7 @@ export class ManifoldTransforms {
      */
     mirror(inputs: Inputs.Manifold.MirrorDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.MirrorDto, inputs) as Resolved.Manifold.MirrorDto<Manifold3D.Manifold>;
-        return resolved.manifold.mirror(resolved.normal);
+        return keepingTolerance(resolved.manifold, resolved.manifold.mirror(resolved.normal));
     }
 
     /**
@@ -80,7 +86,7 @@ export class ManifoldTransforms {
      * ```
      */
     translate(inputs: Inputs.Manifold.TranslateDto<Manifold3D.Manifold>): Manifold3D.Manifold {
-        return inputs.manifold.translate(inputs.vector);
+        return keepingTolerance(inputs.manifold, inputs.manifold.translate(inputs.vector));
     }
 
     /**
@@ -97,7 +103,7 @@ export class ManifoldTransforms {
      */
     translateByVectors(inputs: Inputs.Manifold.TranslateByVectorsDto<Manifold3D.Manifold>): Manifold3D.Manifold[] {
         return inputs.vectors.map(vector => {
-            return inputs.manifold.translate(vector);
+            return keepingTolerance(inputs.manifold, inputs.manifold.translate(vector));
         });
     }
 
@@ -115,7 +121,7 @@ export class ManifoldTransforms {
      */
     translateXYZ(inputs: Inputs.Manifold.TranslateXYZDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.TranslateXYZDto, inputs) as Resolved.Manifold.TranslateXYZDto<Manifold3D.Manifold>;
-        return resolved.manifold.translate(resolved.x, resolved.y, resolved.z);
+        return keepingTolerance(resolved.manifold, resolved.manifold.translate(resolved.x, resolved.y, resolved.z));
     }
 
     /**
@@ -133,7 +139,7 @@ export class ManifoldTransforms {
      * ```
      */
     rotate(inputs: Inputs.Manifold.RotateDto<Manifold3D.Manifold>): Manifold3D.Manifold {
-        return inputs.manifold.rotate(inputs.vector);
+        return keepingTolerance(inputs.manifold, inputs.manifold.rotate(inputs.vector));
     }
 
     /**
@@ -152,7 +158,7 @@ export class ManifoldTransforms {
      */
     rotateXYZ(inputs: Inputs.Manifold.RotateXYZDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.RotateXYZDto, inputs) as Resolved.Manifold.RotateXYZDto<Manifold3D.Manifold>;
-        return resolved.manifold.rotate(resolved.x, resolved.y, resolved.z);
+        return keepingTolerance(resolved.manifold, resolved.manifold.rotate(resolved.x, resolved.y, resolved.z));
     }
 
     /**
@@ -171,7 +177,7 @@ export class ManifoldTransforms {
      * ```
      */
     transform(inputs: Inputs.Manifold.TransformDto<Manifold3D.Manifold>): Manifold3D.Manifold {
-        return inputs.manifold.transform(inputs.transform);
+        return keepingTolerance(inputs.manifold, inputs.manifold.transform(inputs.transform), stretchOf(inputs.transform));
     }
 
     /**
@@ -207,7 +213,7 @@ export class ManifoldTransforms {
         if (!res) {
             throw new Error("At least one transform is required");
         }
-        return res;
+        return keepingTolerance(inputs.manifold, res, inputs.transforms.reduce((stretch, transform) => stretch * stretchOf(transform), 1));
     }
 
     /**
@@ -230,6 +236,6 @@ export class ManifoldTransforms {
      * ```
      */
     warp(inputs: Inputs.Manifold.ManifoldWarpDto<Manifold3D.Manifold>): Manifold3D.Manifold {
-        return inputs.manifold.warp(inputs.warpFunc);
+        return keepingTolerance(inputs.manifold, inputs.manifold.warp(inputs.warpFunc));
     }
 }

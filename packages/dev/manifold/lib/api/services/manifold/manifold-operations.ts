@@ -4,6 +4,7 @@ import type { BaseBitByBit } from "@bitbybit-dev/base";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
 import { asNewOriginal } from "../as-new-original";
+import { hullNearOrigin } from "../hull-near-origin";
 import { mergeOpenEdges } from "../merge-open-edges";
 import { meshDataWithUvs, positionsOf, uvsOf } from "../mesh-data";
 import { expectFirstNormalChannel } from "../normal-channel";
@@ -57,8 +58,7 @@ export class ManifoldOperations {
      * ```
      */
     hullPoints(inputs: Inputs.Manifold.HullPointsDto<(Inputs.Base.Point3 | Manifold3D.Manifold)[]>): Manifold3D.Manifold {
-        const { Manifold } = this.manifold;
-        return asNewOriginal(Manifold.hull(inputs.points));
+        return asNewOriginal(hullNearOrigin(this.manifold, inputs.points));
     }
 
     /**
@@ -103,7 +103,9 @@ export class ManifoldOperations {
      * Gives a solid a new tolerance, the rounding error it is allowed to carry, and simplifies its
      * mesh when the tolerance grows.
      *
-     * Triangles thinner than the tolerance are treated as degenerate and removed.
+     * Triangles thinner than the tolerance are treated as degenerate and removed. Moving the solid
+     * keeps its tolerance and scaling stretches it along. A boolean takes the finest tolerance of its
+     * solids, so set it on each of them.
      * @param inputs - The solid and the tolerance in model units
      * @returns The solid with the new tolerance
      * @group basic
@@ -200,7 +202,7 @@ export class ManifoldOperations {
 
     /**
      * Computes a normal for every vertex from the mesh and stores it in the first three property
-     * channels.
+     * channels, in place of what they held.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -308,8 +310,8 @@ export class ManifoldOperations {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
-     * geometry itself does not change until it is refined, and the result carries the normals used.
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; from 90 on, square edges go round
+     * too and the shape swells past its flat faces. The solid keeps its vertex properties.
      * @param inputs - The solid and the sharp angle in degrees
      * @returns The solid with smoothing tangents
      * @group adjustments
@@ -323,14 +325,17 @@ export class ManifoldOperations {
      */
     smoothOut(inputs: Inputs.Manifold.ManifoldSmoothOutDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ManifoldSmoothOutDto, inputs) as Resolved.Manifold.ManifoldSmoothOutDto<Manifold3D.Manifold>;
-        if (resolved.minSmoothness > 0) {
+        if (resolved.minSmoothness !== 0) {
             throw new InputError(`Manifold no longer rounds the edges it keeps sharp, so minSmoothness must be 0, got ${resolved.minSmoothness}; raise minSharpAngle to smooth more edges`, "minSmoothness");
         }
-        const shaded = resolved.manifold.calculateNormals(resolved.minSharpAngle);
+        const smoothed = this.smoothedByAngle(resolved.manifold, resolved.minSharpAngle);
+        if (resolved.manifold.numProp() === 0) {
+            return smoothed;
+        }
         try {
-            return shaded.smoothByNormals();
+            return this.withTangentsOf(smoothed, resolved.manifold);
         } finally {
-            shaded.delete();
+            smoothed.delete();
         }
     }
 
@@ -440,5 +445,25 @@ export class ManifoldOperations {
         });
         mergeOpenEdges(mesh);
         return new this.manifold.Manifold(mesh);
+    }
+
+    private smoothedByAngle(solid: Manifold3D.Manifold, minSharpAngle: number): Manifold3D.Manifold {
+        const shaded = solid.calculateNormals(minSharpAngle);
+        try {
+            return shaded.smoothByNormals();
+        } finally {
+            shaded.delete();
+        }
+    }
+
+    private withTangentsOf(smoothed: Manifold3D.Manifold, solid: Manifold3D.Manifold): Manifold3D.Manifold {
+        const mesh = solid.getMesh64();
+        mesh.halfedgeTangent = smoothed.getMesh64().halfedgeTangent;
+        const tangential = new this.manifold.Manifold(mesh);
+        try {
+            return tangential.withPrecision(solid.getPrecision());
+        } finally {
+            tangential.delete();
+        }
     }
 }

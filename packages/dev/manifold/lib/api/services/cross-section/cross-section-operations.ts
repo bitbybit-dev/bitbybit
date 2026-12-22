@@ -8,6 +8,7 @@ import type * as Resolved from "../../resolved-inputs";
 import { loftMesh } from "../recipes/recipe-loft";
 import { asNewOriginal } from "../as-new-original";
 import { manifoldOfMesh } from "../manifold-of-mesh";
+import { withToleranceForItsSize } from "../solid-tolerance";
 import type { ProfileRings } from "../recipes/recipe-types";
 import { DEGENERATE_DETERMINANT, FULL_TURN, MIN_CIRCLE_SIDES, MIN_LOFT_FRAMES, NO_DIRECTION } from "./cross-section.constants";
 
@@ -69,7 +70,7 @@ export class CrossSectionOperations {
      */
     extrude(inputs: Inputs.Manifold.ExtrudeDto<Manifold3D.CrossSection>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ExtrudeDto, inputs) as Resolved.Manifold.ExtrudeDto<Manifold3D.CrossSection>;
-        return asNewOriginal(resolved.crossSection.extrude(resolved.height, resolved.nDivisions, resolved.twistDegrees, [resolved.scaleTopX, resolved.scaleTopY], resolved.center));
+        return withToleranceForItsSize(asNewOriginal(resolved.crossSection.extrude(resolved.height, resolved.nDivisions, resolved.twistDegrees, [resolved.scaleTopX, resolved.scaleTopY], resolved.center)));
     }
 
     /**
@@ -91,14 +92,16 @@ export class CrossSectionOperations {
      */
     revolve(inputs: Inputs.Manifold.RevolveDto<Manifold3D.CrossSection>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.RevolveDto, inputs) as Resolved.Manifold.RevolveDto<Manifold3D.CrossSection>;
-        const quality = this.manifold.forDivisions(resolved.circularSegments, resolved.revolveDegrees);
-        const res = asNewOriginal(resolved.crossSection.revolve(quality, resolved.revolveDegrees));
+        const quality = resolved.circularSegments < MIN_CIRCLE_SIDES ? resolved.circularSegments : this.manifold.forDivisions(resolved.circularSegments, resolved.revolveDegrees);
+        const res = withToleranceForItsSize(asNewOriginal(resolved.crossSection.revolve(quality, resolved.revolveDegrees)));
         if (!resolved.matchProfile) {
             return res;
         }
-        const matched = res.rotate([-90, 0, 0]);
-        res.delete();
-        return matched;
+        try {
+            return res.rotate([-90, 0, 0]);
+        } finally {
+            res.delete();
+        }
     }
 
     /**

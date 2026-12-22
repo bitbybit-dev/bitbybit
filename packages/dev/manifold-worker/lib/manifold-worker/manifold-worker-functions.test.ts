@@ -17,6 +17,7 @@ const createShape = (): Record<string, unknown> => ({
     translate: vi.fn(() => createShape()),
     scale: vi.fn(() => createShape()),
     rotate: vi.fn(() => createShape()),
+    isEmpty: vi.fn(() => true),
     volume: vi.fn(() => 0),
     getMesh: vi.fn(() => ({ vertProperties: new Float32Array([]), triVerts: new Uint32Array([]), numProp: 3 })),
 });

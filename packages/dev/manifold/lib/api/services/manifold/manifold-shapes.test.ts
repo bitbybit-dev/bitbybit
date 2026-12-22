@@ -265,7 +265,7 @@ describe("ManifoldShapes", () => {
             expect(manifold.mesh.evaluate.numTri(new Inputs.Manifold.MeshDto(meshes[0]))).toBe(CUBE_TRIANGLES);
         });
 
-        it("should hand each solid the normal channel that lines up with it", () => {
+        it("should keep the normals a solid carries", () => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
             const withNormals = manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, 0, 60));
@@ -274,15 +274,15 @@ describe("ManifoldShapes", () => {
             const meshes = manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([withNormals], [0]));
 
             // Assert
-            expect(manifold.mesh.evaluate.numProp(new Inputs.Manifold.MeshDto(meshes[0]))).toBeGreaterThan(3);
+            expect(manifold.mesh.evaluate.numProp(new Inputs.Manifold.MeshDto(meshes[0]))).toBe(6);
         });
 
-        it("should refuse a normal channel other than the first, naming the option", () => {
+        it("should refuse a normal channel other than the first on the solid that lines up with it, naming the option", () => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
 
             // Act
-            const reading = (): unknown => manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([cube], [3]));
+            const reading = (): unknown => manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([cube, cube], [0, 3]));
 
             // Assert
             expect(reading).toThrow("normalIdx must be 0, got 3");

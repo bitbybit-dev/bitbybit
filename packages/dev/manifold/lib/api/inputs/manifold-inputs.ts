@@ -100,8 +100,8 @@ export namespace Manifold {
          */
         runTransform?: Float32Array | undefined;
         /**
-         * For each triangle, the id of the flat face it belongs to, so coplanar triangles can be
-         * grouped.
+         * For each triangle, the id of its face in the mesh the solid was made from; empty when that
+         * mesh gave none.
          * @optional true
          */
         faceID?: Uint32Array | undefined;
@@ -739,8 +739,9 @@ export namespace Manifold {
     }
     /**
      * One place a ray segment crosses the surface of a solid, as `manifold.evaluate.rayCast` reports
-     * it: the triangle's original face, how far along the segment it lies as a fraction of the
-     * segment's length (0 at the origin, 1 at the endpoint), the point and the surface normal there.
+     * it: the face id its triangle had in the mesh the solid was made from (0 when that mesh gave none),
+     * how far along the segment it lies as a fraction of the segment's length (0 at the origin, 1 at the
+     * endpoint), the point and the surface normal there.
      */
     export type RayHit = {
         faceID: number;

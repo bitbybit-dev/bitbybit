@@ -14,6 +14,7 @@ const TETRAHEDRON_VOLUME = 8 / 6;
 const SEPARATION = 10;
 const TWO_PARTS = 2;
 const REFINEMENT = 3;
+const FAR = 5e8;
 
 describe("ManifoldOperations", () => {
     let manifold: ManifoldService;
@@ -22,6 +23,8 @@ describe("ManifoldOperations", () => {
         manifold.manifold.evaluate.volume(new Inputs.Manifold.ManifoldDto(shape));
     const trianglesOf = (shape: Manifold3D.Manifold): number =>
         manifold.manifold.evaluate.numTri(new Inputs.Manifold.ManifoldDto(shape));
+    const toleranceOf = (shape: Manifold3D.Manifold): number =>
+        manifold.manifold.evaluate.tolerance(new Inputs.Manifold.ManifoldDto(shape));
 
     beforeAll(async () => {
         manifold = await getManifold();
@@ -38,6 +41,72 @@ describe("ManifoldOperations", () => {
 
             // Assert
             expect(volumeOf(hull)).toBeCloseTo(TETRAHEDRON_VOLUME, 6);
+        });
+
+        it.each<[string, Inputs.Base.Vector3]>([
+            ["on one side", [FAR, 0, 0]],
+            ["on the other side", [0, -FAR, 0]],
+            ["along every axis", [FAR, -FAR, FAR]],
+        ])("should wrap points far from the origin %s as it wraps them there, with a tolerance that fits their size", (_name, [dx, dy, dz]) => {
+            // Arrange
+            const far = CORNERS.map(([x, y, z]): Inputs.Base.Point3 => [x + dx, y + dy, z + dz]);
+
+            // Act
+            const hull = manifold.manifold.operations.hullPoints(new Inputs.Manifold.HullPointsDto(far));
+
+            // Assert
+            expect(volumeOf(hull)).toBeCloseTo(TETRAHEDRON_VOLUME, 6);
+            expect(toleranceOf(hull)).toBeGreaterThan(0);
+            expect(toleranceOf(hull)).toBeLessThan(CUBE_SIZE / 1000);
+        });
+
+        it("should keep every coordinate of points far from the origin along one axis to the last bit", () => {
+            // Arrange
+            const least = FAR + 0.1;
+            const most = FAR + 1 / 3;
+            const far: Inputs.Base.Point3[] = [[least, 0.7, -0.7], [most, 0.7, -0.7], [least, 3.1, -0.7], [least, 0.7, -3.1]];
+
+            // Act
+            const hull = manifold.manifold.operations.hullPoints(new Inputs.Manifold.HullPointsDto(far));
+
+            // Assert
+            expect(manifold.manifold.evaluate.boundingBox(new Inputs.Manifold.ManifoldDto(hull))).toEqual([[least, 0.7, -3.1], [most, 3.1, -0.7]]);
+        });
+
+        it("should wrap a solid and a point far from the origin together, and leave the solid as it was", () => {
+            // Arrange
+            const far = manifold.manifold.transforms.translate({ manifold: cube, vector: [FAR, FAR, 0] });
+            const pyramidOnTheCube = CUBE_VOLUME + CUBE_SIZE ** 2 * 3 / 3;
+
+            // Act
+            const hull = manifold.manifold.operations.hullPoints(new Inputs.Manifold.HullPointsDto<(Inputs.Base.Point3 | Manifold3D.Manifold)[]>([far, [FAR, FAR, CUBE_SIZE / 2 + 3]]));
+
+            // Assert
+            expect(volumeOf(hull)).toBeCloseTo(pyramidOnTheCube, 6);
+            expect(volumeOf(far)).toBeCloseTo(CUBE_VOLUME, 6);
+        });
+
+        it("should pass over an empty solid beside points far from the origin", () => {
+            // Arrange
+            const nothing = manifold.manifold.booleans.subtract({ manifold1: cube, manifold2: cube });
+            const far = CORNERS.map(([x, y, z]): Inputs.Base.Point3 => [x + FAR, y, z]);
+
+            // Act
+            const hull = manifold.manifold.operations.hullPoints(new Inputs.Manifold.HullPointsDto<(Inputs.Base.Point3 | Manifold3D.Manifold)[]>([nothing, ...far]));
+
+            // Assert
+            expect(volumeOf(hull)).toBeCloseTo(TETRAHEDRON_VOLUME, 6);
+        });
+
+        it("should wrap points on both sides of the origin where they are", () => {
+            // Arrange
+            const wide: Inputs.Base.Point3[] = [[-FAR, 0, 0], [FAR, 0, 0], [0, FAR, 0], [0, 0, FAR]];
+
+            // Act
+            const hull = manifold.manifold.operations.hullPoints(new Inputs.Manifold.HullPointsDto(wide));
+
+            // Assert
+            expect(volumeOf(hull) / FAR ** 3).toBeCloseTo(1 / 3, 9);
         });
     });
 
@@ -134,20 +203,37 @@ describe("ManifoldOperations", () => {
             const loosened = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(cube, 0.1));
 
             // Assert
-            expect(manifold.manifold.evaluate.tolerance(new Inputs.Manifold.ManifoldDto(loosened))).toBeCloseTo(0.1, 6);
+            expect(toleranceOf(loosened)).toBeCloseTo(0.1, 6);
         });
 
-        it("should drop the detail finer than a tolerance it raises, and keep every triangle when it lowers one", () => {
+        it("should drop the detail finer than a tolerance it raises", () => {
             // Arrange
             const sphere = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(1, 128));
 
             // Act
             const coarser = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(sphere, 0.05));
-            const finer = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(sphere, 1e-9));
 
             // Assert
             expect(trianglesOf(coarser)).toBeLessThan(trianglesOf(sphere) / 4);
+        });
+
+        it("should keep every triangle when it lowers the tolerance", () => {
+            // Arrange
+            const sphere = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(1, 128));
+
+            // Act
+            const finer = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(sphere, 1e-9));
+
+            // Assert
             expect(trianglesOf(finer)).toBe(trianglesOf(sphere));
+        });
+
+        it("should give the finest tolerance the kernel has when asked for none", () => {
+            // Act
+            const finest = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(cube, 0));
+
+            // Assert
+            expect(toleranceOf(finest)).toBeCloseTo(1e-12, 15);
         });
 
         it("should give back an empty solid as it is", () => {
@@ -159,7 +245,7 @@ describe("ManifoldOperations", () => {
 
             // Assert
             expect(manifold.manifold.evaluate.isEmpty(new Inputs.Manifold.ManifoldDto(loosened))).toBe(true);
-            expect(manifold.manifold.evaluate.tolerance(new Inputs.Manifold.ManifoldDto(loosened))).toBe(0);
+            expect(toleranceOf(loosened)).toBe(0);
         });
     });
 
@@ -197,12 +283,12 @@ describe("ManifoldOperations", () => {
             expect(manifold.manifold.evaluate.numProp(new Inputs.Manifold.ManifoldDto(withNormals))).toBeGreaterThanOrEqual(3);
         });
 
-        it("should refuse a normal channel other than the first, naming the option", () => {
+        it.each([2, -1, Number.NaN])("should refuse the normal channel %d, the first being the only one, and name the option", (channel) => {
             // Act
-            const storing = (): unknown => manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, 2, 60));
+            const storing = (): unknown => manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, channel, 60));
 
             // Assert
-            expect(storing).toThrow("normalIdx must be 0, got 2");
+            expect(storing).toThrow(`normalIdx must be 0, got ${channel}`);
         });
     });
 
@@ -224,20 +310,76 @@ describe("ManifoldOperations", () => {
             // Assert
             expect(volumeOf(smoothed)).toBeCloseTo(CUBE_VOLUME, 5);
         });
-    });
 
-    describe("smoothOut on edges the angle lets through", () => {
-        it("should round a cube outwards once it is refined, and refuse a smoothness of sharp edges, naming the option", () => {
+        it("should round a cube outwards once it is refined, when the angle lets its edges through", () => {
             // Arrange
             const smoothed = manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(cube, 180, 0));
 
             // Act
             const refined = manifold.manifold.operations.refine(new Inputs.Manifold.ManifoldRefineDto(smoothed, 8));
-            const rounding = (): unknown => manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(cube, 60, 0.5));
 
             // Assert
             expect(volumeOf(refined)).toBeGreaterThan(CUBE_VOLUME * 1.1);
-            expect(rounding).toThrow("minSmoothness must be 0, got 0.5");
+        });
+
+        it.each([0.5, -1, Number.NaN])("should refuse the smoothness %d of sharp edges, naming the option", (smoothness) => {
+            // Act
+            const rounding = (): unknown => manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(cube, 60, smoothness));
+
+            // Assert
+            expect(rounding).toThrow(`minSmoothness must be 0, got ${smoothness}`);
+        });
+
+        describe("on a solid that carries properties of its own", () => {
+            const colour = [1, 0.5, 0.25];
+            let coloured: Manifold3D.Manifold;
+            const coloursOf = (solid: Manifold3D.Manifold): string[] => {
+                const { numProp, vertProperties } = solid.getMesh();
+                const colours = Array.from({ length: vertProperties.length / numProp }, (_, vertex) => vertProperties.slice(vertex * numProp + 3, (vertex + 1) * numProp).join());
+                return [...new Set(colours)];
+            };
+
+            beforeAll(() => {
+                coloured = manifold.manifold.operations.setProperties({
+                    manifold: cube,
+                    numProp: colour.length,
+                    propFunc: (properties) => {
+                        colour.forEach((value, channel) => { properties[channel] = value; });
+                    },
+                });
+            });
+
+            it("should keep those properties, also through the refining and a turn that follow", () => {
+                // Act
+                const smoothed = manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(coloured, 180, 0));
+                const refined = manifold.manifold.operations.refine(new Inputs.Manifold.ManifoldRefineDto(smoothed, 2));
+                const turned = manifold.manifold.transforms.rotate({ manifold: refined, vector: [0, 0, 90] });
+
+                // Assert
+                expect(coloursOf(turned)).toStrictEqual([colour.join()]);
+            });
+
+            it("should round it as it rounds one without any", () => {
+                // Arrange
+                const rounded = (solid: Manifold3D.Manifold): number => {
+                    const smoothed = manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(solid, 180, 0));
+                    return volumeOf(manifold.manifold.operations.refine(new Inputs.Manifold.ManifoldRefineDto(smoothed, 8)));
+                };
+
+                // Act
+                const volume = rounded(coloured);
+
+                // Assert
+                expect(volume).toBeCloseTo(rounded(cube), 9);
+            });
+
+            it("should keep its tolerance", () => {
+                // Act
+                const smoothed = manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(coloured, 60, 0));
+
+                // Assert
+                expect(toleranceOf(smoothed)).toBe(toleranceOf(coloured));
+            });
         });
     });
 

@@ -25,8 +25,8 @@ root by transforming its node's solid with the root's matrix.
   overlapping parts anyway, and a `union` node is the same call; an `intersection` is
   `Manifold.intersection`. A `voids` node subtracts the union of its `openings` from its `host` solid.
 - **A cut reaches through within the recipe's tolerance.** The kernel's booleans take
-  coordinates nearer than a solid's precision (about 1.2e-7 of its size) as equal and are exact beyond
-  it, so an opening a little further short of its wall's face leaves a skin that thin over the window,
+  coordinates nearer than a solid's precision (about 1.2e-7 of its farthest coordinate, and never more
+  than the recipe's tolerance) as equal and are exact beyond it, so an opening a little further short of its wall's face leaves a skin that thin over the window,
   where the recipe means a hole, and one whose sill ends as little above the wall's bottom leaves a
   sliver under the door. The exact kernel avoids both by cutting fuzzily; Manifold has no fuzzy
   boolean, so before each cut the tool is compared with the outline of the solid it cuts
@@ -174,6 +174,30 @@ root by transforming its node's solid with the root's matrix.
   triangles alone is drawn as its surface (base's `recipes.surfaceMeshes`, placed already); a root built
   empty, such as a host its openings cut away, draws nothing, so a cut host never comes back uncut.
   A door type placed a hundred times is one mesh, which is what lets the renderers instance it.
+
+## Tolerances and the distance from the origin
+
+Manifold 4 keeps one number on a solid, a precision relative to its farthest coordinate, and works out
+the distance it treats as nothing from that: float precision, 2^-23, for anything it builds. Left alone,
+that distance grows as a solid moves away. A drilled plate of 20 units lost its hole at 5e7 units from
+the origin and vanished at 5e8, with no error, and a tolerance set on a solid grew with the move.
+`solid-tolerance.ts` holds the distance instead:
+
+- **A transform keeps it.** `keepingTolerance` gives the moved solid the precision that makes the same
+  distance at its new place, times the longest column of the matrix where that stretches. The kernel's
+  finest precision, 1e-12, is the floor, so far away the distance is a trillionth of the coordinate.
+- **A solid extruded or turned from an outline drawn away from the origin** takes the distance of its own
+  size. One built from a mesh does not: its coordinates are 32-bit floats, and the kernel's default is
+  what they carry.
+- **A hull of points is made near the origin and moved back** (`hull-near-origin.ts`). The kernel wraps
+  bare points at its default precision and gives no way to set another, so four points 10 units apart
+  came back empty at 5e7. An axis moves only when all its coordinates lie within a factor of two of each
+  other, where the subtraction and the addition are exact, so every point keeps its last bit.
+- **A recipe settles it at each step that cuts or joins, and at its roots**, at no more than the
+  recipe's `tolerance`, which already says what counts as equal. Its transforms are left to the kernel:
+  they compose, so a chain that overflows is still reported broken. Keeping the distance through them
+  was tried. A bolt hole then brought a finer distance than the plate it cuts, a boolean takes the
+  finer, and the areas of a bridge girder moved away from the reference kernel's.
 
 ## Lofts and sweeps
 

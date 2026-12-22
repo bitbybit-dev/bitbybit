@@ -223,8 +223,8 @@ export class ManifoldEvaluate {
      * Shoots a ray segment from one point to another and lists every place it crosses the surface
      * of a solid, nearest first; an empty list when it misses.
      *
-     * A hit carries the point, the normal there, the original face id and its distance along the
-     * segment as a fraction of the segment's length.
+     * A hit carries the point, the normal, the distance as a fraction of the segment's length and the
+     * face id from the solid's source mesh, 0 without one.
      * @param inputs - The solid, the start and the end of the ray segment
      * @returns The hits sorted by distance
      * @group spatial

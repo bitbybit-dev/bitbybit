@@ -261,15 +261,15 @@ describe("Manifold unit tests", () => {
             expect(decomposed!.numProp).toBe(6);
         });
 
-        it("should hand each shape the normal channel that lines up with it", () => {
+        it.each([undefined, 40])("should refuse a normal channel other than the first on the shape that lines up with it, with a sharp angle of %s", (minSharpAngle) => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
 
             // Act
-            const decomposed = manifold.decomposeManifoldsOrCrossSections({ manifoldsOrCrossSections: [cube], normalIdx: [0] });
+            const reading = (): unknown => manifold.decomposeManifoldsOrCrossSections({ manifoldsOrCrossSections: [cube, cube], normalIdx: [0, 3], minSharpAngle });
 
             // Assert
-            expect(decomposed).toHaveLength(1);
+            expect(reading).toThrow("normalIdx must be 0, got 3");
         });
     });
 

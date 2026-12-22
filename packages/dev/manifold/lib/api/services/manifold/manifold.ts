@@ -37,8 +37,8 @@ export class Manifold {
      * Turns a solid into plain mesh data: vertex properties, triangle indexes and the runs that
      * group triangles by their original shape.
      *
-     * `normalIdx` names the vertex property channel that holds normals, when the solid carries
-     * them.
+     * Normals the solid carries come along, in the first three property channels; `normalIdx` can only
+     * name the first, 0.
      * @param inputs - The solid and the optional normal channel
      * @returns The mesh data
      * @group meshing
@@ -57,7 +57,7 @@ export class Manifold {
     /**
      * Turns several solids into plain mesh data, as `manifoldToMesh` does for one.
      *
-     * `normalIdx` gives one normal channel per solid.
+     * `normalIdx` can only be 0 for each solid.
      * @param inputs - The solids and the optional normal channels
      * @returns One mesh per solid, in the same order
      * @group meshing

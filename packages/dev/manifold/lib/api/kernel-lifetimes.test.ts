@@ -49,6 +49,7 @@ describe("Manifold kernel object lifetimes", () => {
         const leaking: Arranged[] = [
             ["extruding a square centred on its height", () => { const crossSection = square(); return () => manifold.crossSection.operations.extrude({ crossSection, height: 2, center: true }); }],
             ["revolving a square turned to match its profile", () => { const crossSection = manifold.crossSection.transforms.translate({ crossSection: square(), vector: [3, 0] }); return () => manifold.crossSection.operations.revolve({ crossSection, revolveDegrees: 360, matchProfile: true, circularSegments: 16 }); }],
+            ["wrapping a cube and a point far from the origin", () => { const shape = manifold.manifold.transforms.translate({ manifold: cube(), vector: [5e8, 0, 0] }); return () => manifold.manifold.operations.hullPoints({ points: [shape, [5e8, 0, 9]] }); }],
             ["trimming a cube by a plane", () => { const shape = cube(); return () => manifold.manifold.booleans.trimByPlane({ manifold: shape, normal: [1, 0, 0], originOffset: 0 }); }],
         ];
 
@@ -268,6 +269,31 @@ describe("the kernel ledger on what the library's own code makes", () => {
         expect([tally?.leakedCalls, tally?.leaked, tally?.foreignCalls, tally?.foreign]).toEqual([1, { Vector_vec2: 1 }, 0, {}]);
         dropped.forEach(handle => handle.delete());
         square.delete();
+    });
+
+    it("should keep the most of each class the library's code leaves in one call beside the totals of all its calls", () => {
+        // Arrange
+        const Vector: KernelVectorClass = Reflect.get(wasm, "Vector_vec3");
+        const probe = new Vector();
+        const vectors = Object.getPrototypeOf(probe) as KernelHandle;
+        probe.delete();
+        const left: KernelHandle[] = [];
+        const withheld = vi.spyOn(vectors, "delete").mockImplementation(function (this: KernelHandle) {
+            left.push(this);
+        });
+        const points: Base.Point3[] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]];
+        const hulls: Manifold3D.Manifold[] = [];
+
+        // Act
+        const judged = talliesDuring(() => {
+            hulls.push(manifold.manifold.operations.hullPoints({ points }), manifold.manifold.operations.hullPoints({ points }));
+        });
+
+        // Assert
+        withheld.mockRestore();
+        const tally = judged.get("manifold.operations.hullPoints")?.ok;
+        expect([tally?.foreignCalls, tally?.foreign, tally?.foreignMost]).toEqual([2, { Vector_vec3: 2 }, { Vector_vec3: 1 }]);
+        [...left, ...hulls].forEach(handle => handle.delete());
     });
 
     it("should find nothing the library's code left behind when it hands sections over as polygons", () => {
