@@ -34,6 +34,19 @@ export namespace Base {
     export type TransformMatrixes3x3 = BaseTypes.TransformMatrixes3x3;
     export type TransformMatrix = BaseTypes.TransformMatrix;
     export type TransformMatrixes = BaseTypes.TransformMatrixes;
+    export type NurbsCurve = BaseTypes.NurbsCurve;
+    export type NurbsSurface = BaseTypes.NurbsSurface;
+    export type NurbsSeam = BaseTypes.NurbsSeam;
+    export type NurbsSurfaceMap = BaseTypes.NurbsSurfaceMap;
+    export type SubdEdge = BaseTypes.SubdEdge;
+    export type SubdCrease = BaseTypes.SubdCrease;
+    export type SubdSymmetry = BaseTypes.SubdSymmetry;
+    export type SubdCage = BaseTypes.SubdCage;
+    export type SubdUvs = BaseTypes.SubdUvs;
+    export type SurfaceAddress = BaseTypes.SurfaceAddress;
+    export type SubdPatches = BaseTypes.SubdPatches;
+    export type SubdMap = BaseTypes.SubdMap;
+    export type SubdInfo = BaseTypes.SubdInfo;
 
     export const horizontalAlignEnum = BaseTypes.horizontalAlignEnum;
     export type horizontalAlignEnum = BaseTypes.horizontalAlignEnum;
@@ -49,6 +62,16 @@ export namespace Base {
     export type upAxisConversionEnum = BaseTypes.upAxisConversionEnum;
     export const coordinateSystemEnum = BaseTypes.coordinateSystemEnum;
     export type coordinateSystemEnum = BaseTypes.coordinateSystemEnum;
+    export const loopFillRuleEnum = BaseTypes.loopFillRuleEnum;
+    export type loopFillRuleEnum = BaseTypes.loopFillRuleEnum;
+    export const uvMappingEnum = BaseTypes.uvMappingEnum;
+    export type uvMappingEnum = BaseTypes.uvMappingEnum;
+    export const surfaceContinuityEnum = BaseTypes.surfaceContinuityEnum;
+    export type surfaceContinuityEnum = BaseTypes.surfaceContinuityEnum;
+    export const patchContinuityEnum = BaseTypes.patchContinuityEnum;
+    export type patchContinuityEnum = BaseTypes.patchContinuityEnum;
+    export const thickenSideEnum = BaseTypes.thickenSideEnum;
+    export type thickenSideEnum = BaseTypes.thickenSideEnum;
 
     /**
      * Defines how colors are mapped to entities when there are more entities than colors.

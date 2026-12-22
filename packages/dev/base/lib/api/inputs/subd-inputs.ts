@@ -1080,9 +1080,10 @@ export namespace Subd {
         /**
          * Transformations that map the cage onto itself, such as a mirror or a turn, which the edit
          * keeps, with their combinations; at most 1024 in all.
-         * @default []
+         * @default undefined
+         * @optional true
          */
-        symmetries?: Base.TransformMatrixes[] | undefined = [];
+        symmetries?: Base.TransformMatrixes[] | undefined;
         /**
          * How close, in model units, a point must lie to where a symmetry takes a chosen point to
          * count as its image, and two distances to count as equal.

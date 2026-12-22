@@ -461,7 +461,7 @@ export namespace Subd {
     export type SubdReleaseDto = Inputs.Subd.SubdReleaseDto;
     export type SubdRingsDto = WithDefaults<Inputs.Subd.SubdRingsDto, "capStart" | "capEnd">;
     export type SubdSoftMoveDto = WithDefaults<Inputs.Subd.SubdSoftMoveDto, "center" | "radius" | "offset" | "ease">;
-    export type SubdSoftTransformDto = WithDefaults<Inputs.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
+    export type SubdSoftTransformDto = WithDefaults<Inputs.Subd.SubdSoftTransformDto, "radius" | "ease" | "tolerance">;
     export type SubdSphereDto = WithDefaults<Inputs.Subd.SubdSphereDto, "center" | "radius" | "spans" | "uvs">;
     export type SubdSplitEdgesDto = WithDefaults<Inputs.Subd.SubdSplitEdgesDto, "ratio">;
     export type SubdSubdivideDto = WithDefaults<Inputs.Subd.SubdSubdivideDto, "levels">;

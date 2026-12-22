@@ -131,7 +131,7 @@ export class SubdEdit {
      */
     softTransformPoints(inputs: Inputs.Subd.SubdSoftTransformDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdSoftTransformDto, inputs) as Resolved.Subd.SubdSoftTransformDto;
-        return subdSoftTransformPoints(resolved.cage, resolved.ids, resolved.transformation, resolved.radius, resolved.ease, resolved.symmetries, resolved.tolerance, resolved.fixed);
+        return subdSoftTransformPoints(resolved.cage, resolved.ids, resolved.transformation, resolved.radius, resolved.ease, resolved.symmetries ?? [], resolved.tolerance, resolved.fixed);
     }
 
     /**
@@ -340,7 +340,8 @@ export class SubdEdit {
      * ```
      */
     bridgeFaces(inputs: Inputs.Subd.SubdBridgeDto): Inputs.Base.SubdCage {
-        return subdBridgeFaces(inputs.cage, inputs.first, inputs.second, inputs.tag);
+        const resolved = resolveDto(Inputs.Subd.SubdBridgeDto, inputs);
+        return subdBridgeFaces(resolved.cage, resolved.first, resolved.second, resolved.tag);
     }
 
     /**
@@ -362,7 +363,8 @@ export class SubdEdit {
      * ```
      */
     fillHole(inputs: Inputs.Subd.SubdFillHoleDto): Inputs.Base.SubdCage {
-        return subdFillHole(inputs.cage, inputs.point, inputs.tag);
+        const resolved = resolveDto(Inputs.Subd.SubdFillHoleDto, inputs);
+        return subdFillHole(resolved.cage, resolved.point, resolved.tag);
     }
 
     /**

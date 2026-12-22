@@ -105,6 +105,20 @@ describe("subd.edit", () => {
         expect(welded.points).toHaveLength(4);
     });
 
+    it("should read an empty tag as none given when bridging faces or filling a hole", () => {
+        // Arrange
+        const long = subd.create.box({ width: 4, widthSpans: 4 });
+        const tube = subd.create.cylinder({ capped: false });
+
+        // Act
+        const bridged = subd.edit.bridgeFaces({ cage: long, first: "f6", second: "f9", tag: "" });
+        const filled = subd.edit.fillHole({ cage: tube, point: "p0", tag: "" });
+
+        // Assert
+        expect(bridged.tags).toBeUndefined();
+        expect(filled.tags).toBeUndefined();
+    });
+
     it("should crease at 10 by default and take every crease off when no edges are given", () => {
         // Arrange
         const box = subd.create.box({});

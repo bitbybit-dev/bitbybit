@@ -34,6 +34,19 @@ export namespace Base {
     export type TransformMatrixes3x3 = CoreBase.TransformMatrixes3x3;
     export type TransformMatrix = CoreBase.TransformMatrix;
     export type TransformMatrixes = CoreBase.TransformMatrixes;
+    export type NurbsCurve = CoreBase.NurbsCurve;
+    export type NurbsSurface = CoreBase.NurbsSurface;
+    export type NurbsSeam = CoreBase.NurbsSeam;
+    export type NurbsSurfaceMap = CoreBase.NurbsSurfaceMap;
+    export type SubdEdge = CoreBase.SubdEdge;
+    export type SubdCrease = CoreBase.SubdCrease;
+    export type SubdSymmetry = CoreBase.SubdSymmetry;
+    export type SubdCage = CoreBase.SubdCage;
+    export type SubdUvs = CoreBase.SubdUvs;
+    export type SurfaceAddress = CoreBase.SurfaceAddress;
+    export type SubdPatches = CoreBase.SubdPatches;
+    export type SubdMap = CoreBase.SubdMap;
+    export type SubdInfo = CoreBase.SubdInfo;
 
     export const horizontalAlignEnum = CoreBase.horizontalAlignEnum;
     export type horizontalAlignEnum = CoreBase.horizontalAlignEnum;
@@ -49,6 +62,16 @@ export namespace Base {
     export type upAxisConversionEnum = CoreBase.upAxisConversionEnum;
     export const coordinateSystemEnum = CoreBase.coordinateSystemEnum;
     export type coordinateSystemEnum = CoreBase.coordinateSystemEnum;
+    export const loopFillRuleEnum = CoreBase.loopFillRuleEnum;
+    export type loopFillRuleEnum = CoreBase.loopFillRuleEnum;
+    export const uvMappingEnum = CoreBase.uvMappingEnum;
+    export type uvMappingEnum = CoreBase.uvMappingEnum;
+    export const surfaceContinuityEnum = CoreBase.surfaceContinuityEnum;
+    export type surfaceContinuityEnum = CoreBase.surfaceContinuityEnum;
+    export const patchContinuityEnum = CoreBase.patchContinuityEnum;
+    export type patchContinuityEnum = CoreBase.patchContinuityEnum;
+    export const thickenSideEnum = CoreBase.thickenSideEnum;
+    export type thickenSideEnum = CoreBase.thickenSideEnum;
 
     export const colorMapStrategyEnum = CoreBase.colorMapStrategyEnum;
     export type colorMapStrategyEnum = CoreBase.colorMapStrategyEnum;

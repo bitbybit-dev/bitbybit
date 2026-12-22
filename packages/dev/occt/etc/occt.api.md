@@ -20410,7 +20410,7 @@ namespace Subd_2 {
     // (undocumented)
     type SubdSoftMoveDto = WithDefaults<Inputs_3.Subd.SubdSoftMoveDto, "center" | "radius" | "offset" | "ease">;
     // (undocumented)
-    type SubdSoftTransformDto = WithDefaults<Inputs_3.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
+    type SubdSoftTransformDto = WithDefaults<Inputs_3.Subd.SubdSoftTransformDto, "radius" | "ease" | "tolerance">;
     // (undocumented)
     type SubdSphereDto = WithDefaults<Inputs_3.Subd.SubdSphereDto, "center" | "radius" | "spans" | "uvs">;
     // (undocumented)

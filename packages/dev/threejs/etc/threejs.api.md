@@ -130,9 +130,21 @@ namespace Base_3 {
     // (undocumented)
     type Line3 = Base_2.Line3;
     // (undocumented)
+    type loopFillRuleEnum = Base_2.loopFillRuleEnum;
+    // (undocumented)
     type Material = Base_2.Material;
     // (undocumented)
     type Mesh3 = Base_2.Mesh3;
+    // (undocumented)
+    type NurbsCurve = Base_2.NurbsCurve;
+    // (undocumented)
+    type NurbsSeam = Base_2.NurbsSeam;
+    // (undocumented)
+    type NurbsSurface = Base_2.NurbsSurface;
+    // (undocumented)
+    type NurbsSurfaceMap = Base_2.NurbsSurfaceMap;
+    // (undocumented)
+    type patchContinuityEnum = Base_2.patchContinuityEnum;
     // @deprecated (undocumented)
     type Plane3 = Base_2.Plane3;
     // (undocumented)
@@ -147,53 +159,97 @@ namespace Base_3 {
     type Segment2 = Base_2.Segment2;
     // (undocumented)
     type Segment3 = Base_2.Segment3;
+    // (undocumented)
+    type SubdCage = Base_2.SubdCage;
+    // (undocumented)
+    type SubdCrease = Base_2.SubdCrease;
+    // (undocumented)
+    type SubdEdge = Base_2.SubdEdge;
+    // (undocumented)
+    type SubdInfo = Base_2.SubdInfo;
+    // (undocumented)
+    type SubdMap = Base_2.SubdMap;
+    // (undocumented)
+    type SubdPatches = Base_2.SubdPatches;
+    // (undocumented)
+    type SubdSymmetry = Base_2.SubdSymmetry;
+    // (undocumented)
+    type SubdUvs = Base_2.SubdUvs;
+    // (undocumented)
+    type SurfaceAddress = Base_2.SurfaceAddress;
+    // (undocumented)
+    type surfaceContinuityEnum = Base_2.surfaceContinuityEnum;
     type Texture = any;
-    // (undocumented)
-    type topBottomEnum = Base_2.topBottomEnum;
-    // (undocumented)
-    type TransformMatrix = Base_2.TransformMatrix;
-    // (undocumented)
-    type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     horizontalAlignEnum: typeof import("@bitbybit-dev/base").Base.horizontalAlignEnum;
     // (undocumented)
-    type TransformMatrixes = Base_2.TransformMatrixes;
+    type thickenSideEnum = Base_2.thickenSideEnum;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     verticalAlignmentEnum: typeof import("@bitbybit-dev/base").Base.verticalAlignmentEnum;
     // (undocumented)
-    type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
+    type topBottomEnum = Base_2.topBottomEnum;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     topBottomEnum: typeof import("@bitbybit-dev/base").Base.topBottomEnum;
     // (undocumented)
-    type Triangle3 = Base_2.Triangle3;
+    type TransformMatrix = Base_2.TransformMatrix;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     basicAlignmentEnum: typeof import("@bitbybit-dev/base").Base.basicAlignmentEnum;
     // (undocumented)
-    type TrianglePlane3 = Base_2.TrianglePlane3;
+    type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     unitOfLengthEnum: typeof import("@bitbybit-dev/base").Base.unitOfLengthEnum;
     // (undocumented)
-    type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    type TransformMatrixes = Base_2.TransformMatrixes;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     upAxisConversionEnum: typeof import("@bitbybit-dev/base").Base.upAxisConversionEnum;
     // (undocumented)
-    type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
     const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     coordinateSystemEnum: typeof import("@bitbybit-dev/base").Base.coordinateSystemEnum;
+    // (undocumented)
+    type Triangle3 = Base_2.Triangle3;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    loopFillRuleEnum: typeof import("@bitbybit-dev/base").Base.loopFillRuleEnum;
+    // (undocumented)
+    type TrianglePlane3 = Base_2.TrianglePlane3;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    uvMappingEnum: typeof import("@bitbybit-dev/base").Base.uvMappingEnum;
+    // (undocumented)
+    type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    surfaceContinuityEnum: typeof import("@bitbybit-dev/base").Base.surfaceContinuityEnum;
+    // (undocumented)
+    type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    patchContinuityEnum: typeof import("@bitbybit-dev/base").Base.patchContinuityEnum;
+    // (undocumented)
+    type uvMappingEnum = Base_2.uvMappingEnum;
+    const // Warning: (ae-forgotten-export) The symbol "Base" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    thickenSideEnum: typeof import("@bitbybit-dev/base").Base.thickenSideEnum;
     // (undocumented)
     type Vector2 = Base_2.Vector2;
     const // (undocumented)

@@ -178,9 +178,21 @@ export namespace Base {
     // (undocumented)
     export type Line3 = Base_2.Line3;
     // (undocumented)
+    export type loopFillRuleEnum = Base_2.loopFillRuleEnum;
+    // (undocumented)
     export type Material = Base_2.Material;
     // (undocumented)
     export type Mesh3 = Base_2.Mesh3;
+    // (undocumented)
+    export type NurbsCurve = Base_2.NurbsCurve;
+    // (undocumented)
+    export type NurbsSeam = Base_2.NurbsSeam;
+    // (undocumented)
+    export type NurbsSurface = Base_2.NurbsSurface;
+    // (undocumented)
+    export type NurbsSurfaceMap = Base_2.NurbsSurfaceMap;
+    // (undocumented)
+    export type patchContinuityEnum = Base_2.patchContinuityEnum;
     // @deprecated (undocumented)
     export type Plane3 = Base_2.Plane3;
     // (undocumented)
@@ -196,39 +208,73 @@ export namespace Base {
     // (undocumented)
     export type Segment3 = Base_2.Segment3;
     // (undocumented)
-    export type topBottomEnum = Base_2.topBottomEnum;
+    export type SubdCage = Base_2.SubdCage;
     // (undocumented)
-    export type TransformMatrix = Base_2.TransformMatrix;
+    export type SubdCrease = Base_2.SubdCrease;
     // (undocumented)
-    export type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
+    export type SubdEdge = Base_2.SubdEdge;
     // (undocumented)
-    export type TransformMatrixes = Base_2.TransformMatrixes;
+    export type SubdInfo = Base_2.SubdInfo;
+    // (undocumented)
+    export type SubdMap = Base_2.SubdMap;
+    // (undocumented)
+    export type SubdPatches = Base_2.SubdPatches;
+    // (undocumented)
+    export type SubdSymmetry = Base_2.SubdSymmetry;
+    // (undocumented)
+    export type SubdUvs = Base_2.SubdUvs;
+    // (undocumented)
+    export type SurfaceAddress = Base_2.SurfaceAddress;
+    // (undocumented)
+    export type surfaceContinuityEnum = Base_2.surfaceContinuityEnum;
+    // (undocumented)
+    export type thickenSideEnum = Base_2.thickenSideEnum;
     const // (undocumented)
     horizontalAlignEnum: typeof Base_2.horizontalAlignEnum;
     // (undocumented)
-    export type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
+    export type topBottomEnum = Base_2.topBottomEnum;
     const // (undocumented)
     verticalAlignmentEnum: typeof Base_2.verticalAlignmentEnum;
     // (undocumented)
-    export type Triangle3 = Base_2.Triangle3;
+    export type TransformMatrix = Base_2.TransformMatrix;
     const // (undocumented)
     topBottomEnum: typeof Base_2.topBottomEnum;
     // (undocumented)
-    export type TrianglePlane3 = Base_2.TrianglePlane3;
+    export type TransformMatrix3x3 = Base_2.TransformMatrix3x3;
     const // (undocumented)
     basicAlignmentEnum: typeof Base_2.basicAlignmentEnum;
     // (undocumented)
-    export type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    export type TransformMatrixes = Base_2.TransformMatrixes;
     const // (undocumented)
     unitOfLengthEnum: typeof Base_2.unitOfLengthEnum;
     // (undocumented)
-    export type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    export type TransformMatrixes3x3 = Base_2.TransformMatrixes3x3;
     const // (undocumented)
     upAxisConversionEnum: typeof Base_2.upAxisConversionEnum;
     // (undocumented)
-    export type Vector2 = Base_2.Vector2;
+    export type Triangle3 = Base_2.Triangle3;
     const // (undocumented)
     coordinateSystemEnum: typeof Base_2.coordinateSystemEnum;
+    // (undocumented)
+    export type TrianglePlane3 = Base_2.TrianglePlane3;
+    const // (undocumented)
+    loopFillRuleEnum: typeof Base_2.loopFillRuleEnum;
+    // (undocumented)
+    export type unitOfLengthEnum = Base_2.unitOfLengthEnum;
+    const // (undocumented)
+    uvMappingEnum: typeof Base_2.uvMappingEnum;
+    // (undocumented)
+    export type upAxisConversionEnum = Base_2.upAxisConversionEnum;
+    const // (undocumented)
+    surfaceContinuityEnum: typeof Base_2.surfaceContinuityEnum;
+    // (undocumented)
+    export type uvMappingEnum = Base_2.uvMappingEnum;
+    const // (undocumented)
+    patchContinuityEnum: typeof Base_2.patchContinuityEnum;
+    // (undocumented)
+    export type Vector2 = Base_2.Vector2;
+    const // (undocumented)
+    thickenSideEnum: typeof Base_2.thickenSideEnum;
     // (undocumented)
     export type Vector3 = Base_2.Vector3;
     export type VerbCurve = {
