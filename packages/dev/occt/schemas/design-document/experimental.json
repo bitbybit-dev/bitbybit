@@ -5866,7 +5866,7 @@
                     "type": "object",
                     "properties": {
                         "coordinates": {
-                            "description": "The coordinates as [u, v] pairs.",
+                            "description": "The coordinates as [u, v] pairs; v runs down the image, as glTF reads it.",
                             "type": "array",
                             "items": {
                                 "type": "array",

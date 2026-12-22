@@ -30,10 +30,12 @@ const BOX_NET: readonly ((fractions: Point3) => Point2)[] = [
     ([a, b]) => [FRONT_U + a * NET_CELL, STRIP_V + b * NET_CELL],
 ];
 
+const downTheImage = ([u, v]: Point2): Point2 => [u, 1 - v];
+
 const keyed = (uv: Point2): CornerUv => ({ key: `${uv[0]} ${uv[1]}`, uv });
 
 const faceVaryingUvs = (faces: readonly (readonly number[])[], pointCount: number, uvsOf: (face: number, points: readonly number[]) => Point2[]): SubdUvs =>
-    writtenUvs(faces, pointCount, faces.map((points, face) => uvsOf(face, points).map(keyed)));
+    writtenUvs(faces, pointCount, faces.map((points, face) => uvsOf(face, points).map(downTheImage).map(keyed)));
 
 const unwrapped = (steps: readonly number[], count: number): number[] =>
     steps.includes(0) && steps.includes(count - 1) ? steps.map((step) => (step === 0 ? count : step)) : [...steps];
@@ -42,7 +44,7 @@ export const boxNetUvs = (cells: readonly Point3[], faces: readonly (readonly nu
     faceVaryingUvs(faces, cells.length, (face, points) => points.map((point) => BOX_NET[sides[face]!]!(cells[point]!.map((cell, axis) => cell / counts[axis]!) as Point3)));
 
 export const planeGridUvs = (widthSpans: number, lengthSpans: number): SubdUvs => ({
-    coordinates: Array.from({ length: (widthSpans + 1) * (lengthSpans + 1) }, (_, point): Point2 => [Math.floor(point / (lengthSpans + 1)) / widthSpans, 1 - (point % (lengthSpans + 1)) / lengthSpans]),
+    coordinates: Array.from({ length: (widthSpans + 1) * (lengthSpans + 1) }, (_, point): Point2 => [Math.floor(point / (lengthSpans + 1)) / widthSpans, (point % (lengthSpans + 1)) / lengthSpans]),
 });
 
 const capUvs = (slots: readonly number[], around: number, top: boolean): Point2[] => slots.map((slot) => {

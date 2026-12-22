@@ -29,7 +29,7 @@ const centroidOf = (cage: SubdCage, face: number): Point3 => {
 const normalOf = (cage: SubdCage, face: number): Point3 => newellNormal(cage.points.flat(), cage.faces[face]!);
 
 const readsRightWayRound = (cage: SubdCage, outwardAt: (centroid: Point3) => Point3): boolean[] =>
-    cage.faces.map((_, face) => uvArea(cornerUvs(cage, face)) * dot3(normalOf(cage, face), outwardAt(centroidOf(cage, face))) > 0);
+    cage.faces.map((_, face) => uvArea(cornerUvs(cage, face)) * dot3(normalOf(cage, face), outwardAt(centroidOf(cage, face))) < 0);
 
 const fromCenter = (center: Point3) => (centroid: Point3): Point3 => subtract3(centroid, center);
 
@@ -42,7 +42,7 @@ const offTheRing = (majorRadius: number) => (centroid: Point3): Point3 => {
 const allTrue = (values: readonly boolean[]): boolean[] => values.map(() => true);
 
 describe("the texture coordinates the subdivision shapes lay when asked", () => {
-    it("should lay every face of every shape the right way round, seen from outside, with no face folded flat", () => {
+    it("should lay every face of every shape the right way round, seen from outside with v running down the image, with no face folded flat", () => {
         // Arrange
         const shapes: [SubdCage, (centroid: Point3) => Point3][] = [
             [subdBox(CENTER, { width: 4, height: 2, length: 3 }, { widthSpans: 2, heightSpans: 1, lengthSpans: 3 }, true), fromCenter(CENTER)],
@@ -73,7 +73,25 @@ describe("the texture coordinates the subdivision shapes lay when asked", () => 
         expect(cube.uvs!.coordinates).toHaveLength(14);
         expect(cube.uvs!.coordinates.every(([u, v]) => u >= 0 && u <= 1 && v >= 0 && v <= 1)).toBe(true);
         expect(new Set(front.map(String))).toStrictEqual(new Set(["0.25,0.375", "0.5,0.375", "0.5,0.625", "0.25,0.625"]));
-        expect(new Set(top.map(String))).toStrictEqual(new Set(["0.25,0.625", "0.5,0.625", "0.5,0.875", "0.25,0.875"]));
+        expect(new Set(top.map(String))).toStrictEqual(new Set(["0.25,0.125", "0.5,0.125", "0.5,0.375", "0.25,0.375"]));
+    });
+
+    it("should stand an image upright on a box's front, a cylinder's side and a sphere: v falls from their bottom to their top", () => {
+        // Arrange
+        const shapes = [
+            { cage: subdBox(CENTER, { width: 2, height: 2, length: 2 }, { widthSpans: 1, heightSpans: 1, lengthSpans: 1 }, true), faces: [5] },
+            { cage: subdCylinder(CENTER, 2, 5, 6, 1, true, true), faces: [0, 1, 2, 3, 4, 5] },
+            { cage: subdSphere(CENTER, 2, 2, true), faces: [0, 1, 2, 3] },
+        ];
+
+        // Act
+        const rises = shapes.flatMap(({ cage, faces }) => faces.map((face) => {
+            const corners = cage.faces[face]!.map((point, at) => ({ y: cage.points[point]![1], v: cornerUvs(cage, face)[at]![1] })).sort((a, b) => a.y - b.y);
+            return corners[0]!.v - corners.at(-1)!.v;
+        }));
+
+        // Assert
+        expect(rises.every((rise) => rise > 0)).toBe(true);
     });
 
     it("should lay a plane's image once over it per point, its right along X and its top toward -Z", () => {
@@ -81,7 +99,7 @@ describe("the texture coordinates the subdivision shapes lay when asked", () => 
         const plane = subdPlane(CENTER, 4, 2, 2, 3, true);
 
         // Act
-        const expected = plane.points.map(([x, , z]): Point2 => [(x - CENTER[0] + 2) / 4, (CENTER[2] + 1 - z) / 2]);
+        const expected = plane.points.map(([x, , z]): Point2 => [(x - CENTER[0] + 2) / 4, (z - CENTER[2] + 1) / 2]);
 
         // Assert
         expect(plane.uvs!.faces).toBeUndefined();
@@ -103,8 +121,8 @@ describe("the texture coordinates the subdivision shapes lay when asked", () => 
         // Assert
         expect(open.uvs!.coordinates).toHaveLength(7 * 3);
         expect(capped.uvs!.coordinates).toHaveLength(7 * 3 + 6 + 6);
-        expect(Math.min(...sideV)).toBe(0.5);
-        expect(ends.map((corners) => corners.every(([u, v]) => Math.hypot(u - (corners === ends[0] ? 0.25 : 0.75), v - 0.25) - 0.25 < 1e-12 && v <= 0.5))).toStrictEqual([true, true]);
+        expect(Math.max(...sideV)).toBe(0.5);
+        expect(ends.map((corners) => corners.every(([u, v]) => Math.hypot(u - (corners === ends[0] ? 0.25 : 0.75), v - 0.75) - 0.25 < 1e-12 && v >= 0.5))).toStrictEqual([true, true]);
     });
 
     it("should run a torus's image once round the ring and once round the tube, cut where each starts", () => {
@@ -126,7 +144,7 @@ describe("the texture coordinates the subdivision shapes lay when asked", () => 
 
         // Assert
         corners.forEach(([[x, y, z], [u, v]]) => {
-            expect(v).toBeCloseTo(0.5 + Math.atan2(y, Math.hypot(x, z)) / Math.PI, 12);
+            expect(v).toBeCloseTo(0.5 - Math.atan2(y, Math.hypot(x, z)) / Math.PI, 12);
             if (Math.hypot(x, z) > 1e-9) {
                 const turn = Math.atan2(z, -x) / (2 * Math.PI);
                 expect(Math.abs(u - turn - Math.round(u - turn))).toBeLessThan(1e-12);

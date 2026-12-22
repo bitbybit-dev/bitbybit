@@ -393,7 +393,7 @@ export namespace Base {
      */
     export interface SubdUvs {
         /**
-         * The coordinates as [u, v] pairs.
+         * The coordinates as [u, v] pairs; v runs down the image, as glTF reads it.
          */
         coordinates: Base.Point2[];
         /**
