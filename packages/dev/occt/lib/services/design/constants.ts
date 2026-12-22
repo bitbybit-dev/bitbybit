@@ -56,6 +56,9 @@ export const QUARTER_SINES: ReadonlyMap<number, number> = new Map<number, number
 
 export const MOST_BOXES = 4096;
 
+/** How many answers about the bodies it made a build cache keeps. */
+export const KEPT_ANSWERS = 4096;
+
 export const KEPT_MESH_BYTES = 128 * 1024 * 1024;
 
 export const KEPT_SOLIDS = 4096;

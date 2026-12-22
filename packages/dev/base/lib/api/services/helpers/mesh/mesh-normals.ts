@@ -1,4 +1,5 @@
 import type { CreasedMesh, CreasedVertices } from "../helper-types";
+import { compressedLists } from "../geometry/compressed-lists";
 import { radiansOf } from "../geometry/scalars";
 
 const CORNERS = 3;
@@ -28,22 +29,6 @@ const faceNormalsOf = (positions: ArrayLike<number>, indices: ArrayLike<number>)
         triangleNormalInto(positions, indices, at, normals, at);
     }
     return normals;
-};
-
-const facesAround = (indices: ArrayLike<number>, vertexCount: number): [Int32Array, Int32Array] => {
-    const starts = new Int32Array(vertexCount + 1);
-    for (let at = 0; at < indices.length; at++) {
-        starts[indices[at]! + 1]!++;
-    }
-    for (let vertex = 0; vertex < vertexCount; vertex++) {
-        starts[vertex + 1]! += starts[vertex]!;
-    }
-    const filled = starts.slice(0, vertexCount);
-    const faces = new Int32Array(indices.length);
-    for (let at = 0; at < indices.length; at++) {
-        faces[filled[indices[at]!]!++] = Math.floor(at / CORNERS);
-    }
-    return [starts, faces];
 };
 
 /**
@@ -107,7 +92,7 @@ export const creasedVertices = (positions: ArrayLike<number>, indices: ArrayLike
     for (let face = 0; face < triangleCount; face++) {
         lengths[face] = Math.hypot(weighted[face * COORDINATES]!, weighted[face * COORDINATES + Y]!, weighted[face * COORDINATES + Z]!);
     }
-    const [starts, faces] = facesAround(indices, vertexCount);
+    const [starts, faces] = compressedLists(vertexCount, indices, (at) => Math.floor(at / CORNERS));
     const cosine = Math.cos(radiansOf(minSharpAngle)) - ANGLE_SLACK;
     const sources: number[] = [];
     const outNormals: number[] = [];

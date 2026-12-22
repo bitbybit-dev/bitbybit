@@ -8,6 +8,53 @@ export interface FaceColorGroups {
     [color: string]: number[];
 }
 /**
+ * Faces of a mesh laid flat together, one of its `unwraps`: their texture coordinates in model
+ * units from 0, the pieces they lie in side by side and the edges that were cut. Experimental: its
+ * shape may still change.
+ * @beta
+ */
+export class UnwrappedFacesDto<T = number[]> {
+    /**
+     * The name the set was asked for by; present only when it had one.
+     * @optional true
+     */
+    id?: string | undefined;
+    /**
+     * The indexes of the faces, in ascending order.
+     */
+    faces!: number[];
+    /**
+     * The texture coordinates of each face of `faces` in model units, u to the right and v down, one
+     * vertex after another in the order of the face's `vertexCoord`.
+     */
+    uvs!: T[];
+    /**
+     * The piece each face of `faces` lies in, counting from 0, or -1 for a face without triangles.
+     * Faces of one piece run on across the edges they share.
+     */
+    pieces!: number[];
+    /**
+     * How many pieces there are.
+     */
+    pieceCount!: number;
+    /**
+     * The pieces that lie over themselves, where the texture shows twice; more cuts would open them.
+     */
+    overlapping!: number[];
+    /**
+     * The indexes of the edges that were cut, in ascending order.
+     */
+    seams!: number[];
+    /**
+     * How wide the pieces lie together, in model units.
+     */
+    width!: number;
+    /**
+     * How high the pieces lie together, in model units.
+     */
+    height!: number;
+}
+/**
  * The triangle mesh of a shape as `shapeToMesh` returns it: one entry per face with its triangles,
  * one per edge with its points, and the vertex points, ready for drawing.
  */
@@ -40,6 +87,12 @@ export class DecomposedMeshDto {
      * @optional true
      */
     isoCurveList?: Base.Point3[][] | undefined;
+    /**
+     * The sets of faces laid flat together, one entry per set asked for. Present only when asked for.
+     * @optional true
+     * @beta
+     */
+    unwraps?: UnwrappedFacesDto[] | undefined;
 }
 
 /**
@@ -303,6 +356,12 @@ export class DecomposedMeshBuffersDto {
      * @optional true
      */
     isoCurveList?: Base.Point3[][] | undefined;
+    /**
+     * The sets of faces laid flat together, one entry per set asked for. Present only when asked for.
+     * @optional true
+     * @beta
+     */
+    unwraps?: UnwrappedFacesDto<Float32Array>[] | undefined;
 }
 /**
  * A list of shapes for the methods that take several at once, such as `shapes.face.getFacesAreas`

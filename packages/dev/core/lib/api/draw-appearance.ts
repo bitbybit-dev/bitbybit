@@ -1,8 +1,14 @@
 import type * as Inputs from "./inputs";
 import type * as Models from "./models";
-import { mergedMeshBuffers } from "./mesh-buffers";
+import { mergedMeshBuffers, meshSpansOf } from "./mesh-buffers";
 import type { LookMeshMerge, MeshMerge, MeshPart } from "./draw-helper-types";
-import { lookMapsKeyOf, lookUvsOf } from "./draw-look-maps";
+import { lookKey, lookOver, looksOfFaces } from "./draw-face-looks";
+import { lookUvsOf, unwrapsOfLooks } from "./draw-look-maps";
+import { lookMapsKeyOf } from "./draw-look-maps-keys";
+import type { UnwrappedMeshFaces } from "./draw-look-maps-types";
+import { facesOfLooks, mappedFacesOf } from "./look-mesh-faces";
+import type { LookMeshFace } from "./look-mesh-faces-types";
+import { holdsLookUnwraps, lookUnwrapsOf } from "./draw-unwraps";
 import { decalMeshesOf } from "./draw-decals";
 import type { DecalMesh, DecalSpan } from "./draw-decals-types";
 
@@ -50,11 +56,17 @@ export interface FaceLook {
     mapping?: Models.OCCT.DesignBuiltMapping | undefined;
 }
 
-/** A look, the key that every equal look shares, and the faces that wear it. */
+/**
+ * A look, the key that every equal look shares, the faces that wear it, the texture coordinate
+ * patches of the shape's faces that have one, by face index, and the `id` of the mesh's `unwraps`
+ * entry its images are laid by when its mapping is `unwrap`.
+ */
 export interface LookGroup {
     key: string;
     look: FaceLook;
     faces: number[];
+    uvPatches?: ReadonlyMap<number, Models.OCCT.DesignBuiltUvPatch["patch"]> | undefined;
+    unwrap?: string | undefined;
 }
 
 /** Where the triangles of one face sit in an index buffer: `start` and `count` in indices. */
@@ -129,6 +141,7 @@ export interface PartPlacement {
 /**
  * The faces of a mesh, as `shapeToMesh` and `shapeToMeshBuffers` return them: positions, normals
  * and triangles, and the texture coordinates and surface analysis values a face may also carry.
+ * `unwraps` holds the sets of faces laid flat together, when the mesh was asked for any.
  */
 export interface LookMeshSource {
     faceList: readonly {
@@ -139,6 +152,7 @@ export interface LookMeshSource {
         uvs?: ArrayLike<number> | undefined;
         analysisValues?: ArrayLike<number> | undefined;
     }[];
+    unwraps?: readonly UnwrappedMeshFaces[] | undefined;
 }
 
 /** The edges of a mesh, as `shapeToMesh` returns them. */
@@ -204,20 +218,7 @@ export interface PlacementSource {
     }[] | undefined;
 }
 
-type LookValues = {
-    color?: string | undefined;
-    metallic?: number | undefined;
-    roughness?: number | undefined;
-    opacity?: number | undefined;
-    emissive?: string | undefined;
-    emissiveStrength?: number | undefined;
-    maps?: Models.OCCT.DesignBuiltMaps | undefined;
-    mapping?: Models.OCCT.DesignBuiltMapping | undefined;
-};
-
 const POSITION_SIZE = 3;
-
-const WHITE = "#ffffff";
 
 const IDENTITY: readonly number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
@@ -226,43 +227,6 @@ const EIGHT_DIGIT_COLOR = /^#[0-9a-fA-F]{8}$/;
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 
 const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
-
-function lookKey(look: FaceLook): string {
-    const plain = `${look.color}|${look.metallic ?? ""}|${look.roughness ?? ""}|${look.opacity}|${look.emissive ?? ""}|${look.emissiveStrength ?? ""}`;
-    return look.maps === undefined ? plain : `${plain}|${lookMapsKeyOf(look)}`;
-}
-
-function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
-    const look: FaceLook = {
-        color: (values?.color ?? (values?.maps?.baseColor === undefined ? under.color : WHITE)).toLowerCase(),
-        opacity: values?.opacity ?? under.opacity,
-    };
-    const metallic = values?.metallic ?? (values?.maps?.orm === undefined ? under.metallic : 1);
-    const roughness = values?.roughness ?? (values?.maps?.orm === undefined ? under.roughness : 1);
-    const emissive = values?.emissive?.toLowerCase() ?? (values?.maps?.emissive === undefined ? under.emissive : WHITE);
-    const emissiveStrength = values?.emissiveStrength ?? under.emissiveStrength;
-    const maps = values?.maps ?? under.maps;
-    const mapping = values?.mapping ?? under.mapping;
-    if (maps !== undefined) {
-        look.maps = maps;
-    }
-    if (mapping !== undefined) {
-        look.mapping = mapping;
-    }
-    if (metallic !== undefined) {
-        look.metallic = metallic;
-    }
-    if (roughness !== undefined) {
-        look.roughness = roughness;
-    }
-    if (emissive !== undefined) {
-        look.emissive = emissive;
-    }
-    if (emissiveStrength !== undefined) {
-        look.emissiveStrength = emissiveStrength;
-    }
-    return look;
-}
 
 /**
  * The looks the faces of a shape wear, each with the faces that wear it: the base look first, then
@@ -274,33 +238,33 @@ function lookOver(values: LookValues | undefined, under: FaceLook): FaceLook {
  * as they are; a look that gives no images takes those of the part, with their mapping, and one
  * that gives images of its own takes only the values the part gives, not those its images give it.
  * An entry that names the `material` its faces wear lies over `fallbackColor` instead, taking
- * nothing of the part's look.
+ * nothing of the part's look. Every look carries the appearance's `uvPatches` by face index, and one
+ * laid by `unwrap` the `id` of the set of faces it is laid with, as `lookUnwrapsOf` gives it.
  * @param appearance - The appearance of the shape, or undefined for one look in `fallbackColor`
  * @param faces - The indexes of the faces the mesh has
  * @param fallbackColor - The color of faces the appearance gives none
  * @returns The looks with their faces
  */
 export function lookGroupsOf(appearance: Models.OCCT.DesignBuiltAppearance | undefined, faces: readonly number[], fallbackColor: string): LookGroup[] {
-    const plain: FaceLook = { color: fallbackColor, opacity: 1 };
-    const base = lookOver(appearance, plain);
-    const bare = appearance?.maps === undefined ? base : lookOver({ ...appearance, maps: undefined }, plain);
-    const lookOfFace = new Map<number, FaceLook>();
-    for (const entry of appearance?.faces ?? []) {
-        const look = lookOver(entry, entry.material !== undefined ? plain : entry.maps === undefined ? base : bare);
-        for (const face of entry.indexes) {
-            lookOfFace.set(face, look);
-        }
-    }
-    const baseKey = lookKey(base);
-    const groups = new Map<string, LookGroup>([[baseKey, { key: baseKey, look: base, faces: [] }]]);
+    const looks = looksOfFaces(appearance, fallbackColor);
+    const { base, ofFace } = looks;
+    const unwraps = unwrapsOfLooks(looks);
+    const keys = new Map([...new Set([base, ...ofFace.values()])].map(look => [look, lookKey(look)]));
+    const baseKey = keys.get(base)!;
+    const patches = appearance?.uvPatches === undefined ? {} : { uvPatches: new Map(appearance.uvPatches.flatMap(({ indexes, patch }) => indexes.map(index => [index, patch] as const))) };
+    const groupOf = (key: string, look: FaceLook, worn: number[]): LookGroup => {
+        const unwrap = unwraps.get(lookMapsKeyOf(look))?.id;
+        return { key, look, faces: worn, ...patches, ...(unwrap === undefined ? {} : { unwrap }) };
+    };
+    const groups = new Map<string, LookGroup>([[baseKey, groupOf(baseKey, base, [])]]);
     for (const face of faces) {
-        const look = lookOfFace.get(face) ?? base;
-        const key = lookKey(look);
+        const look = ofFace.get(face) ?? base;
+        const key = keys.get(look)!;
         const group = groups.get(key);
         if (group) {
             group.faces.push(face);
         } else {
-            groups.set(key, { key, look, faces: [face] });
+            groups.set(key, groupOf(key, look, [face]));
         }
     }
     return [...groups.values()].filter(group => group.faces.length > 0);
@@ -394,30 +358,6 @@ export function defaultEdgeColor(faceColor: string, edgeColour: string, edgeCont
     return edgeContrast === undefined ? edgeColour : contrastColor(faceColor, edgeContrast);
 }
 
-type LookMeshFace = LookMeshSource["faceList"][number];
-
-function facesOfLooks(mesh: LookMeshSource, groups: readonly LookGroup[]): LookMeshFace[][] {
-    const facesOf = new Map<number, LookMeshFace[]>();
-    for (const face of mesh.faceList) {
-        const sharing = facesOf.get(face.faceIndex);
-        if (sharing) {
-            sharing.push(face);
-        } else {
-            facesOf.set(face.faceIndex, [face]);
-        }
-    }
-    const taken = new Map<number, number>();
-    return groups.map(group => group.faces.flatMap(index => {
-        const next = taken.get(index) ?? 0;
-        const face = facesOf.get(index)?.[next];
-        if (face === undefined) {
-            return [];
-        }
-        taken.set(index, next + 1);
-        return [face];
-    }));
-}
-
 function meshPartOf(face: LookMeshFace): MeshPart {
     return { positions: face.vertexCoord, normals: face.normalCoord, indices: face.triIndexes };
 }
@@ -447,7 +387,7 @@ export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[],
     return groups.map((group, at) => {
         const present = faces[at]!;
         const { positions, normals, indices } = mergedMeshBuffers(present.map(meshPartOf), merge);
-        const uvs = lookUvsOf([{ look: group.look, faces: present }], merge.leftHanded === true);
+        const uvs = lookUvsOf([mappedFacesOf(mesh, group, present)], merge.leftHanded === true);
         return { group, positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), faceRanges: faceRangesOf(present) };
     });
 }
@@ -476,27 +416,16 @@ export function lookedMeshOf(mesh: LookMeshSource, groups: readonly LookGroup[],
     const drawnFaces = drawn.flatMap(look => look.faces);
     const decalMeshes = decalMeshesOf(mesh, decals, winding.leftHanded === true);
     const { positions, normals, indices, uvs: decalUvs } = mergedMeshBuffers([...drawnFaces.map(meshPartOf), ...decalMeshes], winding);
-    let vertexStart = 0;
-    let indexStart = 0;
-    const looks = drawn.map((look): LookSpan => {
-        const span = {
-            group: look.group,
-            vertexStart,
+    const spans = meshSpansOf([
+        ...drawn.map(look => ({
             vertexCount: look.faces.reduce((sum, face) => sum + face.vertexCoord.length / POSITION_SIZE, 0),
-            indexStart,
             indexCount: look.faces.reduce((sum, face) => sum + face.triIndexes.length, 0),
-        };
-        vertexStart += span.vertexCount;
-        indexStart += span.indexCount;
-        return span;
-    });
-    const decalSpans = decalMeshes.map((decal): DecalSpan => {
-        const span = { decal: decal.decal, vertexStart, vertexCount: decal.positions.length / POSITION_SIZE, indexStart, indexCount: decal.indices.length };
-        vertexStart += span.vertexCount;
-        indexStart += span.indexCount;
-        return span;
-    });
-    const lookUvs = lookUvsOf(drawn.map(look => ({ look: look.group.look, faces: look.faces })), winding.leftHanded === true);
+        })),
+        ...decalMeshes.map(decal => ({ vertexCount: decal.positions.length / POSITION_SIZE, indexCount: decal.indices.length })),
+    ]);
+    const looks = drawn.map(({ group }, at): LookSpan => ({ group, ...spans[at]! }));
+    const decalSpans = decalMeshes.map(({ decal }, at): DecalSpan => ({ decal, ...spans[drawn.length + at]! }));
+    const lookUvs = lookUvsOf(drawn.map(look => mappedFacesOf(mesh, look.group, look.faces)), winding.leftHanded === true);
     if (decalUvs !== undefined && lookUvs !== undefined) {
         decalUvs.set(lookUvs);
     }
@@ -591,12 +520,14 @@ export interface DesignDrawnPart {
 
 /**
  * What a part's mesh depends on: its `shapeHash`, the same in every build that makes the same shape,
- * or without one the handle of its shape, which no other build shares.
+ * or without one the handle of its shape, which no other build shares, then the sets of faces its
+ * looks need laid flat, when they need any.
  * @param part - The part
  * @returns The key a drawer keeps the part's mesh under
  */
 export function designMeshKeyOf(part: DesignDrawnPart): string {
-    return part.shapeHash ?? `handle:${String(part.shape?.hash)}`;
+    const shape = part.shapeHash ?? `handle:${String(part.shape?.hash)}`;
+    return [shape, ...lookUnwrapsOf([part.appearance]).map(({ id }) => id)].join("|");
 }
 
 /** A mesh the worker made for a design part, as much of it as a cache counts. */
@@ -610,7 +541,8 @@ export interface KeptDesignMesh<T = DesignMesh> {
 
 /**
  * How many numbers a mesh holds: its vertex, normal, index, texture coordinate and surface analysis
- * data, its edge points and its iso curve points, which is what a cache of meshes weighs it by.
+ * data, the coordinates of its faces laid flat, its edge points and its iso curve points, which is
+ * what a cache of meshes weighs it by.
  * @param mesh - The mesh
  * @returns The count of numbers it holds
  */
@@ -618,13 +550,14 @@ export function meshNumbersOf(mesh: DesignMesh): number {
     const faces = mesh.faceList.reduce((sum, face) => sum + face.vertexCoord.length + face.normalCoord.length + face.triIndexes.length + (face.uvs?.length ?? 0) + (face.analysisValues?.length ?? 0), 0);
     const edges = mesh.edgeList.reduce((sum, edge) => sum + edge.vertexCoord.length * 3, 0);
     const isoCurves = (mesh.isoCurveList ?? []).reduce((sum, curve) => sum + curve.length * POSITION_SIZE, 0);
-    return faces + edges + isoCurves;
+    const unwraps = (mesh.unwraps ?? []).reduce((sum, unwrapped) => unwrapped.uvs.reduce((count, uvs) => count + uvs.length, sum), 0);
+    return faces + edges + isoCurves + unwraps;
 }
 
 /**
  * Where a drawer keeps the mesh of a design part across the builds it draws: the part's `shapeHash`
  * with the meshing options, or undefined for a part without a `shapeHash`, whose shape no other build
- * shares.
+ * shares. The mesh kept there may lack faces the part's looks need laid flat: `holdsLookUnwraps` tells.
  * @param part - The part
  * @param meshing - The options the part is meshed with, written out as text
  * @returns The key, or undefined when the mesh is not worth keeping
@@ -728,10 +661,11 @@ export class DesignMeshCache<T extends DesignMesh> {
  * What decides how one placed part of a design build looks on its own: its appearance and the shape it
  * draws. Under the same drawing options, a redraw keeps what it drew for a part whose key is the same.
  * @param part - The part
+ * @param meshKey - The key of the part's mesh, as `designMeshKeyOf` gives it, for a caller that has it already
  * @returns A string that changes whenever the part's own look does
  */
-export function designPartKeyOf(part: DesignDrawnPart): string {
-    return JSON.stringify([part.appearance ?? null, designMeshKeyOf(part)]);
+export function designPartKeyOf(part: DesignDrawnPart, meshKey: string = designMeshKeyOf(part)): string {
+    return JSON.stringify([part.appearance ?? null, meshKey]);
 }
 
 /**
@@ -759,6 +693,18 @@ export function designOptionsKeyOf(options: DesignLookOptions): string {
 }
 
 /**
+ * What decides the colors a surface analysis draws a design build's parts in, beside the parts and
+ * the options of `designOptionsKeyOf`: the range of values the colors run over.
+ * Experimental: what it takes and returns may still change.
+ * @param options - The drawing options, as `withSurfaceAnalysisRange` gives them
+ * @returns A string that changes whenever the range does
+ * @beta
+ */
+export function analysisRangeKeyOf(options: Pick<DesignLookOptions, "analysisMin" | "analysisMax">): string {
+    return JSON.stringify([options.analysisMin ?? null, options.analysisMax ?? null]);
+}
+
+/**
  * What decides how the placed parts of a design build look: their appearances, the shapes they
  * draw and the drawing options. A redraw with the same signature and the same placements only moves
  * what is drawn.
@@ -768,10 +714,11 @@ export function designOptionsKeyOf(options: DesignLookOptions): string {
  * @returns A string that changes whenever the look does
  */
 export function designSignatureOf(parts: ReadonlyMap<string, DesignDrawnPart>, placed: readonly string[], options: DesignLookOptions): string {
-    return JSON.stringify({
-        looks: placed.map(id => [id, designPartKeyOf(parts.get(id) ?? {})]),
-        options: designOptionsKeyOf(options),
-    });
+    return signatureOf(placed.map(id => [id, designPartKeyOf(parts.get(id) ?? {})]), options);
+}
+
+function signatureOf(looks: readonly (readonly [string, string])[], options: DesignLookOptions): string {
+    return JSON.stringify({ looks, options: designOptionsKeyOf(options) });
 }
 
 /**
@@ -876,6 +823,8 @@ export interface DesignDrawPlan<P extends DesignDrawnPart> {
     placed: string[];
     signature: string;
     meshKeys: Map<string, string>;
+    /** What decides how each placed part looks, as `designPartKeyOf` gives it, by part id. */
+    partKeys: Map<string, string>;
     /** True when the build looks as the one drawn last and places the same parts at the same paths, so only the placements move. */
     posesOnly: boolean;
 }
@@ -896,16 +845,18 @@ export function designDrawPlanOf<P extends DesignDrawnPart & { id: string }>(bui
     const placements = partPlacementsOf(build);
     const parts = new Map(build.parts.map(part => [part.id, part]));
     const placed = [...placements.keys()].filter(id => parts.has(id));
-    const signature = designSignatureOf(parts, placed, options);
     const meshKeys = new Map(placed.map(id => [id, designMeshKeyOf(parts.get(id)!)]));
+    const partKeys = new Map(placed.map(id => [id, designPartKeyOf(parts.get(id)!, meshKeys.get(id))]));
+    const signature = signatureOf([...partKeys], options);
     const posesOnly = memory !== undefined && meshedAlike(memory, options) && memory.signature === signature && samePlacements(memory.placements, placements);
-    return { placements, parts, placed, signature, meshKeys, posesOnly };
+    return { placements, parts, placed, signature, meshKeys, partKeys, posesOnly };
 }
 
 /**
  * The mesh of every placed part of a plan: the one the drawing it replaces kept under the same key
- * at the same precision and meshing, else the one the drawer's cache holds, else one `mesh` makes, in a single
- * call for every part still without one. What `mesh` makes is kept in the cache.
+ * at the same precision and meshing, else the one the drawer's cache holds when it has every set of
+ * faces the part's looks need laid flat, else one `mesh` makes, in a single call for every part still
+ * without one. What `mesh` makes is kept in the cache.
  * @param plan - The plan
  * @param options - The resolved drawing options
  * @param memory - What the drawer remembers of the build drawn last on the same node, if any
@@ -928,7 +879,7 @@ export async function designMeshesOf<T extends DesignMesh, P extends DesignDrawn
     for (const id of plan.placed) {
         const cacheKey = cacheKeys.get(id);
         const cached = meshes.has(id) || cacheKey === undefined ? undefined : cache.get(cacheKey);
-        if (cached !== undefined) {
+        if (cached !== undefined && holdsLookUnwraps(cached, plan.parts.get(id)!.appearance)) {
             meshes.set(id, cached);
         }
     }

@@ -262,6 +262,18 @@ describe("dtoClasses", () => {
         assert.deepEqual([...enums], [["Fixture.directionEnum", ["up", "down"]]]);
     });
 
+    it("should key a class of a nested namespace by every name over it, written dotted or one inside the other", () => {
+        // Arrange
+        const dotted = sourceOf("export namespace Outer.Inner { export class PointDto { radius = 1; } }");
+        const inside = sourceOf("export namespace Outer { export class LineDto { length = 1; } export namespace Deep { export class PointDto { radius = 1; } } }");
+
+        // Act
+        const classes = dtoClasses([dotted, inside]);
+
+        // Assert
+        assert.deepEqual([...classes.keys()], ["Outer.Inner.PointDto", "Outer.LineDto", "Outer.Deep.PointDto"]);
+    });
+
     it("should list every name each namespace declares", () => {
         // Arrange
         const declared = new Map();

@@ -38,13 +38,13 @@ export class Look {
      * @beta
      * @example
      * ```typescript
-     * const oak = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Look.materialPresetEnum.oak, unit: Bit.Inputs.Base.unitOfLengthEnum.millimetre });
+     * const oak = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Draw.Look.materialPresetEnum.oak, unit: Bit.Inputs.Base.unitOfLengthEnum.millimetre });
      * const board = await bitbybit.occt.shapes.solid.createBox({ width: 600, height: 20, length: 200, center: [0, 0, 0] });
      * await bitbybit.draw.drawAnyAsync({ entity: bitbybit.draw.look.applyToShape({ shape: board, look: oak }) });
      * ```
      */
-    materialPreset(inputs: Inputs.Look.MaterialPresetDto): Models.OCCT.DesignBuiltAppearance {
-        const resolved = resolveDto(Inputs.Look.MaterialPresetDto, inputs) as Resolved.Look.MaterialPresetDto;
+    materialPreset(inputs: Inputs.Draw.Look.MaterialPresetDto): Models.OCCT.DesignBuiltAppearance {
+        const resolved = resolveDto(Inputs.Draw.Look.MaterialPresetDto, inputs) as Resolved.Draw.Look.MaterialPresetDto;
         if (!Number.isFinite(resolved.scale) || resolved.scale <= 0) {
             throw new InputError(`\`scale\` must be a number above 0, got ${resolved.scale}`, "scale");
         }
@@ -83,12 +83,12 @@ export class Look {
      * @beta
      * @example
      * ```typescript
-     * const info = bitbybit.draw.look.materialPresetInfo({ preset: Bit.Inputs.Look.materialPresetEnum.carbonFiber, unit: Bit.Inputs.Base.unitOfLengthEnum.millimetre });
+     * const info = bitbybit.draw.look.materialPresetInfo({ preset: Bit.Inputs.Draw.Look.materialPresetEnum.carbonFiber, unit: Bit.Inputs.Base.unitOfLengthEnum.millimetre });
      * console.log(`${info.name}: one copy covers ${info.size[0]} x ${info.size[1]} mm`);
      * ```
      */
-    materialPresetInfo(inputs: Inputs.Look.MaterialPresetInfoDto): LookMaterialPresetInfo {
-        const resolved = resolveDto(Inputs.Look.MaterialPresetInfoDto, inputs) as Resolved.Look.MaterialPresetInfoDto;
+    materialPresetInfo(inputs: Inputs.Draw.Look.MaterialPresetInfoDto): LookMaterialPresetInfo {
+        const resolved = resolveDto(Inputs.Draw.Look.MaterialPresetInfoDto, inputs) as Resolved.Draw.Look.MaterialPresetInfoDto;
         const row = this.rowOf(resolved.preset);
         return {
             preset: resolved.preset,
@@ -113,12 +113,12 @@ export class Look {
      * @beta
      * @example
      * ```typescript
-     * const steel = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Look.materialPresetEnum.brushedSteel });
+     * const steel = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Draw.Look.materialPresetEnum.brushedSteel });
      * const cylinder = await bitbybit.occt.shapes.solid.createCylinder({ radius: 40, height: 120, center: [0, 0, 0], direction: [0, 1, 0] });
      * await bitbybit.draw.drawAnyAsync({ entity: bitbybit.draw.look.applyToShape({ shape: cylinder, look: steel }) });
      * ```
      */
-    applyToShape(inputs: Inputs.Look.ApplyToShapeDto<Inputs.OCCT.TopoDSShapePointer>): ShapeWithAppearance {
+    applyToShape(inputs: Inputs.Draw.Look.ApplyToShapeDto<Inputs.OCCT.TopoDSShapePointer>): ShapeWithAppearance {
         if (!isRecord(inputs.shape)) {
             throw new InputError("`shape` must be a shape the Bitbybit OCCT Kernel made", "shape");
         }
@@ -143,7 +143,7 @@ export class Look {
      * @beta
      * @example
      * ```typescript
-     * const steel = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Look.materialPresetEnum.brushedSteel });
+     * const steel = bitbybit.draw.look.materialPreset({ preset: Bit.Inputs.Draw.Look.materialPresetEnum.brushedSteel });
      * const plate = await bitbybit.manifold.manifold.shapes.cube({ center: true, size: 100 });
      * const boss = await bitbybit.manifold.manifold.shapes.sphere({ radius: 40, circularSegments: 32 });
      * const bossId = await bitbybit.manifold.manifold.evaluate.originalID({ manifold: boss });
@@ -152,7 +152,7 @@ export class Look {
      * await bitbybit.draw.drawAnyAsync({ entity: joined, options });
      * ```
      */
-    forPart(inputs: Inputs.Look.PartLookDto): Inputs.Look.PartLookDto {
+    forPart(inputs: Inputs.Draw.Look.PartLookDto): Inputs.Draw.Look.PartLookDto {
         if (!Number.isInteger(inputs.originalID) || inputs.originalID < 0) {
             throw new InputError(`\`originalID\` must be the id of an original solid, a whole number of at least 0, got ${inputs.originalID}`, "originalID");
         }

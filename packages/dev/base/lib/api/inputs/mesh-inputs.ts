@@ -488,7 +488,7 @@ export namespace Mesh {
          */
         mesh!: Base.IndexedMesh;
         /**
-         * How the coordinates are laid on the mesh. `auto` and `triplanar` lay `box`.
+         * How the coordinates are laid on the mesh. `auto`, `triplanar` and `unwrap` lay `box`.
          * @default auto
          */
         mapping?: Base.uvMappingEnum | undefined = Base.uvMappingEnum.auto;

@@ -13,6 +13,9 @@ import type { CageSource } from "./subd-types";
 /** Why a key has no outcome: its feature failed, waits for a script, was suppressed, was skipped while the body it changes stood, or makes what nothing reads. */
 export type FailReason = "failed" | "pending" | "skipped" | "suppressed" | "unread";
 
+/** The texture coordinate patches of a cage's faces, by the ids of their quads. */
+export type UvPatches = ReadonlyMap<string, Inputs.Base.NurbsSurface>;
+
 /** What a sheet body carries beside its shape: its record as `occt.fabrication.sheetMetal` writes it. */
 export interface SheetState {
     record: string;
@@ -112,6 +115,7 @@ export interface DesignRun {
     cageFeatures: ReadonlyMap<string, CageSource>;
     cageStates: Map<string, HollowState>;
     cageValues: Map<string, Inputs.Base.SubdCage>;
+    uvPatches: Map<string, UvPatches>;
     assets?: DesignAssetData | undefined;
     order: string[];
     used: Set<string>;

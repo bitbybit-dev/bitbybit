@@ -1,9 +1,8 @@
 import type { Base as BaseTypes } from "@bitbybit-dev/base";
-import { squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { FrameAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { DecalBox, UvFace } from "@bitbybit-dev/base/lib/api/services/helpers/helper-types";
 import { decalMeshOf } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-decals";
-import { rightHandedTwin, rightHandedTwinFrame } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-uvs";
+import { layingAxesOf } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-uvs";
 import type * as Models from "./models";
 import { mergedMeshBuffers } from "./mesh-buffers";
 import type { FaceRange, LookMeshSource } from "./draw-appearance";
@@ -13,8 +12,7 @@ import type { ImageDecal } from "./decal-text-types";
 const LIFT_SHARE = 0.001;
 
 function axesOf(frame: BaseTypes.Frame, leftHanded: boolean): FrameAxes | undefined {
-    const placed = leftHanded ? rightHandedTwinFrame(frame) : frame;
-    const axes = squareFrame(placed.origin, placed.normal, placed.direction);
+    const axes = layingAxesOf(frame, leftHanded);
     return typeof axes === "string" ? undefined : axes;
 }
 
@@ -24,11 +22,7 @@ function pieceOf(face: LookMeshSource["faceList"][number], axes: FrameAxes, box:
         indices: face.triIndexes,
         normals: face.normalCoord.length === face.vertexCoord.length ? face.normalCoord : undefined,
     };
-    if (!leftHanded) {
-        return decalMeshOf(uvFace, axes, box);
-    }
-    const piece = decalMeshOf(rightHandedTwin(uvFace), axes, box);
-    return { ...rightHandedTwin(piece), uvs: piece.uvs };
+    return decalMeshOf(uvFace, axes, box, leftHanded);
 }
 
 function laysImage(decal: Models.OCCT.DesignBuiltDecal): decal is ImageDecal {

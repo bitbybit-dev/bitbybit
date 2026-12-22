@@ -386,10 +386,10 @@ export class SubdEdit {
     }
 
     /**
-     * Joins points of a subdivision cage that lie within `tolerance` of each other into one, which
-     * keeps the id and place of the first in the cage. Faces left with fewer than three points are
-     * removed. A weld that would make a face visit one point twice, two of its points that are not
-     * neighbors joined, is refused.
+     * Joins points of a subdivision cage that lie within `tolerance` into one, which keeps the id and
+     * place of the first. Faces left with fewer than three points are removed; joining points of one
+     * face that are not neighbors is refused. Each face keeps its own texture coordinates, so faces
+     * reading different parts of an image meet at a seam.
      * @param inputs - The cage, the ids of the points that may be welded, or none for every point, and the tolerance
      * @returns A new cage
      * @group edit

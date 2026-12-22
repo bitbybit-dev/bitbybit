@@ -31,6 +31,11 @@ const INPUTS = `export namespace Fixture {
     export type EitherDto = BoxDto | OtherDto;
     export type PlainAlias = PlainDto;
     export enum sideEnum { left = "left", right = "right" }
+    export namespace Inner {
+        export class LidDto {
+            depth?: number | undefined = 1;
+        }
+    }
 }
 `;
 
@@ -106,6 +111,21 @@ describe("resolved entry", () => {
             "Service.copy: resolves { ...inputs }, not its parameter `inputs`",
             "Service.cast: resolves Fixture.BoxDto but casts it to Resolved.Fixture.OtherDto",
         ]);
+    });
+
+    it("should follow a DTO of a nested namespace, passing a method that resolves it and reporting one that does not", () => {
+        // Arrange
+        const lib = [
+            method("lid(inputs: Inputs.Fixture.Inner.LidDto): number", ["const resolved = resolveDto(Inputs.Fixture.Inner.LidDto, inputs) as Resolved.Fixture.Inner.LidDto;", "return resolved.depth;"]),
+            method("raw(inputs: Inputs.Fixture.Inner.LidDto): number", ["return inputs.depth ?? 0;"]),
+        ].join("");
+
+        // Act
+        const result = run(lib);
+
+        // Assert
+        assert.deepEqual(passing(result), ["Service.lid"]);
+        assert.deepEqual(problems(result), ["Service.raw: never resolves its inputs (first statement: `return inputs.depth ?? 0;`)"]);
     });
 
     it("should count a DTO's inherited defaults and pass over a DTO without any", () => {

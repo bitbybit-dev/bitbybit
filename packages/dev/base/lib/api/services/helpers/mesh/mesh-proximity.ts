@@ -172,7 +172,7 @@ export function closestOnTriangle(p: Vec, a: Vec, b: Vec, c: Vec): Inputs.Base.T
     return nearestOnEdges(p, [a, b, c]);
 }
 
-function pointBoxSquared(point: Vec, boxes: Float64Array, node: number): number {
+export function pointBoxSquared(point: Vec, boxes: ArrayLike<number>, node: number): number {
     let total = 0;
     for (let axis = 0; axis < AXES; axis++) {
         const gap = Math.max(boxes[node * BOX + axis]! - point[axis]!, point[axis]! - boxes[node * BOX + AXES + axis]!, 0);

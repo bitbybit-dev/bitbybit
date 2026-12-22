@@ -12,17 +12,19 @@ export interface FaceSpan {
 export interface FaceLayout<G extends object, A> {
     geometry(span: FaceSpan): G;
     analysis(span: FaceSpan): A;
+    unwrapped(coordinates: Float64Array): (span: FaceSpan) => A;
 }
 
 export interface AnalysisOf<A> {
     analysisValues?: A;
 }
 
-export interface DecodedMeshOf<F> {
+export interface DecodedMeshOf<F, A> {
     faceList: F[];
     edgeList: Inputs.OCCT.DecomposedEdgeDto[];
     pointsList: Inputs.Base.Point3[];
     colorGroups?: Inputs.OCCT.FaceColorGroups;
+    unwraps?: Inputs.OCCT.UnwrappedFacesDto<A>[];
 }
 
 export interface WithIsoCurves {

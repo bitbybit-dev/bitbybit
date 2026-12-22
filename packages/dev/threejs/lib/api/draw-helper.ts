@@ -1,7 +1,7 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, DataLinkMaterials, TextureCache, TextureTwins, lookMapsKeyOf, materialKeyForLog, textureKeyOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, MaterialCache, TextureCache, TextureTwins, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { repointLookSlots, wearDecalImage, wearLookImages } from "./look-textures";
 import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { ColoredMesh, EdgeRange, EdgeSegments, FaceLook, FaceRange, ImageDecal, LookGroup, LookMesh, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
@@ -16,7 +16,7 @@ import * as THREEJS from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import { CACHE_CONFIG, DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
+import { DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import { batchedLineShader, matricesTexture, writeMatrices } from "./batched-lines";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
@@ -77,16 +77,15 @@ interface DecalSlot {
 
 export class DrawHelper extends DrawHelperCore {
 
-    private readonly materialCache = new Map<string, THREEJS.MeshPhysicalMaterial>();
+    private readonly materialCache = new MaterialCache<THREEJS.MeshPhysicalMaterial>({ free: material => material.dispose(), worn: () => this.wornMaterials() });
 
     private readonly lookTwins = new TextureTwins<THREEJS.Texture, THREEJS.MeshPhysicalMaterial>(repointLookSlots);
     private readonly lookTextures = new TextureCache<THREEJS.Texture>(texture => {
         this.lookTwins.forget(texture);
         texture.dispose();
     });
-    private readonly dataLinkMaterials = new DataLinkMaterials();
 
-    private readonly unlitMaterialCache = new Map<string, THREEJS.MeshBasicMaterial>();
+    private readonly unlitMaterialCache = new MaterialCache<THREEJS.MeshBasicMaterial>({ free: material => material.dispose(), worn: () => this.wornMaterials() });
     private readonly lineMaterialCache = new Map<string, LineMaterial>();
 
     private readonly designStates = new WeakMap<THREEJS.Group, DesignDrawState>();
@@ -130,27 +129,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     public dispose(): void {
         this.designMeshes.clear();
-        this.materialCache.forEach((material, key) => {
-            try {
-                if (material.dispose) {
-                    material.dispose();
-                }
-            } catch (error) {
-                console.warn(`Error disposing material ${materialKeyForLog(key)}:`, error);
-            }
-        });
         this.materialCache.clear();
-        this.dataLinkMaterials.clear();
-
-        this.unlitMaterialCache.forEach((material, key) => {
-            try {
-                if (material.dispose) {
-                    material.dispose();
-                }
-            } catch (error) {
-                console.warn(`Error disposing unlit material ${key}:`, error);
-            }
-        });
         this.unlitMaterialCache.clear();
         this.lookTextures.clear();
 
@@ -445,7 +424,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     async drawShapeWithAppearance(entity: Inputs.Draw.ShapeWithAppearance, options: Inputs.Draw.DrawOcctShapeOptions): Promise<THREEJS.Group> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
-        const [mesh] = await this.meshShapesForLooks([entity.shape], resolved);
+        const [mesh] = await this.meshShapesForLooks([entity], resolved);
         const drawable = await this.decalTexts.withTextImages(entity);
         const analysed = this.withSurfaceAnalysisRange(resolved, [mesh!]);
         return this.keepSurfaceAnalysisRange(this.lookedShapeGroup(mesh!, drawable.appearance, analysed), analysed);
@@ -512,7 +491,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     async drawShapesWithAppearance(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Inputs.Draw.DrawOcctShapeOptions): Promise<THREEJS.Group> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
-        const meshes = await this.meshShapesForLooks(entities.map(entity => entity.shape), resolved);
+        const meshes = await this.meshShapesForLooks(entities, resolved);
         const pooled = this.withSurfaceAnalysisRange(resolved, meshes);
         const drawable = await this.decalTexts.allWithTextImages(entities);
         const container = new THREEJS.Group();
@@ -544,7 +523,7 @@ export class DrawHelper extends DrawHelperCore {
             this.poseDesign(state, plan.placements);
             return previous;
         }
-        const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts.map(part => part.shape), options));
+        const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts, options));
         const target = previous && state ? previous : this.newDesignGroup();
         if (state && target === previous) {
             this.clearDesign(target, state);
@@ -589,7 +568,7 @@ export class DrawHelper extends DrawHelperCore {
     keepDesignMeshes(meshes: readonly KeptDesignMesh<unknown>[], drawOptions: Inputs.Draw.DrawOcctShapeOptions): void {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, drawOptions) as Resolved.Draw.DrawOcctShapeOptions;
         const meshing = this.meshingTextOf(resolved);
-        const keepable = meshes.filter((kept): kept is KeptDesignMesh<DrawableShapeMesh> => this.isMeshOfFacesAndEdges(kept.mesh));
+        const keepable = meshes.filter((kept): kept is KeptDesignMesh<DrawableShapeMesh> => isMeshOfFacesAndEdges(kept.mesh));
         keepable.forEach(checkKeptDesignMesh);
         keepable.forEach(({ shapeHash, mesh }) => this.designMeshes.set(keptMeshKeyOf(shapeHash, meshing), mesh));
     }
@@ -603,18 +582,10 @@ export class DrawHelper extends DrawHelperCore {
         return designMeshingTextOf(options);
     }
 
-    private async meshShapesForLooks(shapes: Inputs.OCCT.TopoDSShapePointer[], options: Resolved.Draw.DrawOcctShapeOptions): Promise<DrawableShapeMesh[]> {
+    private async meshShapesForLooks(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Resolved.Draw.DrawOcctShapeOptions): Promise<DrawableShapeMesh[]> {
         const meshing = this.meshingForLooks(options);
-        const meshes: unknown = await this.occWorkerManager.genericCallToWorkerPromise("shapesToMeshBuffers", { ...meshing, shapes });
-        if (!Array.isArray(meshes) || meshes.length !== shapes.length || !meshes.every(mesh => this.isMeshOfFacesAndEdges(mesh))) {
-            throw new Error(`Meshing ${shapes.length} shapes did not return one mesh of faces and edges per shape.`);
-        }
-        meshes.forEach(checkDrawableMesh);
-        return meshes;
-    }
-
-    private isMeshOfFacesAndEdges(mesh: unknown): mesh is DrawableShapeMesh {
-        return typeof mesh === "object" && mesh !== null && Array.isArray((mesh as Record<string, unknown>)["faceList"]) && Array.isArray((mesh as Record<string, unknown>)["edgeList"]);
+        const meshes: unknown = await this.occWorkerManager.genericCallToWorkerPromise("shapesToMeshBuffers", { ...meshing, shapes: entities.map(entity => entity.shape), ...lookUnwrapsInputsOf(entities.map(entity => entity.appearance)) });
+        return checkedDrawableMeshes(meshes, entities.length);
     }
 
     private lookedShapeGroup(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions): THREEJS.Group {
@@ -727,7 +698,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private lookMaterial(look: FaceLook, faceOpacity: number, zOffset: number): THREEJS.MeshPhysicalMaterial {
         const opacity = look.opacity * faceOpacity;
-        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}:${lookMapsKeyOf(look)}`, opacity, zOffset, () => {
+        return this.getOrCreateMaterial(lookMaterialKeyOf(look), opacity, zOffset, () => {
             const material = new THREEJS.MeshPhysicalMaterial();
             material.name = this.generateEntityId("lookMaterial");
             material.color = new THREEJS.Color(look.color);
@@ -752,7 +723,7 @@ export class DrawHelper extends DrawHelperCore {
     private decalMaterial(decal: ImageDecal, faceOpacity: number, zOffset: number): THREEJS.MeshPhysicalMaterial {
         const opacity = (decal.opacity ?? 1) * faceOpacity;
         const decalZOffset = zOffset - 1;
-        return this.getOrCreateMaterial(`decal:${textureKeyOf(decal.image, "srgb")}`, opacity, decalZOffset, () => {
+        return this.getOrCreateMaterial(decalMaterialKeyOf(decal), opacity, decalZOffset, () => {
             const material = new THREEJS.MeshPhysicalMaterial();
             material.name = this.generateEntityId("decalMaterial");
             material.color = new THREEJS.Color(1, 1, 1);
@@ -797,15 +768,17 @@ export class DrawHelper extends DrawHelperCore {
                     if (lookMesh.indices.length === 0) {
                         continue;
                     }
-                    const slot = slots.get(lookMesh.group.key);
+                    const { look } = lookMesh.group;
+                    const key = `${lookMaterialKeyOf(look)}|${look.opacity}`;
+                    const slot = slots.get(key);
                     if (slot) {
                         slot.entries.push({ part: id, mesh: lookMesh });
                     } else {
-                        slots.set(lookMesh.group.key, { look: lookMesh.group.look, entries: [{ part: id, mesh: lookMesh }] });
+                        slots.set(key, { look, entries: [{ part: id, mesh: lookMesh }] });
                     }
                 }
                 for (const decalMesh of decalMeshesOf(mesh, parts.get(id)!.appearance?.decals, options.shownIn === Inputs.Base.coordinateSystemEnum.leftHanded)) {
-                    const key = `${textureKeyOf(decalMesh.decal.image, "srgb")}|${decalMesh.decal.opacity ?? 1}`;
+                    const key = `${decalMaterialKeyOf(decalMesh.decal)}|${decalMesh.decal.opacity ?? 1}`;
                     const slot = decalSlots.get(key);
                     if (slot) {
                         slot.entries.push({ part: id, mesh: decalMesh });
@@ -2085,35 +2058,7 @@ export class DrawHelper extends DrawHelperCore {
         unlit = false
     ): THREEJS.MeshPhysicalMaterial {
         const key = this.getMaterialKey(hex, alpha, zOffset, unlit);
-
-        const cached = this.materialCache.get(key);
-        if (cached) {
-            this.dataLinkMaterials.used(key);
-            return cached;
-        }
-
-        if (this.materialCache.size >= CACHE_CONFIG.MAX_MATERIALS) {
-            const firstKey = this.materialCache.keys().next().value!;
-            this.evictMaterial(firstKey);
-            console.warn(`Material cache full, evicted: ${materialKeyForLog(firstKey)}`);
-        }
-
-        const material = createFn();
-        this.materialCache.set(key, material);
-        const stale = this.dataLinkMaterials.used(key);
-        if (stale !== undefined) {
-            this.evictMaterial(stale);
-        }
-        return material;
-    }
-
-    private evictMaterial(key: string): void {
-        const material = this.materialCache.get(key);
-        if (material?.dispose) {
-            material.dispose();
-        }
-        this.materialCache.delete(key);
-        this.dataLinkMaterials.forget(key);
+        return this.materialCache.getOrCreate(key, createFn);
     }
 
     private getOrCreateUnlitMaterial(
@@ -2121,26 +2066,17 @@ export class DrawHelper extends DrawHelperCore {
         alpha: number,
         createFn: () => THREEJS.MeshBasicMaterial
     ): THREEJS.MeshBasicMaterial {
-        const key = this.getMaterialKey(hex, alpha, 0, true);
+        return this.unlitMaterialCache.getOrCreate(this.getMaterialKey(hex, alpha, 0, true), createFn);
+    }
 
-        const cached = this.unlitMaterialCache.get(key);
-        if (cached) {
-            return cached;
-        }
-
-        if (this.unlitMaterialCache.size >= CACHE_CONFIG.MAX_MATERIALS) {
-            const firstKey = this.unlitMaterialCache.keys().next().value!;
-            const material = this.unlitMaterialCache.get(firstKey);
-            if (material && material.dispose) {
-                material.dispose();
+    private wornMaterials(): Set<unknown> {
+        const worn = new Set<unknown>();
+        this.context.scene.traverse(object => {
+            if (object instanceof THREEJS.Mesh) {
+                [object.material].flat().forEach(material => worn.add(material));
             }
-            this.unlitMaterialCache.delete(firstKey);
-            console.warn(`Unlit material cache full, evicted: ${firstKey}`);
-        }
-
-        const material = createFn();
-        this.unlitMaterialCache.set(key, material);
-        return material;
+        });
+        return worn;
     }
 
     private createBackFaceMesh(

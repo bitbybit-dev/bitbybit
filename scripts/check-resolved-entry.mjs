@@ -28,7 +28,7 @@ export function dtoClassesOf(files) {
         const visit = (node, namespace) => {
             if (ts.isModuleDeclaration(node) && node.body && ts.isModuleBlock(node.body)) {
                 for (const statement of node.body.statements) {
-                    visit(statement, node.name.text);
+                    visit(statement, namespace ? `${namespace}.${node.name.text}` : node.name.text);
                 }
                 return;
             }
@@ -158,8 +158,8 @@ function placeName(name, env, ctx, ref) {
     if (NOT_INPUTS.has(segments[0])) {
         return { skip: true };
     }
-    if (segments[0] === "Inputs" && segments.length === 3) {
-        return { key: `${segments[1]}.${segments[2]}`, explicit: true, followed: true };
+    if (segments[0] === "Inputs" && segments.length >= 3) {
+        return { key: segments.slice(1).join("."), explicit: true, followed: true };
     }
     if (segments.length === 2) {
         return { key: name, explicit: false, followed: true };
@@ -327,7 +327,7 @@ function mirrorRefsOf(type, aliases) {
     if (WRAPPERS.has(name) && type.typeArguments && type.typeArguments.length) {
         return mirrorRefsOf(type.typeArguments[0], aliases);
     }
-    const rooted = /^Resolved\.(\w+\.\w+)$/.exec(name);
+    const rooted = /^Resolved\.(\w+(?:\.\w+)+)$/.exec(name);
     return rooted ? [{ written, key: rooted[1] }] : [];
 }
 

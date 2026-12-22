@@ -1,6 +1,8 @@
 import { InputError } from "../../../kernel-calls";
 import { counted } from "../text/wording";
-import { CORNER_QUAD_SEPARATOR, DERIVED_ID_SEPARATOR, EDGE_POINT_SEPARATOR, ID_SUFFIX_SEPARATOR } from "./subd.constants";
+import { CORNER_QUAD_SEPARATOR, DERIVED_ID_SEPARATOR, EDGE_POINT_SEPARATOR, ID_SUFFIX_SEPARATOR, NO_EDGE } from "./subd.constants";
+import { edgeBetween } from "./topology";
+import type { OrientedEdge, SubdTopology } from "./subd-types";
 
 export const generatedIds = (prefix: string, count: number): string[] => Array.from({ length: count }, (_, at) => `${prefix}${at}`);
 
@@ -34,16 +36,31 @@ export const checkedIds = (ids: unknown, count: number, prefix: string, name: st
     return [...(ids as string[])];
 };
 
+export const checkedIdOf = (id: unknown, index: ReadonlyMap<string, number>, kind: string, name: string, property: string): number => {
+    const found = typeof id === "string" ? index.get(id) : undefined;
+    if (found === undefined) {
+        throw new InputError(`\`${name}\` is ${shownId(id)}, which names no ${kind} of the cage.`, property);
+    }
+    return found;
+};
+
+export const checkedEnds = (ends: Readonly<Record<string, unknown>>, pointIndex: ReadonlyMap<string, number>, topology: SubdTopology, name: string, property: string): OrientedEdge => {
+    const a = checkedIdOf(ends["a"], pointIndex, "point", `${name}.a`, property);
+    const b = checkedIdOf(ends["b"], pointIndex, "point", `${name}.b`, property);
+    const edge = edgeBetween(topology, a, b);
+    if (edge === NO_EDGE) {
+        throw new InputError(`\`${name}\` joins ${shownId(ends["a"])} and ${shownId(ends["b"])}, which share no edge.`, property);
+    }
+    return { a, b, edge };
+};
+
 export const checkedIdList = (ids: unknown, index: ReadonlyMap<string, number>, kind: string, name: string, property: string): number[] => {
     if (!Array.isArray(ids)) {
         throw new InputError(`\`${name}\` is not a list of ${kind} ids.`, property);
     }
     const seen = new Set<string>();
     return ids.map((id: unknown, at) => {
-        const found = isId(id) ? index.get(id) : undefined;
-        if (found === undefined) {
-            throw new InputError(`\`${name}[${at}]\` is ${shownId(id)}, which names no ${kind} of the cage.`, property);
-        }
+        const found = checkedIdOf(id, index, kind, `${name}[${at}]`, property);
         if (seen.has(id as string)) {
             throw new InputError(`\`${name}[${at}]\` names "${String(id)}" a second time; each id is listed once.`, property);
         }

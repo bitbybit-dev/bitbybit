@@ -10,7 +10,7 @@ import { derivedId, idAllocator } from "./ids";
 import { faceNormalOf } from "./regions";
 import { EDGE_FACE_MARK, EXTRUDED_POINT_MARK } from "./subd.constants";
 import { isBoundaryEdge } from "./topology";
-import type { CheckedCage, EditRequest, OrientedEdge, SideSlot, SubdCage } from "./subd-types";
+import type { CheckedCage, EditRequest, OrientedEdge, PointLineage, SideSlot, SubdCage } from "./subd-types";
 
 type Vector3 = Inputs.Base.Vector3;
 
@@ -49,6 +49,7 @@ export const subdExtrudeEdges = (cage: unknown, edges: unknown, distance: unknow
     const points = [...draft.points];
     const pointIds = [...draft.pointIds];
     const nextPointId = idAllocator(pointIds);
+    const pointOrigins = new Map<string, PointLineage>();
     const copyOf = new Map<number, number>();
     outward.forEach((sides, point) => {
         const offset = unit === undefined ? miterOffset(sides, along) : scale3(unit, along);
@@ -57,7 +58,9 @@ export const subdExtrudeEdges = (cage: unknown, edges: unknown, distance: unknow
         }
         copyOf.set(point, points.length);
         points.push(add3(draft.points[point]!, offset));
-        pointIds.push(nextPointId(derivedId(checked.pointIds[point]!, EXTRUDED_POINT_MARK)));
+        const id = nextPointId(derivedId(checked.pointIds[point]!, EXTRUDED_POINT_MARK));
+        pointIds.push(id);
+        pointOrigins.set(id, { kind: "point", point });
     });
     const nextFaceId = idAllocator(draft.faceIds);
     const made = runs.map(([from, to]) => [to, from, copyOf.get(from)!, copyOf.get(to)!]);
@@ -68,6 +71,8 @@ export const subdExtrudeEdges = (cage: unknown, edges: unknown, distance: unknow
         pointIds,
         faces: [...draft.faces, ...made],
         faceIds: [...draft.faceIds, ...ids],
+        pointOrigins,
+        faceOrigins: new Map(ids.map((id, at) => [id, slots[at]!.face])),
         tags: withTagged(draft.tags, named, ids),
     }, EXTRUDE_EDGES);
 };

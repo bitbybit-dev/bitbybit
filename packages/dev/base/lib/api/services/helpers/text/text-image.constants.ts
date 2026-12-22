@@ -5,7 +5,6 @@ export const CURVE_ERROR_DIVISOR = 4;
 export const MOST_CURVE_PIECES = 64;
 export const SOFT_EDGE_PIXELS = 1;
 export const CHANNEL_MAX = 255;
-export const RGBA_CHANNELS = 4;
 export const ALPHA_CHANNEL = 3;
 export const TEXT_IMAGE_MOST_SIDE = 4096;
 export const DECAL_TEXT_LEAST_RESOLUTION = 16;

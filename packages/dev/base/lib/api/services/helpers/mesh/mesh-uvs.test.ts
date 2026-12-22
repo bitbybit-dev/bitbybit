@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { UvFace, UvMapping } from "../helper-types";
 import { WORLD_AXES, squareFrame } from "../geometry/frame-axes";
 import type { FrameAxes } from "../geometry/frame-axes";
-import { boxUvs, cylindricalUvs, mappedUvs, placedUvs, planarUvs, rightHandedTwin, rightHandedTwinFrame, sphericalUvs, worldScaledSurfaceUvs } from "./mesh-uvs";
+import { boxUvs, cylindricalUvs, layingAxesOf, mappedUvs, placedUvs, planarUvs, rightHandedTwin, rightHandedTwinFrame, sphericalUvs, worldScaledSurfaceUvs } from "./mesh-uvs";
 
 const TILE = 600;
 const SIDE = 600;
@@ -161,6 +161,19 @@ describe("texture coordinates laid on a face", () => {
         expect(seenFromOutside(mirrored, turned)).toBe(1);
     });
 
+    it("should turn u round by the side the triangles face where the face carries no normals", () => {
+        // Arrange
+        const mirrored = { ...square([0, 0, 0], [SIDE, 0, 0], [0, SIDE, 0], [0, 0, 1], [0, 0, -SIDE, 0, -SIDE, SIDE, 0, SIDE]), normals: undefined };
+        const facing = { ...square([0, 0, 0], [SIDE, 0, 0], [0, SIDE, 0], [0, 0, 1], [0, 0, SIDE, 0, SIDE, SIDE, 0, SIDE]), normals: undefined };
+
+        // Act
+        const turned = worldScaledSurfaceUvs(mirrored, WORLD_AXES);
+
+        // Assert
+        expect(turned).toStrictEqual([-0, -0, SIDE, -0, SIDE, -SIDE, -0, -SIDE]);
+        expect(worldScaledSurfaceUvs(facing, WORLD_AXES)).toStrictEqual([0, -0, SIDE, -0, SIDE, -SIDE, 0, -SIDE]);
+    });
+
     it("should turn a curved face's image a half turn where its own parameters would hang it upside down against the frame's Z axis, and leave one lying level as it is", () => {
         // Arrange
         const band = cylinderBand(0, Math.PI, SIDE);
@@ -196,6 +209,7 @@ describe("texture coordinates laid on a face", () => {
         expect(fallback).toStrictEqual(Array(3).fill(boxUvs(bare, WORLD_AXES)));
         expect(mappedUvs(band, "uv", WORLD_AXES)).toStrictEqual(band.uvs);
         expect(mappedUvs(band, "triplanar", WORLD_AXES)).toStrictEqual(boxUvs(band, WORLD_AXES));
+        expect(mappedUvs(band, "unwrap", WORLD_AXES)).toStrictEqual(boxUvs(band, WORLD_AXES));
     });
 
     it("should measure the longitude and latitude of a sphere's face as arc lengths at its radius", () => {
@@ -252,11 +266,11 @@ describe("texture coordinates laid on a face", () => {
         const line: UvFace = { positions: [0, 0, 0, 1, 2, 3, 2, 4, 6], indices: [0, 1, 2] };
 
         // Act
-        const modes = (["auto", "planar", "box", "cylindrical", "spherical", "surface", "triplanar", "uv"] as const).map(mapping => mappedUvs(empty, mapping, WORLD_AXES));
+        const modes = (["auto", "planar", "box", "cylindrical", "spherical", "surface", "triplanar", "uv", "unwrap"] as const).map(mapping => mappedUvs(empty, mapping, WORLD_AXES));
         const flattened = boxUvs(line, WORLD_AXES);
 
         // Assert
-        expect(modes).toStrictEqual(Array(8).fill([]));
+        expect(modes).toStrictEqual(Array(9).fill([]));
         expect(flattened).toStrictEqual([0, -0, 1, -2, 2, -4]);
     });
 
@@ -319,6 +333,17 @@ describe("texture coordinates laid on a face", () => {
 
         // Assert
         expect(facings).toStrictEqual(cases.map(() => [1, -1]));
+        expect(cases.map(([face, mapping]) => mappedUvs(face, mapping, WORLD_AXES, true))).toStrictEqual(cases.map(([face, mapping]) => mappedUvs(rightHandedTwin(face), mapping, WORLD_AXES)));
+    });
+
+    it("should square a frame into the axes coordinates are laid along, its twin's for a left-handed model, and name the part it cannot square", () => {
+        // Act
+        const [own, twin] = [false, true].map(leftHanded => layingAxesOf({ origin: [1, 2, 3], normal: [2, 0, 0], direction: [1, 1, 0] }, leftHanded));
+
+        // Assert
+        expect(own).toStrictEqual({ origin: [1, 2, 3], x: [0, 1, 0], y: [0, 0, 1], z: [1, 0, 0] });
+        expect(twin).toEqual({ origin: [-1, 2, 3], x: [0, 1, 0], y: [0, 0, -1], z: [-1, 0, 0] });
+        expect(layingAxesOf({ origin: [0, 0, 0], normal: [0, 0, 1], direction: [0, 0, 1] }, false)).toBe("direction");
     });
 
     it("should leave the face it reads as it was", () => {
@@ -327,7 +352,7 @@ describe("texture coordinates laid on a face", () => {
         const before = JSON.stringify(band);
 
         // Act
-        (["auto", "planar", "box", "cylindrical", "spherical", "surface", "triplanar", "uv"] as const).forEach(mapping => mappedUvs(band, mapping, WORLD_AXES));
+        (["auto", "planar", "box", "cylindrical", "spherical", "surface", "triplanar", "uv", "unwrap"] as const).forEach(mapping => mappedUvs(band, mapping, WORLD_AXES));
         placedUvs(band.uvs!, tile);
 
         // Assert

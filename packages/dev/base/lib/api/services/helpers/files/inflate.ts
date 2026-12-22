@@ -45,7 +45,7 @@ import {
     UINT16_MASK,
 } from "./inflate.constants";
 
-function reversed(code: number, bits: number): number {
+export function reversedBits(code: number, bits: number): number {
     let result = 0;
     for (let bit = 0; bit < bits; bit++) {
         result = (result << 1) | ((code >>> bit) & 1);
@@ -75,7 +75,7 @@ export function huffmanTable(lengths: ArrayLike<number>): HuffmanTable {
     for (let symbol = 0; symbol < lengths.length; symbol++) {
         const length = lengths[symbol]!;
         if (length) {
-            for (let slot = reversed(next[length]!++, length); slot < entries.length; slot += 1 << length) {
+            for (let slot = reversedBits(next[length]!++, length); slot < entries.length; slot += 1 << length) {
                 entries[slot] = (symbol << SYMBOL_SHIFT) | length;
             }
         }

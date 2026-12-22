@@ -3,7 +3,7 @@ import type { ManifoldMeshAttributes } from "./draw-helper-types";
 import type { LookedSolidMesh, SolidLookMesh, SolidLooks, SolidLookSpan, SolidRuns } from "./draw-solid-looks-types";
 import { baseLookOf } from "./draw-appearance";
 import { lookedSolidMeshOf } from "./draw-look-maps";
-import { mergedMeshBuffers } from "./mesh-buffers";
+import { mergedMeshBuffers, meshSpansOf } from "./mesh-buffers";
 
 const POSITION_SIZE = 3;
 const UV_SIZE = 2;
@@ -23,33 +23,49 @@ function triangleGroupsOf(triangles: number, runs: SolidRuns, looks: SolidLooks,
     return groups;
 }
 
-function groupMeshOf(mesh: ManifoldMeshAttributes, groups: Uint32Array, group: number, triangles: number): ManifoldMeshAttributes {
+function trianglesByGroup(groups: Uint32Array, count: number): Uint32Array[] {
+    const sizes = new Uint32Array(count);
+    groups.forEach(group => {
+        sizes[group]!++;
+    });
+    const triangles = Array.from(sizes, size => new Uint32Array(size));
+    const written = new Uint32Array(count);
+    groups.forEach((group, triangle) => {
+        triangles[group]![written[group]!++] = triangle;
+    });
+    return triangles;
+}
+
+function verticesOf(values: Float32Array, size: number, vertices: readonly number[]): Float32Array {
+    const picked = new Float32Array(vertices.length * size);
+    vertices.forEach((vertex, at) => {
+        for (let component = 0; component < size; component++) {
+            picked[at * size + component] = values[vertex * size + component]!;
+        }
+    });
+    return picked;
+}
+
+function groupMeshOf(mesh: ManifoldMeshAttributes, triangles: Uint32Array): ManifoldMeshAttributes {
     const kept = new Int32Array(mesh.positions.length / POSITION_SIZE).fill(-1);
     const sources: number[] = [];
-    const indices = new Uint32Array(triangles * POSITION_SIZE);
-    let written = 0;
-    groups.forEach((owner, triangle) => {
-        if (owner !== group) {
-            return;
-        }
+    const indices = new Uint32Array(triangles.length * POSITION_SIZE);
+    triangles.forEach((triangle, at) => {
         for (let corner = 0; corner < POSITION_SIZE; corner++) {
             const vertex = mesh.indices[triangle * POSITION_SIZE + corner]!;
             if (kept[vertex]! < 0) {
                 kept[vertex] = sources.length;
                 sources.push(vertex);
             }
-            indices[written++] = kept[vertex]!;
+            indices[at * POSITION_SIZE + corner] = kept[vertex]!;
         }
     });
-    const positions = new Float32Array(sources.length * POSITION_SIZE);
-    const normals = new Float32Array(sources.length * POSITION_SIZE);
-    const uvs = mesh.uvs === undefined ? undefined : new Float32Array(sources.length * UV_SIZE);
-    sources.forEach((vertex, at) => {
-        positions.set(mesh.positions.subarray(vertex * POSITION_SIZE, (vertex + 1) * POSITION_SIZE), at * POSITION_SIZE);
-        normals.set(mesh.normals.subarray(vertex * POSITION_SIZE, (vertex + 1) * POSITION_SIZE), at * POSITION_SIZE);
-        uvs?.set(mesh.uvs!.subarray(vertex * UV_SIZE, (vertex + 1) * UV_SIZE), at * UV_SIZE);
-    });
-    return uvs === undefined ? { positions, normals, indices } : { positions, normals, indices, uvs };
+    return {
+        positions: verticesOf(mesh.positions, POSITION_SIZE, sources),
+        normals: verticesOf(mesh.normals, POSITION_SIZE, sources),
+        indices,
+        ...(mesh.uvs === undefined ? {} : { uvs: verticesOf(mesh.uvs, UV_SIZE, sources) }),
+    };
 }
 
 /**
@@ -72,16 +88,13 @@ function groupMeshOf(mesh: ManifoldMeshAttributes, groups: Uint32Array, group: n
 export function solidLookMeshesOf(mesh: ManifoldMeshAttributes, runs: SolidRuns, looks: SolidLooks, fallbackColor: string, leftHanded: boolean, minSharpAngle: number): SolidLookMesh[] {
     const appearances = [looks.base, ...looks.parts.map(part => part.look)];
     const triangles = mesh.indices.length / POSITION_SIZE;
-    const groups = triangleGroupsOf(triangles, runs, looks, appearances);
-    const counts = new Uint32Array(appearances.length);
-    groups.forEach(group => {
-        counts[group]!++;
-    });
+    const worn = trianglesByGroup(triangleGroupsOf(triangles, runs, looks, appearances), appearances.length);
     return appearances.flatMap((appearance, group): SolidLookMesh[] => {
-        if (counts[group] === 0) {
+        const own = worn[group]!;
+        if (own.length === 0) {
             return [];
         }
-        const part = counts[group] === triangles ? mesh : groupMeshOf(mesh, groups, group, counts[group]!);
+        const part = own.length === triangles ? mesh : groupMeshOf(mesh, own);
         if (appearance === undefined) {
             return [{ ...part, look: undefined }];
         }
@@ -112,13 +125,6 @@ export function lookedSolidOf(mesh: ManifoldMeshAttributes, runs: SolidRuns, loo
         return { ...only, looks: [{ look, vertexStart: 0, vertexCount: only.positions.length / POSITION_SIZE, indexStart: 0, indexCount: only.indices.length }] };
     }
     const { positions, normals, indices, uvs } = mergedMeshBuffers(parts);
-    let vertexStart = 0;
-    let indexStart = 0;
-    const spans = parts.map((part): SolidLookSpan => {
-        const span = { look: part.look, vertexStart, vertexCount: part.positions.length / POSITION_SIZE, indexStart, indexCount: part.indices.length };
-        vertexStart += span.vertexCount;
-        indexStart += span.indexCount;
-        return span;
-    });
-    return { positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), looks: spans };
+    const spans = meshSpansOf(parts.map(part => ({ vertexCount: part.positions.length / POSITION_SIZE, indexCount: part.indices.length })));
+    return { positions, normals, indices, ...(uvs === undefined ? {} : { uvs }), looks: parts.map(({ look }, at): SolidLookSpan => ({ look, ...spans[at]! })) };
 }

@@ -2603,7 +2603,8 @@ describe("DrawHelper unit tests", () => {
 
             expect(materialCache.size).toBe(1000);
 
-            const firstKeyBeforeEviction = materialCache.keys().next().value!;
+            const firstKeyBeforeEviction = materialCache["materials"].keys().next().value!;
+            mockContext.scene.clear();
 
             (mockJscadWorkerManager.genericCallToWorkerPromise as Mock).mockResolvedValue({
                 positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
@@ -2624,7 +2625,7 @@ describe("DrawHelper unit tests", () => {
             expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining("Material cache full, evicted:"));
             expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining(firstKeyBeforeEviction));
 
-            expect(materialCache.has(firstKeyBeforeEviction)).toBe(false);
+            expect(materialCache["materials"].has(firstKeyBeforeEviction)).toBe(false);
 
             expect(materialCache.size).toBe(1000);
 
@@ -2660,6 +2661,7 @@ describe("DrawHelper unit tests", () => {
                 await drawHelper.drawSolidOrPolygonMesh(inputs);
             }
 
+            mockContext.scene.clear();
             const disposeCallsBefore = disposeSpy.mock.calls.length;
 
             (mockJscadWorkerManager.genericCallToWorkerPromise as Mock).mockResolvedValue({
@@ -2684,7 +2686,7 @@ describe("DrawHelper unit tests", () => {
             consoleWarnSpy.mockRestore();
         });
 
-        it("should handle materials without dispose method gracefully", () => {
+        it("should handle materials without dispose method gracefully", async () => {
             const materialCache = drawHelper["materialCache"];
             const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
@@ -2693,12 +2695,12 @@ describe("DrawHelper unit tests", () => {
                 color: new THREEJS.Color("#ff0000"),
             });
 
-            materialCache.set("test-no-dispose-000000-1-0", mockMaterialWithoutDispose);
+            materialCache.getOrCreate("test-no-dispose-000000-1-0", () => mockMaterialWithoutDispose);
 
             for (let i = 1; i < 1000; i++) {
                 const mat = new THREEJS.MeshPhysicalMaterial();
                 mat.color = new THREEJS.Color(`#${i.toString(16).padStart(6, "0")}`);
-                materialCache.set(`test-${i}-000000-1-0`, mat);
+                materialCache.getOrCreate(`test-${i}-000000-1-0`, () => mat);
             }
 
             expect(materialCache.size).toBe(1000);
@@ -2711,6 +2713,10 @@ describe("DrawHelper unit tests", () => {
                     return mat;
                 });
             }).not.toThrow();
+            await Promise.resolve();
+
+            expect(materialCache.size).toBe(1000);
+            expect(materialCache["materials"].has("test-no-dispose-000000-1-0")).toBe(false);
 
             consoleWarnSpy.mockRestore();
         });
@@ -2766,6 +2772,7 @@ describe("DrawHelper unit tests", () => {
 
             const result1 = await drawHelper.drawSolidOrPolygonMesh(inputs1);
             const material1 = getMaterialFromMesh(result1.children[0] as THREEJS.Mesh);
+            result1.removeFromParent();
 
             for (let i = 0; i < 1000; i++) {
                 (mockJscadWorkerManager.genericCallToWorkerPromise as Mock).mockResolvedValue({

@@ -20,30 +20,23 @@ import {
     ZLIB_HEADER,
 } from "./deflate.constants";
 import { BYTE_BITS, DISTANCE_BASE, DISTANCE_EXTRA, END_OF_BLOCK, FIRST_LENGTH_SYMBOL, LENGTH_BASE, LENGTH_EXTRA, LITERAL_LENGTH_SYMBOLS } from "./inflate.constants";
+import { reversedBits } from "./inflate";
 import type { FixedCodes } from "./deflate-types";
 
 const BYTE_MASK = (1 << BYTE_BITS) - 1;
 
 let fixedCodes: FixedCodes | undefined;
 
-function reversed(code: number, bits: number): number {
-    let result = 0;
-    for (let bit = 0; bit < bits; bit++) {
-        result = (result << 1) | ((code >>> bit) & 1);
-    }
-    return result;
-}
-
 function buildFixedCodes(): FixedCodes {
     const literalCodes = new Uint16Array(LITERAL_LENGTH_SYMBOLS);
     const literalBits = new Uint8Array(LITERAL_LENGTH_SYMBOLS);
     for (const run of FIXED_LITERAL_RUNS) {
         for (let symbol = run.first; symbol <= run.last; symbol++) {
-            literalCodes[symbol] = reversed(run.code + symbol - run.first, run.bits);
+            literalCodes[symbol] = reversedBits(run.code + symbol - run.first, run.bits);
             literalBits[symbol] = run.bits;
         }
     }
-    const distanceCodes = DISTANCE_BASE.map((_, symbol) => reversed(symbol, FIXED_DISTANCE_CODE_BITS));
+    const distanceCodes = DISTANCE_BASE.map((_, symbol) => reversedBits(symbol, FIXED_DISTANCE_CODE_BITS));
     const lengthSymbols = new Uint8Array(MAX_MATCH + 1);
     LENGTH_BASE.forEach((base, symbol) => {
         const last = Math.min(MAX_MATCH, base + (1 << LENGTH_EXTRA[symbol]!) - 1);

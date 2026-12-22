@@ -2,6 +2,7 @@ import { InputError } from "../../../kernel-calls";
 import { isTriple } from "../geometry/frame-axes";
 import { counted } from "../text/wording";
 import { checkedCage, copiedCage } from "./cage";
+import { carriedUvs } from "./carried-uvs";
 import { indexOfIds, tagIdsOf } from "./ids";
 import { LEAST_FACE_CORNERS, MAX_CAGE_POINTS, NO_EDGE } from "./subd.constants";
 import { edgeBetween, faceLoopsOf, fanCount, topologyOf } from "./topology";
@@ -21,6 +22,9 @@ export const draftOfCage = (cage: unknown): [CheckedCage, CageDraft] => {
         corners: copy.corners ?? [],
         tags: copy.tags,
         symmetry: copy.symmetry,
+        pointOrigins: new Map(),
+        faceOrigins: new Map(),
+        uvs: checked.uvs === undefined || copy.uvs === undefined ? undefined : { checked, source: checked.uvs, given: copy.uvs },
     }];
 };
 
@@ -130,6 +134,37 @@ const carriedCreases = (creases: readonly SubdCrease[], topology: SubdTopology, 
 
 const presentOnce = (ids: readonly string[], index: ReadonlyMap<string, number>): string[] => [...new Set(ids)].filter((id) => index.has(id));
 
+const cageOfDraft = (draft: CageDraft, topology: SubdTopology, pointIndex: ReadonlyMap<string, number>, faceIndex: ReadonlyMap<string, number>): SubdCage => {
+    const cage: SubdCage = { points: draft.points, faces: draft.faces, pointIds: draft.pointIds, faceIds: draft.faceIds };
+    const creases = carriedCreases(draft.creases, topology, pointIndex);
+    const corners = presentOnce(draft.corners, pointIndex);
+    if (creases.length > 0) {
+        cage.creases = creases;
+    }
+    if (corners.length > 0) {
+        cage.corners = corners;
+    }
+    if (draft.tags !== undefined) {
+        cage.tags = Object.fromEntries(Object.entries(draft.tags).map(([tag, ids]) => [tag, presentOnce(ids, faceIndex)]));
+    }
+    if (draft.symmetry !== undefined) {
+        cage.symmetry = draft.symmetry;
+    }
+    const uvs = carriedUvs(draft);
+    if (uvs !== undefined) {
+        cage.uvs = uvs;
+    }
+    return cage;
+};
+
+export const finishedOnSameFaces = (checked: CheckedCage, draft: CageDraft, request: EditRequest): SubdCage => {
+    const issue = sizeIssue(draft);
+    if (issue !== undefined) {
+        throw refusal(request, issue);
+    }
+    return cageOfDraft(draft, checked.level.topology, checked.pointIndex, checked.faceIndex);
+};
+
 export const finishedCage = (draft: CageDraft, request: EditRequest): SubdCage => {
     const compact = withoutLoosePoints(draft);
     const issue = sizeIssue(compact) ?? cornerIssue(compact) ?? edgeIssue(compact);
@@ -141,22 +176,5 @@ export const finishedCage = (draft: CageDraft, request: EditRequest): SubdCage =
     if (fans !== undefined) {
         throw refusal(request, fans);
     }
-    const pointIndex = indexOfIds(compact.pointIds);
-    const faceIndex = indexOfIds(compact.faceIds);
-    const cage: SubdCage = { points: compact.points, faces: compact.faces, pointIds: compact.pointIds, faceIds: compact.faceIds };
-    const creases = carriedCreases(compact.creases, topology, pointIndex);
-    const corners = presentOnce(compact.corners, pointIndex);
-    if (creases.length > 0) {
-        cage.creases = creases;
-    }
-    if (corners.length > 0) {
-        cage.corners = corners;
-    }
-    if (compact.tags !== undefined) {
-        cage.tags = Object.fromEntries(Object.entries(compact.tags).map(([tag, ids]) => [tag, presentOnce(ids, faceIndex)]));
-    }
-    if (compact.symmetry !== undefined) {
-        cage.symmetry = compact.symmetry;
-    }
-    return cage;
+    return cageOfDraft(compact, topology, indexOfIds(compact.pointIds), indexOfIds(compact.faceIds));
 };

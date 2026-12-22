@@ -4,9 +4,10 @@ import type { MathBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
-import { checkedShape, withIndexesInRange } from "../base/input-checks";
-import { massesAndCentres } from "../base/kernel-arrays";
-import { groupsAreLevels, groupsInOrder, levelsInOrder, nearestInOrder, TIE_LEVEL } from "./tie-order";
+import { checkedShape, indexesWithin, withIndexesInRange } from "../base/input-checks";
+import { released } from "../base/release";
+import { nearestOf } from "./nearest";
+import { groupsAreLevels, groupsInOrder, levelsInOrder, TIE_LEVEL } from "./tie-order";
 
 const SURFACE_TYPES: readonly Inputs.OCCT.surfaceTypeEnum[] = [
     Inputs.OCCT.surfaceTypeEnum.plane,
@@ -157,8 +158,11 @@ export class OCCTSelectFaces {
         const shape = checkedShape(resolved.shape);
         const point = checkedPoint(resolved.point, "point");
         const count = checkedCount(resolved.count, "count");
-        const chosen = Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectFacesNearest(shape, among, point, Infinity)));
-        return chosen.length < 2 ? chosen : nearestInOrder(chosen, point, count, indexes => this.centresOf(shape, indexes), resolved.indexes);
+        const faces = this.occ.FacesOf(shape, false);
+        return released(faces, () => {
+            const candidates = resolved.indexes === undefined ? faces.map((_, index) => index) : indexesWithin(checkedIndexes(resolved.indexes, "indexes"), "indexes", "faces", faces.length);
+            return nearestOf({ occ: this.occ, elements: faces, candidates, measure: elements => this.occ.SurfacePropertiesOfEach(elements) }, point, count);
+        });
     }
 
     /**
@@ -306,15 +310,6 @@ export class OCCTSelectFaces {
         const groupedAt = (level: number): number[][] => this.chosen<Int32Array[]>(resolved.indexes, [], among => this.occ.SelectFacesGroupedAlong(shape, among, direction, level)).map(group => Array.from(group));
         const groups = groupedAt(tolerance);
         return groupsInOrder(groups, groupsAreLevels(tolerance) || groups.every(group => group.length < 2) ? groups : groupedAt(TIE_LEVEL), resolved.indexes);
-    }
-
-    private centresOf(shape: TopoDS_Shape, indexes: readonly number[]): Inputs.Base.Point3[] {
-        const faces = this.occ.FacesOf(shape, false);
-        try {
-            return massesAndCentres(this.occ.SurfacePropertiesOfEach(indexes.map(index => faces[index]!))).map(properties => properties.centre);
-        } finally {
-            faces.forEach(face => face.delete());
-        }
     }
 
     private chosen<T>(indexes: number[] | undefined, nothing: T, choose: (among: number[]) => T): T {

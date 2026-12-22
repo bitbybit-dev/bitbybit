@@ -19,7 +19,7 @@ import { subdThicken } from "./thicken";
 import { subdCollapseEdges, subdDeleteFaces, subdMergePoints, subdWeldPoints } from "./welding";
 import type { SubdCage, SubdEdge } from "./subd-types";
 import { subdCages } from "./__test__/subd-arbitraries";
-import { edgesOf, RUNS, SEED } from "./__test__/subd-samples";
+import { edgesOf, expectNear, RUNS, SEED, withHeightUvs } from "./__test__/subd-samples";
 
 interface Picks {
     readonly first: number;
@@ -132,6 +132,15 @@ const EDITS: readonly EditCase[] = [
     { name: "untag", run: (cage) => subdUntag(cage, "first", undefined), keeps: everything },
 ];
 
+const COPYING_EDITS = ["extrudeFaces", "insetFaces", "thicken", "mirror", "symmetrize", "extrudeEdges"];
+const EDGE_EDITS = ["splitEdges", "insertEdgeLoop"];
+
+const texturedCages = subdCages.map(withHeightUvs);
+
+const uvOf = (cage: SubdCage, id: string): Inputs.Base.Point2 => cage.uvs!.coordinates[cage.pointIds!.indexOf(id)]!;
+
+const copiedId = (id: string): string => id.replace(/#\d+$/, "").replace(/\.[xitm]$/, "");
+
 const attempted = (run: () => SubdCage): SubdCage | InputError => {
     try {
         return run();
@@ -221,6 +230,77 @@ describe("properties every cage edit keeps", () => {
         // Act & Assert
         fc.assert(fc.property(subdCages, (cage) => {
             expect(subdToMesh(subdSubdivideCage(cage, 1), 1)).toEqual(subdToMesh(cage, 2));
+        }), { seed: SEED, numRuns: RUNS });
+    });
+});
+
+describe("texture coordinates every cage edit carries", () => {
+    it("should give a cage that passes every check, keep the given cage as it was and leave coordinates without seams free of them", () => {
+        // Act & Assert
+        fc.assert(fc.property(texturedCages, picks, (cage, chosen) => {
+            const before = JSON.stringify(cage);
+            EDITS.forEach((edit) => {
+                const outcome = attempted(() => edit.run(cage, chosen));
+                if (!(outcome instanceof InputError)) {
+                    expect(() => checkedCage(outcome, "cage."), edit.name).not.toThrow();
+                    expect(outcome.uvs?.faces, edit.name).toBeUndefined();
+                    expect(outcome.uvs?.coordinates, edit.name).toHaveLength(outcome.points.length);
+                }
+            });
+            expect(JSON.stringify(cage)).toBe(before);
+        }), { seed: SEED, numRuns: RUNS });
+    });
+
+    it("should keep the coordinate of every point an edit keeps, apart from subdividing, which smooths them", () => {
+        // Act & Assert
+        fc.assert(fc.property(texturedCages, picks, (cage, chosen) => {
+            EDITS.filter((edit) => edit.name !== "subdivide").forEach((edit) => {
+                const outcome = attempted(() => edit.run(cage, chosen));
+                if (!(outcome instanceof InputError)) {
+                    outcome.pointIds!.filter((id) => cage.pointIds!.includes(id)).forEach((id) => {
+                        expect(uvOf(outcome, id), `${edit.name} ${id}`).toEqual(uvOf(cage, id));
+                    });
+                }
+            });
+        }), { seed: SEED, numRuns: RUNS });
+    });
+
+    it("should give each point an edit copies the coordinate of the point it copies", () => {
+        // Act & Assert
+        fc.assert(fc.property(texturedCages, picks, (cage, chosen) => {
+            EDITS.filter((edit) => COPYING_EDITS.includes(edit.name)).forEach((edit) => {
+                const outcome = attempted(() => edit.run(cage, chosen));
+                if (!(outcome instanceof InputError)) {
+                    outcome.pointIds!.filter((id) => !cage.pointIds!.includes(id)).forEach((id) => {
+                        expect(uvOf(outcome, id), `${edit.name} ${id}`).toEqual(uvOf(cage, copiedId(id)));
+                    });
+                }
+            });
+        }), { seed: SEED, numRuns: RUNS });
+    });
+
+    it("should give each point an edit adds on an edge the coordinate its place along the edge has", () => {
+        // Act & Assert
+        fc.assert(fc.property(texturedCages, picks, (cage, chosen) => {
+            EDITS.filter((edit) => EDGE_EDITS.includes(edit.name)).forEach((edit) => {
+                const outcome = attempted(() => edit.run(cage, chosen));
+                if (!(outcome instanceof InputError)) {
+                    outcome.pointIds!.forEach((id, at) => {
+                        const [x, , z] = outcome.points[at]!;
+                        expectNear(uvOf(outcome, id), [x, z], 1e-9);
+                    });
+                }
+            });
+        }), { seed: SEED, numRuns: RUNS });
+    });
+
+    it("should subdivide coordinates into a cage whose limit texture is the original's one level finer", () => {
+        // Act & Assert
+        fc.assert(fc.property(texturedCages, (cage) => {
+            const finer = subdToMesh(subdSubdivideCage(cage, 1), 1);
+            const original = subdToMesh(cage, 2);
+            expect(finer.positions).toEqual(original.positions);
+            expectNear(finer.uvs!, original.uvs!, 1e-12);
         }), { seed: SEED, numRuns: RUNS });
     });
 });

@@ -530,10 +530,10 @@ describe("design documents as TypeScript", () => {
             expect(code).not.toContain("uStart");
         });
 
-        it("should write a subdivision body as the solid or the surface of its cage, joined as the build joins it, so the program builds the same shapes", async () => {
+        it("should write a subdivision body as the solid or the surface of its cage, its texture coordinates as given, joined as the build joins it, so the program builds the same shapes", async () => {
             // Arrange
             const creases = CUBE_TOP_EDGES.map(([a, b]) => ({ a, b, sharpness: "sharp" }));
-            const lid: Models.OCCT.DesignSubdFeature = { id: "lid", type: "subd", cage: cubeCage("size", [0, 0, 0], { tags: { top: [CUBE_FACES.top] }, creases, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] } }), continuity: "position", levels: "sharp" };
+            const lid: Models.OCCT.DesignSubdFeature = { id: "lid", type: "subd", cage: cubeCage("size", [0, 0, 0], { tags: { top: [CUBE_FACES.top] }, creases, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] }, uvs: { coordinates: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2], [1, 3], [0, 3]] } }), continuity: "position", levels: "sharp" };
             const documents: Document[] = [
                 { schemaVersion: 1, parameters: { size: 10, sharp: 2 }, features: [lid] },
                 { schemaVersion: 1, features: [rectangle("base", 40, 20, { plane: "XY" }), { id: "block", type: "extrude", profile: "base", distance: 10 }, { id: "knob", type: "subd", cage: cubeCage(5, [20, 10, 10]), body: "block", join: "cut" }] },
@@ -556,7 +556,7 @@ describe("design documents as TypeScript", () => {
             expect(surface!.parts.map(part => area(part.shape))).toEqual(surface!.built.parts.map(part => expect.closeTo(area(part.shape), 6)));
             expect(solid!.code).toContain("occt.shapes.solid.fromSubd({ cage: { points: [[-size, -size, -size], ");
             expect(solid!.code).toContain("creases: [{ a: \"p4\", b: \"p5\", sharpness: sharp }, ");
-            expect(solid!.code).toContain("tags: {\"top\":[\"f1\"]}, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] } }, continuity: Bit.Inputs.Base.patchContinuityEnum.position, levels: sharp })");
+            expect(solid!.code).toContain("tags: {\"top\":[\"f1\"]}, symmetry: { origin: [0, 0, 0], normal: [1, 0, 0] }, uvs: {\"coordinates\":[[0,0],[1,0],[1,1],[0,1],[0,2],[1,2],[1,3],[0,3]]} }, continuity: Bit.Inputs.Base.patchContinuityEnum.position, levels: sharp })");
             expect(cut!.code).toContain("occt.shapes.solid.fromSubd({ cage: { points: [[15, 5, 5], ");
             expect(surface!.code).toContain("occt.shapes.shell.fromSubd({ cage: { points: [[0, 0, 0], ");
             expect(surface!.code).not.toContain("solid.fromSubd");

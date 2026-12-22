@@ -2,7 +2,9 @@ import * as pc from "playcanvas";
 import { ktx2TwinOf, lookImagesOf, standInImageLinkOf } from "@bitbybit-dev/core";
 import type { FaceLook, ImageDecal, ImageUse, LoadedTwin, LookImage, TextureCache, TextureColorSpace, TextureTwins } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
+import type { SharedTwin } from "./look-textures-types";
 
+const SHARED_TWINS = new WeakMap<pc.AssetRegistry, Map<string, SharedTwin>>();
 const DECAL_VARIANT = "decal";
 const LOOK_SLOTS = ["diffuseMap", "normalMap", "aoMap", "glossMap", "metalnessMap", "emissiveMap"] as const;
 
@@ -46,21 +48,45 @@ function imageTexture(url: string, colorSpace: TextureColorSpace, device: pc.Gra
     return texture;
 }
 
-function loadedTwin(assets: pc.AssetRegistry, url: string, colorSpace: TextureColorSpace): Promise<LoadedTwin<pc.Texture>> {
-    return new Promise((resolve, reject) => {
-        const asset = new pc.Asset(url, "texture", { url }, { srgb: colorSpace === "srgb" });
-        const letGo = (): void => {
-            assets.remove(asset);
-            asset.unload();
-        };
-        asset.once("load", () => resolve({ texture: asset.resource as pc.Texture, dispose: letGo }));
+function requestedTwin(assets: pc.AssetRegistry, url: string, colorSpace: TextureColorSpace): SharedTwin {
+    const asset = new pc.Asset(url, "texture", { url }, { srgb: colorSpace === "srgb" });
+    const loaded = new Promise<pc.Texture>((resolve, reject) => {
+        asset.once("load", () => resolve(asset.resource as pc.Texture));
         asset.once("error", (error: unknown) => {
-            letGo();
+            letTwinGo(assets, url, asset);
             reject(new Error(`the KTX2 image at ${url} did not load`, { cause: error }));
         });
-        assets.add(asset);
-        assets.load(asset);
     });
+    return { asset, loaded, users: 0 };
+}
+
+function letTwinGo(assets: pc.AssetRegistry, url: string, asset: pc.Asset): void {
+    SHARED_TWINS.get(assets)?.delete(url);
+    assets.remove(asset);
+    asset.unload();
+}
+
+async function loadedTwin(assets: pc.AssetRegistry, url: string, colorSpace: TextureColorSpace): Promise<LoadedTwin<pc.Texture>> {
+    const twins = SHARED_TWINS.get(assets) ?? new Map<string, SharedTwin>();
+    SHARED_TWINS.set(assets, twins);
+    const known = twins.get(url);
+    const twin = known ?? requestedTwin(assets, url, colorSpace);
+    twin.users += 1;
+    if (known === undefined) {
+        twins.set(url, twin);
+        assets.add(twin.asset);
+        assets.load(twin.asset);
+    }
+    const texture = await twin.loaded;
+    return {
+        texture,
+        dispose: (): void => {
+            twin.users -= 1;
+            if (twin.users === 0) {
+                letTwinGo(assets, url, twin.asset);
+            }
+        },
+    };
 }
 
 function lookTexture(entry: LookImage, device: pc.GraphicsDevice, twins: TextureTwins<pc.Texture, pc.StandardMaterial>, assets: pc.AssetRegistry | undefined): pc.Texture {

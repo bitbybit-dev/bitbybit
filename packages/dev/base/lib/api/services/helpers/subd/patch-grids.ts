@@ -3,7 +3,7 @@ import { cornerQuadId } from "./ids";
 import { COORDINATES_3D, LAST_QUAD_CORNER, NOT_A_CORNER, QUAD_CORNERS } from "./subd.constants";
 import { subdividedPositions } from "./subdivide";
 import { cornerCountOf, cornerIndexOf, edgeBetween, edgeCountOf, faceCountOf, isBoundaryEdge, isEveryFaceQuad, slotOf } from "./topology";
-import type { CheckedCage, CoarseQuadIds, CoarseQuads, FineGrid, FineLevels, GridSide, SubdLevel, SubdTopology } from "./subd-types";
+import type { CoarseQuadIds, FineGrid, FineLevels, GridSide, SubdLevel, SubdividedPoints, SubdTopology } from "./subd-types";
 
 const RING = 1;
 
@@ -25,10 +25,9 @@ export const coarseQuadIdsOf = (topology: SubdTopology, cageFaceIds: readonly st
     return { faceIds, quadIds };
 };
 
-export const coarseQuadsOf = (checked: CheckedCage, ids: CoarseQuadIds): CoarseQuads => {
-    const fromLevel = quadLevelOf(checked.level.topology);
-    const reached = fromLevel === 0 ? { level: checked.level, positions: checked.positions } : subdividedPositions(checked.level, checked.positions, fromLevel);
-    return { level: reached.level, positions: reached.positions, ...ids, fromLevel };
+export const coarseQuadsOf = (cage: SubdividedPoints): SubdividedPoints => {
+    const fromLevel = quadLevelOf(cage.level.topology);
+    return fromLevel === 0 ? cage : subdividedPositions(cage.level, cage.positions, fromLevel);
 };
 
 export const finerLevels = (level: SubdLevel, positions: Float64Array, steps: number): FineLevels => {

@@ -1,7 +1,7 @@
 import { InputError } from "../../../kernel-calls";
 import { simplex } from "../../../models/simplex";
 import type { VectorFont } from "../../../models/simplex";
-import { trueTypeGlyph, trueTypeGlyphIndex } from "../files/truetype";
+import { trueTypeAdvance, trueTypeGlyph, trueTypeGlyphIndex } from "../files/truetype";
 import type { TrueTypeFont } from "../files/truetype-types";
 import type { RasterImage } from "../files/png-types";
 import { WorkBudget } from "../files/work-budget";
@@ -16,13 +16,15 @@ function linesOf(text: string): number[][] {
     return text.replace(LINE_BREAKS, "\n").split("\n").map(line => Array.from(line, character => character.codePointAt(0)!));
 }
 
-function outlineFace(font: TrueTypeFont): TextFace {
-    const glyphOf = (code: number): ReturnType<typeof trueTypeGlyph> => trueTypeGlyph(font, trueTypeGlyphIndex(font, code));
+function outlineFace(font: TrueTypeFont, spend: (units: number) => void): TextFace {
     return {
         descent: Math.max(0, -font.descender / font.capHeight),
         strokeWidth: 0,
-        advance: code => glyphOf(code).advance / font.capHeight,
-        top: code => glyphOf(code).contours.reduce((top, contour) => contour.reduce((highest, point) => Math.max(highest, point.y), top), 0) / font.capHeight,
+        advance: code => trueTypeAdvance(font, trueTypeGlyphIndex(font, code)) / font.capHeight,
+        top: code => trueTypeGlyph(font, trueTypeGlyphIndex(font, code)).contours.reduce((top, contour) => {
+            spend(contour.length);
+            return contour.reduce((highest, point) => Math.max(highest, point.y), top);
+        }, 0) / font.capHeight,
     };
 }
 
@@ -62,7 +64,7 @@ function placementOf(spec: TextImageSpec, face: TextFace): TextPlacement {
     const lines = linesOf(spec.text);
     const widths = lines.map(codes => codes.reduce((sum, code) => sum + face.advance(code), 0) + spec.letterSpacing * Math.max(0, codes.length - 1));
     const content = Math.max(0, ...widths);
-    const firstTop = lines[0]!.reduce((top, code) => Math.max(top, face.top(code)), 1);
+    const firstTop = [...new Set(lines[0])].reduce((top, code) => Math.max(top, face.top(code)), 1);
     const block = { width: content + face.strokeWidth, height: firstTop + (lines.length - 1) * spec.lineSpacing + face.descent + face.strokeWidth };
     const scale = spec.letterHeight ?? fittedScale(spec, block);
     if (!(scale > 0)) {
@@ -88,9 +90,14 @@ function drawOutlines(font: TrueTypeFont, placement: TextPlacement, coverage: Fl
     const accumulation = accumulationOf(size);
     for (const glyph of placement.glyphs) {
         for (const contour of trueTypeGlyph(font, trueTypeGlyphIndex(font, glyph.code)).contours) {
-            const polygon = outlinePolygon(contour, (point): RasterPoint => [glyph.x + point.x * unit, glyph.baseline - point.y * unit]);
-            spent(work, polygon.length, size);
-            polygon.forEach((point, index) => spent(work, accumulateEdge(accumulation, size, [point, polygon[(index + 1) % polygon.length]!]), size));
+            spent(work, contour.length, size);
+            let previous: RasterPoint | undefined;
+            for (const point of outlinePolygon(contour, (placed): RasterPoint => [glyph.x + placed.x * unit, glyph.baseline - placed.y * unit])) {
+                if (previous !== undefined) {
+                    spent(work, 1 + accumulateEdge(accumulation, size, [previous, point]), size);
+                }
+                previous = point;
+            }
         }
     }
     fillCoverage(accumulation, size, coverage);
@@ -115,9 +122,9 @@ function drawStrokes(face: TextFace, placement: TextPlacement, coverage: Float32
 export function textImage(spec: TextImageSpec): RasterImage {
     const size = { width: spec.width, height: spec.height };
     const coverage = new Float32Array(spec.width * spec.height);
-    const face = spec.font === undefined ? strokeFace(simplex, spec.strokeWidth) : outlineFace(spec.font);
-    const placement = placementOf(spec, face);
     const work = new WorkBudget(TEXT_IMAGE_LEAST_WORK + TEXT_IMAGE_WORK_PER_PIXEL * spec.width * spec.height);
+    const face = spec.font === undefined ? strokeFace(simplex, spec.strokeWidth) : outlineFace(spec.font, units => spent(work, units, size));
+    const placement = placementOf(spec, face);
     if (placement.scale > 0) {
         if (spec.font === undefined) {
             drawStrokes(face, placement, coverage, size, work);

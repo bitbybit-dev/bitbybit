@@ -664,6 +664,18 @@ describe("a design build laid out for drawing", () => {
     });
     const memoryOf = (plan: ReturnType<typeof designDrawPlanOf>, meshes: ReadonlyMap<string, DesignMesh>, precision = options.precision): DesignDrawMemory<DesignMesh> => ({ precision, signature: plan.signature, placements: plan.placements, meshes });
 
+    it("should give each placed part the key its own look has, and a signature the same as the parts and options give", () => {
+        // Arrange
+        const built = build(1);
+
+        // Act
+        const plan = designDrawPlanOf(built, options, undefined);
+
+        // Assert
+        expect([...plan.partKeys]).toStrictEqual(plan.placed.map(id => [id, designPartKeyOf(plan.parts.get(id)!)]));
+        expect(plan.signature).toBe(designSignatureOf(plan.parts, plan.placed, options));
+    });
+
     it("should place the parts the components place, in their order, leave out a component's part the build lacks, and key each one's mesh", () => {
         // Act
         const plan = designDrawPlanOf(build(1, [{ path: "ghost0", part: "ghost", world: moved(3) }]), options, undefined);

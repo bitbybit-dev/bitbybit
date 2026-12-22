@@ -1,4 +1,5 @@
 import type * as Inputs from "../../inputs";
+import type { FrameAxes } from "./geometry/frame-axes";
 
 export interface ThreePointArc {
     readonly center: Inputs.Base.Point3;
@@ -170,6 +171,13 @@ export interface UvPlacement {
     readonly size: readonly [number, number];
     readonly rotation: number;
     readonly offset: readonly [number, number];
+}
+
+export interface UvLaying extends MeshArrays {
+    readonly uvs: number[] | undefined;
+    readonly mapping: UvMapping;
+    readonly axes: FrameAxes;
+    readonly placement: UvPlacement | undefined;
 }
 
 export interface DecalBox {

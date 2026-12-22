@@ -520,6 +520,35 @@ describe("design document check", () => {
         ]);
     });
 
+    it("should accept the edges an unwrap mapping cuts on a part and on a face entry, and refuse them on a material, in another mode and as an edge reference it cannot read", () => {
+        // Arrange
+        const seams = [{ between: [endOfBlock, { ...sideOfBlock, from: "base.bottom" }], count: 1 }, { between: [endOfBlock, sideOfBlock], count: 4 }];
+        const document = (materialMapping: unknown, partMapping: unknown, faceMapping: unknown): unknown => ({
+            schemaVersion: 1,
+            features: [sketch, block],
+            materials: [{ id: "oak", appearance: { color: "#8a5a3c", mapping: materialMapping } }],
+            parts: [{ id: "plate", body: "block", material: "oak", appearance: { mapping: partMapping, faces: [{ faces: endOfBlock, mapping: faceMapping }] } }],
+        });
+
+        // Act
+        const accepted = documentIssues(document({ mode: "unwrap" }, { mode: "unwrap", seams }, { mode: "unwrap", seams: [] }), OPERATIONS);
+        const refused = [
+            document({ mode: "unwrap", seams }, undefined, undefined),
+            document(undefined, { mode: "box", seams }, undefined),
+            document(undefined, undefined, { mode: "unwrap", seams: seams[0] }),
+            document(undefined, undefined, { mode: "unwrap", seams: [seams[0], { between: [endOfBlock] }] }),
+        ].flatMap(each => documentIssues(each, OPERATIONS));
+
+        // Assert
+        expect(accepted).toEqual([]);
+        expect(refused.map(issue => [issue.path, issue.message])).toEqual([
+            ["/materials/0/appearance/mapping/seams", "a material's look is shared by parts, so it cuts no edges: give the seams to the part's mapping, or a face entry's"],
+            ["/parts/0/appearance/mapping/seams", "seams are the edges an unwrap mapping cuts, so only the mode unwrap takes them"],
+            ["/parts/0/appearance/faces/0/mapping/seams", "seams is a list of edge references, an empty one to cut nothing"],
+            ["/parts/0/appearance/faces/0/mapping/seams/1", "an edge reference is { between: [faces, faces], filter?, count }"],
+        ]);
+    });
+
     it("should refuse maps, images, mappings and materials on faces it cannot read", () => {
         // Arrange
         const wood = { asset: "wood" };
@@ -559,8 +588,8 @@ describe("design document check", () => {
             ["/parts/5/appearance/maps/normal/strength", "\"nope\" is not a parameter of this document"],
             ["/parts/6/appearance/maps/tile", "\"tile\" is not a property here: use size, rotation, offset, baseColor, normal, orm, emissive"],
             ["/parts/7/appearance/maps/offset", "an offset, right and up, is two numbers or expressions"],
-            ["/parts/8/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv is expected"],
-            ["/parts/9/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv is expected"],
+            ["/parts/8/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv, unwrap is expected"],
+            ["/parts/9/appearance/mapping/mode", "one of auto, planar, box, cylindrical, spherical, surface, triplanar, uv, unwrap is expected"],
             ["/parts/10/appearance/mapping/frame/direction", "a point or vector is three numbers or expressions"],
             ["/parts/11/appearance/faces/0/material", "\"gold\" is not a material of this document"],
             ["/parts/12/appearance/faces/0/maps/size/0", "\"nope\" is not a parameter of this document"],

@@ -200,6 +200,19 @@ describe("the images of a design's looks are embedded in its glb file", () => {
         expect(glb.json.samplers).toStrictEqual([{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }]);
     });
 
+    it("should embed bytes given to several urls once, a texture of each url reading them", () => {
+        // Arrange
+        const urls = ["copies/a.png", "copies/b.png", "copies/c.png"];
+        const copies = urls.map((url): GlbDesignPart => ({ id: url, name: url, appearance: { maps: { size: [1, 1], baseColor: { url, sha256: "aa11" } }, faces: [] } }));
+
+        // Act
+        const { json } = readGlb(designGlbOf(design(copies, { images: new Map(urls.map(url => [url, PNG])) })));
+
+        // Assert
+        expect(json.images!.map(image => image.name)).toStrictEqual(["a.png"]);
+        expect(json.textures!.map(texture => texture.source)).toStrictEqual([0, 0, 0]);
+    });
+
     it("should give glTF an occlusion strength from 0 to 1, whatever strength the look asks for", () => {
         // Arrange
         const shaded = (id: string, strength: number): GlbDesignPart => ({ id, name: id, appearance: { maps: { size: [1, 1], orm: { url: "https://cdn.example.com/oak/orm.ktx2", strength } }, faces: [] } });
@@ -366,6 +379,25 @@ describe("the material variants of a design are written as glb material variants
         expect([platePrimitive!.extensions, lidPrimitive!.extensions]).toStrictEqual([{ KHR_materials_variants: { mappings: [{ material: 1, variants: [0] }] } }, { KHR_materials_variants: { mappings: [{ material: 2, variants: [0] }] } }]);
     });
 
+    it("should read the coordinates of uv looks from the part's texture coordinate patches, in the design's own look and in a variant's", () => {
+        // Arrange
+        const patch: Models.OCCT.DesignBuiltUvPatch["patch"] = { degreeU: 1, degreeV: 1, poles: [[[1, 0, 0], [1, 3, 0]], [[3, 0, 0], [3, 3, 0]]], knotsU: [0, 1], multiplicitiesU: [2, 2], knotsV: [0, 1], multiplicitiesV: [2, 2] };
+        const faces = [top, side].map(face => ({ ...face, uvs: [0, 0, 1, 0, 1, 1, 0, 1] }));
+        const uvLook = { maps: oak, mapping: { mode: "uv" as const }, faces: [], uvPatches: [{ indexes: [0], patch }] };
+        const turnedLook = { ...uvLook, maps: { ...oak, rotation: 90 } };
+        const body: GlbDesignPart = { id: "plate", name: "Body", appearance: uvLook };
+        const turned: GlbDesignVariant = { name: "Turned", parts: [{ id: "plate", appearance: turnedLook }] };
+        const uvPatches = new Map([[0, patch]]);
+
+        // Act
+        const glb = readGlb(designGlbOf(design([body], { images, variants: [turned], meshes: new Map([["plate", { faceList: faces }]]) })));
+
+        // Assert
+        const { attributes } = glb.json.meshes![0]!.primitives[0]!;
+        const written = ["TEXCOORD_0", "TEXCOORD_1"].map(name => rounded(accessorValues(glb, attributes[name]!)));
+        expect(written).toStrictEqual([uvLook, turnedLook].map(look => rounded([...lookUvsOf([{ look, faces, uvPatches }], false)!])));
+    });
+
     it("should list the images the variants draw after the design's own", () => {
         // Act
         const urls = designImageUrlsOf({ parts: [plate], variants });
@@ -417,7 +449,7 @@ describe("the decals of a design are written into its glb", () => {
         expect(glb.json.accessors![decal.indices]!.componentType).toBe(5123);
     });
 
-    it("should give each image and opacity of the decals one blended material drawing the image, named after the first decal, the same in every variant", () => {
+    it("should give each image and opacity of the decals one blended material drawing the image, named after the first decal, in the variants that show it too", () => {
         // Arrange
         const plate: GlbDesignPart = { id: "plate", name: "Plate", appearance: { faces: [], decals: [logo(), logo({ id: "faded", opacity: 0.5 })] } };
         const lid: GlbDesignPart = { id: "lid", name: "Lid", appearance: { faces: [], decals: [logo({ id: "badge" })] } };
@@ -429,11 +461,17 @@ describe("the decals of a design are written into its glb", () => {
         // Assert
         expect(json.materials!.slice(2)).toStrictEqual([
             { name: "logo", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.5 }, alphaMode: "BLEND" },
+            { name: "hidden decal", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 0], baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.5 }, alphaMode: "MASK" },
             { name: "faded", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 0.5], baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.5 }, alphaMode: "BLEND" },
         ]);
         expect(json.meshes!.map(mesh => mesh.primitives.map(primitive => [primitive.material, primitive.extensions]))).toStrictEqual([
-            [[0, { KHR_materials_variants: { mappings: [{ material: 1, variants: [0] }] } }], [2, undefined], [3, undefined]],
-            [[0, { KHR_materials_variants: { mappings: [{ material: 0, variants: [0] }] } }], [2, undefined]],
+            [
+                [0, { KHR_materials_variants: { mappings: [{ material: 1, variants: [0] }] } }],
+                [2, { KHR_materials_variants: { mappings: [{ material: 3, variants: [0] }] } }],
+                [4, { KHR_materials_variants: { mappings: [{ material: 3, variants: [0] }] } }],
+                [3, { KHR_materials_variants: { mappings: [{ material: 2, variants: [0] }] } }],
+            ],
+            [[0, { KHR_materials_variants: { mappings: [{ material: 0, variants: [0] }] } }], [2, { KHR_materials_variants: { mappings: [{ material: 2, variants: [0] }] } }]],
         ]);
         expect(json.images!.map(image => image.name)).toStrictEqual(["logo.png"]);
     });

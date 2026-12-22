@@ -1,3 +1,4 @@
+import type { Base as BaseTypes } from "@bitbybit-dev/base";
 import type * as Models from "./models";
 
 /**
@@ -11,7 +12,7 @@ export interface MappedLook {
 }
 
 /**
- * One face of a mesh as the texture coordinates are laid on it: its points, normals, triangles and own surface parameters.
+ * One face of a mesh as the texture coordinates are laid on it: its points, normals, triangles and own surface parameters, and its index in the shape.
  * Experimental: its shape may still change.
  * @beta
  */
@@ -20,16 +21,45 @@ export interface MappedFace {
     normalCoord: ArrayLike<number>;
     triIndexes: ArrayLike<number>;
     uvs?: ArrayLike<number> | undefined;
+    faceIndex?: number | undefined;
 }
 
 /**
- * A look and its faces, in the order they are merged.
+ * A look and its faces, in the order they are merged, with the texture coordinate patches of the
+ * faces that have one, by face index.
  * Experimental: its shape may still change.
  * @beta
  */
 export interface MappedFaces {
     look: MappedLook;
     faces: readonly MappedFace[];
+    uvPatches?: ReadonlyMap<number, BaseTypes.NurbsSurface> | undefined;
+    unwrapped?: UnwrappedMeshFaces | undefined;
+}
+
+/**
+ * Faces of a mesh laid flat together, as `shapeToMesh` gives them back in the mesh's `unwraps`: the
+ * name they were asked for by, the indexes of the faces, the texture coordinates of each and how
+ * wide they lie together.
+ * Experimental: its shape may still change.
+ * @beta
+ */
+export interface UnwrappedMeshFaces {
+    id?: string | undefined;
+    faces: readonly number[];
+    uvs: readonly ArrayLike<number>[];
+    width: number;
+}
+
+/**
+ * Looks by the faces that wear them: the look of the faces no entry names, and the look of each face
+ * an entry does.
+ * Experimental: its shape may still change.
+ * @beta
+ */
+export interface LooksOfFaces {
+    base: MappedLook;
+    ofFace: ReadonlyMap<number, MappedLook>;
 }
 
 /**

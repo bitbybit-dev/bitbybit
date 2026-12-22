@@ -1,18 +1,23 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { afterEach, describe, it, expect, beforeAll, vi } from "vitest";
 import fc from "fast-check";
-import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
 import * as Inputs from "../../api/inputs";
 import { InputError } from "@bitbybit-dev/base";
 
 describe("OCCT selectors", () => {
+    let kernel: BitbybitOcctModule;
     let occt: OCCTService;
 
     beforeAll(async () => {
-        const kernel = await createBitbybitOcct();
+        kernel = await createBitbybitOcct();
         occt = new OCCTService(kernel);
     }, 120_000);
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
 
     const box = (): TopoDS_Shape => occt.shapes.solid.createBox({ width: 10, length: 30, height: 20, center: [0, 0, 0], originOnCenter: true });
     const cylinder = (): TopoDS_Shape => occt.shapes.solid.createCylinder({ radius: 2, height: 5, center: [0, 0, 0], direction: [0, 0, 1] });
@@ -382,6 +387,114 @@ describe("OCCT selectors", () => {
             expect(sides).toHaveLength(2);
             expect(forward).toEqual(sides);
             expect(backward).toEqual([...sides].reverse());
+        });
+
+        describe("among many faces", () => {
+            const SPACING = 10;
+            const PER_SIDE = 6;
+            const boxes = (): TopoDS_Shape => occt.shapes.compound.makeCompound({
+                shapes: Array.from({ length: PER_SIDE ** 2 }, (_, at) => occt.shapes.solid.createBox({ width: 4, length: 4, height: 4, center: [SPACING * (at % PER_SIDE), SPACING * Math.floor(at / PER_SIDE), 0], originOnCenter: true })),
+            });
+            const orderedFrom = (centres: Inputs.Base.Point3[], point: Inputs.Base.Point3, among: number[]): number[] => {
+                const away = (index: number): number => Math.round(distance(centres[index]!, point) * 1e6);
+                return [...among].sort((a, b) => away(a) - away(b) || among.indexOf(a) - among.indexOf(b));
+            };
+
+            it("should choose as measuring every face would, whatever the point, the count and the faces chosen among", () => {
+                // Arrange
+                const shape = boxes();
+                const centres = faceCentres(shape);
+                const every = centres.map((_, index) => index);
+                const coordinate = fc.integer({ min: -4, max: 14 }).map(step => step * 5);
+
+                // Act & Assert
+                fc.assert(fc.property(fc.tuple(coordinate, coordinate, coordinate), fc.integer({ min: 1, max: 60 }), fc.option(fc.shuffledSubarray(every, { minLength: 1 }), { nil: undefined }), (point, count, indexes) => {
+                    const found = occt.select.faces.nearest({ shape, point, count, ...(indexes === undefined ? {} : { indexes }) });
+                    expect(found).toEqual(orderedFrom(centres, point, indexes ?? every).slice(0, count));
+                }), { numRuns: 60, seed: 20261221 });
+            });
+
+            it("should measure only the faces that can be among the nearest", () => {
+                // Arrange
+                const shape = boxes();
+                const measured = vi.spyOn(kernel, "SurfacePropertiesOfEach");
+                const ranked = vi.spyOn(kernel, "SelectFacesNearest");
+
+                // Act
+                const found = occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 6 });
+
+                // Assert
+                expect([...found].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+                expect(measured.mock.calls.reduce((total, [faces]) => total + (faces as unknown[]).length, 0)).toBeLessThan(30);
+                expect(ranked).not.toHaveBeenCalled();
+            });
+
+            it("should count a face listed twice once, and name the list holding an index past the last face", () => {
+                // Arrange
+                const shape = boxes();
+
+                // Act
+                const twice = occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 4, indexes: [7, 3, 7, 3] });
+                const past = thrownBy(() => occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 1, indexes: [0, 216] }));
+
+                // Assert
+                expect([...twice].sort((a, b) => a - b)).toEqual([3, 7]);
+                expect(past.property).toBe("indexes");
+                expect(past.message).toBe("`indexes` holds 216, past the shape's last: its faces are numbered from 0 to 215.");
+            });
+
+            it("should keep the order chosen among for faces a hair apart, however many lie as near", () => {
+                // Arrange
+                const square = (x: number): TopoDS_Shape => occt.shapes.face.createRectangleFace({ width: 2, length: 2, center: [x, 0, 0], direction: [1, 0, 0] });
+                const shape = occt.shapes.compound.makeCompound({ shapes: [square(10 + 5e-8), ...Array.from({ length: 12 }, () => square(10))] });
+
+                // Act
+                const found = occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 2 });
+
+                // Assert
+                expect(found).toEqual([0, 1]);
+            });
+
+            it("should leave out a face whose centre is not a number", () => {
+                // Arrange
+                const shape = box();
+                const measureEach = kernel.SurfacePropertiesOfEach.bind(kernel);
+                vi.spyOn(kernel, "SurfacePropertiesOfEach").mockImplementation(faces => measureEach(faces).fill(NaN, 0, 4));
+                const every = [0, 1, 2, 3, 4, 5];
+
+                // Act
+                const found = occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 6 });
+
+                // Assert
+                expect(found).toHaveLength(5);
+                expect(every).toEqual(expect.arrayContaining(found));
+            });
+
+            it("should free every face it reads", () => {
+                // Arrange
+                const shape = boxes();
+                const read = vi.spyOn(kernel, "FacesOf");
+
+                // Act
+                occt.select.faces.nearest({ shape, point: [0, 0, 0], count: 6 });
+
+                // Assert
+                const faces = read.mock.results.flatMap(result => result.value as TopoDS_Shape[]);
+                expect(faces.length).toBeGreaterThan(0);
+                expect(faces.every(face => face.isDeleted())).toBe(true);
+            });
+        });
+
+        it("should not choose the edge a sphere's pole closes to among the nearest edges", () => {
+            // Arrange
+            const shape = occt.shapes.solid.createSphere({ radius: 5, center: [0, 0, 0] });
+
+            // Act
+            const found = occt.select.edges.nearest({ shape, point: [0, 0, 5], count: 3 });
+
+            // Assert
+            expect(found).toHaveLength(1);
+            expect(edgeCentres(shape)[found[0]!]![0]).toBeGreaterThan(3);
         });
 
         it("should take a box's corners either way round", () => {

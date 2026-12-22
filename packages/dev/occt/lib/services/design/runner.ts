@@ -210,12 +210,24 @@ function makesItsOwn(feature: Feature): boolean {
     }
 }
 
+function noteCageValues(feature: Feature, outcome: DesignOutcome, run: DesignRun): void {
+    if (outcome.kind !== "sketch" && outcome.cage !== undefined) {
+        run.cageValues.set(feature.id, outcome.cage.cage);
+    }
+    if (outcome.kind === "body" && outcome.uvPatches !== undefined) {
+        run.uvPatches.set(feature.id, outcome.uvPatches);
+    }
+}
+
 function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefined, hash: string, reads: Set<string>, cages: ReadonlySet<string>, run: DesignRun): void {
     run.failed.delete(writes);
     run.hollow.delete(writes);
     if (isCageFeature(feature)) {
         run.failed.delete(cageKey(feature.id));
         run.cageStates.set(feature.id, { hash, reads });
+    }
+    if (outcome !== undefined) {
+        noteCageValues(feature, outcome, run);
     }
     if (outcome?.kind === "cage") {
         run.cages?.set(feature.id, outcome.cage);
@@ -310,6 +322,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
                     run.used.add(hash);
                     run.rebinding.entries.push(...kept.rebinds ?? []);
                     run.notes.push(...kept.notes ?? []);
+                    noteCageValues(feature, kept, run);
                 }
                 report.cached = true;
                 apply(feature, writes, undefined, hash, readsOf(feature, plan, run), cagesOf(feature, plan, run), run);
@@ -533,6 +546,7 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         cageFeatures: cageFeaturesOf(document),
         cageStates: new Map(),
         cageValues: new Map(),
+        uvPatches: new Map(),
         order: [],
         used: context.used ?? new Set(),
         digests: context.digests ?? new Map(),

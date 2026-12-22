@@ -3,11 +3,58 @@ import { IO } from "@bitbybit-dev/base/lib/api/inputs/io-inputs";
 import { dxfAcadVersionEnum, dxfColorFormatEnum, fileTypeEnum, surfaceAnalysisEnum } from "./enums";
 
 /**
+ * Faces of a shape to lay flat together as texture coordinates, and the edges to cut so that they
+ * open, for `shapeToMesh` and `shapesToMeshes`. Experimental: the inputs may still change.
+ * @beta
+ */
+export class UnwrapFacesDto {
+    constructor(faces?: number[], exceptFaces?: number[], seams?: number[], frame?: Base.Frame, id?: string) {
+        if (faces !== undefined) { this.faces = faces; }
+        if (exceptFaces !== undefined) { this.exceptFaces = exceptFaces; }
+        if (seams !== undefined) { this.seams = seams; }
+        if (frame !== undefined) { this.frame = frame; }
+        if (id !== undefined) { this.id = id; }
+    }
+    /**
+     * The faces by index, in the order `shapes.face.getFaces` uses. Left out, every face; an index
+     * the shape has no face at is passed over.
+     * @default undefined
+     * @optional true
+     */
+    faces?: number[] | undefined;
+    /**
+     * Faces to leave out of the set, by index.
+     * @default undefined
+     * @optional true
+     */
+    exceptFaces?: number[] | undefined;
+    /**
+     * The edges to cut, by index, as `shapes.edge.getEdges` orders them. Left out, they are found so
+     * that nothing stretches where the shape allows it; an empty list cuts none.
+     * @default undefined
+     * @optional true
+     */
+    seams?: number[] | undefined;
+    /**
+     * The frame images stand upright in, in the shape's coordinates: its normal is up, its direction
+     * right on a level face. Left out, the Y-up ground; its origin moves nothing.
+     * @default undefined
+     * @optional true
+     */
+    frame?: Base.Frame | undefined;
+    /**
+     * A name for the set, given back with its layout.
+     * @default undefined
+     * @optional true
+     */
+    id?: string | undefined;
+}
+/**
  * A shape and meshing settings for `shapeToMesh`, which triangulates the shape for drawing, and can
- * add each face's iso curves and a surface analysis value at every vertex.
+ * add each face's iso curves, a surface analysis value at every vertex and faces laid flat together.
  */
 export class ShapeToMeshDto<T> {
-    constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum) {
+    constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[]) {
         if (shape !== undefined) { this.shape = shape; }
         if (precision !== undefined) { this.precision = precision; }
         if (adjustYtoZ !== undefined) { this.adjustYtoZ = adjustYtoZ; }
@@ -23,6 +70,7 @@ export class ShapeToMeshDto<T> {
         if (relativeDeflection !== undefined) { this.relativeDeflection = relativeDeflection; }
         if (precisionShare !== undefined) { this.precisionShare = precisionShare; }
         if (upAxis !== undefined) { this.upAxis = upAxis; }
+        if (unwraps !== undefined) { this.unwraps = unwraps; }
     }
     /**
      * The shape to triangulate.
@@ -130,6 +178,14 @@ export class ShapeToMeshDto<T> {
      * @default [0, 1, 0]
      */
     draftDirection?: Base.Vector3 | undefined = [0, 1, 0];
+    /**
+     * Sets of faces to lay flat together as texture coordinates, each answered in the mesh's
+     * `unwraps`. Left out, none are.
+     * @default undefined
+     * @optional true
+     * @beta
+     */
+    unwraps?: UnwrapFacesDto[] | undefined;
 }
 /**
  * A shape and meshing settings for `shapeFacesToPolygonPoints`, which returns every triangle of the
@@ -206,10 +262,10 @@ export class ShapeToManifoldMeshDto<T> {
 }
 /**
  * Shapes and meshing settings for `shapesToMeshes`, which triangulates each shape with the same
- * settings, iso curves and surface analysis included.
+ * settings, iso curves and surface analysis included, and lays faces of each flat as asked.
  */
 export class ShapesToMeshesDto<T> {
-    constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum) {
+    constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[][]) {
         if (shapes !== undefined) { this.shapes = shapes; }
         if (precision !== undefined) { this.precision = precision; }
         if (adjustYtoZ !== undefined) { this.adjustYtoZ = adjustYtoZ; }
@@ -225,6 +281,7 @@ export class ShapesToMeshesDto<T> {
         if (relativeDeflection !== undefined) { this.relativeDeflection = relativeDeflection; }
         if (precisionShare !== undefined) { this.precisionShare = precisionShare; }
         if (upAxis !== undefined) { this.upAxis = upAxis; }
+        if (unwraps !== undefined) { this.unwraps = unwraps; }
     }
     /**
      * The shapes to triangulate, one mesh per shape.
@@ -332,6 +389,14 @@ export class ShapesToMeshesDto<T> {
      * @default [0, 1, 0]
      */
     draftDirection?: Base.Vector3 | undefined = [0, 1, 0];
+    /**
+     * For each of `shapes`, in order, the sets of its faces to lay flat together as texture
+     * coordinates, answered in its mesh's `unwraps`; an empty list for none.
+     * @default undefined
+     * @optional true
+     * @beta
+     */
+    unwraps?: UnwrapFacesDto[][] | undefined;
 }
 /**
  * An assembly document and meshing settings for `docToMesh`, which triangulates its top-level

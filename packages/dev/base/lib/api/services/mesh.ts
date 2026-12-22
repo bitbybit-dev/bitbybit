@@ -4,23 +4,24 @@ import type { Vector } from "./vector";
 import { InputError, resolveDto } from "../kernel-calls";
 import { signedVolumeOf } from "./helpers/mesh/mesh-measures";
 import { closestOnTree, closestOnTriangle, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
-import type { MeshArrays, TriangleTree } from "./helpers/helper-types";
+import type { MeshArrays, TriangleTree, UvLaying } from "./helpers/helper-types";
 import { gridTriangles, triangulateFace } from "./helpers/geometry/triangulation";
 import { filledLoopTriangles } from "./helpers/geometry/loop-fill";
 import type { FillRule2 } from "./helpers/geometry/polygon-nesting";
 import { frustum, icosphere } from "./helpers/mesh/mesh-primitives";
-import { GROUND_AXES, GROUND_FRAME, axesAlong, isTriple, pointToWorld, squareFrame } from "./helpers/geometry/frame-axes";
+import { GROUND_FRAME, axesAlong, isTriple, pointToWorld } from "./helpers/geometry/frame-axes";
 import type { FrameAxes } from "./helpers/geometry/frame-axes";
 import { add3, scale3 } from "./helpers/geometry/vectors";
 import { computeVertexNormals, creasedVertices } from "./helpers/mesh/mesh-normals";
 import { windingComponents, windingRepairs } from "./helpers/mesh/mesh-orientation";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
-import { cornerUvs, mappedUvs, placedUvs, rightHandedTwin, rightHandedTwinFrame, twinCornersBack } from "./helpers/mesh/mesh-uvs";
+import { cornerUvs, layingAxesOf, mappedUvs, placedUvs } from "./helpers/mesh/mesh-uvs";
 import { laidMesh } from "./helpers/mesh/mesh-laid";
+import { triangleUvStretch } from "./helpers/mesh/mesh-stretch";
 import { vertexTangents } from "./helpers/mesh/mesh-tangents";
 import { decalMeshOf } from "./helpers/mesh/mesh-decals";
 import type { BitbybitSettings } from "../kernel-calls/settings";
-import { checkedChoice, checkedFrame } from "./helpers/geometry/input-checks";
+import { checkedChoice, checkedFrame, checkedNumber, checkedPoints, checkedWithin } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
 
 const TRIANGLE_CORNERS = 3;
@@ -75,16 +76,7 @@ function indexedOf(mesh: unknown): MeshArrays {
 }
 
 function placedAxesOf(frame: unknown, leftHanded: boolean): FrameAxes {
-    const checked = checkedFrame(frame, "frame");
-    const placed = leftHanded ? rightHandedTwinFrame(checked) : checked;
-    return squareFrame(placed.origin, placed.normal, placed.direction) as FrameAxes;
-}
-
-function uvAxesOf(frame: Inputs.Base.Frame | undefined, leftHanded: boolean): FrameAxes {
-    if (frame === undefined) {
-        return leftHanded ? placedAxesOf(GROUND_FRAME, true) : GROUND_AXES;
-    }
-    return placedAxesOf(frame, leftHanded);
+    return layingAxesOf(checkedFrame(frame, "frame"), leftHanded) as FrameAxes;
 }
 
 function checkedNormals(normals: unknown, positions: readonly number[]): number[] | undefined {
@@ -106,6 +98,19 @@ function checkedPair(value: unknown, property: string, positive: boolean): [numb
         throw new InputError(`\`${property}\` is not two ${positive ? "positive" : "finite"} numbers.`, property);
     }
     return [value[0] as number, value[1] as number];
+}
+
+function checkedLaying({ mesh, mapping, frame, size, rotation, offset }: Resolved.Mesh.MappedUvsDto, leftHanded: boolean): UvLaying {
+    const chosen = checkedChoice(mapping, UV_MAPPINGS, "mapping");
+    const { positions, indices } = indexedOf(mesh);
+    const uvs = checkedUvs(mesh.uvs, positions);
+    if (uvs === undefined && FACE_UV_MAPPINGS.has(chosen)) {
+        throw new InputError(`The \`${chosen}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
+    }
+    const turn = checkedNumber(rotation, "rotation");
+    const moved = checkedPair(offset, "offset", false);
+    const axes = placedAxesOf(frame === undefined ? GROUND_FRAME : frame, leftHanded);
+    return { mapping: chosen, axes, positions, indices, uvs, placement: size === undefined ? undefined : { size: checkedPair(size, "size", true), rotation: turn, offset: moved } };
 }
 
 function treeOf(mesh: unknown, property: string): TriangleTree {
@@ -614,15 +619,12 @@ export class MeshBitByBit {
      * ```
      */
     closestPointsOnMesh(inputs: Inputs.Mesh.MeshPointsDto): Inputs.Base.Point3[] {
-        const points: unknown = inputs.points;
-        if (!Array.isArray(points) || !points.every(isTriple)) {
-            throw new InputError("`points` is not a list of points of three finite numbers each.", "points");
-        }
+        const points = checkedPoints(inputs.points, "points");
         const tree = treeOf(inputs.mesh, "mesh");
         if (tree.starts.length === 0) {
             throw new InputError("`mesh` holds no triangles, so no point lies on it.", "mesh");
         }
-        return (points as Inputs.Base.Point3[]).map(point => closestOnTree(tree, point)!.point);
+        return points.map(point => closestOnTree(tree, point)!.point);
     }
 
     /**
@@ -802,10 +804,7 @@ export class MeshBitByBit {
     creasedNormals(inputs: Inputs.Mesh.CreasedNormalsDto): Inputs.Base.IndexedMesh {
         const resolved = resolveDto(Inputs.Mesh.CreasedNormalsDto, inputs) as Resolved.Mesh.CreasedNormalsDto;
         const { positions, indices } = indexedOf(resolved.mesh);
-        if (!(resolved.angle >= 0 && resolved.angle <= MAX_CREASE_ANGLE)) {
-            throw new InputError(`\`angle\` is not a number of degrees from 0 to ${MAX_CREASE_ANGLE}.`, "angle");
-        }
-        const creased = creasedVertices(positions, indices, resolved.angle);
+        const creased = creasedVertices(positions, indices, checkedNumber(resolved.angle, "angle", 0, MAX_CREASE_ANGLE));
         return {
             positions: Array.from(creased.sources).flatMap(source => positions.slice(source * POINT_SIZE, source * POINT_SIZE + POINT_SIZE)),
             indices: Array.from(creased.indices),
@@ -883,21 +882,11 @@ export class MeshBitByBit {
      */
     mappedUvs(inputs: Inputs.Mesh.MappedUvsDto): number[] {
         const resolved = resolveDto(Inputs.Mesh.MappedUvsDto, inputs) as Resolved.Mesh.MappedUvsDto;
-        const mapping = checkedChoice(resolved.mapping, UV_MAPPINGS, "mapping");
-        const { positions, indices } = indexedOf(resolved.mesh);
-        const normals = checkedNormals(resolved.mesh.normals, positions);
-        const uvs = checkedUvs(resolved.mesh.uvs, positions);
-        if (uvs === undefined && FACE_UV_MAPPINGS.has(mapping)) {
-            throw new InputError(`The \`${mapping}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
-        }
-        if (!Number.isFinite(resolved.rotation)) {
-            throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
-        }
-        const offset = checkedPair(resolved.offset, "offset", false);
         const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
-        const face = { positions, indices, normals, uvs };
-        const mapped = mappedUvs(leftHanded ? rightHandedTwin(face) : face, mapping, uvAxesOf(resolved.frame, leftHanded));
-        return resolved.size === undefined ? mapped : placedUvs(mapped, { size: checkedPair(resolved.size, "size", true), rotation: resolved.rotation, offset });
+        const { mapping, axes, positions, indices, uvs, placement } = checkedLaying(resolved, leftHanded);
+        const normals = checkedNormals(resolved.mesh.normals, positions);
+        const mapped = mappedUvs({ positions, indices, normals, uvs }, mapping, axes, leftHanded);
+        return placement === undefined ? mapped : placedUvs(mapped, placement);
     }
 
     /**
@@ -920,25 +909,11 @@ export class MeshBitByBit {
      */
     mappedMesh(inputs: Inputs.Mesh.MappedMeshDto): Inputs.Base.IndexedMesh {
         const resolved = resolveDto(Inputs.Mesh.MappedMeshDto, inputs) as Resolved.Mesh.MappedMeshDto;
-        const mapping = checkedChoice(resolved.mapping, UV_MAPPINGS, "mapping");
-        const { positions, indices } = indexedOf(resolved.mesh);
-        const uvs = checkedUvs(resolved.mesh.uvs, positions);
-        if (uvs === undefined && FACE_UV_MAPPINGS.has(mapping)) {
-            throw new InputError(`The \`${mapping}\` mapping reads the mesh's own \`uvs\`, and \`mesh\` holds none.`, "mesh");
-        }
-        if (!Number.isFinite(resolved.rotation)) {
-            throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
-        }
-        if (!(resolved.angle >= 0 && resolved.angle <= MAX_CREASE_ANGLE)) {
-            throw new InputError(`\`angle\` is not a number of degrees from 0 to ${MAX_CREASE_ANGLE}.`, "angle");
-        }
-        const offset = checkedPair(resolved.offset, "offset", false);
+        const angle = checkedNumber(resolved.angle, "angle", 0, MAX_CREASE_ANGLE);
         const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
-        const face = { positions, indices, uvs };
-        const axes = uvAxesOf(resolved.frame, leftHanded);
-        const corners = leftHanded ? twinCornersBack(cornerUvs(rightHandedTwin(face), mapping, axes)) : cornerUvs(face, mapping, axes);
-        const placed = resolved.size === undefined ? corners : placedUvs(corners, { size: checkedPair(resolved.size, "size", true), rotation: resolved.rotation, offset });
-        const laid = laidMesh(positions, indices, placed, resolved.angle);
+        const { mapping, axes, positions, indices, uvs, placement } = checkedLaying(resolved, leftHanded);
+        const corners = cornerUvs({ positions, indices, uvs }, mapping, axes, leftHanded);
+        const laid = laidMesh(positions, indices, placement === undefined ? corners : placedUvs(corners, placement), angle);
         return { positions: Array.from(laid.positions), indices: Array.from(laid.indices), normals: Array.from(laid.normals), uvs: Array.from(laid.uvs) };
     }
 
@@ -972,6 +947,34 @@ export class MeshBitByBit {
     }
 
     /**
+     * Measures how much texture coordinates stretch each triangle of an indexed mesh.
+     *
+     * Gives each triangle the shortest and longest length on it that one texture unit covers: 1 and 1
+     * where nothing stretches, 0 and 0 where it covers no texture.
+     * Example: a 40 by 20 wall one image covers -> 20 and 40 for each triangle
+     * @param inputs - The indexed mesh, with its texture coordinates
+     * @returns Two numbers per triangle, in the mesh's order: the shortest length, then the longest
+     * @group indexed
+     * @shortname uv stretch
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const sphere = bitbybit.mesh.toIndexed({ mesh: bitbybit.mesh.icosphere({ radius: 100, detail: 3 }) });
+     * const uvs = bitbybit.mesh.mappedUvs({ mesh: sphere, mapping: Bit.Inputs.Base.uvMappingEnum.box, size: [1, 1] });
+     * const stretch = bitbybit.mesh.uvStretch({ mesh: { ...sphere, uvs } });
+     * ```
+     */
+    uvStretch(inputs: Inputs.Mesh.IndexedMeshDto): number[] {
+        const { positions, indices } = indexedOf(inputs.mesh);
+        const uvs = checkedUvs(inputs.mesh.uvs, positions);
+        if (uvs === undefined) {
+            throw new InputError("`mesh` holds no `uvs`, and their stretch is measured from them.", "mesh");
+        }
+        return triangleUvStretch(positions, uvs, indices);
+    }
+
+    /**
      * Makes a decal: the part of a mesh inside a box round a frame, with an image laid across it.
      *
      * Like a sticker, it leaves out the triangles facing away. Left-handed systems mirror the mesh
@@ -993,23 +996,10 @@ export class MeshBitByBit {
         const { positions, indices } = indexedOf(resolved.mesh);
         const normals = checkedNormals(resolved.mesh.normals, positions);
         const size = checkedPair(resolved.size, "size", true);
-        const depth = resolved.depth ?? Math.max(...size);
-        if (!Number.isFinite(depth) || depth <= 0) {
-            throw new InputError("`depth` is not a positive number.", "depth");
-        }
-        if (!Number.isFinite(resolved.rotation)) {
-            throw new InputError("`rotation` is not a finite number of degrees.", "rotation");
-        }
-        if (!Number.isFinite(resolved.lift) || resolved.lift < 0) {
-            throw new InputError("`lift` is not a number of at least 0.", "lift");
-        }
+        const depth = checkedWithin(resolved.depth ?? Math.max(...size), "depth", { above: 0 });
+        const rotation = checkedNumber(resolved.rotation, "rotation");
+        const lift = checkedNumber(resolved.lift, "lift", 0);
         const leftHanded = this.settings().coordinateSystem === Inputs.Base.coordinateSystemEnum.leftHanded;
-        const face = { positions, indices, normals };
-        const decal = decalMeshOf(leftHanded ? rightHandedTwin(face) : face, placedAxesOf(resolved.frame, leftHanded), { size, depth, rotation: resolved.rotation, lift: resolved.lift });
-        if (!leftHanded) {
-            return { positions: decal.positions, indices: decal.indices, normals: decal.normals, uvs: decal.uvs };
-        }
-        const back = rightHandedTwin(decal);
-        return { positions: Array.from(back.positions), indices: Array.from(back.indices), normals: Array.from(back.normals ?? []), uvs: decal.uvs };
+        return decalMeshOf({ positions, indices, normals }, placedAxesOf(resolved.frame, leftHanded), { size, depth, rotation, lift }, leftHanded);
     }
 }

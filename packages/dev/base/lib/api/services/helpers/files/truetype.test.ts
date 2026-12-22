@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BOWL, HOLE, SQUARE, tableSpan, trueTypeFile, withUint16, withUint32 } from "./__test__/truetype-builder";
 import type { FixtureFont, FixtureGlyph, FixturePoint } from "./__test__/truetype-builder";
-import { trueTypeFontOf, trueTypeGlyph, trueTypeGlyphIndex } from "./truetype";
+import { trueTypeAdvance, trueTypeFontOf, trueTypeGlyph, trueTypeGlyphIndex } from "./truetype";
+import { MOST_KEPT_POINTS } from "./truetype.constants";
 
 const FONT: FixtureFont = {
     glyphs: [
@@ -288,6 +289,40 @@ describe("truetype", () => {
 
         // Act & Assert
         expect(() => trueTypeGlyph(font, 99)).toThrow("99");
+    });
+
+    it("should give a glyph's advance from the metrics without reading its outline, refusing an index the font does not have", () => {
+        // Arrange
+        const font = trueTypeFontOf(trueTypeFile(FONT));
+
+        // Act
+        const advances = [0, 1, 2, 3, 4, 5].map(index => trueTypeAdvance(font, index));
+
+        // Assert
+        expect(advances).toEqual([500, 700, 650, 250, 900, 1200]);
+        expect(font.kept.glyphs.size).toBe(0);
+        expect(() => trueTypeAdvance(font, 6)).toThrow("The font has no glyph 6");
+    });
+
+    it("should keep the outlines it has read up to a total of points, reading a dropped one again the same", () => {
+        // Arrange
+        const dense = Array.from({ length: 60000 }, (): FixturePoint => [5, 5, true]);
+        const glyphs: FixtureGlyph[] = [{ advance: 500, contours: [dense] }, ...Array.from({ length: 11 }, (_, index): FixtureGlyph => ({ advance: 500, components: [{ glyph: 0, dx: index, dy: 0 }] }))];
+        const font = trueTypeFontOf(trueTypeFile({ glyphs, map: { 65: 1 } }));
+
+        // Act
+        const first = trueTypeGlyph(font, 1);
+        const most = glyphs.map((_, index) => {
+            trueTypeGlyph(font, index);
+            return [...font.kept.glyphs.values()].reduce((sum, glyph) => sum + glyph.contours.reduce((points, contour) => points + contour.length, 0), 0);
+        });
+        const again = trueTypeGlyph(font, 1);
+
+        // Assert
+        expect(Math.max(...most)).toBeGreaterThan(MOST_KEPT_POINTS - 60000);
+        expect(Math.max(...most)).toBeLessThanOrEqual(MOST_KEPT_POINTS);
+        expect(again.contours[0]!.length).toBe(60000);
+        expect(plain(again.contours[0]!.slice(0, 2))).toEqual(plain(first.contours[0]!.slice(0, 2)));
     });
 
     it("should refuse a glyph built from more parts than a font needs, however small its file", () => {

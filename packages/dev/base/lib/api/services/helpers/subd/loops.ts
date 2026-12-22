@@ -4,9 +4,8 @@ import { checkedWithin } from "../geometry/input-checks";
 import { checkedEdge } from "./guards";
 import { edgePointsOf, splitCreases, withInserted } from "./cuts";
 import { derivedId, idAllocator } from "./ids";
-import { otherFaceOf } from "./regions";
 import { BOUNDARY_REGULAR_VALENCE, INSIDE_REGULAR_VALENCE, LOOP_FACE_MARK, NO_FACE, QUAD_CORNERS } from "./subd.constants";
-import { edgeBetween, isBoundaryEdge, isBoundaryPoint, otherEnd, valenceOf } from "./topology";
+import { edgeBetween, isBoundaryEdge, isBoundaryPoint, otherEnd, otherFaceOf, valenceOf } from "./topology";
 import type { EdgeWalk, EditRequest, OrientedEdge, SubdCage, SubdTopology } from "./subd-types";
 
 const INSERT_LOOP: EditRequest = { request: "Inserting a loop across `edge`", property: "edge" };
@@ -158,7 +157,7 @@ export const subdInsertEdgeLoop = (cage: unknown, edge: unknown, ratio: unknown)
     if (walk.revisits) {
         throw new InputError("`edge` starts a ring of four-sided faces that comes back across itself; a loop crosses each face once.", "edge");
     }
-    const { points, pointIds, middles, splitIds } = edgePointsOf(checked, draft, walk.edges, share);
+    const { points, pointIds, pointOrigins, middles, splitIds } = edgePointsOf(checked, draft, walk.edges, share);
     const count = walk.edges.length;
     const halves = new Map<number, [number[], number[]]>();
     walk.faces.forEach((face, at) => {
@@ -170,6 +169,7 @@ export const subdInsertEdgeLoop = (cage: unknown, edge: unknown, ratio: unknown)
     const faces: number[][] = [];
     const faceIds: string[] = [];
     const extra: [number[], string][] = [];
+    const faceOrigins = new Map<string, number>();
     const nextFaceId = idAllocator(draft.faceIds);
     draft.faces.forEach((corners, face) => {
         const split = halves.get(face);
@@ -181,15 +181,17 @@ export const subdInsertEdgeLoop = (cage: unknown, edge: unknown, ratio: unknown)
         faces.push(split[0]);
         const id = nextFaceId(derivedId(draft.faceIds[face]!, LOOP_FACE_MARK));
         extra.push([split[1], id]);
+        faceOrigins.set(id, face);
         tagLike(draft.tags, draft.faceIds[face]!, id);
     });
-    const edgeOfIds = (a: string, b: string): number => edgeOf(checked.pointIndex.get(a)!, checked.pointIndex.get(b)!);
     return finishedCage({
         ...draft,
         points,
         pointIds,
+        pointOrigins,
+        faceOrigins,
         faces: [...faces, ...extra.map(([corners]) => corners)],
         faceIds: [...faceIds, ...extra.map(([, id]) => id)],
-        creases: splitCreases(draft.creases, splitIds, edgeOfIds),
+        creases: splitCreases(checked, draft.creases, splitIds),
     }, INSERT_LOOP);
 };

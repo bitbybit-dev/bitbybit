@@ -2865,7 +2865,7 @@ describe("DrawHelper unit tests", () => {
             });
             
             const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-            drawHelper["materialCache"].set("error-material", mockErrorMaterial);
+            drawHelper["materialCache"].getOrCreate("error-material", () => mockErrorMaterial);
             
             drawHelper.dispose();
             

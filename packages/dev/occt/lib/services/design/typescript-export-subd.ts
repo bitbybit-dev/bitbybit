@@ -20,6 +20,7 @@ export function cageCode(cage: Models.OCCT.DesignSubdCage, code: Code): string {
         ...(cage.corners === undefined ? [] : [`corners: ${text(cage.corners)}`]),
         ...(cage.tags === undefined ? [] : [`tags: ${text(cage.tags)}`]),
         ...(cage.symmetry === undefined ? [] : [`symmetry: { origin: ${code(cage.symmetry.origin)}, normal: ${code(cage.symmetry.normal)} }`]),
+        ...(cage.uvs === undefined ? [] : [`uvs: ${text(cage.uvs)}`]),
     ];
     return `{ ${fields.join(", ")} }`;
 }

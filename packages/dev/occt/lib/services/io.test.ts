@@ -975,6 +975,17 @@ describe("OCCT io unit tests", () => {
         const isGlb = (result: Uint8Array): boolean =>
             result.length > 4 && String.fromCharCode(result[0]!, result[1]!, result[2]!, result[3]!) === "glTF";
 
+        const trianglesOf = (glb: Uint8Array): number => {
+            const jsonLength = new DataView(glb.buffer, glb.byteOffset).getUint32(12, true);
+            const document = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLength))) as {
+                accessors: { count: number }[];
+                meshes: { primitives: { indices: number }[] }[];
+            };
+            return document.meshes
+                .flatMap(mesh => mesh.primitives)
+                .reduce((sum, primitive) => sum + document.accessors[primitive.indices]!.count / 3, 0);
+        };
+
         it("should convert a model handed over as text", () => {
             // Act
             const result = io.convertStepToGltfAdvanced({
@@ -1009,6 +1020,28 @@ describe("OCCT io unit tests", () => {
 
             // Assert
             expect(isGlb(result)).toBe(true);
+        });
+
+        it("should mesh a small part finer in a run of its own than beside a large one, with precision relative to size", () => {
+            // Arrange
+            const small = solid.createSphere({ radius: 1, center: [0, 0, 0] });
+            const large = solid.createSphere({ radius: 100, center: [500, 0, 0] });
+            const both = occHelper.converterService.makeCompound({ shapes: [small, large] });
+            const step = io.saveShapeSTEP({ shape: both, adjustYtoZ: false, fileName: "both.step" });
+            const convert = (faceCountThreshold: number): Uint8Array => io.convertStepToGltfAdvanced({
+                ...new Inputs.OCCT.ConvertStepToGltfAdvancedDto(step),
+                meshRelative: true,
+                faceCountThreshold
+            });
+
+            // Act
+            const together = trianglesOf(convert(-1));
+            const apart = trianglesOf(convert(1));
+
+            // Assert
+            expect(together).toBeGreaterThan(0);
+            expect(apart).toBeGreaterThan(together);
+            [small, large, both].forEach(shape => shape.delete());
         });
 
         it("should refuse a File, which only the worker layer knows how to unwrap", () => {

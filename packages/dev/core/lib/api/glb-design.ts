@@ -5,22 +5,29 @@ import { millimetresPerUnitOf } from "@bitbybit-dev/base/lib/api/services/helper
 import { vertexTangentsInto } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-tangents";
 import { DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
 import {
-    ALIGNMENT, ARRAY_BUFFER, CHANNEL_MAX, CLAMP_TO_EDGE, ELEMENT_ARRAY_BUFFER, EMISSIVE_STRENGTH, FLOAT, GENERATOR, IDENTITY, IMAGE_KINDS, LINEAR, LINEAR_MIPMAP_LINEAR, MATERIALS_VARIANTS,
+    ALIGNMENT, ARRAY_BUFFER, CHANNEL_MAX, CLAMP_TO_EDGE, ELEMENT_ARRAY_BUFFER, EMISSIVE_STRENGTH, FLOAT, GENERATOR, HIDDEN_DECAL, IDENTITY, IMAGE_KINDS, LINEAR, LINEAR_MIPMAP_LINEAR, MATERIALS_VARIANTS,
     MATRIX_SIZE, MILLIMETRES_PER_METRE, POSITION_SIZE, REPEAT, ROOT_NAME, SHORT_INDEX_LIMIT, TANGENT_SIZE, TEXTURE_BASISU, UNSIGNED_INT, UNSIGNED_SHORT, UV_SIZE, Z_UP_TO_Y_UP,
 } from "./glb-design.constants";
 import { lookGroupsOf, lookMeshesOf } from "./draw-appearance";
+import { lookUnwrapsOf } from "./draw-unwraps";
 import type { FaceLook, LookGroup, LookMesh, LookMeshSource } from "./draw-appearance";
-import { ktx2TwinOf, lookImagesOf, lookMapsKeyOf } from "./draw-look-maps";
+import { lookKey, looksOfFaces } from "./draw-face-looks";
+import { lookUvsOf } from "./draw-look-maps";
+import { ktx2TwinOf, lookImagesOf } from "./draw-look-maps-images";
+import { lookMapsKeyOf } from "./draw-look-maps-keys";
+import { facesOfLooks, mappedFacesOf } from "./look-mesh-faces";
 import { decalMeshesOf } from "./draw-decals";
 import type { DecalMesh } from "./draw-decals-types";
-import { decalFontUrlsOf, decalTextPngOf, imageDecalOf, pngLinkOf } from "./decal-text";
+import { decalFontUrlsOf } from "./decal-text";
 import type { ImageDecal } from "./decal-text-types";
+import { placedDecalsOf, withDrawnDecals, withShownDecals } from "./glb-decals";
 import { checkDrawableMesh } from "./mesh-checks";
 import type { GlbDesign, GlbDesignComponent, GlbDesignImageUse, GlbDesignPart, GlbDesignVariantPart } from "./glb-design-types";
 import type {
     DressedGroup, NamedDressing, GltfAccessor, GltfBounds, GltfBufferView, GltfImageOut, GltfImageSource, GltfMaterial, GltfMeshOut, GltfNodeOut, GltfPrimitive, GltfSamplerOut, GltfTextureInfo,
     GltfTextureOut, ImageKind,
 } from "./glb-gltf-types";
+import type * as Inputs from "./inputs";
 import type * as Models from "./models";
 
 function bytesOf(array: Float32Array | Uint16Array | Uint32Array): Uint8Array {
@@ -67,16 +74,16 @@ function imageUsesOf(maps: Models.OCCT.DesignBuiltMaps | undefined): GlbDesignIm
 }
 
 /**
- * The urls of the images a design's looks and decals draw, each once, in the order the parts and
- * their face entries give them, then the decals' images, then the fonts its text decals are drawn
- * in: the files whose bytes `designGlbOf` takes.
+ * The urls of the images the looks and decals of a design and its variants draw, each once, in the
+ * order the parts and their face entries give them, then the decals' images, then the fonts the text
+ * decals are drawn in: the files whose bytes `designGlbOf` takes. A decal of no opacity draws nothing.
  * Experimental: what it takes and returns may still change.
  * @param design - The parts of the design
  * @returns The urls
  * @beta
  */
 export function designImageUrlsOf(design: Pick<GlbDesign, "parts" | "variants">): string[] {
-    return [...new Set([...designImagesOf(design).map(image => image.url), ...decalFontUrlsOf(design.parts)])];
+    return [...new Set([...designImagesOf(design).map(image => image.url), ...decalFontUrlsOf(dressingsOf(design).map(withShownDecals))])];
 }
 
 /**
@@ -102,6 +109,22 @@ export function designKtx2TwinsOf(design: Pick<GlbDesign, "parts" | "variants">)
 }
 
 /**
+ * The sets of faces the looks of a design's parts need laid flat together, in the design and in each
+ * variant: one list per part, in the order of the parts. Mesh the parts with them as the `unwraps` of
+ * `occt.shapesToMeshes`; a mesh without them lays a look whose mapping is `unwrap` as `box` does.
+ * Experimental: what it takes and returns may still change.
+ * @param design - The parts of the design
+ * @returns The lists, each empty for a part no look of which is laid by `unwrap`
+ * @beta
+ */
+export function designUnwrapsOf(design: Pick<GlbDesign, "parts" | "variants">): Inputs.OCCT.UnwrapFacesDto[][] {
+    return design.parts.map(part => {
+        const worn = (design.variants ?? []).flatMap(variant => variant.parts.filter(each => each.id === part.id));
+        return lookUnwrapsOf([part, ...worn].map(each => each.appearance));
+    });
+}
+
+/**
  * The PNG and JPEG images a design's looks and decals draw that the texture library keeps no KTX2
  * twin of (`ktx2TwinOf`), each once in the order `designImageUrlsOf` gives them, with what it is
  * drawn as where it first appears. They are the images a caller compresses for the GPU itself and
@@ -124,10 +147,14 @@ export function designKtx2SourcesOf(design: Pick<GlbDesign, "parts" | "variants"
     return [...sources.values()];
 }
 
+function dressingsOf(design: Pick<GlbDesign, "parts" | "variants">): (GlbDesignPart | GlbDesignVariantPart)[] {
+    return [...design.parts, ...(design.variants ?? []).flatMap(variant => variant.parts)];
+}
+
 function designImageUsesOf(design: Pick<GlbDesign, "parts" | "variants">): GlbDesignImageUse[] {
-    const parts = [...design.parts, ...(design.variants ?? []).flatMap(variant => variant.parts)];
-    const looks = parts.flatMap(part => [part.appearance, ...part.appearance?.faces ?? []].flatMap(look => imageUsesOf(look?.maps)));
-    const decals = design.parts.flatMap(part => (part.appearance?.decals ?? []).flatMap((decal): GlbDesignImageUse[] => decal.image === undefined ? [] : [{ image: decal.image, use: "decal" }]));
+    const dressings = dressingsOf(design).map(withShownDecals);
+    const looks = dressings.flatMap(part => [part.appearance, ...part.appearance?.faces ?? []].flatMap(look => imageUsesOf(look?.maps)));
+    const decals = dressings.flatMap(part => (part.appearance?.decals ?? []).flatMap((decal): GlbDesignImageUse[] => decal.image === undefined ? [] : [{ image: decal.image, use: "decal" }]));
     return [...looks, ...decals];
 }
 
@@ -135,55 +162,26 @@ function designImagesOf(design: Pick<GlbDesign, "parts" | "variants">): Models.O
     return designImageUsesOf(design).map(entry => entry.image);
 }
 
-function fontBytesOf(text: Models.OCCT.DesignBuiltDecalText, images: ReadonlyMap<string, Uint8Array> | undefined): Uint8Array | undefined {
-    if (text.font === undefined) {
-        return undefined;
-    }
-    const bytes = images?.get(text.font.url);
-    if (bytes === undefined) {
-        throw new Error(`The font ${text.font.url} has no bytes to read`);
-    }
-    return bytes;
-}
-
-function withTextImages(design: GlbDesign): GlbDesign {
-    if (!design.parts.some(part => (part.appearance?.decals ?? []).some(decal => decal.text !== undefined))) {
-        return design;
-    }
-    const images = new Map(design.images ?? []);
-    const drawnDecalOf = (decal: Models.OCCT.DesignBuiltDecal): Models.OCCT.DesignBuiltDecal => {
-        if (decal.text === undefined) {
-            return decal;
-        }
-        const png = decalTextPngOf(decal.text, decal.size, fontBytesOf(decal.text, design.images));
-        const url = pngLinkOf(png);
-        images.set(url, png);
-        return imageDecalOf(decal, { url });
-    };
-    const parts = design.parts.map(part => part.appearance?.decals === undefined ? part : { ...part, appearance: { ...part.appearance, decals: part.appearance.decals.map(drawnDecalOf) } });
-    return { ...design, parts, images };
-}
-
-function placementKeyOf(look: FaceLook): string {
+function placementKeyOf({ look, unwrap }: LookGroup): string {
     if (look.maps === undefined) {
         return "";
     }
     const { size, rotation, offset } = look.maps;
-    return lookMapsKeyOf({ mapping: look.mapping, maps: { size, ...(rotation === undefined ? {} : { rotation }), ...(offset === undefined ? {} : { offset }) } });
+    return (unwrap ?? "") + lookMapsKeyOf({ mapping: look.mapping, maps: { size, ...(rotation === undefined ? {} : { rotation }), ...(offset === undefined ? {} : { offset }) } });
 }
 
 function dressedGroupsOf(dressings: readonly (readonly LookGroup[])[]): DressedGroup[] {
-    const groupOfFace = dressings.map(groups => new Map(groups.flatMap(group => group.faces.map(face => [face, group] as const))));
+    const groupOfFace = dressings.map(groups => new Map(groups.flatMap((group, at) => group.faces.map(face => [face, at] as const))));
     const dressed = new Map<string, DressedGroup>();
     for (const group of dressings[0]!) {
         for (const face of group.faces) {
             const worn = groupOfFace.map(groups => groups.get(face)!);
-            const key = JSON.stringify(worn.map(each => each.key));
+            const key = worn.join();
             const known = dressed.get(key);
             if (known) {
                 known.group.faces.push(face);
             } else {
-                dressed.set(key, { group: { key, look: group.look, faces: [face] }, dressings: worn });
+                dressed.set(key, { group: { ...group, faces: [face] }, dressings: worn.map((at, dressing) => dressings[dressing]![at]!) });
             }
         }
     }
@@ -199,20 +197,18 @@ function textureInfoOf(index: number, texCoord: number): GltfTextureInfo {
 }
 
 function materialNamesOf(design: GlbDesign): Map<string, string> {
-    const dressings = [...design.parts, ...(design.variants ?? []).flatMap(variant => variant.parts)];
-    return new Map(dressings.flatMap(dressing => dressing.material?.name === undefined ? [] : [[dressing.material.id, dressing.material.name] as const]));
+    return new Map(dressingsOf(design).flatMap(dressing => dressing.material?.name === undefined ? [] : [[dressing.material.id, dressing.material.name] as const]));
 }
 
 function lookNamesOf(part: GlbDesignPart, faceColor: string, materialNames: ReadonlyMap<string, string>): Map<string, string> {
     const names = new Map<string, string>();
-    const appearance = part.appearance;
+    const entries = part.appearance?.faces ?? [];
+    const { base, ofFace } = looksOfFaces(part.appearance === undefined ? undefined : { ...part.appearance, faces: entries.map((entry, index) => ({ ...entry, indexes: [index] })) }, faceColor);
     const partName = part.material?.name ?? part.material?.id ?? part.name;
-    (appearance?.faces ?? []).forEach((entry, index) => {
-        const [group] = lookGroupsOf({ ...appearance!, faces: [{ ...entry, indexes: [0] }] }, [0], faceColor);
-        names.set(group!.key, entry.material === undefined ? `${part.name} faces ${index + 1}` : materialNames.get(entry.material) ?? entry.material);
+    entries.forEach((entry, index) => {
+        names.set(lookKey(ofFace.get(index)!), entry.material === undefined ? `${part.name} faces ${index + 1}` : materialNames.get(entry.material) ?? entry.material);
     });
-    const [base] = lookGroupsOf(appearance === undefined ? undefined : { ...appearance, faces: [] }, [0], faceColor);
-    names.set(base!.key, partName);
+    names.set(lookKey(base), partName);
     return names;
 }
 
@@ -226,11 +222,11 @@ class GlbWriter {
     readonly meshes: GltfMeshOut[] = [];
     readonly extensionsUsed = new Set<string>();
     readonly extensionsRequired = new Set<string>();
-    private readonly pieces: Uint8Array[] = [];
-    private byteLength = 0;
+    readonly pieces: Uint8Array[] = [];
+    byteLength = 0;
     private readonly materialOfKey = new Map<string, number>();
     private readonly textureOfKey = new Map<string, number>();
-    private readonly imageOfKey = new Map<string, GltfImageSource>();
+    private readonly imageOfBytes = new Map<Uint8Array, GltfImageSource>();
     private readonly samplerOfWrap = new Map<number, number>();
     private readonly meshOfPart = new Map<string, number | undefined>();
     private readonly parts: ReadonlyMap<string, GlbDesignPart>;
@@ -243,16 +239,6 @@ class GlbWriter {
         this.materialNames = materialNamesOf(design);
         this.variantParts = (design.variants ?? []).map(variant => new Map(variant.parts.map(part => [part.id, part])));
         this.faceColor = design.faceColor ?? DEFAULT_COLORS.FACE;
-    }
-
-    binary(): Uint8Array {
-        const result = new Uint8Array(this.byteLength);
-        let at = 0;
-        for (const piece of this.pieces) {
-            result.set(piece, at);
-            at += piece.length;
-        }
-        return result;
     }
 
     meshOf(partId: string, owner: string): number | undefined {
@@ -281,7 +267,8 @@ class GlbWriter {
         const looks = lookMeshesOf(mesh, dressed.map(each => each.group)).flatMap((look, at) => look.indices.length === 0
             ? []
             : [this.primitiveOf(mesh, look, dressed[at]!.dressings.map((group, dressing) => ({ group, name: names[dressing]!.get(group.key) ?? part.name })))]);
-        const primitives = [...looks, ...decalMeshesOf(mesh, part.appearance?.decals, false).map(decal => this.decalPrimitiveOf(decal))];
+        const decals = placedDecalsOf(dressings).flatMap(({ first, worn }) => decalMeshesOf(mesh, [first], false).map(decal => this.decalPrimitiveOf(decal, worn)));
+        const primitives = [...looks, ...decals];
         if (primitives.length === 0) {
             return undefined;
         }
@@ -298,12 +285,12 @@ class GlbWriter {
         const placements: string[] = [];
         const placedUvs: Float32Array[] = [];
         const texCoordOf = (group: LookGroup): number => {
-            const placement = placementKeyOf(group.look);
+            const placement = placementKeyOf(group);
             if (placement.length === 0) {
                 return 0;
             }
             if (!placements.includes(placement)) {
-                const uvs = group === dressings[0]!.group ? look.uvs : lookMeshesOf(mesh, [{ ...look.group, look: group.look }])[0]!.uvs;
+                const uvs = group === dressings[0]!.group ? look.uvs : this.uvsWorn(mesh, { ...group, faces: look.group.faces });
                 attributes[`TEXCOORD_${placements.length}`] = this.accessor(uvs!, "VEC2", ARRAY_BUFFER);
                 placements.push(placement);
                 placedUvs.push(uvs!);
@@ -321,43 +308,66 @@ class GlbWriter {
             const tangents = vertexTangentsInto(look.positions, look.normals, placedUvs[texCoord!]!, look.indices, new Float32Array(vertices * TANGENT_SIZE));
             attributes["TANGENT"] = this.accessor(tangents, "VEC4", ARRAY_BUFFER);
         }
-        const indices = vertices < SHORT_INDEX_LIMIT ? Uint16Array.from(look.indices) : look.indices;
+        return this.primitiveWearing(attributes, vertices, look.indices, materials);
+    }
+
+    private uvsWorn(mesh: LookMeshSource, group: LookGroup): Float32Array | undefined {
+        const [faces] = facesOfLooks(mesh, [group]);
+        return lookUvsOf([mappedFacesOf(mesh, group, faces!)], false);
+    }
+
+    private primitiveWearing(attributes: Record<string, number>, vertices: number, triangles: Uint32Array, materials: readonly number[]): GltfPrimitive {
+        const indices = vertices < SHORT_INDEX_LIMIT ? Uint16Array.from(triangles) : triangles;
         const primitive: GltfPrimitive = { attributes, indices: this.accessor(indices, "SCALAR", ELEMENT_ARRAY_BUFFER), material: materials[0]! };
         if (materials.length > 1) {
             const variantsOf = new Map<number, number[]>();
-            materials.slice(1).forEach((material, variant) => variantsOf.set(material, [...variantsOf.get(material) ?? [], variant]));
+            materials.slice(1).forEach((material, variant) => {
+                const wearing = variantsOf.get(material);
+                if (wearing) {
+                    wearing.push(variant);
+                } else {
+                    variantsOf.set(material, [variant]);
+                }
+            });
             primitive.extensions = { [MATERIALS_VARIANTS]: { mappings: [...variantsOf].map(([material, variants]) => ({ material, variants })) } };
         }
         return primitive;
     }
 
-    private decalPrimitiveOf(decal: DecalMesh): GltfPrimitive {
+    private decalPrimitiveOf(decal: DecalMesh, worn: readonly (ImageDecal | undefined)[]): GltfPrimitive {
         const vertices = decal.positions.length / POSITION_SIZE;
         const attributes: Record<string, number> = {
             POSITION: this.accessor(decal.positions, "VEC3", ARRAY_BUFFER, boundsOf(decal.positions)),
             NORMAL: this.accessor(decal.normals, "VEC3", ARRAY_BUFFER),
             TEXCOORD_0: this.accessor(decal.uvs, "VEC2", ARRAY_BUFFER),
         };
-        const indices = vertices < SHORT_INDEX_LIMIT ? Uint16Array.from(decal.indices) : decal.indices;
-        return { attributes, indices: this.accessor(indices, "SCALAR", ELEMENT_ARRAY_BUFFER), material: this.decalMaterialOf(decal.decal) };
+        return this.primitiveWearing(attributes, vertices, decal.indices, worn.map(each => each === undefined ? this.hiddenDecalMaterial(decal.decal) : this.decalMaterialOf(each)));
     }
 
     private decalMaterialOf(decal: ImageDecal): number {
         const opacity = decal.opacity ?? 1;
-        const key = JSON.stringify(["decal", decal.image.url, decal.image.sha256?.toLowerCase() ?? null, opacity]);
+        const key = JSON.stringify(["decal", this.textureOf(decal.image, CLAMP_TO_EDGE), opacity]);
+        return this.decalMaterial(key, decal.id, decal.image, opacity, "BLEND");
+    }
+
+    private hiddenDecalMaterial(decal: ImageDecal): number {
+        return this.decalMaterial(HIDDEN_DECAL, HIDDEN_DECAL, decal.image, 0, "MASK");
+    }
+
+    private decalMaterial(key: string, name: string, image: Models.OCCT.DesignBuiltImage, opacity: number, alphaMode: "BLEND" | "MASK"): number {
         const known = this.materialOfKey.get(key);
         if (known !== undefined) {
             return known;
         }
         this.materials.push({
-            name: decal.id,
+            name,
             pbrMetallicRoughness: {
                 baseColorFactor: [1, 1, 1, opacity],
-                baseColorTexture: { index: this.textureOf(decal.image, CLAMP_TO_EDGE) },
+                baseColorTexture: { index: this.textureOf(image, CLAMP_TO_EDGE) },
                 metallicFactor: MATERIAL_DEFAULTS.METALNESS.DECAL,
                 roughnessFactor: MATERIAL_DEFAULTS.ROUGHNESS.DECAL,
             },
-            alphaMode: "BLEND",
+            alphaMode,
         });
         this.materialOfKey.set(key, this.materials.length - 1);
         return this.materials.length - 1;
@@ -483,14 +493,13 @@ class GlbWriter {
     }
 
     private imageOf(image: Models.OCCT.DesignBuiltImage): GltfImageSource {
-        const key = JSON.stringify([image.url, image.sha256?.toLowerCase() ?? null]);
-        const known = this.imageOfKey.get(key);
-        if (known !== undefined) {
-            return known;
-        }
         const bytes = this.design.images?.get(image.url);
         if (bytes === undefined) {
             throw new Error(`The image ${image.url} has no bytes to write`);
+        }
+        const known = this.imageOfBytes.get(bytes);
+        if (known !== undefined) {
+            return known;
         }
         const kind = imageKindOf(bytes);
         if (kind === undefined) {
@@ -499,7 +508,7 @@ class GlbWriter {
         const name = imageNameOf(image.url);
         this.images.push({ bufferView: this.view(bytes), mimeType: kind.mimeType, ...(name === undefined ? {} : { name }) });
         const made = { source: this.images.length - 1, extension: kind.extension };
-        this.imageOfKey.set(key, made);
+        this.imageOfBytes.set(bytes, made);
         return made;
     }
 }
@@ -556,7 +565,12 @@ function nodesOf(writer: GlbWriter, design: GlbDesign): GltfNodeOut[] {
     const nodes: GltfNodeOut[] = [rootOf(design)];
     const children = new Map<number, number[]>();
     const adopt = (parent: number, child: number): void => {
-        children.set(parent, [...children.get(parent) ?? [], child]);
+        const siblings = children.get(parent);
+        if (siblings) {
+            siblings.push(child);
+        } else {
+            children.set(parent, [child]);
+        }
     };
     if (design.components === undefined) {
         for (const part of design.parts) {
@@ -596,7 +610,10 @@ const listed = <T>(key: string, items: readonly T[]): Record<string, readonly T[
  * whose normal maps read two sets carries none, and viewers work tangents out. The root node stands
  * the design on glTF's Y up and scales it to metres. A part's decals follow its looks as primitives
  * of their own, laid as `decalMeshesOf` lays them, each with a blended material that draws its
- * image, the same in every variant. A text decal's text is drawn into a PNG image first, in the
+ * image. Each variant shows the decals of its own looks: one in the same place, with another image
+ * or opacity or without either, is the same primitive with another material, and a decal a look does
+ * not have, or has at no opacity, is hidden there by a material that cuts it out whole; one no look
+ * shows is left out. A text decal's text is drawn into a PNG image first, in the
  * font whose bytes `images` holds under the font's url. Decal images are read clamped at their
  * edges, and an occlusion strength is kept from 0 to 1. A part without a mesh, a component placing
  * a part the design does not have, under a parent it does not have or under itself, two components
@@ -608,10 +625,9 @@ const listed = <T>(key: string, items: readonly T[]): Record<string, readonly T[
  * @beta
  */
 export function designGlbOf(design: GlbDesign): Uint8Array {
-    const drawn = withTextImages(design);
+    const drawn = withDrawnDecals(design);
     const writer = new GlbWriter(drawn);
     const nodes = nodesOf(writer, drawn);
-    const binary = writer.binary();
     const variants = (design.variants ?? []).map(variant => ({ name: variant.name }));
     if (variants.length > 0) {
         writer.extensionsUsed.add(MATERIALS_VARIANTS);
@@ -630,8 +646,8 @@ export function designGlbOf(design: GlbDesign): Uint8Array {
         ...listed("samplers", writer.samplers),
         ...listed("accessors", writer.accessors),
         ...listed("bufferViews", writer.bufferViews),
-        ...listed("buffers", binary.length === 0 ? [] : [{ byteLength: binary.length }]),
+        ...listed("buffers", writer.byteLength === 0 ? [] : [{ byteLength: writer.byteLength }]),
         ...(variants.length === 0 ? {} : { extensions: { [MATERIALS_VARIANTS]: { variants } } }),
     };
-    return glbFileOf(json, binary);
+    return glbFileOf(json, writer.pieces);
 }

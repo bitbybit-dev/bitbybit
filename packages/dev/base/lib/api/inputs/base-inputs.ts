@@ -376,6 +376,32 @@ export namespace Base {
          * The plane the cage is meant to be mirror symmetric about, carried along unchanged.
          */
         symmetry?: SubdSymmetry | undefined;
+        /**
+         * Texture coordinates for the cage's corners, which the smooth surface carries across its
+         * faces and the edit functions carry into the cages they make. Left out, the cage has none.
+         */
+        uvs?: SubdUvs | undefined;
+    }
+
+    /**
+     * Texture coordinates on a subdivision cage: a list of coordinates and, for each face, which of them
+     * sits at each of its corners. Faces that share an edge and give its two ends the same coordinates
+     * join smoothly across it; where they give different ones, the edge is a seam and the texture is cut
+     * there. The coordinates are in image units, so 0 to 1 spans an image once. Experimental: the shape
+     * may still change.
+     * @beta
+     */
+    export interface SubdUvs {
+        /**
+         * The coordinates as [u, v] pairs.
+         */
+        coordinates: Base.Point2[];
+        /**
+         * Each face as the positions of its corners' coordinates in `coordinates`, counted from 0, in
+         * the order of the face's points. Left out, there is one coordinate per cage point, in the
+         * order of `points`, and the cage has no seams.
+         */
+        faces?: number[][] | undefined;
     }
 
     /**
@@ -426,6 +452,12 @@ export namespace Base {
          * such as `f3.0`.
          */
         quadIds: string[];
+        /**
+         * For a cage with texture coordinates, one patch of them per patch, in the order of
+         * `patches` and over the same parameters: each control point is [u, v, 0]. Left out when the
+         * cage has none.
+         */
+        uvPatches?: NurbsSurface[] | undefined;
     }
 
     /**
@@ -1485,7 +1517,9 @@ export namespace Base {
      * `cylindrical` and `spherical` wrap round the frame's Z axis and its origin, and a face that
      * closes all the way round needs its points split where the image's edges meet; `surface` scales
      * the face's own parameters to model units; `triplanar`, which a renderer blends with no
-     * coordinates, gives the `box` ones; `uv` keeps the coordinates the mesh carries.
+     * coordinates, gives the `box` ones; `uv` keeps the coordinates the mesh carries; `unwrap`,
+     * which a drawing of a kernel shape lays by flattening its faces, cut along edges, gives the
+     * `box` ones on a mesh alone.
      * @beta
      */
     export enum uvMappingEnum {
@@ -1497,6 +1531,7 @@ export namespace Base {
         surface = "surface",
         triplanar = "triplanar",
         uv = "uv",
+        unwrap = "unwrap",
     }
     /**
      * How smoothly a surface meets its neighbour across one of its sides: `position` only touches

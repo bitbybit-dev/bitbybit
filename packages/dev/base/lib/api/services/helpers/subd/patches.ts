@@ -8,13 +8,14 @@ import { distinctKnots, knotAverages } from "../nurbs/knots";
 import type { SurfaceForm } from "../nurbs/nurbs-types";
 import { clampedCurve, copyPoint, refinedCurve } from "../nurbs/refine";
 import { checkedCage } from "./cage";
+import { uvCageOf } from "./cage-uvs";
 import { smoothCornerInto, smoothSectorInto } from "./corner-smoothing";
 import { limitRules } from "./limit";
 import { coarseQuadIdsOf, coarseQuadsOf, controlGridOf, fineGridOf, finerLevels, quadLevelOf } from "./patch-grids";
 import { cornerSmoothingsOf } from "./patch-sectors";
 import { COORDINATES_3D, CUBIC_DEGREE, LABELS_PER_SPAN, MAX_PATCH_LEVELS, MAX_PATCH_POLES, PATCH_SIDES, POSITION_PATCH_LEVELS, QUAD_CORNERS, TANGENT_PATCH_LEVELS } from "./subd.constants";
 import { cornersOf, edgeCountOf, faceCountOf } from "./topology";
-import type { CornerSmoothing, PatchNet, SubdLevel, SubdTopology } from "./subd-types";
+import type { CornerSmoothing, PatchNet, SubdLevel, SubdividedPoints, SubdTopology } from "./subd-types";
 
 type Continuity = "position" | "tangent";
 
@@ -120,13 +121,8 @@ const seamsOf = (topology: SubdTopology): Inputs.Base.NurbsSeam[] => {
     return seams;
 };
 
-export const subdNurbsPatches = (cage: unknown, continuity: unknown, levels: unknown): Inputs.Base.SubdPatches => {
-    const checked = checkedCage(cage, "cage.");
-    const chosen = checkedContinuity(continuity);
-    const ids = coarseQuadIdsOf(checked.level.topology, checked.faceIds);
-    const steps = checkedPatchLevels(checked.level, quadLevelOf(checked.level.topology), chosen, levels);
-    checkedSize(ids.quadIds.length, steps);
-    const coarse = coarseQuadsOf(checked, ids);
+const patchSurfacesOf = (cage: SubdividedPoints, chosen: Continuity, steps: number): [Inputs.Base.NurbsSurface[], SubdTopology] => {
+    const coarse = coarseQuadsOf(cage);
     const { topology } = coarse.level;
     const fine = finerLevels(coarse.level, coarse.positions, steps);
     const fineLevel = fine.levels[steps]!;
@@ -142,5 +138,20 @@ export const subdNurbsPatches = (cage: unknown, continuity: unknown, levels: unk
         return net;
     });
     smoothings.forEach((smoothing) => smoothInto(nets, smoothing, LABELS_PER_SPAN * span));
-    return { patches: nets.map((net) => surfaceOfNet(net, span)), seams: seamsOf(topology), faceIds: [...coarse.faceIds], quadIds: [...coarse.quadIds] };
+    return [nets.map((net) => surfaceOfNet(net, span)), topology];
+};
+
+export const subdNurbsPatches = (cage: unknown, continuity: unknown, levels: unknown): Inputs.Base.SubdPatches => {
+    const checked = checkedCage(cage, "cage.");
+    const chosen = checkedContinuity(continuity);
+    const ids = coarseQuadIdsOf(checked.level.topology, checked.faceIds);
+    const steps = checkedPatchLevels(checked.level, quadLevelOf(checked.level.topology), chosen, levels);
+    checkedSize(ids.quadIds.length, steps);
+    const [patches, topology] = patchSurfacesOf(checked, chosen, steps);
+    const network = { patches, seams: seamsOf(topology), faceIds: [...ids.faceIds], quadIds: [...ids.quadIds] };
+    if (checked.uvs === undefined) {
+        return network;
+    }
+    const [uvPatches] = patchSurfacesOf(uvCageOf(checked, checked.uvs), chosen, steps);
+    return { ...network, uvPatches };
 };

@@ -2,10 +2,9 @@ import type * as Inputs from "../../../inputs";
 import { InputError } from "../../../kernel-calls";
 import { checkedPoint } from "../geometry/input-checks";
 import { isRecord } from "./cage";
-import { checkedIdList, shownId, tagIdsOf } from "./ids";
-import { NO_EDGE } from "./subd.constants";
+import { checkedEnds, checkedIdList, checkedIdOf, tagIdsOf } from "./ids";
 import { edgeBetween } from "./topology";
-import type { CheckedCage, OrientedEdge } from "./subd-types";
+import type { CheckedCage, OrientedEdge, SubdEdge } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 
@@ -35,34 +34,18 @@ export const checkedPointList = (ids: unknown, checked: CheckedCage, property: s
     return checkedIdList(ids, checked.pointIndex, "point", property, property);
 };
 
-export const checkedFaceId = (id: unknown, checked: CheckedCage, property: string): number => {
-    const face = typeof id === "string" ? checked.faceIndex.get(id) : undefined;
-    if (face === undefined) {
-        throw new InputError(`\`${property}\` is ${shownId(id)}, which names no face of the cage.`, property);
-    }
-    return face;
-};
+export const checkedFaceId = (id: unknown, checked: CheckedCage, property: string): number => checkedIdOf(id, checked.faceIndex, "face", property, property);
 
-export const checkedPointId = (id: unknown, checked: CheckedCage, name: string, property = name): number => {
-    const point = typeof id === "string" ? checked.pointIndex.get(id) : undefined;
-    if (point === undefined) {
-        throw new InputError(`\`${name}\` is ${shownId(id)}, which names no point of the cage.`, property);
-    }
-    return point;
-};
+export const checkedPointId = (id: unknown, checked: CheckedCage, name: string, property = name): number => checkedIdOf(id, checked.pointIndex, "point", name, property);
 
 export const checkedEdge = (value: unknown, checked: CheckedCage, name: string, property: string): OrientedEdge => {
     if (!isRecord(value)) {
         throw new InputError(`\`${name}\` is not an edge: an object with \`a\` and \`b\`, the ids of the points it joins.`, property);
     }
-    const a = checkedPointId(value["a"], checked, `${name}.a`, property);
-    const b = checkedPointId(value["b"], checked, `${name}.b`, property);
-    const edge = edgeBetween(checked.level.topology, a, b);
-    if (edge === NO_EDGE) {
-        throw new InputError(`\`${name}\` joins ${shownId(value["a"])} and ${shownId(value["b"])}, which share no edge.`, property);
-    }
-    return { a, b, edge };
+    return checkedEnds(value, checked.pointIndex, checked.level.topology, name, property);
 };
+
+export const creaseEdge = (checked: CheckedCage, { a, b }: SubdEdge): number => edgeBetween(checked.level.topology, checked.pointIndex.get(a)!, checked.pointIndex.get(b)!);
 
 export const checkedEdgeList = (value: unknown, checked: CheckedCage, property: string): OrientedEdge[] => {
     if (!Array.isArray(value)) {

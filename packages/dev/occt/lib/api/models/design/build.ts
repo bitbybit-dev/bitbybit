@@ -88,12 +88,16 @@ export interface DesignBuiltMaps {
 
 /**
  * How a look's images are laid on its faces: the `mode`, as `mesh.mappedUvs` takes it, and the
- * `frame` its projections work in; left out, the ground: normal along Y and X along X.
+ * `frame` its projections work in; left out, the ground: normal along Y and X along X. In the mode
+ * `unwrap` the faces are laid flat together, images standing upright in the frame, cut along
+ * `seams`, edges by index as `shapes.edge.getEdges` numbers them; left out, the edges to cut are
+ * found.
  * @beta
  */
 export interface DesignBuiltMapping {
     mode: `${Base.uvMappingEnum}`;
     frame?: Base.Frame;
+    seams?: number[];
 }
 
 /**
@@ -128,6 +132,17 @@ export interface DesignBuiltFaceAppearance {
 }
 
 /**
+ * The texture coordinates of faces a subdivision cage with `uvs` made: `patch` gives them over the
+ * faces' own surface parameters, each control point `[u, v, 0]`, on the faces `indexes` lists as
+ * `shapes.face.getFaces` numbers them.
+ * @beta
+ */
+export interface DesignBuiltUvPatch {
+    indexes: number[];
+    patch: Base.NurbsSurface;
+}
+
+/**
  * How a built part looks, with every expression evaluated and face and edge references resolved.
  * `edges` is there only when the part's appearance names edges. With `maps` the faces draw images,
  * laid on them as `mapping` says, `auto` when it is left out.
@@ -157,6 +172,12 @@ export interface DesignBuiltAppearance {
      * @beta
      */
     decals?: DesignBuiltDecal[];
+    /**
+     * Where the faces a subdivision cage with texture coordinates made take theirs, when a look lays
+     * images by `uv` mapping.
+     * @beta
+     */
+    uvPatches?: DesignBuiltUvPatch[];
 }
 
 /**

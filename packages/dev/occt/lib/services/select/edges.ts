@@ -4,9 +4,10 @@ import type { MathBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
-import { checkedShape, withIndexesInRange } from "../base/input-checks";
-import { massesAndCentres } from "../base/kernel-arrays";
-import { groupsAreLevels, groupsInOrder, levelsInOrder, nearestInOrder, TIE_LEVEL } from "./tie-order";
+import { checkedShape, indexesWithin, withIndexesInRange } from "../base/input-checks";
+import { released } from "../base/release";
+import { nearestOf } from "./nearest";
+import { groupsAreLevels, groupsInOrder, levelsInOrder, TIE_LEVEL } from "./tie-order";
 
 const CURVE_TYPES: readonly Inputs.OCCT.curveTypeEnum[] = [
     Inputs.OCCT.curveTypeEnum.line,
@@ -156,8 +157,12 @@ export class OCCTSelectEdges {
         const shape = checkedShape(resolved.shape);
         const point = checkedPoint(resolved.point, "point");
         const count = checkedCount(resolved.count, "count");
-        const chosen = Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectEdgesNearest(shape, among, point, Infinity)));
-        return chosen.length < 2 ? chosen : nearestInOrder(chosen, point, count, indexes => this.centresOf(shape, indexes), resolved.indexes);
+        const edges = this.occ.EdgesOf(shape, true);
+        return released(edges, () => {
+            const among = resolved.indexes === undefined ? edges.map((_, index) => index) : indexesWithin(checkedIndexes(resolved.indexes, "indexes"), "indexes", "edges", edges.length);
+            const candidates = among.filter(index => !this.occ.BRep_Tool_Degenerated(edges[index]!));
+            return nearestOf({ occ: this.occ, elements: edges, candidates, measure: elements => this.occ.LinearPropertiesOfEach(elements) }, point, count);
+        });
     }
 
     /**
@@ -366,15 +371,6 @@ export class OCCTSelectEdges {
         const groupedAt = (level: number): number[][] => this.chosen<Int32Array[]>(resolved.indexes, [], among => this.occ.SelectEdgesGroupedAlong(shape, among, direction, level)).map(group => Array.from(group));
         const groups = groupedAt(tolerance);
         return groupsInOrder(groups, groupsAreLevels(tolerance) || groups.every(group => group.length < 2) ? groups : groupedAt(TIE_LEVEL), resolved.indexes);
-    }
-
-    private centresOf(shape: TopoDS_Shape, indexes: readonly number[]): Inputs.Base.Point3[] {
-        const edges = this.occ.EdgesOf(shape, true);
-        try {
-            return massesAndCentres(this.occ.LinearPropertiesOfEach(indexes.map(index => edges[index]!))).map(properties => properties.centre);
-        } finally {
-            edges.forEach(edge => edge.delete());
-        }
     }
 
     private chosen<T>(indexes: number[] | undefined, nothing: T, choose: (among: number[]) => T): T {

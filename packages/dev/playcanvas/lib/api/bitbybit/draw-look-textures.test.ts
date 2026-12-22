@@ -29,6 +29,16 @@ const floorBuffers = (): Inputs.OCCT.DecomposedMeshBuffersDto => {
     return meshBuffersOf(mesh);
 };
 
+interface DrawnInputs {
+    shapes: unknown[];
+    unwraps?: Inputs.OCCT.UnwrapFacesDto[][];
+}
+
+const floorLaidFlat = (sets: Inputs.OCCT.UnwrapFacesDto[] | undefined): Inputs.OCCT.DecomposedMeshBuffersDto => sets === undefined ? floorBuffers() : {
+    ...floorBuffers(),
+    unwraps: sets.map(({ id }) => ({ id, faces: [0], uvs: [Float32Array.from([3, 0, 5, 0, 5, 2, 3, 2])], pieces: [0], pieceCount: 1, overlapping: [], seams: [], width: 5, height: 2 })),
+};
+
 const shapeA: Inputs.OCCT.TopoDSShapePointer = { hash: 101, type: "occ-shape" };
 const shapeB: Inputs.OCCT.TopoDSShapePointer = { hash: 102, type: "occ-shape" };
 
@@ -83,6 +93,13 @@ const imagesMade = (): HTMLImageElement[] => {
 const broken: Models.OCCT.DesignBuiltMaps = { size: [SIDE, SIDE], baseColor: { url: "https://example.com/broken.png" }, emissive: { url: "https://example.com/broken.png" } };
 const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.DrawOcctShapeOptions(), drawTwoSided: false, drawEdges: false });
 
+type Appearance = Models.OCCT.DesignBuiltAppearance;
+
+const partOf = (id: string, appearance: Appearance): Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> => ({ id, itemKey: `${id}-item`, buildKey: `${id}-build`, name: id, body: id, shape: shapeA, shapeHash: "one-shape", faceNames: [], properties: {}, connectors: [], parameters: {}, appearance });
+const buildOf = (looks: Appearance[]): Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> => ({ parts: looks.map((look, at) => partOf(`part-${at}`, look)), report: [], issues: [], parameters: {}, units: { length: "mm", angle: "deg" }, up: "y" });
+const colored = (at: number): Appearance => ({ color: `#${at.toString(16).padStart(6, "0")}`, faces: [] });
+const lettered = (at: number): Appearance => ({ maps: linked(`TEXT${at}`), faces: [] });
+
 const surfacesOf = (root: pc.Entity): pc.MeshInstance[] => {
     const found: pc.MeshInstance[] = [];
     root.forEach(node => {
@@ -101,10 +118,17 @@ const uvsOf = (instance: pc.MeshInstance): number[] => {
     return uvs.map(value => Math.round(value * 1e6) / 1e6 + 0);
 };
 
+const drawHelperOf = (context: Context, occtWorkerManager: OCCTWorkerManager): DrawHelper => {
+    const jscadWorkerManager = new JSCADWorkerManager();
+    return new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
+};
+
 describe("drawing shapes whose looks draw images in PlayCanvas", () => {
     let app: pc.AppBase;
     let draw: Draw;
     let drawHelper: DrawHelper;
+    let occtWorkerManager: OCCTWorkerManager;
+    let workerCall: Mock;
     let context: Context;
 
     beforeEach(() => {
@@ -118,11 +142,10 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         context = new Context();
         context.app = app;
         context.scene = app.root;
-        const jscadWorkerManager = new JSCADWorkerManager();
-        const occtWorkerManager = new OCCTWorkerManager();
-        drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
+        occtWorkerManager = new OCCTWorkerManager();
+        drawHelper = drawHelperOf(context, occtWorkerManager);
         draw = new Draw(drawHelper, context, new Tag(context), testLook());
-        const workerCall: Mock = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => floorBuffers())));
+        workerCall = vi.fn((_method: string, inputs: DrawnInputs) => Promise.resolve(inputs.shapes.map((_shape, index) => floorLaidFlat(inputs.unwraps?.[index]))));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });
 
@@ -130,6 +153,20 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         app.destroy();
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
+    });
+
+    it("should lay images whose mapping is unwrap by the faces the worker lays flat, and ask for none otherwise", async () => {
+        // Arrange
+        const lookOf = (mode: "unwrap" | "box"): Models.OCCT.DesignBuiltAppearance => ({ maps: wood, mapping: { mode }, faces: [] });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: lookOf("unwrap") }, options: options() });
+        const plain = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: lookOf("box") }, options: options() });
+
+        // Assert
+        expect(uvsOf(surfacesOf(drawn)[0]!)).toStrictEqual([1.5, 0, 2.5, 0, 2.5, 1, 1.5, 1]);
+        expect(uvsOf(surfacesOf(plain)[0]!)).toStrictEqual([0, 0, 1, 0, 1, -1, 0, -1]);
+        expect(workerCall.mock.calls.map(([, inputs]) => (inputs as DrawnInputs).unwraps)).toStrictEqual([[[{ id: "[null,null,null]" }]], undefined]);
     });
 
     it("should lay the images' coordinates on the faces and put each image in its slot, read without a flip", async () => {
@@ -290,6 +327,33 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         expect(app.assets.list()).toStrictEqual([]);
     });
 
+    it("should share a twin between the drawers of one application, and let it go with the last of them", async () => {
+        // Arrange
+        context.readsKtx2 = true;
+        const twins = twinAssetsOf(app);
+        const otherHelper = drawHelperOf(context, occtWorkerManager);
+        const otherDraw = new Draw(otherHelper, context, new Tag(context), testLook());
+        const entity = { shape: shapeA, appearance: { maps: { size: [SIDE, SIDE], baseColor: oak.baseColor! } satisfies Models.OCCT.DesignBuiltMaps, faces: [] } };
+        await draw.drawAnyAsync({ entity, options: options() });
+        const kept = await otherDraw.drawAnyAsync({ entity, options: options() });
+        const asked = twins.asked.length;
+        twins.deliver(twins.asked[0]);
+        const twin = twins.asked[0]!.resource as pc.Texture;
+        await vi.waitFor(() => expect(materialOf(kept).diffuseMap).toBe(twin));
+        const destroyed = vi.spyOn(twin, "destroy");
+
+        // Act
+        drawHelper.dispose();
+        const destroyedByFirst = destroyed.mock.calls.length;
+        otherHelper.dispose();
+
+        // Assert
+        expect(asked).toBe(1);
+        expect(destroyedByFirst).toBe(0);
+        expect(destroyed).toHaveBeenCalledTimes(1);
+        expect(app.assets.list()).toStrictEqual([]);
+    });
+
     it("should leave alone a material the cache let go of before the twin loaded", async () => {
         // Arrange
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -301,8 +365,9 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         const red = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#ff0000", maps, faces: [] } }, options: options() });
         const blue = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { color: "#0000ff", maps, faces: [] } }, options: options() });
         const evicted = materialOf(red);
+        red.remove();
         for (let filler = materialCache.size; filler < CACHE_CONFIG.MAX_MATERIALS; filler++) {
-            materialCache.set(`filler-${filler}`, new pc.StandardMaterial());
+            materialCache.getOrCreate(`filler-${filler}`, () => new pc.StandardMaterial());
         }
         await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { color: "#123456", faces: [] } }, options: options() });
         const updated = vi.spyOn(evicted, "update");
@@ -351,8 +416,9 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: { size: [SIDE, SIDE], baseColor: { url: "https://example.com/solo.png" } }, faces: [] } }, options: options() });
         const texture = materialOf(drawn).diffuseMap!;
         const destroyed = vi.spyOn(texture, "destroy");
+        drawn.remove();
         for (let filler = materialCache.size; filler < CACHE_CONFIG.MAX_MATERIALS; filler++) {
-            materialCache.set(`filler-${filler}`, new pc.StandardMaterial());
+            materialCache.getOrCreate(`filler-${filler}`, () => new pc.StandardMaterial());
         }
 
         // Act
@@ -367,27 +433,34 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
         // Arrange
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
         drawHelper["materialCache"].clear();
-        await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked("QUFBQQ=="), faces: [] } }, options: options() });
-        const kept = drawHelper["dataLinkMaterials"].size;
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked("QUFBQQ=="), faces: [] } }, options: options() });
+        drawn.remove();
+        const kept = drawHelper["materialCache"]["dataLinked"].size;
         for (let filler = drawHelper["materialCache"].size; filler < CACHE_CONFIG.MAX_MATERIALS; filler++) {
-            drawHelper["materialCache"].set(`filler-${filler}`, new pc.StandardMaterial());
+            drawHelper["materialCache"].getOrCreate(`filler-${filler}`, () => new pc.StandardMaterial());
         }
 
         // Act
         drawHelper["getOrCreateMaterial"]("#eeeeee", 1, 0, () => new pc.StandardMaterial());
+        await Promise.resolve();
 
         // Assert
-        expect([kept, drawHelper["dataLinkMaterials"].size]).toStrictEqual([1, 0]);
+        expect([kept, drawHelper["materialCache"]["dataLinked"].size]).toStrictEqual([1, 0]);
     });
 
     it("should let go of the material of the data-link image asked for longest ago once more such materials are kept than allowed, with its texture", async () => {
         // Arrange
-        const drawLinked = async (text: string): Promise<pc.StandardMaterial> => materialOf(await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() }));
+        const drawLinked = async (text: string): Promise<pc.StandardMaterial> => {
+            const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() });
+            const material = materialOf(drawn);
+            drawn.remove();
+            return material;
+        };
         const kept = await drawLinked("QUFBQQ==");
         const dropped = await drawLinked("QkJCQg==");
         const destroyed = { kept: vi.spyOn(kept, "destroy"), dropped: vi.spyOn(dropped, "destroy"), droppedTexture: vi.spyOn(dropped.diffuseMap!, "destroy") };
         for (let filler = 2; filler < CACHE_CONFIG.MAX_DATA_LINK_MATERIALS; filler++) {
-            drawHelper["dataLinkMaterials"].used(`filler:"data:image/png;base64,${filler}"`);
+            drawHelper["materialCache"].getOrCreate(`filler:"data:image/png;base64,${filler}"`, () => new pc.StandardMaterial());
         }
 
         // Act
@@ -396,7 +469,42 @@ describe("drawing shapes whose looks draw images in PlayCanvas", () => {
 
         // Assert
         expect([destroyed.dropped.mock.calls.length, destroyed.droppedTexture.mock.calls.length, destroyed.kept.mock.calls.length]).toStrictEqual([1, 1, 0]);
-        expect([...drawHelper["materialCache"].values()].includes(dropped)).toBe(false);
+        expect([...drawHelper["materialCache"]["materials"].values()].includes(dropped)).toBe(false);
+    });
+
+    it.each([
+        ["data-link images", lettered, CACHE_CONFIG.MAX_DATA_LINK_MATERIALS + 1],
+        ["colors", colored, CACHE_CONFIG.MAX_MATERIALS + 1],
+    ])("should keep the material of every part drawn when more of them wear their own %s than the cache keeps", async (_name, look, count) => {
+        // Arrange
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const destroyed = vi.spyOn(pc.StandardMaterial.prototype, "destroy");
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: buildOf(Array.from({ length: count }, (_, at) => look(at))), options: options() });
+
+        // Assert
+        expect(new Set(surfacesOf(drawn).map(surface => surface.material)).size).toBe(count);
+        expect(destroyed).not.toHaveBeenCalled();
+    });
+
+    it("should keep the materials of a shape still shown and of a part a rebuild keeps while the text drawn on another part changes more often than the cache keeps", async () => {
+        // Arrange
+        const shape = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { maps: linked("SHAPE"), faces: [] } }, options: options() });
+        const shapeMaterial = materialOf(shape);
+        let design = await draw.drawAnyAsync({ entity: buildOf([{ maps: linked("KEPT"), faces: [] }, lettered(0)]), options: options() });
+        const keptMaterial = materialOf(design);
+        const destroyed = vi.spyOn(pc.StandardMaterial.prototype, "destroy");
+
+        // Act
+        for (let edit = 1; edit <= CACHE_CONFIG.MAX_DATA_LINK_MATERIALS + 1; edit++) {
+            design = await draw.drawAnyAsync({ entity: buildOf([{ maps: linked("KEPT"), faces: [] }, lettered(edit)]), options: options(), group: design });
+        }
+
+        // Assert
+        expect([materialOf(shape) === shapeMaterial, materialOf(design) === keptMaterial]).toStrictEqual([true, true]);
+        expect([shapeMaterial, keptMaterial].map(material => destroyed.mock.contexts.includes(material))).toStrictEqual([false, false]);
+        expect(destroyed).toHaveBeenCalledTimes(4);
     });
 
     it("should lay coordinates on the faces of a design build's textured part, under its instances", async () => {

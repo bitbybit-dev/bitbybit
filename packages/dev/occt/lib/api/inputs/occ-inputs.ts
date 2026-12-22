@@ -899,6 +899,53 @@ export namespace OCCT {
         [color: string]: number[];
     }
     /**
+     * Faces of a mesh laid flat together, one of its `unwraps`: their texture coordinates in model
+     * units from 0, the pieces they lie in side by side and the edges that were cut. Experimental: its
+     * shape may still change.
+     * @beta
+     */
+    export class UnwrappedFacesDto<T = number[]> {
+        /**
+         * The name the set was asked for by; present only when it had one.
+         * @optional true
+         */
+        id?: string | undefined;
+        /**
+         * The indexes of the faces, in ascending order.
+         */
+        faces!: number[];
+        /**
+         * The texture coordinates of each face of `faces` in model units, u to the right and v down, one
+         * vertex after another in the order of the face's `vertexCoord`.
+         */
+        uvs!: T[];
+        /**
+         * The piece each face of `faces` lies in, counting from 0, or -1 for a face without triangles.
+         * Faces of one piece run on across the edges they share.
+         */
+        pieces!: number[];
+        /**
+         * How many pieces there are.
+         */
+        pieceCount!: number;
+        /**
+         * The pieces that lie over themselves, where the texture shows twice; more cuts would open them.
+         */
+        overlapping!: number[];
+        /**
+         * The indexes of the edges that were cut, in ascending order.
+         */
+        seams!: number[];
+        /**
+         * How wide the pieces lie together, in model units.
+         */
+        width!: number;
+        /**
+         * How high the pieces lie together, in model units.
+         */
+        height!: number;
+    }
+    /**
      * The triangle mesh of a shape as `shapeToMesh` returns it: one entry per face with its triangles,
      * one per edge with its points, and the vertex points, ready for drawing.
      */
@@ -931,6 +978,12 @@ export namespace OCCT {
          * @optional true
          */
         isoCurveList?: Base.Point3[][] | undefined;
+        /**
+         * The sets of faces laid flat together, one entry per set asked for. Present only when asked for.
+         * @optional true
+         * @beta
+         */
+        unwraps?: UnwrappedFacesDto[] | undefined;
     }
 
     /**
@@ -1194,6 +1247,12 @@ export namespace OCCT {
          * @optional true
          */
         isoCurveList?: Base.Point3[][] | undefined;
+        /**
+         * The sets of faces laid flat together, one entry per set asked for. Present only when asked for.
+         * @optional true
+         * @beta
+         */
+        unwraps?: UnwrappedFacesDto<Float32Array>[] | undefined;
     }
     /**
      * A list of shapes for the methods that take several at once, such as `shapes.face.getFacesAreas`
@@ -8956,11 +9015,58 @@ export namespace OCCT {
         internal?: boolean | undefined = false;
     }
     /**
+     * Faces of a shape to lay flat together as texture coordinates, and the edges to cut so that they
+     * open, for `shapeToMesh` and `shapesToMeshes`. Experimental: the inputs may still change.
+     * @beta
+     */
+    export class UnwrapFacesDto {
+        constructor(faces?: number[], exceptFaces?: number[], seams?: number[], frame?: Base.Frame, id?: string) {
+            if (faces !== undefined) { this.faces = faces; }
+            if (exceptFaces !== undefined) { this.exceptFaces = exceptFaces; }
+            if (seams !== undefined) { this.seams = seams; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (id !== undefined) { this.id = id; }
+        }
+        /**
+         * The faces by index, in the order `shapes.face.getFaces` uses. Left out, every face; an index
+         * the shape has no face at is passed over.
+         * @default undefined
+         * @optional true
+         */
+        faces?: number[] | undefined;
+        /**
+         * Faces to leave out of the set, by index.
+         * @default undefined
+         * @optional true
+         */
+        exceptFaces?: number[] | undefined;
+        /**
+         * The edges to cut, by index, as `shapes.edge.getEdges` orders them. Left out, they are found so
+         * that nothing stretches where the shape allows it; an empty list cuts none.
+         * @default undefined
+         * @optional true
+         */
+        seams?: number[] | undefined;
+        /**
+         * The frame images stand upright in, in the shape's coordinates: its normal is up, its direction
+         * right on a level face. Left out, the Y-up ground; its origin moves nothing.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+        /**
+         * A name for the set, given back with its layout.
+         * @default undefined
+         * @optional true
+         */
+        id?: string | undefined;
+    }
+    /**
      * A shape and meshing settings for `shapeToMesh`, which triangulates the shape for drawing, and can
-     * add each face's iso curves and a surface analysis value at every vertex.
+     * add each face's iso curves, a surface analysis value at every vertex and faces laid flat together.
      */
     export class ShapeToMeshDto<T> {
-        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum) {
+        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[]) {
             if (shape !== undefined) { this.shape = shape; }
             if (precision !== undefined) { this.precision = precision; }
             if (adjustYtoZ !== undefined) { this.adjustYtoZ = adjustYtoZ; }
@@ -8976,6 +9082,7 @@ export namespace OCCT {
             if (relativeDeflection !== undefined) { this.relativeDeflection = relativeDeflection; }
             if (precisionShare !== undefined) { this.precisionShare = precisionShare; }
             if (upAxis !== undefined) { this.upAxis = upAxis; }
+            if (unwraps !== undefined) { this.unwraps = unwraps; }
         }
         /**
          * The shape to triangulate.
@@ -9083,6 +9190,14 @@ export namespace OCCT {
          * @default [0, 1, 0]
          */
         draftDirection?: Base.Vector3 | undefined = [0, 1, 0];
+        /**
+         * Sets of faces to lay flat together as texture coordinates, each answered in the mesh's
+         * `unwraps`. Left out, none are.
+         * @default undefined
+         * @optional true
+         * @beta
+         */
+        unwraps?: UnwrapFacesDto[] | undefined;
     }
     /**
      * A shape and meshing settings for `shapeFacesToPolygonPoints`, which returns every triangle of the
@@ -9159,10 +9274,10 @@ export namespace OCCT {
     }
     /**
      * Shapes and meshing settings for `shapesToMeshes`, which triangulates each shape with the same
-     * settings, iso curves and surface analysis included.
+     * settings, iso curves and surface analysis included, and lays faces of each flat as asked.
      */
     export class ShapesToMeshesDto<T> {
-        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum) {
+        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[][]) {
             if (shapes !== undefined) { this.shapes = shapes; }
             if (precision !== undefined) { this.precision = precision; }
             if (adjustYtoZ !== undefined) { this.adjustYtoZ = adjustYtoZ; }
@@ -9178,6 +9293,7 @@ export namespace OCCT {
             if (relativeDeflection !== undefined) { this.relativeDeflection = relativeDeflection; }
             if (precisionShare !== undefined) { this.precisionShare = precisionShare; }
             if (upAxis !== undefined) { this.upAxis = upAxis; }
+            if (unwraps !== undefined) { this.unwraps = unwraps; }
         }
         /**
          * The shapes to triangulate, one mesh per shape.
@@ -9285,6 +9401,14 @@ export namespace OCCT {
          * @default [0, 1, 0]
          */
         draftDirection?: Base.Vector3 | undefined = [0, 1, 0];
+        /**
+         * For each of `shapes`, in order, the sets of its faces to lay flat together as texture
+         * coordinates, answered in its mesh's `unwraps`; an empty list for none.
+         * @default undefined
+         * @optional true
+         * @beta
+         */
+        unwraps?: UnwrapFacesDto[][] | undefined;
     }
     /**
      * An assembly document and meshing settings for `docToMesh`, which triangulates its top-level
@@ -11962,6 +12086,47 @@ export namespace OCCT {
          * @step 0.0001
          */
         tolerance?: number | undefined = 1e-4;
+    }
+    /**
+     * A subdivision cage, the edges its texture is cut at and how much of the model one image spans, for
+     * `shapes.shell.unwrapSubd`.
+     * @beta
+     */
+    export class UnwrapSubdDto {
+        constructor(cage?: Base.SubdCage, seams?: Base.SubdEdge[], imageSize?: number, frame?: Base.Frame) {
+            if (cage !== undefined) { this.cage = cage; }
+            if (seams !== undefined) { this.seams = seams; }
+            if (imageSize !== undefined) { this.imageSize = imageSize; }
+            if (frame !== undefined) { this.frame = frame; }
+        }
+        /**
+         * The cage, as the `subd.create` methods make it.
+         * @default undefined
+         */
+        cage!: Base.SubdCage;
+        /**
+         * The edges the texture is cut at, each named by the ids of its two points and listed once. An
+         * empty list keeps the cage in one piece.
+         * @default undefined
+         */
+        seams!: Base.SubdEdge[];
+        /**
+         * How much of the model one image spans, in model units. Left out, one image covers every piece.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 1
+         */
+        imageSize?: number | undefined;
+        /**
+         * The frame images stand upright in: its normal is up, and on a level face its direction runs to
+         * the right. Left out, the Y-up ground; its origin moves nothing.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
     }
     /**
      * A center, a major axis direction and two radii for `geom.curves.geom2dEllipse`, a 2D construction

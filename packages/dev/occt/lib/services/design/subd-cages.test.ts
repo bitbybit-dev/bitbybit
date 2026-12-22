@@ -12,7 +12,7 @@ type Built = Models.OCCT.DesignBuildResult<TopoDS_Shape>;
 
 const CUBE_POINT_IDS = ["p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7"];
 const CUBE_FACE_IDS = ["f0", "f1", "f2", "f3", "f4", "f5"];
-const HALF_SIDES = { listed: 10, named: 11, unasked: 12, cached: 13, cachedUnasked: 14, handedOut: 15, refused: 16, supplied: 17, suppliedShape: 18 } as const;
+const HALF_SIDES = { listed: 10, named: 11, unasked: 12, cached: 13, cachedUnasked: 14, handedOut: 15, refused: 16, supplied: 17, suppliedShape: 18, textured: 19 } as const;
 const MOVED_COORDINATE = 99;
 const SHARPNESS_DROP = 20;
 const CREASE_SHARPNESS = 2;
@@ -20,6 +20,7 @@ const SYMMETRY_HEIGHT = 4;
 const SHARPER_CREASE = 3;
 const TOO_FEW_LEVELS = 2;
 const SMOOTH_NORMAL: Models.OCCT.DesignPoint = [1, 0, 0];
+const CUBE_UVS: Models.OCCT.DesignSubdCage["uvs"] = { coordinates: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 2], [1, 2], [1, 3], [0, 3]] };
 
 const lid = (fields: Partial<Models.OCCT.DesignSubdCage> = {}, feature: Partial<Feature> = {}): Feature => ({ id: "lid", type: "subd", cage: cubeCage("s", [0, 0, 0], fields), ...feature });
 
@@ -141,6 +142,21 @@ describe("the cages a design build lists", () => {
         // Assert
         expect(reportOf(again)).toEqual([["lid", "ok", true]]);
         expect(again.cages).toEqual(listed);
+    });
+
+    it("should list a cage's texture coordinates as the document gives them, and hand each build a copy of its own", () => {
+        // Arrange
+        const document = documentOf(HALF_SIDES.textured, lid({ uvs: CUBE_UVS }));
+        const first = occt.design.build({ document, cages: true });
+
+        // Act
+        first.cages![0]!.cage.uvs!.coordinates[0]![0] = MOVED_COORDINATE;
+        const again = occt.design.build({ document, cages: true });
+
+        // Assert
+        expect(reportOf(again)).toEqual([["lid", "ok", true]]);
+        expect(again.cages![0]!.cage.uvs).toEqual(CUBE_UVS);
+        expect(document.features[0]).toEqual(lid({ uvs: CUBE_UVS }));
     });
 
     it.each([

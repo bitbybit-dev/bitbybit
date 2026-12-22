@@ -118,11 +118,20 @@ list can be squared nothing is drawn, and an updatable drawing that was handed b
 
 ## Material caches
 
-Each renderer caches its face materials under `getMaterialKey` - colour, alpha rounded to
-`CACHE_CONFIG.ALPHA_PRECISION` places so float noise cannot split a key, z offset and the unlit flag -
-with a separate cache for the unlit material type where the engine has one. A cache holds at most
-`CACHE_CONFIG.MAX_MATERIALS`; at the limit the oldest inserted entry is disposed and dropped. That is
-insertion order, not least recently used.
+Each renderer shares its face materials through a `MaterialCache` under `getMaterialKey` - colour, alpha
+rounded to `CACHE_CONFIG.ALPHA_PRECISION` places so float noise cannot split a key, z offset and the
+unlit flag - with a separate cache for the unlit material type where the engine has one. A look's
+colour text is `lookMaterialKeyOf` and a decal's `decalMaterialKeyOf`: what the material is made of,
+and not where its images lie, which is in the texture coordinates.
+
+A cache holds at most `CACHE_CONFIG.MAX_MATERIALS`, and at most `CACHE_CONFIG.MAX_DATA_LINK_MATERIALS`
+whose images are data links. Past a limit it frees the oldest inserted material, or the data-link one
+asked for longest ago, but **never one a surface in the scene wears**: a design rebuild keeps the parts
+that did not change without asking for their materials again, and a drawn shape is the caller's until
+the caller removes it, so what is still worn cannot be told from what was asked for. The renderer tells
+the cache which materials are worn (`MaterialEngine.worn`, read from its scene) and how one is freed.
+While more are worn than a limit allows, the cache holds more. It looks once per drawing, in a
+microtask, so a drawing has to put a material on its surface before it awaits anything.
 
 ## Surface analysis
 

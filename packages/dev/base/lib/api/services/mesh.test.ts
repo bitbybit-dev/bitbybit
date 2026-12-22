@@ -716,7 +716,7 @@ describe("Mesh unit tests", () => {
             // Assert
             expect(none).toEqual([]);
             expect(() => meshBitByBit.closestPointsOnMesh({ mesh: [], points: [[0, 0, 0]] })).toThrow("`mesh` holds no triangles, so no point lies on it.");
-            expect(() => meshBitByBit.closestPointsOnMesh({ mesh: box, points: notPoints as Inputs.Base.Point3[] })).toThrow("`points` is not a list of points of three finite numbers each.");
+            expect(() => meshBitByBit.closestPointsOnMesh({ mesh: box, points: notPoints as Inputs.Base.Point3[] })).toThrow("`points` holds something other than a point at position 0; each is three finite numbers.");
             expect(() => meshBitByBit.closestPointsOnMesh({ mesh: notMesh as Inputs.Base.Mesh3, points: [[0, 0, 0]] })).toThrow("`mesh` is not a list of triangles");
         });
     });

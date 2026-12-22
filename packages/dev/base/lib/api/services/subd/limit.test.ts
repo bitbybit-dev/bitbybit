@@ -52,6 +52,42 @@ describe("subd.limit", () => {
         expect(frames[0]!.origin).toEqual(points[0]);
     });
 
+    it("should read texture coordinates at addresses at level 3 by default, and mesh them with the cage", () => {
+        // Arrange
+        const cage = subd.create.cage({
+            points: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+            faces: [[0, 3, 2, 1]],
+            uvs: { coordinates: [[0, 0], [1, 0], [1, 1], [0, 1]] },
+        });
+
+        // Act
+        const uvs = subd.limit.uvsAt({ cage, addresses: [{ face: "f0", u: 0.5, v: 0.5 }, { face: "f0", u: 0, v: 1 }] });
+        const mesh = subd.limit.toMesh({ cage });
+
+        // Assert
+        expectNear(uvs.flat(), [0.5, 0.5, 1, 0], 1e-14);
+        expect(mesh.uvs).toHaveLength(81 * 2);
+        expect(() => subd.limit.uvsAt({ cage: subd.create.box({}), addresses: [] })).toThrow(expect.objectContaining({ property: "cage" }));
+    });
+
+    it("should give a patch of texture coordinates for each patch of a cage that has them, its corners at the held corners' coordinates", () => {
+        // Arrange
+        const cage = subd.create.cage({
+            points: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+            faces: [[0, 3, 2, 1]],
+            uvs: { coordinates: [[0, 0], [1, 0], [1, 1], [0, 1]] },
+        });
+
+        // Act
+        const network = subd.limit.toNurbsPatches({ cage });
+
+        // Assert
+        expect(network.uvPatches).toHaveLength(network.patches.length);
+        const poles = network.uvPatches![0]!.poles;
+        const corners = [poles[0]![0]!, poles.at(-1)![0]!, poles.at(-1)!.at(-1)!, poles[0]!.at(-1)!];
+        expectNear(corners.flat(), [0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0], 1e-12);
+    });
+
     it("should find frames at cage points at level 3 by default, in the order of the ids", () => {
         // Arrange
         const cage = subd.create.box({});

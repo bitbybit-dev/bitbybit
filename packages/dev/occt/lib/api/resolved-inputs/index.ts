@@ -537,6 +537,9 @@ export namespace OCCT {
     export type UnifySameDomainDto<T> = WithDefaults<Inputs.OCCT.UnifySameDomainDto<T>, "unifyEdges" | "unifyFaces" | "concatBSplines">;
     export type UnionDto<T> = WithDefaults<Inputs.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     export type UnrollFaceDto<T> = WithDefaults<Inputs.OCCT.UnrollFaceDto<T>, "tolerance">;
+    export type UnwrapFacesDto = Inputs.OCCT.UnwrapFacesDto;
+    export type UnwrappedFacesDto<T = number[]> = Inputs.OCCT.UnwrappedFacesDto<T>;
+    export type UnwrapSubdDto = Inputs.OCCT.UnwrapSubdDto;
     /** @deprecated Use `PatternAffectorDto`, the inputs of `patterns.fields.affector`; this name goes in the next major version. */
     export type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     export type VoronoiBeams2dDto<F> = WithDefaults<Inputs.OCCT.VoronoiBeams2dDto<F>, "weights" | "sizes" | "radius" | "sides" | "build" | "walls" | "outsideSeeds" | "coincidentSeeds">;

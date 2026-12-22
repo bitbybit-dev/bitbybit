@@ -1,13 +1,14 @@
 import { InputError } from "../../../kernel-calls";
 import { uniqueVectors } from "../geometry/vector-grid";
 import { average3 } from "../geometry/vectors";
+import { ownCornerUv } from "./carried-uvs";
 import { draftOfCage, finishedCage } from "./draft";
 import { checkedWithin } from "../geometry/input-checks";
 import { checkedEdgeList, checkedFaceList, checkedPointList } from "./guards";
 import { checkedIdList } from "./ids";
 import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
 import { LEAST_FACE_CORNERS } from "./subd.constants";
-import type { CageDraft, CheckedCage, EditRequest, SubdCage } from "./subd-types";
+import type { CageDraft, CheckedCage, DraftUvs, EditRequest, KeptFace, SubdCage } from "./subd-types";
 
 const WELD: EditRequest = { request: "Welding the points", property: "ids" };
 const MERGE: EditRequest = { request: "Merging `ids`", property: "ids" };
@@ -15,26 +16,29 @@ const COLLAPSE: EditRequest = { request: "Collapsing `edges`", property: "edges"
 const DELETE: EditRequest = { request: "Deleting `faces`", property: "faces" };
 const LEAST_MERGED_POINTS = 2;
 
-const withoutRepeats = (corners: readonly number[]): number[] => corners.filter((corner, at) => corner !== corners[(at + corners.length - 1) % corners.length]);
+const withoutRepeats = (corners: readonly number[], target: readonly number[]): number[] => corners.filter((corner, at) => target[corner] !== target[corners[(at + corners.length - 1) % corners.length]!]);
+
+const keptFaces = (draft: CageDraft, target: readonly number[]): KeptFace[] => draft.faces.map((corners, face): KeptFace => ({ face, corners: withoutRepeats(corners, target) })).filter(({ corners }) => corners.length >= LEAST_FACE_CORNERS);
 
 const joinedDraft = (checked: CheckedCage, draft: CageDraft, target: readonly number[]): CageDraft => {
-    const faces: number[][] = [];
-    const faceIds: string[] = [];
-    draft.faces.forEach((corners, face) => {
-        const joined = withoutRepeats(corners.map((corner) => target[corner]!));
-        if (joined.length >= LEAST_FACE_CORNERS) {
-            faces.push(joined);
-            faceIds.push(draft.faceIds[face]!);
-        }
-    });
+    const kept = keptFaces(draft, target);
     const renamed = (id: string): string => draft.pointIds[target[checked.pointIndex.get(id)!]!]!;
     return {
         ...draft,
-        faces,
-        faceIds,
+        faces: kept.map(({ corners }) => corners.map((corner) => target[corner]!)),
+        faceIds: kept.map(({ face }) => draft.faceIds[face]!),
         creases: draft.creases.map((crease) => ({ a: renamed(crease.a), b: renamed(crease.b), sharpness: crease.sharpness })),
         corners: draft.corners.map(renamed),
     };
+};
+
+const weldedUvs = (draft: CageDraft, target: readonly number[]): DraftUvs | undefined => {
+    const { uvs } = draft;
+    const joined = new Set(target.filter((kept, point) => kept !== point));
+    if (uvs === undefined || joined.size === 0) {
+        return uvs;
+    }
+    return { ...uvs, edited: keptFaces(draft, target).map(({ face, corners }) => corners.map((corner) => ownCornerUv(uvs, face, corner, joined.has(target[corner]!)))) };
 };
 
 const mergedGroups = (checked: CheckedCage, draft: CageDraft, groups: readonly (readonly number[])[], request: EditRequest): SubdCage => {
@@ -64,7 +68,7 @@ export const subdWeldPoints = (cage: unknown, ids: unknown, tolerance: unknown):
         }
         target[point] = keptPoints[group]!;
     });
-    return finishedCage(joinedDraft(checked, draft, target), WELD);
+    return finishedCage({ ...joinedDraft(checked, draft, target), uvs: weldedUvs(draft, target) }, WELD);
 };
 
 export const subdMergePoints = (cage: unknown, ids: unknown): SubdCage => {

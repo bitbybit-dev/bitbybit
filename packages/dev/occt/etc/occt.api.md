@@ -562,6 +562,7 @@ namespace Base {
         points: Base.Point3[];
         symmetry?: SubdSymmetry | undefined;
         tags?: Record<string, string[]> | undefined;
+        uvs?: SubdUvs | undefined;
     }
     // @beta
     interface SubdCrease extends SubdEdge {
@@ -604,11 +605,17 @@ namespace Base {
         patches: NurbsSurface[];
         quadIds: string[];
         seams: NurbsSeam[];
+        uvPatches?: NurbsSurface[] | undefined;
     }
     // @beta
     interface SubdSymmetry {
         normal: Base.Vector3;
         origin: Base.Point3;
+    }
+    // @beta
+    interface SubdUvs {
+        coordinates: Base.Point2[];
+        faces?: number[][] | undefined;
     }
     // @beta
     interface SurfaceAddress {
@@ -687,6 +694,8 @@ namespace Base {
         surface = "surface",
         // (undocumented)
         triplanar = "triplanar",
+        // (undocumented)
+        unwrap = "unwrap",
         // (undocumented)
         uv = "uv"
     }
@@ -2560,6 +2569,8 @@ interface DesignBuiltAppearance {
     opacity?: number;
     // (undocumented)
     roughness?: number;
+    // @beta
+    uvPatches?: DesignBuiltUvPatch[];
 }
 
 // @beta
@@ -2721,6 +2732,8 @@ interface DesignBuiltMapping {
     frame?: Base.Frame;
     // (undocumented)
     mode: `${Base.uvMappingEnum}`;
+    // (undocumented)
+    seams?: number[];
 }
 
 // @beta
@@ -2829,6 +2842,14 @@ interface DesignBuiltSketch<T> {
     id: string;
     // (undocumented)
     shape: T;
+}
+
+// @beta
+interface DesignBuiltUvPatch {
+    // (undocumented)
+    indexes: number[];
+    // (undocumented)
+    patch: Base.NurbsSurface;
 }
 
 // @beta
@@ -3613,6 +3634,8 @@ interface DesignMapping {
     frame?: DesignFrame;
     // (undocumented)
     mode: `${Base.uvMappingEnum}`;
+    // (undocumented)
+    seams?: DesignEdgeReference[];
 }
 
 // @beta
@@ -4598,6 +4621,8 @@ interface DesignSubdCage {
     symmetry?: DesignSubdSymmetry;
     // (undocumented)
     tags?: Record<string, string[]>;
+    // (undocumented)
+    uvs?: Base.SubdUvs;
 }
 
 // @beta
@@ -6498,8 +6523,6 @@ export interface EmbindModule {
     // (undocumented)
     SurfaceAnalysisAtMeshNodes(_0: TopoDS_Shape, _1: BitbybitAnalysis_SurfaceQuantity, _2: ArrayLike<number>, _3: MeshBuffers): Float64Array;
     // (undocumented)
-    SurfaceFromNet(_0: number, _1: number, _2: number, _3: number, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: boolean, _11: boolean): Handle_Geom_Surface;
-    // (undocumented)
     SurfacePropertiesOfEach(_0: TopoDS_Shape[]): Float64Array;
     // (undocumented)
     SweepEvolved(_0: TopoDS_Shape, _1: TopoDS_Shape, _2: boolean): TopoDS_Shape;
@@ -6628,6 +6651,12 @@ export interface EmbindModule {
     UnifySameDomainWithHistory(_0: TopoDS_Shape, _1: boolean, _2: boolean, _3: boolean): { shape: TopoDS_Shape; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
     // (undocumented)
     UnrollFace(_0: TopoDS_Shape, _1: number): TopoDS_Face;
+    // (undocumented)
+    UnwrapAtMeshNodes(_0: MeshBuffers, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>): { coordinates: Float64Array; faceCharts: Int32Array; overlaps: Int32Array; chartCount: number; width: number; height: number };
+    // (undocumented)
+    UnwrapPolygons(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>): { coordinates: Float64Array; indices: Int32Array; charts: Int32Array; overlaps: Int32Array; chartCount: number; width: number; height: number };
+    // (undocumented)
+    UnwrapSeams(_0: TopoDS_Shape, _1: ArrayLike<number>): Int32Array;
     // (undocumented)
     ValidityReport(_0: TopoDS_Shape): { isValid: boolean; faults: { type: 'vertex' | 'edge' | 'wire' | 'face' | 'shell' | 'solid' | 'compsolid' | 'compound' | 'shape'; index: number; statuses: string[] }[]; minTolerance: number; maxTolerance: number; averageTolerance: number };
     // (undocumented)
@@ -11058,6 +11087,7 @@ declare namespace OCCT {
         DesignBuiltMaps,
         DesignBuiltMapping,
         DesignBuiltFaceAppearance,
+        DesignBuiltUvPatch,
         DesignBuiltAppearance,
         DesignBuiltFont,
         DesignBuiltDecalText,
@@ -12106,6 +12136,8 @@ namespace OCCT_2 {
         faceList: DecomposedFaceBuffersDto[];
         isoCurveList?: Base.Point3[][] | undefined;
         pointsList: Base.Point3[];
+        // @beta
+        unwraps?: UnwrappedFacesDto<Float32Array>[] | undefined;
     }
     class DecomposedMeshDto {
         constructor(faceList?: DecomposedFaceDto[], edgeList?: DecomposedEdgeDto[]);
@@ -12114,6 +12146,8 @@ namespace OCCT_2 {
         faceList: DecomposedFaceDto[];
         isoCurveList?: Base.Point3[][] | undefined;
         pointsList: Base.Point3[];
+        // @beta
+        unwraps?: UnwrappedFacesDto[] | undefined;
     }
     // @beta
     class DescribeRecipeDto<T> {
@@ -14575,7 +14609,9 @@ namespace OCCT_2 {
         shapes: U[];
     }
     class ShapesToMeshesDto<T> {
-        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum);
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT_2" which is marked as @beta
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT_2" which is marked as @beta
+        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[][]);
         // @deprecated
         adjustYtoZ?: boolean | undefined;
         allowQualityDecrease?: boolean | undefined;
@@ -14591,6 +14627,8 @@ namespace OCCT_2 {
         relativeDeflection?: boolean | undefined;
         shapes: T[];
         surfaceAnalysis?: surfaceAnalysisEnum | undefined;
+        // @beta
+        unwraps?: UnwrapFacesDto[][] | undefined;
         upAxis?: Base.upAxisConversionEnum | undefined;
     }
     class ShapeToDxfPathsDto<T> {
@@ -14609,7 +14647,9 @@ namespace OCCT_2 {
         shape: T;
     }
     class ShapeToMeshDto<T> {
-        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum);
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT_2" which is marked as @beta
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT_2" which is marked as @beta
+        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base.upAxisConversionEnum, unwraps?: UnwrapFacesDto[]);
         // @deprecated
         adjustYtoZ?: boolean | undefined;
         allowQualityDecrease?: boolean | undefined;
@@ -14625,6 +14665,8 @@ namespace OCCT_2 {
         relativeDeflection?: boolean | undefined;
         shape: T;
         surfaceAnalysis?: surfaceAnalysisEnum | undefined;
+        // @beta
+        unwraps?: UnwrapFacesDto[] | undefined;
         upAxis?: Base.upAxisConversionEnum | undefined;
     }
     interface ShapeTransformInfo {
@@ -15762,6 +15804,35 @@ namespace OCCT_2 {
         constructor(shape?: T, tolerance?: number);
         shape: T;
         tolerance?: number | undefined;
+    }
+    // @beta
+    class UnwrapFacesDto {
+        constructor(faces?: number[], exceptFaces?: number[], seams?: number[], frame?: Base.Frame, id?: string);
+        exceptFaces?: number[] | undefined;
+        faces?: number[] | undefined;
+        frame?: Base.Frame | undefined;
+        id?: string | undefined;
+        seams?: number[] | undefined;
+    }
+    // @beta
+    class UnwrappedFacesDto<T = number[]> {
+        faces: number[];
+        height: number;
+        id?: string | undefined;
+        overlapping: number[];
+        pieceCount: number;
+        pieces: number[];
+        seams: number[];
+        uvs: T[];
+        width: number;
+    }
+    // @beta
+    class UnwrapSubdDto {
+        constructor(cage?: Base.SubdCage, seams?: Base.SubdEdge[], imageSize?: number, frame?: Base.Frame);
+        cage: Base.SubdCage;
+        frame?: Base.Frame | undefined;
+        imageSize?: number | undefined;
+        seams: Base.SubdEdge[];
     }
     enum upAxisEnum {
         // (undocumented)
@@ -17127,6 +17198,12 @@ namespace OCCT_3 {
     type UnionDto<T> = WithDefaults<Inputs_2.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
+    // (undocumented)
+    type UnwrapFacesDto = Inputs_2.OCCT.UnwrapFacesDto;
+    // (undocumented)
+    type UnwrappedFacesDto<T = number[]> = Inputs_2.OCCT.UnwrappedFacesDto<T>;
+    // (undocumented)
+    type UnwrapSubdDto = Inputs_2.OCCT.UnwrapSubdDto;
     // @deprecated (undocumented)
     type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     // (undocumented)
@@ -17793,6 +17870,8 @@ export class OCCTShell {
     isClosed(inputs: Inputs_2.OCCT.ShapeDto<TopoDS_Shell>): boolean;
     sewFaces(inputs: Inputs_2.OCCT.SewDto<TopoDS_Face>): TopoDS_Shell;
     sewFacesWithHistory(inputs: Inputs_2.OCCT.SewDto<TopoDS_Shape>): Models_2.OCCT.ShapeWithHistories<TopoDS_Shape>;
+    // @beta
+    unwrapSubd(inputs: Inputs_2.OCCT.UnwrapSubdDto): Inputs_2.Base.SubdCage;
 }
 
 // @public
@@ -19946,12 +20025,13 @@ namespace Subd {
         level?: number | undefined;
     }
     class SubdBoxDto {
-        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number);
+        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         height?: number | undefined;
         heightSpans?: number | undefined;
         length?: number | undefined;
         lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
         width?: number | undefined;
         widthSpans?: number | undefined;
     }
@@ -19963,7 +20043,7 @@ namespace Subd {
         tag?: string | undefined;
     }
     class SubdCageCreateDto {
-        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry);
+        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry, uvs?: Base.SubdUvs);
         corners?: string[] | undefined;
         creases?: Base.SubdCrease[] | undefined;
         faceIds?: string[] | undefined;
@@ -19972,6 +20052,7 @@ namespace Subd {
         points: Base.Point3[];
         symmetry?: Base.SubdSymmetry | undefined;
         tags?: Record<string, string[]> | undefined;
+        uvs?: Base.SubdUvs | undefined;
     }
     class SubdCageDto {
         constructor(cage?: Base.SubdCage);
@@ -19989,13 +20070,14 @@ namespace Subd {
         sharpness?: number | undefined;
     }
     class SubdCylinderDto {
-        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean);
+        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean, uvs?: boolean);
         aroundSpans?: number | undefined;
         capped?: boolean | undefined;
         center?: Base.Point3 | undefined;
         height?: number | undefined;
         heightSpans?: number | undefined;
         radius?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdEdgeDto {
         constructor(cage?: Base.SubdCage, edge?: Base.SubdEdge);
@@ -20112,10 +20194,11 @@ namespace Subd {
         points: Base.Point3[];
     }
     class SubdPlaneDto {
-        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number);
+        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         length?: number | undefined;
         lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
         width?: number | undefined;
         widthSpans?: number | undefined;
     }
@@ -20134,15 +20217,10 @@ namespace Subd {
         cage: Base.SubdCage;
         ids: string[];
     }
-    class SubdPointsDto {
-        constructor(cage?: Base.SubdCage, points?: string[]);
-        cage: Base.SubdCage;
-        points: string[];
-    }
     class SubdPointStepsDto {
-        constructor(cage?: Base.SubdCage, points?: string[], steps?: number);
+        constructor(cage?: Base.SubdCage, ids?: string[], steps?: number);
         cage: Base.SubdCage;
-        points: string[];
+        ids: string[];
         steps?: number | undefined;
     }
     class SubdPolygonsDto {
@@ -20181,10 +20259,11 @@ namespace Subd {
         transformation: Base.TransformMatrixes;
     }
     class SubdSphereDto {
-        constructor(center?: Base.Point3, radius?: number, spans?: number);
+        constructor(center?: Base.Point3, radius?: number, spans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         radius?: number | undefined;
         spans?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdSplitEdgesDto {
         constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[], ratio?: number);
@@ -20219,12 +20298,13 @@ namespace Subd {
         thickness?: number | undefined;
     }
     class SubdTorusDto {
-        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
+        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         majorRadius?: number | undefined;
         majorSpans?: number | undefined;
         minorRadius?: number | undefined;
         minorSpans?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdTransformPointsDto {
         constructor(cage?: Base.SubdCage, ids?: string[], transformation?: Base.TransformMatrixes);
@@ -20260,7 +20340,7 @@ namespace Subd_2 {
     // (undocumented)
     type SubdAddressSharedDto = WithDefaults<Inputs_3.Subd.SubdAddressSharedDto, "level">;
     // (undocumented)
-    type SubdBoxDto = WithDefaults<Inputs_3.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans">;
+    type SubdBoxDto = WithDefaults<Inputs_3.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans" | "uvs">;
     // (undocumented)
     type SubdBridgeDto = Inputs_3.Subd.SubdBridgeDto;
     // (undocumented)
@@ -20272,7 +20352,7 @@ namespace Subd_2 {
     // (undocumented)
     type SubdCreaseDto = WithDefaults<Inputs_3.Subd.SubdCreaseDto, "sharpness">;
     // (undocumented)
-    type SubdCylinderDto = WithDefaults<Inputs_3.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped">;
+    type SubdCylinderDto = WithDefaults<Inputs_3.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped" | "uvs">;
     // (undocumented)
     type SubdEdgeDto = Inputs_3.Subd.SubdEdgeDto;
     // (undocumented)
@@ -20312,15 +20392,13 @@ namespace Subd_2 {
     // (undocumented)
     type SubdPlacePointsDto = Inputs_3.Subd.SubdPlacePointsDto;
     // (undocumented)
-    type SubdPlaneDto = WithDefaults<Inputs_3.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans">;
+    type SubdPlaneDto = WithDefaults<Inputs_3.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans" | "uvs">;
     // (undocumented)
     type SubdPointFramesDto = WithDefaults<Inputs_3.Subd.SubdPointFramesDto, "level">;
     // (undocumented)
     type SubdPointGridDto = WithDefaults<Inputs_3.Subd.SubdPointGridDto, "closedU" | "closedV">;
     // (undocumented)
     type SubdPointIdsDto = Inputs_3.Subd.SubdPointIdsDto;
-    // (undocumented)
-    type SubdPointsDto = Inputs_3.Subd.SubdPointsDto;
     // (undocumented)
     type SubdPointStepsDto = WithDefaults<Inputs_3.Subd.SubdPointStepsDto, "steps">;
     // (undocumented)
@@ -20334,7 +20412,7 @@ namespace Subd_2 {
     // (undocumented)
     type SubdSoftTransformDto = WithDefaults<Inputs_3.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
     // (undocumented)
-    type SubdSphereDto = WithDefaults<Inputs_3.Subd.SubdSphereDto, "center" | "radius" | "spans">;
+    type SubdSphereDto = WithDefaults<Inputs_3.Subd.SubdSphereDto, "center" | "radius" | "spans" | "uvs">;
     // (undocumented)
     type SubdSplitEdgesDto = WithDefaults<Inputs_3.Subd.SubdSplitEdgesDto, "ratio">;
     // (undocumented)
@@ -20346,7 +20424,7 @@ namespace Subd_2 {
     // (undocumented)
     type SubdThickenDto = WithDefaults<Inputs_3.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
     // (undocumented)
-    type SubdTorusDto = WithDefaults<Inputs_3.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
+    type SubdTorusDto = WithDefaults<Inputs_3.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans" | "uvs">;
     // (undocumented)
     type SubdTransformPointsDto = Inputs_3.Subd.SubdTransformPointsDto;
     // (undocumented)

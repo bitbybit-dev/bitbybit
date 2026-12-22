@@ -7,15 +7,15 @@ import { rowCountOf, sparseRowsInto } from "../geometry/sparse-rows";
 import { add3, dot3, length3, scale3, vectorAt } from "../geometry/vectors";
 import { draftOfCage, finishedCage, withTagged } from "./draft";
 import { subdInsetBorder } from "./extrude";
-import { checkedOptionalTag } from "./guards";
+import { checkedOptionalTag, creaseEdge } from "./guards";
 import { derivedId, idAllocator } from "./ids";
 import { limitRules } from "./limit";
 import { subdividedPositions } from "./subdivide";
 import { faceNormalOf, turnedFaceOf } from "./regions";
-import { creasedEdgesAt, pointSharpness } from "./rules";
-import { COORDINATES_3D, CORNER_PLANE_FLOOR, CREASE_EDGES, HALF, INFINITE_SHARPNESS, LEAST_SKIN_COSINE, RIM_FACE_MARK, REACH_LEVELS, THICKENED_MARK } from "./subd.constants";
-import { edgeBetween, faceCountAt, faceCountOf, isBoundaryEdge } from "./topology";
-import type { CageDraft, CheckedCage, EditRequest, SkinPoints, SubdCage, SubdCrease, SubdLevel, ThickenChoices, ThickenSide } from "./subd-types";
+import { sharpShareOf } from "./rules";
+import { COORDINATES_3D, CORNER_PLANE_FLOOR, HALF, INFINITE_SHARPNESS, LEAST_SKIN_COSINE, RIM_FACE_MARK, REACH_LEVELS, THICKENED_MARK } from "./subd.constants";
+import { faceCountAt, faceCountOf, isBoundaryEdge } from "./topology";
+import type { CageDraft, CheckedCage, EditRequest, SkinPoints, SubdCage, SubdCrease, ThickenChoices, ThickenSide } from "./subd-types";
 
 type Vector3 = Inputs.Base.Vector3;
 
@@ -58,14 +58,6 @@ const wantedOffsetOf = (checked: CheckedCage, sides: readonly Vector3[], point: 
     return offset;
 };
 
-const sharpShare = (level: SubdLevel, point: number): number => {
-    if (level.held[point] === 1) {
-        return 1;
-    }
-    const creased = creasedEdgesAt(level, point);
-    return creased.length < CREASE_EDGES ? 0 : Math.min(pointSharpness(level, creased), 1);
-};
-
 const limitOffsetsOf = (checked: CheckedCage, wanted: readonly Vector3[]): Vector3[] => {
     const finer = subdividedPositions(checked.level, Float64Array.from(wanted.flat()), REACH_LEVELS);
     const rows = limitRules(finer.level);
@@ -78,7 +70,7 @@ const offsetsOf = (checked: CheckedCage, thickness: number): Vector3[] => {
     const reached = limitOffsetsOf(checked, wanted);
     return wanted.map((offset, point) => {
         const along = length3(offset);
-        const share = sharpShare(checked.level, point);
+        const share = sharpShareOf(checked.level, point);
         return scale3(offset, (thickness * (1 - share + share * along) * along) / dot3(reached[point]!, offset));
     });
 };
@@ -112,7 +104,7 @@ const creasesOf = (checked: CheckedCage, draft: CageDraft, pointIds: readonly st
     const topology = checked.level.topology;
     const count = draft.points.length;
     const copied = draft.creases
-        .filter((crease) => !isBoundaryEdge(topology, edgeBetween(topology, checked.pointIndex.get(crease.a)!, checked.pointIndex.get(crease.b)!)))
+        .filter((crease) => !isBoundaryEdge(topology, creaseEdge(checked, crease)))
         .flatMap((crease) => [crease, { a: pointIds[count + checked.pointIndex.get(crease.a)!]!, b: pointIds[count + checked.pointIndex.get(crease.b)!]!, sharpness: crease.sharpness }]);
     const rimmed = sharpness === 0 ? [] : rims.flatMap(([b, a, inA, inB]) => [
         { a: pointIds[a!]!, b: pointIds[b!]!, sharpness },
@@ -160,7 +152,8 @@ const thickenedCage = (checked: CheckedCage, draft: CageDraft, offsets: readonly
     const skins = skinPointsOf(draft.points.length, placement);
     const pointIds = [...draft.pointIds];
     const nextPointId = idAllocator(pointIds);
-    draft.pointIds.forEach((id) => pointIds.push(nextPointId(derivedId(id, THICKENED_MARK))));
+    const copyIds = draft.pointIds.map((id) => nextPointId(derivedId(id, THICKENED_MARK)));
+    pointIds.push(...copyIds);
     const points = [keptShift, addedShift].flatMap((shift) => draft.points.map((point, at) => add3(point, scale3(offsets[at]!, shift))));
     const outerFaces = draft.faces.map((corners) => corners.map((corner) => skins.outer[corner]!));
     const innerFaces = draft.faces.map((corners) => reversed(corners.map((corner) => skins.inner[corner]!)));
@@ -175,6 +168,8 @@ const thickenedCage = (checked: CheckedCage, draft: CageDraft, offsets: readonly
         pointIds,
         faces: [...keptFaces, ...addedFaces, ...rims],
         faceIds: [...draft.faceIds, ...skinIds, ...rimIds],
+        pointOrigins: new Map(copyIds.map((id, point) => [id, { kind: "point", point }])),
+        faceOrigins: new Map([...skinIds.map((id, face): [string, number] => [id, face]), ...rimIds.map((id, at): [string, number] => [id, rimEdges[at]![0]])]),
         creases: creasesOf(checked, draft, pointIds, rims, sharpness),
         corners: cornersOf(checked, draft, pointIds, sharpness),
         tags: withTagged(withTagged(draft.tags, skinNamed, skinIds), rimNamed, rimIds),

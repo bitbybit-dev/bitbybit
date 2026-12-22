@@ -2892,7 +2892,6 @@ interface EmbindModule {
   BoundaryPatch(_0: TopoDS_Shape[], _1: GeomFill_FillingStyle): TopoDS_Face;
   FillPatch(_0: TopoDS_Shape[], _1: ArrayLike<number>, _2: TopoDS_Shape[], _3: ArrayLike<number>, _4: number, _5: number, _6: number, _7: number): TopoDS_Face;
   FaceNetJson(_0: TopoDS_Face, _1: boolean): string;
-  SurfaceFromNet(_0: number, _1: number, _2: number, _3: number, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: boolean, _11: boolean): Handle_Geom_Surface;
   FaceFromNet(_0: number, _1: number, _2: number, _3: number, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: boolean, _11: boolean): TopoDS_Face;
   ShellFromPatches(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: number): TopoDS_Shape;
   ProjectNormal(_0: TopoDS_Shape[], _1: TopoDS_Shape, _2: number, _3: number): TopoDS_Compound;
@@ -2985,6 +2984,9 @@ interface EmbindModule {
   ReactionDiffusionPerforate(_0: TopoDS_Face, _1: TopoDS_Shape[], _2: EmbindString): { shape: TopoDS_Shape; record: string };
   DifferentialGrowthCurve(_0: TopoDS_Face, _1: TopoDS_Shape, _2: TopoDS_Shape[], _3: EmbindString): { shape: TopoDS_Shape; record: string };
   SubdFitToOffset(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>, _5: ArrayLike<number>, _6: ArrayLike<number>, _7: ArrayLike<number>, _8: ArrayLike<number>, _9: ArrayLike<number>, _10: ArrayLike<number>, _11: ArrayLike<number>, _12: EmbindString): { points: Float64Array; record: string };
+  UnwrapSeams(_0: TopoDS_Shape, _1: ArrayLike<number>): Int32Array;
+  UnwrapAtMeshNodes(_0: MeshBuffers, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>): { coordinates: Float64Array; faceCharts: Int32Array; overlaps: Int32Array; chartCount: number; width: number; height: number };
+  UnwrapPolygons(_0: ArrayLike<number>, _1: ArrayLike<number>, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: ArrayLike<number>): { coordinates: Float64Array; indices: Int32Array; charts: Int32Array; overlaps: Int32Array; chartCount: number; width: number; height: number };
 }
 
 export type MainModule = WasmModule & typeof RuntimeExports & EmbindModule;

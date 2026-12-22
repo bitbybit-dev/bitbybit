@@ -1,7 +1,7 @@
 import * as Inputs from "../../inputs";
 import type * as Resolved from "../../resolved-inputs";
 import { resolveDto } from "../../kernel-calls";
-import { subdAddressesOnGrid, subdFrameAt, subdFramesAt, subdFramesAtPoints, subdPointAt, subdPointsAt } from "../helpers/subd/address";
+import { subdAddressesOnGrid, subdFrameAt, subdFramesAt, subdFramesAtPoints, subdPointAt, subdPointsAt, subdUvsAt } from "../helpers/subd/address";
 import { subdMap, subdMapEvaluated } from "../helpers/subd/compile";
 import { subdLimitNormals, subdLimitPoints, subdToMesh } from "../helpers/subd/limit";
 import { subdNurbsPatches } from "../helpers/subd/patches";
@@ -20,10 +20,10 @@ export class SubdLimit {
      * Meshes the smooth surface of a subdivision cage: every face is split into four `level` times,
      * creases and corners kept, and each point is then moved onto the surface.
      *
-     * The normals are those of the mesh, each point's from the triangles around it weighted by
-     * their areas. Each level makes about four times as many triangles.
+     * Each point's normal comes from the triangles around it, weighted by their areas. A cage with
+     * texture coordinates gives them too, its points doubled along the seams.
      * @param inputs - The cage and the level
-     * @returns The triangle mesh, with a normal for each point
+     * @returns The triangle mesh, with a normal for each point, and texture coordinates when the cage has them
      * @group evaluate
      * @shortname to mesh
      * @drawable true
@@ -152,6 +152,33 @@ export class SubdLimit {
     }
 
     /**
+     * Finds the texture coordinates at many surface addresses at once, in the order of the
+     * addresses: what the smooth surface carries there from the cage's `uvs`.
+     *
+     * The coordinates are read on the mesh `toMesh` gives at the same level. An address on a seam
+     * reads the coordinates of the face it names. A cage without texture coordinates is refused.
+     * @param inputs - The addresses, the cage and the level
+     * @returns One [u, v] pair per address
+     * @group address
+     * @shortname uvs at
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const cage = bitbybit.subd.create.cage({
+     *     points: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+     *     faces: [[0, 3, 2, 1]],
+     *     uvs: { coordinates: [[0, 0], [1, 0], [1, 1], [0, 1]] },
+     * });
+     * const uvs = bitbybit.subd.limit.uvsAt({ cage, addresses: [{ face: "f0", u: 0.5, v: 0.5 }], level: 3 });
+     * ```
+     */
+    uvsAt(inputs: Inputs.Subd.SubdAddressesDto): Inputs.Base.Point2[] {
+        const resolved = resolveDto(Inputs.Subd.SubdAddressesDto, inputs) as Resolved.Subd.SubdAddressesDto;
+        return subdUvsAt(resolved.cage, resolved.addresses, resolved.level);
+    }
+
+    /**
      * Finds the frames at many surface addresses at once, in the order of the addresses, meshing the
      * cage only once.
      * @param inputs - The addresses, the cage and the level
@@ -226,7 +253,7 @@ export class SubdLimit {
      * points and crease ends, where they come close. `occt.shapes.shell.fromNurbsPatches` joins them
      * into one shell.
      * @param inputs - The cage, the continuity and the levels
-     * @returns The patches, the seams, and the face and corner quad each patch covers
+     * @returns The patches, the seams, the face and corner quad each patch covers, and the patches of texture coordinates when the cage has them
      * @group convert
      * @shortname to nurbs patches
      * @drawable false

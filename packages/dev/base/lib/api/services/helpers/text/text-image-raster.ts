@@ -1,7 +1,8 @@
 import type { TrueTypePoint } from "../files/truetype-types";
 import { clamped } from "../geometry/scalars";
 import { between2, length2 } from "../geometry/vectors";
-import { ACCUMULATION_MARGIN, ALPHA_CHANNEL, CHANNEL_MAX, CURVE_ERROR_DIVISOR, CURVE_TOLERANCE_PIXELS, HALF, MOST_CURVE_PIECES, RGBA_CHANNELS, SOFT_EDGE_PIXELS } from "./text-image.constants";
+import { RGBA_CHANNELS } from "../files/png.constants";
+import { ACCUMULATION_MARGIN, ALPHA_CHANNEL, CHANNEL_MAX, CURVE_ERROR_DIVISOR, CURVE_TOLERANCE_PIXELS, HALF, MOST_CURVE_PIECES, SOFT_EDGE_PIXELS } from "./text-image.constants";
 import type { OutlinePoints, RasterPoint, RasterSize, RasterSpan, TextImageLook } from "./text-image-types";
 
 export function accumulationOf(size: RasterSize): Float32Array {
@@ -121,23 +122,25 @@ function withImpliedPoints(contour: readonly RasterPoint[], onCurve: readonly bo
     return { points: [...points.slice(start), ...points.slice(0, start)], onCurve: [...flags.slice(start), ...flags.slice(0, start)] };
 }
 
-export function outlinePolygon(contour: readonly TrueTypePoint[], place: (point: TrueTypePoint) => RasterPoint): RasterPoint[] {
+export function* outlinePolygon(contour: readonly TrueTypePoint[], place: (point: TrueTypePoint) => RasterPoint): Generator<RasterPoint, void> {
     if (contour.length < 2) {
-        return [];
+        return;
     }
     const { points, onCurve } = withImpliedPoints(contour.map(place), contour.map(point => point.onCurve));
-    const polygon: RasterPoint[] = [points[0]!];
+    let last = points[0]!;
+    yield last;
     for (let index = 1; index <= points.length; index++) {
         const point = points[index % points.length]!;
         if (onCurve[index % points.length]) {
-            polygon.push(point);
+            last = point;
+            yield last;
         } else {
             const end = points[(index + 1) % points.length]!;
-            polygon.push(...quadraticPoints(polygon[polygon.length - 1]!, point, end));
+            yield* quadraticPoints(last, point, end);
+            last = end;
             index++;
         }
     }
-    return polygon;
 }
 
 export function pixelsOf(coverage: Float32Array, look: TextImageLook): Uint8Array {

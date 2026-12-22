@@ -7,12 +7,12 @@ import { add3, between3, cross3, scale3, subtract3, vectorAt } from "../geometry
 import { counted } from "../text/wording";
 import { checkedCage } from "./cage";
 import { checkedIdList, cornerQuadId, cornerQuadOf } from "./ids";
-import { limitMeshOf } from "./limit";
-import { HALF, LAST_QUAD_CORNER, MAX_ADDRESSES, MAX_GRID_COUNT, MAX_LIMIT_POINTS, QUAD_CORNER_PLACES, QUAD_CORNERS } from "./subd.constants";
-import { checkedLevels } from "./subdivide";
+import { checkedForLimit, limitMeshOf, limitPositionsOf, uvLimitOf } from "./limit";
+import { HALF, LAST_QUAD_CORNER, MAX_ADDRESSES, MAX_GRID_COUNT, QUAD_CORNER_PLACES, QUAD_CORNERS } from "./subd.constants";
 import { cornerCountOf, faceCountOf, slotOf } from "./topology";
-import type { CheckedCage, FaceQuad, LimitMesh, LocatedQuad, SurfaceAddress } from "./subd-types";
+import type { CheckedCage, FaceQuad, LimitMesh, LocatedQuad, SubdividedPoints, SurfaceAddress } from "./subd-types";
 
+type Point2 = Inputs.Base.Point2;
 type Point3 = Inputs.Base.Point3;
 type Vector3 = Inputs.Base.Vector3;
 
@@ -73,7 +73,7 @@ const locatedQuad = (quad: FaceQuad, cageFaceStart: Int32Array, levels: number):
     return { face, u, v, alongU };
 };
 
-const quadCorners = (mesh: LimitMesh, face: number, values: Float64Array): [Point3, Point3, Point3, Point3] => {
+const quadCorners = (mesh: SubdividedPoints, face: number, values: Float64Array): [Point3, Point3, Point3, Point3] => {
     const corners = mesh.level.topology.faceCorners;
     const at = face * QUAD_CORNERS;
     return [vectorAt(values, corners[at]!), vectorAt(values, corners[at + 1]!), vectorAt(values, corners[at + 2]!), vectorAt(values, corners[at + LAST_QUAD_CORNER]!)];
@@ -81,7 +81,7 @@ const quadCorners = (mesh: LimitMesh, face: number, values: Float64Array): [Poin
 
 const bilinear = (corners: readonly [Point3, Point3, Point3, Point3], u: number, v: number): Point3 => between3(between3(corners[0], corners[1], u), between3(corners[LAST_QUAD_CORNER], corners[2], u), v);
 
-const pointOnQuad = (mesh: LimitMesh, located: LocatedQuad): Point3 => bilinear(quadCorners(mesh, located.face, mesh.positions), located.u, located.v);
+const pointOnQuad = (mesh: SubdividedPoints, located: LocatedQuad): Point3 => bilinear(quadCorners(mesh, located.face, mesh.positions), located.u, located.v);
 
 const axesOnQuad = (mesh: LimitMesh, located: LocatedQuad): FrameAxes => {
     const [p0, p1, p2, p3] = quadCorners(mesh, located.face, mesh.positions);
@@ -104,37 +104,44 @@ const checkedAddresses = (addresses: unknown): unknown[] => {
     return addresses;
 };
 
-const checkedForAddresses = (cage: unknown, levels: number): CheckedCage => {
-    const checked = checkedCage(cage, "cage.");
-    checkedLevels(checked.level.topology, levels, MAX_LIMIT_POINTS, "level");
-    return checked;
-};
-
 const locatedAt = (checked: CheckedCage, address: unknown, levels: number): LocatedQuad => locatedQuad(faceQuadOf(checked, address, "address", "address"), checked.level.topology.faceStart, levels);
 
 const locatedAll = (checked: CheckedCage, addresses: unknown, levels: number): LocatedQuad[] => checkedAddresses(addresses).map((address, at) => locatedQuad(faceQuadOf(checked, address, `addresses[${at}]`, "addresses"), checked.level.topology.faceStart, levels));
 
 export const subdPointAt = (cage: unknown, address: unknown, levels: number): Point3 => {
-    const checked = checkedForAddresses(cage, levels);
+    const checked = checkedForLimit(cage, levels);
     const located = locatedAt(checked, address, levels);
-    return pointOnQuad(limitMeshOf(checked, levels), located);
+    return pointOnQuad(limitPositionsOf(checked, levels), located);
 };
 
 export const subdFrameAt = (cage: unknown, address: unknown, levels: number): Inputs.Base.Frame => {
-    const checked = checkedForAddresses(cage, levels);
+    const checked = checkedForLimit(cage, levels);
     const located = locatedAt(checked, address, levels);
     return frameOfAxes(axesOnQuad(limitMeshOf(checked, levels), located));
 };
 
 export const subdPointsAt = (cage: unknown, addresses: unknown, levels: number): Point3[] => {
-    const checked = checkedForAddresses(cage, levels);
+    const checked = checkedForLimit(cage, levels);
     const located = locatedAll(checked, addresses, levels);
-    const mesh = limitMeshOf(checked, levels);
-    return located.map((quad) => pointOnQuad(mesh, quad));
+    const limit = limitPositionsOf(checked, levels);
+    return located.map((quad) => pointOnQuad(limit, quad));
+};
+
+export const subdUvsAt = (cage: unknown, addresses: unknown, levels: number): Point2[] => {
+    const checked = checkedForLimit(cage, levels);
+    const uvLimit = uvLimitOf(checked, levels);
+    if (uvLimit === undefined) {
+        throw new InputError("`cage.uvs` is left out, so the cage has no texture coordinates to read.", "cage");
+    }
+    const located = locatedAll(checked, addresses, levels);
+    return located.map((quad) => {
+        const [u, v] = pointOnQuad(uvLimit, quad);
+        return [u, v];
+    });
 };
 
 export const subdFramesAt = (cage: unknown, addresses: unknown, levels: number): Inputs.Base.Frame[] => {
-    const checked = checkedForAddresses(cage, levels);
+    const checked = checkedForLimit(cage, levels);
     const located = locatedAll(checked, addresses, levels);
     const mesh = limitMeshOf(checked, levels);
     return located.map((quad) => frameOfAxes(axesOnQuad(mesh, quad)));
@@ -152,7 +159,7 @@ const pointQuadOf = (checked: CheckedCage, point: number): FaceQuad => {
 };
 
 export const subdFramesAtPoints = (cage: unknown, ids: unknown, levels: number): Inputs.Base.Frame[] => {
-    const checked = checkedForAddresses(cage, levels);
+    const checked = checkedForLimit(cage, levels);
     const points = checkedIdList(ids, checked.pointIndex, "point", "ids", "ids");
     const mesh = limitMeshOf(checked, levels);
     return points.map((point) => frameOfAxes(axesOnQuad(mesh, locatedQuad(pointQuadOf(checked, point), checked.level.topology.faceStart, levels))));

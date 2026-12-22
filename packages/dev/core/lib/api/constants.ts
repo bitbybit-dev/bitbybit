@@ -106,9 +106,9 @@ export const DEFAULT_COLORS = {
  * Material cache configuration
  */
 export const CACHE_CONFIG = {
-    /** Maximum number of materials to cache per scene */
+    /** Maximum number of materials to cache per scene; those still worn are kept beyond it */
     MAX_MATERIALS: 1000,
-    /** Maximum number of cached materials whose images are data links, such as the images text decals are drawn into */
+    /** Maximum number of cached materials whose images are data links, such as the images text decals are drawn into; those still worn are kept beyond it */
     MAX_DATA_LINK_MATERIALS: 128,
     /** Precision for alpha value comparison (decimal places) */
     ALPHA_PRECISION: 4,

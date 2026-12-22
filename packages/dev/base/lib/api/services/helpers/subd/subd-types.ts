@@ -1,5 +1,5 @@
 import type * as Inputs from "../../../inputs";
-import type { CompressedRows } from "../geometry/sparse-rows";
+import type { CompressedRows, SparseRowsBuilder } from "../geometry/sparse-rows";
 import type { SurfaceForm } from "../nurbs/nurbs-types";
 
 export type SubdCage = Inputs.Base.SubdCage;
@@ -8,6 +8,7 @@ export type SubdEdge = Inputs.Base.SubdEdge;
 export type SubdInfo = Inputs.Base.SubdInfo;
 export type SubdMap = Inputs.Base.SubdMap;
 export type SubdSymmetry = Inputs.Base.SubdSymmetry;
+export type SubdUvs = Inputs.Base.SubdUvs;
 export type SurfaceAddress = Inputs.Base.SurfaceAddress;
 export type ThickenSide = "inside" | "outside" | "both";
 
@@ -30,9 +31,20 @@ export interface SubdLevel {
     readonly held: Uint8Array;
 }
 
+export interface PointMasks {
+    readonly addSmooth: (rows: SparseRowsBuilder, topology: SubdTopology, point: number, share: number) => void;
+    readonly creaseCenterShare: number;
+    readonly creaseNeighborShare: number;
+}
+
 export interface FaceLoops {
     readonly faceStart: Int32Array;
     readonly faceCorners: Int32Array;
+}
+
+export interface CheckedUvs {
+    readonly coordinates: Float64Array;
+    readonly corners: Int32Array;
 }
 
 export interface CheckedCage {
@@ -42,12 +54,17 @@ export interface CheckedCage {
     readonly faceIds: readonly string[];
     readonly pointIndex: ReadonlyMap<string, number>;
     readonly faceIndex: ReadonlyMap<string, number>;
+    readonly uvs?: CheckedUvs | undefined;
 }
 
 export interface IndexedCrease {
     readonly a: number;
     readonly b: number;
     readonly sharpness: number;
+}
+
+export interface CheckedCrease extends IndexedCrease {
+    readonly edge: number;
 }
 
 export interface SubdividedPoints {
@@ -104,6 +121,28 @@ export interface LocatedQuad {
     readonly alongU: readonly [number, number];
 }
 
+export interface CornerUv {
+    readonly key: string;
+    readonly uv: Inputs.Base.Point2;
+}
+
+export interface KeptFace {
+    readonly face: number;
+    readonly corners: readonly number[];
+}
+
+export interface DraftUvs {
+    readonly checked: CheckedCage;
+    readonly source: CheckedUvs;
+    readonly given: SubdUvs;
+    readonly edited?: CornerUv[][] | undefined;
+}
+
+export type PointLineage =
+    | { readonly kind: "point"; readonly point: number }
+    | { readonly kind: "edge"; readonly a: number; readonly b: number }
+    | { readonly kind: "unknown" };
+
 export interface CageDraft {
     readonly points: Inputs.Base.Point3[];
     readonly faces: number[][];
@@ -113,11 +152,15 @@ export interface CageDraft {
     readonly corners: string[];
     readonly tags: Record<string, string[]> | undefined;
     readonly symmetry: SubdSymmetry | undefined;
+    readonly pointOrigins: ReadonlyMap<string, PointLineage>;
+    readonly faceOrigins: ReadonlyMap<string, number>;
+    readonly uvs?: DraftUvs | undefined;
 }
 
 export interface EdgePoints {
     readonly points: Inputs.Base.Point3[];
     readonly pointIds: string[];
+    readonly pointOrigins: ReadonlyMap<string, PointLineage>;
     readonly middles: Map<number, number>;
     readonly splitIds: Map<number, string>;
 }
@@ -203,12 +246,6 @@ export interface CagePlane {
 export interface CoarseQuadIds {
     readonly faceIds: readonly string[];
     readonly quadIds: readonly string[];
-}
-
-export interface CoarseQuads extends CoarseQuadIds {
-    readonly level: SubdLevel;
-    readonly positions: Float64Array;
-    readonly fromLevel: number;
 }
 
 export interface FineLevels {

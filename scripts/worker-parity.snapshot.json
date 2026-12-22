@@ -633,6 +633,7 @@
     "shapes.shell.getShellSurfaceArea",
     "shapes.shell.sewFaces",
     "shapes.shell.sewFacesWithHistory",
+    "shapes.shell.unwrapSubd",
     "shapes.solid.createBox",
     "shapes.solid.createBoxFromCorner",
     "shapes.solid.createChristmasTreeSolid",

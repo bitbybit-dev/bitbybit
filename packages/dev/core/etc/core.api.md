@@ -8,6 +8,9 @@ import type { JSONPath } from 'jsonpath-plus';
 import { Subject } from 'rxjs';
 
 // @beta
+export function analysisRangeKeyOf(options: Pick<DesignLookOptions, "analysisMin" | "analysisMax">): string;
+
+// @beta
 export interface AnnotationsDrawing {
     readonly indices: number[];
     // Warning: (ae-forgotten-export) The symbol "Inputs_7" needs to be exported by the entry point index.d.ts
@@ -303,6 +306,9 @@ export interface CachedTexture<T> {
 
 // @public
 export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): void;
+
+// @beta
+export function checkedDrawableMeshes(meshes: unknown, count: number): DrawableShapeMesh[];
 
 // @beta
 export function checkIndexedMesh(mesh: Inputs_7.Base.IndexedMesh, name?: string): void;
@@ -674,15 +680,6 @@ export class CSVBitByBit {
     queryRowsByValue<T = Record<string, string | number>>(inputs: Inputs_7.CSV.QueryRowsByValueDto): T[];
 }
 
-// @beta
-export class DataLinkMaterials {
-    constructor(most?: number);
-    clear(): void;
-    forget(key: string): void;
-    get size(): number;
-    used(key: string): string | undefined;
-}
-
 // @public
 namespace Dates {
     class CreateDateDto {
@@ -779,6 +776,9 @@ namespace Dates_2 {
 
 // @beta
 export function decalFontUrlsOf(items: readonly WithDecals[]): string[];
+
+// @beta
+export function decalMaterialKeyOf(decal: ImageDecal): string;
 
 // @beta
 export interface DecalMesh {
@@ -882,6 +882,7 @@ export interface DesignDrawnPart {
 export interface DesignDrawPlan<P extends DesignDrawnPart> {
     // (undocumented)
     meshKeys: Map<string, string>;
+    partKeys: Map<string, string>;
     // (undocumented)
     parts: Map<string, P>;
     // (undocumented)
@@ -993,7 +994,7 @@ export function designMeshKeyOf(part: DesignDrawnPart): string;
 export function designOptionsKeyOf(options: DesignLookOptions): string;
 
 // @public
-export function designPartKeyOf(part: DesignDrawnPart): string;
+export function designPartKeyOf(part: DesignDrawnPart, meshKey?: string): string;
 
 // @public
 export interface DesignPlanOptions extends DesignLookOptions {
@@ -1004,6 +1005,9 @@ export interface DesignPlanOptions extends DesignLookOptions {
 
 // @public
 export function designSignatureOf(parts: ReadonlyMap<string, DesignDrawnPart>, placed: readonly string[], options: DesignLookOptions): string;
+
+// @beta
+export function designUnwrapsOf(design: Pick<GlbDesign, "parts" | "variants">): Inputs_7.OCCT.UnwrapFacesDto[][];
 
 // @beta
 export const DOCUMENT_PART_COLOUR = "#c0c0c0";
@@ -1105,6 +1109,162 @@ export interface DocumentPieces {
     readonly DrawMeshingOptions: DrawMeshingPiece;
     // (undocumented)
     readonly DrawOcctDocumentOptions: DrawDocumentPieces;
+}
+
+// @public (undocumented)
+namespace Draw {
+    // @beta
+    namespace Look {
+        class ApplyToShapeDto<T> {
+            constructor(shape?: T, look?: Models_2.OCCT.DesignBuiltAppearance);
+            look: Models_2.OCCT.DesignBuiltAppearance;
+            shape: T;
+        }
+        enum materialCategoryEnum {
+            // (undocumented)
+            fabric = "fabric",
+            // (undocumented)
+            leather = "leather",
+            // (undocumented)
+            metal = "metal",
+            // (undocumented)
+            paper = "paper",
+            // (undocumented)
+            plastic = "plastic",
+            // (undocumented)
+            stone = "stone",
+            // (undocumented)
+            wood = "wood"
+        }
+        class MaterialPresetDto {
+            constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum, scale?: number, rotation?: number);
+            preset?: materialPresetEnum | undefined;
+            rotation?: number | undefined;
+            scale?: number | undefined;
+            unit?: Base_2.unitOfLengthEnum | undefined;
+        }
+        enum materialPresetEnum {
+            // (undocumented)
+            aluminum = "aluminum",
+            // (undocumented)
+            ash = "ash",
+            // (undocumented)
+            bambooMat = "bamboo-mat",
+            // (undocumented)
+            blackLeather = "black-leather",
+            // (undocumented)
+            blackMarble = "black-marble",
+            // (undocumented)
+            blackPlastic = "black-plastic",
+            // (undocumented)
+            blackSteel = "black-steel",
+            // (undocumented)
+            brownLeather = "brown-leather",
+            // (undocumented)
+            brushedSteel = "brushed-steel",
+            // (undocumented)
+            canvas = "canvas",
+            // (undocumented)
+            carbonFiber = "carbon-fiber",
+            // (undocumented)
+            cardboard = "cardboard",
+            // (undocumented)
+            carpet = "carpet",
+            // (undocumented)
+            cherry = "cherry",
+            // (undocumented)
+            chrome = "chrome",
+            // (undocumented)
+            concrete = "concrete",
+            // (undocumented)
+            cork = "cork",
+            // (undocumented)
+            corrugatedSteel = "corrugated-steel",
+            // (undocumented)
+            diamondPlate = "diamond-plate",
+            // (undocumented)
+            felt = "felt",
+            // (undocumented)
+            gold = "gold",
+            // (undocumented)
+            granite = "granite",
+            // (undocumented)
+            knit = "knit",
+            // (undocumented)
+            lightConcrete = "light-concrete",
+            // (undocumented)
+            linen = "linen",
+            // (undocumented)
+            maple = "maple",
+            // (undocumented)
+            oak = "oak",
+            // (undocumented)
+            osb = "osb",
+            // (undocumented)
+            paper = "paper",
+            // (undocumented)
+            parquet = "parquet",
+            // (undocumented)
+            pine = "pine",
+            // (undocumented)
+            plaster = "plaster",
+            // (undocumented)
+            redLeather = "red-leather",
+            // (undocumented)
+            rubber = "rubber",
+            // (undocumented)
+            rustedIron = "rusted-iron",
+            // (undocumented)
+            rusticPlanks = "rustic-planks",
+            // (undocumented)
+            saddleLeather = "saddle-leather",
+            // (undocumented)
+            satinSteel = "satin-steel",
+            // (undocumented)
+            scratchedAluminum = "scratched-aluminum",
+            // (undocumented)
+            suede = "suede",
+            // (undocumented)
+            teak = "teak",
+            // (undocumented)
+            terrazzo = "terrazzo",
+            // (undocumented)
+            texturedPlastic = "textured-plastic",
+            // (undocumented)
+            upholstery = "upholstery",
+            // (undocumented)
+            walnut = "walnut",
+            // (undocumented)
+            whiteMarble = "white-marble",
+            // (undocumented)
+            whitePlastic = "white-plastic",
+            // (undocumented)
+            whiteTiles = "white-tiles"
+        }
+        class MaterialPresetInfoDto {
+            constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum);
+            preset?: materialPresetEnum | undefined;
+            unit?: Base_2.unitOfLengthEnum | undefined;
+        }
+        class PartLookDto {
+            constructor(originalID?: number, look?: Models_2.OCCT.DesignBuiltAppearance);
+            look: Models_2.OCCT.DesignBuiltAppearance;
+            originalID: number;
+        }
+    }
+}
+
+// @public
+namespace Draw_2.// (undocumented)
+Look {
+    // (undocumented)
+    type ApplyToShapeDto<T> = Inputs_7.Draw.Look.ApplyToShapeDto<T>;
+    // (undocumented)
+    type MaterialPresetDto = WithDefaults<Inputs_7.Draw.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    // (undocumented)
+    type MaterialPresetInfoDto = WithDefaults<Inputs_7.Draw.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    // (undocumented)
+    type PartLookDto = Inputs_7.Draw.Look.PartLookDto;
 }
 
 // @public
@@ -2652,6 +2812,9 @@ export interface HatchesDrawing {
 export function hatchesDrawingOf(hatches: readonly Inputs_7.IO.DrawingHatchDto[], frame: Inputs_7.Base.Frame, tolerance: number): HatchesDrawing;
 
 // @beta
+export function holdsLookUnwraps(mesh: Pick<LookMeshSource, "unwraps">, appearance: Models_2.OCCT.DesignBuiltAppearance | undefined): boolean;
+
+// @beta
 namespace IFC {
     class AddAssemblyDto<T> {
         constructor(model?: T, parts?: string[], id?: string, name?: string, predefinedType?: elementAssemblyPredefinedTypeEnum, objectType?: string);
@@ -3496,7 +3659,7 @@ declare namespace Inputs {
         Asset_2 as Asset,
         CSV,
         JSON_2 as JSON,
-        Look_2 as Look,
+        Draw,
         Tag_2 as Tag,
         Time_2 as Time,
         Verb_2 as Verb,
@@ -3862,6 +4025,12 @@ export function isLookMapping(value: unknown): boolean;
 
 // @beta
 export function isLookMaps(value: unknown): boolean;
+
+// @beta
+export function isLookUvPatches(value: unknown): boolean;
+
+// @beta
+export function isMeshOfFacesAndEdges(mesh: unknown): mesh is DrawableShapeMesh;
 
 // @public
 export interface IsoCurveSource {
@@ -5073,162 +5242,10 @@ export enum LogLevel {
 export class Look {
     // Warning: (ae-forgotten-export) The symbol "MathBitByBit" needs to be exported by the entry point index.d.ts
     constructor(math: MathBitByBit, vector: Vector_3);
-    applyToShape(inputs: Inputs_7.Look.ApplyToShapeDto<Inputs_7.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
-    forPart(inputs: Inputs_7.Look.PartLookDto): Inputs_7.Look.PartLookDto;
-    materialPreset(inputs: Inputs_7.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
-    materialPresetInfo(inputs: Inputs_7.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
-}
-
-// @beta
-namespace Look_2 {
-    class ApplyToShapeDto<T> {
-        constructor(shape?: T, look?: Models_2.OCCT.DesignBuiltAppearance);
-        look: Models_2.OCCT.DesignBuiltAppearance;
-        shape: T;
-    }
-    enum materialCategoryEnum {
-        // (undocumented)
-        fabric = "fabric",
-        // (undocumented)
-        leather = "leather",
-        // (undocumented)
-        metal = "metal",
-        // (undocumented)
-        paper = "paper",
-        // (undocumented)
-        plastic = "plastic",
-        // (undocumented)
-        stone = "stone",
-        // (undocumented)
-        wood = "wood"
-    }
-    class MaterialPresetDto {
-        constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum, scale?: number, rotation?: number);
-        preset?: materialPresetEnum | undefined;
-        rotation?: number | undefined;
-        scale?: number | undefined;
-        unit?: Base_2.unitOfLengthEnum | undefined;
-    }
-    enum materialPresetEnum {
-        // (undocumented)
-        aluminum = "aluminum",
-        // (undocumented)
-        ash = "ash",
-        // (undocumented)
-        bambooMat = "bamboo-mat",
-        // (undocumented)
-        blackLeather = "black-leather",
-        // (undocumented)
-        blackMarble = "black-marble",
-        // (undocumented)
-        blackPlastic = "black-plastic",
-        // (undocumented)
-        blackSteel = "black-steel",
-        // (undocumented)
-        brownLeather = "brown-leather",
-        // (undocumented)
-        brushedSteel = "brushed-steel",
-        // (undocumented)
-        canvas = "canvas",
-        // (undocumented)
-        carbonFiber = "carbon-fiber",
-        // (undocumented)
-        cardboard = "cardboard",
-        // (undocumented)
-        carpet = "carpet",
-        // (undocumented)
-        cherry = "cherry",
-        // (undocumented)
-        chrome = "chrome",
-        // (undocumented)
-        concrete = "concrete",
-        // (undocumented)
-        cork = "cork",
-        // (undocumented)
-        corrugatedSteel = "corrugated-steel",
-        // (undocumented)
-        diamondPlate = "diamond-plate",
-        // (undocumented)
-        felt = "felt",
-        // (undocumented)
-        gold = "gold",
-        // (undocumented)
-        granite = "granite",
-        // (undocumented)
-        knit = "knit",
-        // (undocumented)
-        lightConcrete = "light-concrete",
-        // (undocumented)
-        linen = "linen",
-        // (undocumented)
-        maple = "maple",
-        // (undocumented)
-        oak = "oak",
-        // (undocumented)
-        osb = "osb",
-        // (undocumented)
-        paper = "paper",
-        // (undocumented)
-        parquet = "parquet",
-        // (undocumented)
-        pine = "pine",
-        // (undocumented)
-        plaster = "plaster",
-        // (undocumented)
-        redLeather = "red-leather",
-        // (undocumented)
-        rubber = "rubber",
-        // (undocumented)
-        rustedIron = "rusted-iron",
-        // (undocumented)
-        rusticPlanks = "rustic-planks",
-        // (undocumented)
-        saddleLeather = "saddle-leather",
-        // (undocumented)
-        satinSteel = "satin-steel",
-        // (undocumented)
-        scratchedAluminum = "scratched-aluminum",
-        // (undocumented)
-        suede = "suede",
-        // (undocumented)
-        teak = "teak",
-        // (undocumented)
-        terrazzo = "terrazzo",
-        // (undocumented)
-        texturedPlastic = "textured-plastic",
-        // (undocumented)
-        upholstery = "upholstery",
-        // (undocumented)
-        walnut = "walnut",
-        // (undocumented)
-        whiteMarble = "white-marble",
-        // (undocumented)
-        whitePlastic = "white-plastic",
-        // (undocumented)
-        whiteTiles = "white-tiles"
-    }
-    class MaterialPresetInfoDto {
-        constructor(preset?: materialPresetEnum, unit?: Base_2.unitOfLengthEnum);
-        preset?: materialPresetEnum | undefined;
-        unit?: Base_2.unitOfLengthEnum | undefined;
-    }
-    class PartLookDto {
-        constructor(originalID?: number, look?: Models_2.OCCT.DesignBuiltAppearance);
-        look: Models_2.OCCT.DesignBuiltAppearance;
-        originalID: number;
-    }
-}
-
-// @public
-namespace Look_3 {
-    // (undocumented)
-    type ApplyToShapeDto<T> = Inputs_7.Look.ApplyToShapeDto<T>;
-    // (undocumented)
-    type MaterialPresetDto = WithDefaults<Inputs_7.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
-    // (undocumented)
-    type MaterialPresetInfoDto = WithDefaults<Inputs_7.Look.MaterialPresetInfoDto, "preset" | "unit">;
-    // (undocumented)
-    type PartLookDto = Inputs_7.Look.PartLookDto;
+    applyToShape(inputs: Inputs_7.Draw.Look.ApplyToShapeDto<Inputs_7.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
+    forPart(inputs: Inputs_7.Draw.Look.PartLookDto): Inputs_7.Draw.Look.PartLookDto;
+    materialPreset(inputs: Inputs_7.Draw.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
+    materialPresetInfo(inputs: Inputs_7.Draw.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
 }
 
 // @public
@@ -5275,6 +5292,10 @@ export interface LookGroup {
     key: string;
     // (undocumented)
     look: FaceLook;
+    // (undocumented)
+    unwrap?: string | undefined;
+    // (undocumented)
+    uvPatches?: ReadonlyMap<number, Models_2.OCCT.DesignBuiltUvPatch["patch"]> | undefined;
 }
 
 // @public
@@ -5305,13 +5326,16 @@ export function lookImagesOf(maps: Models_2.OCCT.DesignBuiltMaps | undefined): L
 export function lookMapsKeyOf(look: MappedLook): string;
 
 // @beta
+export function lookMaterialKeyOf(look: FaceLook): string;
+
+// @beta
 export interface LookMaterialPresetInfo {
     // (undocumented)
-    category: `${Inputs_7.Look.materialCategoryEnum}`;
+    category: `${Inputs_7.Draw.Look.materialCategoryEnum}`;
     // (undocumented)
     name: string;
     // (undocumented)
-    preset: `${Inputs_7.Look.materialPresetEnum}`;
+    preset: `${Inputs_7.Draw.Look.materialPresetEnum}`;
     // (undocumented)
     size: Inputs_7.Base.Vector2;
     // (undocumented)
@@ -5356,6 +5380,18 @@ export interface LookMeshSource {
         uvs?: ArrayLike<number> | undefined;
         analysisValues?: ArrayLike<number> | undefined;
     }[];
+    // Warning: (ae-incompatible-release-tags) The symbol "unwraps" is marked as @public, but its signature references "UnwrappedMeshFaces" which is marked as @beta
+    //
+    // (undocumented)
+    unwraps?: readonly UnwrappedMeshFaces[] | undefined;
+}
+
+// @beta
+export interface LooksOfFaces {
+    // (undocumented)
+    base: MappedLook;
+    // (undocumented)
+    ofFace: ReadonlyMap<number, MappedLook>;
 }
 
 // @public
@@ -5371,6 +5407,12 @@ export interface LookSpan {
     // (undocumented)
     vertexStart: number;
 }
+
+// @beta
+export function lookUnwrapsInputsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Pick<Inputs_7.OCCT.ShapesToMeshesDto<unknown>, "unwraps">;
+
+// @beta
+export function lookUnwrapsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Inputs_7.OCCT.UnwrapFacesDto[];
 
 // @beta
 export function lookUvsOf(looks: readonly MappedFaces[], leftHanded: boolean): Float32Array | undefined;
@@ -6089,6 +6131,8 @@ export interface ManifoldVertexData {
 // @beta
 export interface MappedFace {
     // (undocumented)
+    faceIndex?: number | undefined;
+    // (undocumented)
     normalCoord: ArrayLike<number>;
     // (undocumented)
     triIndexes: ArrayLike<number>;
@@ -6104,6 +6148,10 @@ export interface MappedFaces {
     faces: readonly MappedFace[];
     // (undocumented)
     look: MappedLook;
+    // (undocumented)
+    unwrapped?: UnwrappedMeshFaces | undefined;
+    // (undocumented)
+    uvPatches?: ReadonlyMap<number, Base_2.NurbsSurface> | undefined;
 }
 
 // @beta
@@ -6141,8 +6189,23 @@ export const MATERIAL_DEFAULTS: {
     };
 };
 
+// @beta
+export class MaterialCache<M> {
+    constructor(engine: MaterialEngine<M>, most?: number, mostDataLinked?: number);
+    clear(): void;
+    forget(key: string): void;
+    getOrCreate(key: string, create: () => M): M;
+    get size(): number;
+}
+
 // @public
 export type MaterialDefaults = typeof MATERIAL_DEFAULTS;
+
+// @beta
+export interface MaterialEngine<M> {
+    free: (material: M) => void;
+    worn: () => ReadonlySet<unknown>;
+}
 
 // @beta
 export function materialKeyForLog(key: string): string;
@@ -7643,6 +7706,8 @@ namespace OCCT {
         faceList: DecomposedFaceBuffersDto[];
         isoCurveList?: Base_2.Point3[][] | undefined;
         pointsList: Base_2.Point3[];
+        // @beta
+        unwraps?: UnwrappedFacesDto<Float32Array>[] | undefined;
     }
     class DecomposedMeshDto {
         constructor(faceList?: DecomposedFaceDto[], edgeList?: DecomposedEdgeDto[]);
@@ -7651,6 +7716,8 @@ namespace OCCT {
         faceList: DecomposedFaceDto[];
         isoCurveList?: Base_2.Point3[][] | undefined;
         pointsList: Base_2.Point3[];
+        // @beta
+        unwraps?: UnwrappedFacesDto[] | undefined;
     }
     // @beta
     class DescribeRecipeDto<T> {
@@ -10112,7 +10179,9 @@ namespace OCCT {
         shapes: U[];
     }
     class ShapesToMeshesDto<T> {
-        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base_2.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base_2.upAxisConversionEnum);
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT" which is marked as @beta
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT" which is marked as @beta
+        constructor(shapes?: T[], precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base_2.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base_2.upAxisConversionEnum, unwraps?: UnwrapFacesDto[][]);
         // @deprecated
         adjustYtoZ?: boolean | undefined;
         allowQualityDecrease?: boolean | undefined;
@@ -10128,6 +10197,8 @@ namespace OCCT {
         relativeDeflection?: boolean | undefined;
         shapes: T[];
         surfaceAnalysis?: surfaceAnalysisEnum | undefined;
+        // @beta
+        unwraps?: UnwrapFacesDto[][] | undefined;
         upAxis?: Base_2.upAxisConversionEnum | undefined;
     }
     class ShapeToDxfPathsDto<T> {
@@ -10146,7 +10217,9 @@ namespace OCCT {
         shape: T;
     }
     class ShapeToMeshDto<T> {
-        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base_2.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base_2.upAxisConversionEnum);
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT" which is marked as @beta
+        // Warning: (ae-incompatible-release-tags) The symbol "__constructor" is marked as @public, but its signature references "OCCT" which is marked as @beta
+        constructor(shape?: T, precision?: number, adjustYtoZ?: boolean, computeMetadata?: boolean, keepMeshData?: boolean, allowQualityDecrease?: boolean, forceFaceDeflection?: boolean, isoCurvesU?: number, isoCurvesV?: number, surfaceAnalysis?: surfaceAnalysisEnum, draftDirection?: Base_2.Vector3, angularDeflection?: number, relativeDeflection?: boolean, precisionShare?: number, upAxis?: Base_2.upAxisConversionEnum, unwraps?: UnwrapFacesDto[]);
         // @deprecated
         adjustYtoZ?: boolean | undefined;
         allowQualityDecrease?: boolean | undefined;
@@ -10162,6 +10235,8 @@ namespace OCCT {
         relativeDeflection?: boolean | undefined;
         shape: T;
         surfaceAnalysis?: surfaceAnalysisEnum | undefined;
+        // @beta
+        unwraps?: UnwrapFacesDto[] | undefined;
         upAxis?: Base_2.upAxisConversionEnum | undefined;
     }
     interface ShapeTransformInfo {
@@ -11299,6 +11374,35 @@ namespace OCCT {
         constructor(shape?: T, tolerance?: number);
         shape: T;
         tolerance?: number | undefined;
+    }
+    // @beta
+    class UnwrapFacesDto {
+        constructor(faces?: number[], exceptFaces?: number[], seams?: number[], frame?: Base_2.Frame, id?: string);
+        exceptFaces?: number[] | undefined;
+        faces?: number[] | undefined;
+        frame?: Base_2.Frame | undefined;
+        id?: string | undefined;
+        seams?: number[] | undefined;
+    }
+    // @beta
+    class UnwrappedFacesDto<T = number[]> {
+        faces: number[];
+        height: number;
+        id?: string | undefined;
+        overlapping: number[];
+        pieceCount: number;
+        pieces: number[];
+        seams: number[];
+        uvs: T[];
+        width: number;
+    }
+    // @beta
+    class UnwrapSubdDto {
+        constructor(cage?: Base_2.SubdCage, seams?: Base_2.SubdEdge[], imageSize?: number, frame?: Base_2.Frame);
+        cage: Base_2.SubdCage;
+        frame?: Base_2.Frame | undefined;
+        imageSize?: number | undefined;
+        seams: Base_2.SubdEdge[];
     }
     enum upAxisEnum {
         // (undocumented)
@@ -12666,6 +12770,12 @@ namespace OCCT_3 {
     type UnionDto<T> = WithDefaults<Inputs_2.OCCT.UnionDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
     type UnrollFaceDto<T> = WithDefaults<Inputs_2.OCCT.UnrollFaceDto<T>, "tolerance">;
+    // (undocumented)
+    type UnwrapFacesDto = Inputs_2.OCCT.UnwrapFacesDto;
+    // (undocumented)
+    type UnwrappedFacesDto<T = number[]> = Inputs_2.OCCT.UnwrappedFacesDto<T>;
+    // (undocumented)
+    type UnwrapSubdDto = Inputs_2.OCCT.UnwrapSubdDto;
     // @deprecated (undocumented)
     type VoronoiAffectorDto<T> = PatternAffectorDto<T>;
     // (undocumented)
@@ -13357,8 +13467,8 @@ declare namespace Resolved {
         Vector_2 as Vector,
         Asset_3 as Asset,
         CSV_2 as CSV,
+        Draw_2 as Draw,
         JSON_3 as JSON,
-        Look_3 as Look,
         Tag_3 as Tag,
         Time_3 as Time,
         Verb_3 as Verb
@@ -13884,6 +13994,21 @@ namespace Transforms_2 {
     // (undocumented)
     type UniformScaleFromCenterDto = WithDefaults<Inputs_6.Transforms.UniformScaleFromCenterDto, "scale" | "center">;
 }
+
+// @beta
+export interface UnwrappedMeshFaces {
+    // (undocumented)
+    faces: readonly number[];
+    // (undocumented)
+    id?: string | undefined;
+    // (undocumented)
+    uvs: readonly ArrayLike<number>[];
+    // (undocumented)
+    width: number;
+}
+
+// @beta
+export function unwrapsOfLooks(looks: LooksOfFaces): Map<string, Inputs_7.OCCT.UnwrapFacesDto>;
 
 // @public
 namespace Vector {

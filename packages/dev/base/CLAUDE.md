@@ -24,7 +24,7 @@ topology (shells, wires, shared edges with curves on surfaces) stays in the kern
 
 `lib/api/services/helpers/` is internal: not exported from the services barrel, and reached by direct
 import from the few places that need it, grouped by domain - `geometry/` (vectors, scalars, matrices,
-frame axes, arcs, polygons, paths, triangulation, sparse rows, input checks), `mesh/`, `nurbs/` (the NURBS core behind
+frame axes, arcs, polygons, paths, triangulation, sparse rows, compressed lists, input checks), `mesh/`, `nurbs/` (the NURBS core behind
 `bitbybit.nurbs`, one theme per file), `subd/` (the cage connectivity, subdivision rules and limit
 masks behind `bitbybit.subd`), `curves/` (NURBS evaluation and curve forms in the point lists
 the IFC builder and the drawing model carry, run on `nurbs/`; adaptive surface meshing), `color/`,

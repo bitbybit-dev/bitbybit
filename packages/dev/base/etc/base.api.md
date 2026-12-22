@@ -456,6 +456,7 @@ export namespace Base {
         points: Base.Point3[];
         symmetry?: SubdSymmetry | undefined;
         tags?: Record<string, string[]> | undefined;
+        uvs?: SubdUvs | undefined;
     }
     // @beta
     export interface SubdCrease extends SubdEdge {
@@ -498,11 +499,17 @@ export namespace Base {
         patches: NurbsSurface[];
         quadIds: string[];
         seams: NurbsSeam[];
+        uvPatches?: NurbsSurface[] | undefined;
     }
     // @beta
     export interface SubdSymmetry {
         normal: Base.Vector3;
         origin: Base.Point3;
+    }
+    // @beta
+    export interface SubdUvs {
+        coordinates: Base.Point2[];
+        faces?: number[][] | undefined;
     }
     // @beta
     export interface SurfaceAddress {
@@ -581,6 +588,8 @@ export namespace Base {
         surface = "surface",
         // (undocumented)
         triplanar = "triplanar",
+        // (undocumented)
+        unwrap = "unwrap",
         // (undocumented)
         uv = "uv"
     }
@@ -4177,6 +4186,8 @@ export class MeshBitByBit {
     triangleTriangleIntersection(inputs: Inputs_2.Mesh.TriangleTriangleToleranceDto): Inputs_2.Base.Segment3 | undefined;
     triangulateLoops(inputs: Inputs_2.Mesh.TriangulateLoopsDto): Inputs_2.Base.Mesh3;
     triangulatePolygon(inputs: Inputs_2.Mesh.PolygonWithHolesDto): Inputs_2.Base.Mesh3;
+    // @beta
+    uvStretch(inputs: Inputs_2.Mesh.IndexedMeshDto): number[];
     windingPieces(inputs: Inputs_2.Mesh.IndexedMeshDto): Inputs_2.Base.MeshWindingPieces;
 }
 
@@ -5171,12 +5182,13 @@ namespace Subd_2 {
         level?: number | undefined;
     }
     class SubdBoxDto {
-        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number);
+        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         height?: number | undefined;
         heightSpans?: number | undefined;
         length?: number | undefined;
         lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
         width?: number | undefined;
         widthSpans?: number | undefined;
     }
@@ -5188,7 +5200,7 @@ namespace Subd_2 {
         tag?: string | undefined;
     }
     class SubdCageCreateDto {
-        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry);
+        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry, uvs?: Base.SubdUvs);
         corners?: string[] | undefined;
         creases?: Base.SubdCrease[] | undefined;
         faceIds?: string[] | undefined;
@@ -5197,6 +5209,7 @@ namespace Subd_2 {
         points: Base.Point3[];
         symmetry?: Base.SubdSymmetry | undefined;
         tags?: Record<string, string[]> | undefined;
+        uvs?: Base.SubdUvs | undefined;
     }
     class SubdCageDto {
         constructor(cage?: Base.SubdCage);
@@ -5214,13 +5227,14 @@ namespace Subd_2 {
         sharpness?: number | undefined;
     }
     class SubdCylinderDto {
-        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean);
+        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean, uvs?: boolean);
         aroundSpans?: number | undefined;
         capped?: boolean | undefined;
         center?: Base.Point3 | undefined;
         height?: number | undefined;
         heightSpans?: number | undefined;
         radius?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdEdgeDto {
         constructor(cage?: Base.SubdCage, edge?: Base.SubdEdge);
@@ -5337,10 +5351,11 @@ namespace Subd_2 {
         points: Base.Point3[];
     }
     class SubdPlaneDto {
-        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number);
+        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         length?: number | undefined;
         lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
         width?: number | undefined;
         widthSpans?: number | undefined;
     }
@@ -5359,15 +5374,10 @@ namespace Subd_2 {
         cage: Base.SubdCage;
         ids: string[];
     }
-    class SubdPointsDto {
-        constructor(cage?: Base.SubdCage, points?: string[]);
-        cage: Base.SubdCage;
-        points: string[];
-    }
     class SubdPointStepsDto {
-        constructor(cage?: Base.SubdCage, points?: string[], steps?: number);
+        constructor(cage?: Base.SubdCage, ids?: string[], steps?: number);
         cage: Base.SubdCage;
-        points: string[];
+        ids: string[];
         steps?: number | undefined;
     }
     class SubdPolygonsDto {
@@ -5406,10 +5416,11 @@ namespace Subd_2 {
         transformation: Base.TransformMatrixes;
     }
     class SubdSphereDto {
-        constructor(center?: Base.Point3, radius?: number, spans?: number);
+        constructor(center?: Base.Point3, radius?: number, spans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         radius?: number | undefined;
         spans?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdSplitEdgesDto {
         constructor(cage?: Base.SubdCage, edges?: Base.SubdEdge[], ratio?: number);
@@ -5444,12 +5455,13 @@ namespace Subd_2 {
         thickness?: number | undefined;
     }
     class SubdTorusDto {
-        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number);
+        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number, uvs?: boolean);
         center?: Base.Point3 | undefined;
         majorRadius?: number | undefined;
         majorSpans?: number | undefined;
         minorRadius?: number | undefined;
         minorSpans?: number | undefined;
+        uvs?: boolean | undefined;
     }
     class SubdTransformPointsDto {
         constructor(cage?: Base.SubdCage, ids?: string[], transformation?: Base.TransformMatrixes);
@@ -5485,7 +5497,7 @@ namespace Subd_3 {
     // (undocumented)
     type SubdAddressSharedDto = WithDefaults<Inputs_2.Subd.SubdAddressSharedDto, "level">;
     // (undocumented)
-    type SubdBoxDto = WithDefaults<Inputs_2.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans">;
+    type SubdBoxDto = WithDefaults<Inputs_2.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans" | "uvs">;
     // (undocumented)
     type SubdBridgeDto = Inputs_2.Subd.SubdBridgeDto;
     // (undocumented)
@@ -5497,7 +5509,7 @@ namespace Subd_3 {
     // (undocumented)
     type SubdCreaseDto = WithDefaults<Inputs_2.Subd.SubdCreaseDto, "sharpness">;
     // (undocumented)
-    type SubdCylinderDto = WithDefaults<Inputs_2.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped">;
+    type SubdCylinderDto = WithDefaults<Inputs_2.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped" | "uvs">;
     // (undocumented)
     type SubdEdgeDto = Inputs_2.Subd.SubdEdgeDto;
     // (undocumented)
@@ -5537,15 +5549,13 @@ namespace Subd_3 {
     // (undocumented)
     type SubdPlacePointsDto = Inputs_2.Subd.SubdPlacePointsDto;
     // (undocumented)
-    type SubdPlaneDto = WithDefaults<Inputs_2.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans">;
+    type SubdPlaneDto = WithDefaults<Inputs_2.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans" | "uvs">;
     // (undocumented)
     type SubdPointFramesDto = WithDefaults<Inputs_2.Subd.SubdPointFramesDto, "level">;
     // (undocumented)
     type SubdPointGridDto = WithDefaults<Inputs_2.Subd.SubdPointGridDto, "closedU" | "closedV">;
     // (undocumented)
     type SubdPointIdsDto = Inputs_2.Subd.SubdPointIdsDto;
-    // (undocumented)
-    type SubdPointsDto = Inputs_2.Subd.SubdPointsDto;
     // (undocumented)
     type SubdPointStepsDto = WithDefaults<Inputs_2.Subd.SubdPointStepsDto, "steps">;
     // (undocumented)
@@ -5559,7 +5569,7 @@ namespace Subd_3 {
     // (undocumented)
     type SubdSoftTransformDto = WithDefaults<Inputs_2.Subd.SubdSoftTransformDto, "radius" | "ease" | "symmetries" | "tolerance">;
     // (undocumented)
-    type SubdSphereDto = WithDefaults<Inputs_2.Subd.SubdSphereDto, "center" | "radius" | "spans">;
+    type SubdSphereDto = WithDefaults<Inputs_2.Subd.SubdSphereDto, "center" | "radius" | "spans" | "uvs">;
     // (undocumented)
     type SubdSplitEdgesDto = WithDefaults<Inputs_2.Subd.SubdSplitEdgesDto, "ratio">;
     // (undocumented)
@@ -5571,7 +5581,7 @@ namespace Subd_3 {
     // (undocumented)
     type SubdThickenDto = WithDefaults<Inputs_2.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
     // (undocumented)
-    type SubdTorusDto = WithDefaults<Inputs_2.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans">;
+    type SubdTorusDto = WithDefaults<Inputs_2.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans" | "uvs">;
     // (undocumented)
     type SubdTransformPointsDto = Inputs_2.Subd.SubdTransformPointsDto;
     // (undocumented)
@@ -5652,6 +5662,7 @@ export class SubdLimit {
     pointsAt(inputs: Inputs_2.Subd.SubdAddressesDto): Inputs_2.Base.Point3[];
     toMesh(inputs: Inputs_2.Subd.SubdLevelDto): Inputs_2.Base.IndexedMesh;
     toNurbsPatches(inputs: Inputs_2.Subd.SubdNurbsPatchesDto): Inputs_2.Base.SubdPatches;
+    uvsAt(inputs: Inputs_2.Subd.SubdAddressesDto): Inputs_2.Base.Point2[];
 }
 
 // @beta
@@ -5661,11 +5672,11 @@ export class SubdSelect {
     edgeRing(inputs: Inputs_2.Subd.SubdEdgeDto): Inputs_2.Base.SubdEdge[];
     edgesInBox(inputs: Inputs_2.Subd.SubdInBoxDto): Inputs_2.Base.SubdEdge[];
     edgesOfFaces(inputs: Inputs_2.Subd.SubdFacesDto): Inputs_2.Base.SubdEdge[];
-    edgesOfPoints(inputs: Inputs_2.Subd.SubdPointsDto): Inputs_2.Base.SubdEdge[];
+    edgesOfPoints(inputs: Inputs_2.Subd.SubdPointIdsDto): Inputs_2.Base.SubdEdge[];
     facesByIds(inputs: Inputs_2.Subd.SubdFacesDto): string[];
     facesFacing(inputs: Inputs_2.Subd.SubdFacingDto): string[];
     facesInBox(inputs: Inputs_2.Subd.SubdInBoxDto): string[];
-    facesOfPoints(inputs: Inputs_2.Subd.SubdPointsDto): string[];
+    facesOfPoints(inputs: Inputs_2.Subd.SubdPointIdsDto): string[];
     facesTagged(inputs: Inputs_2.Subd.SubdTagDto): string[];
     grow(inputs: Inputs_2.Subd.SubdFaceStepsDto): string[];
     growPoints(inputs: Inputs_2.Subd.SubdPointStepsDto): string[];

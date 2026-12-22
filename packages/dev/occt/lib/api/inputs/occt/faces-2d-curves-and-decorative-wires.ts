@@ -332,6 +332,47 @@ export class SubdToShapeDto {
     tolerance?: number | undefined = 1e-4;
 }
 /**
+ * A subdivision cage, the edges its texture is cut at and how much of the model one image spans, for
+ * `shapes.shell.unwrapSubd`.
+ * @beta
+ */
+export class UnwrapSubdDto {
+    constructor(cage?: Base.SubdCage, seams?: Base.SubdEdge[], imageSize?: number, frame?: Base.Frame) {
+        if (cage !== undefined) { this.cage = cage; }
+        if (seams !== undefined) { this.seams = seams; }
+        if (imageSize !== undefined) { this.imageSize = imageSize; }
+        if (frame !== undefined) { this.frame = frame; }
+    }
+    /**
+     * The cage, as the `subd.create` methods make it.
+     * @default undefined
+     */
+    cage!: Base.SubdCage;
+    /**
+     * The edges the texture is cut at, each named by the ids of its two points and listed once. An
+     * empty list keeps the cage in one piece.
+     * @default undefined
+     */
+    seams!: Base.SubdEdge[];
+    /**
+     * How much of the model one image spans, in model units. Left out, one image covers every piece.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    imageSize?: number | undefined;
+    /**
+     * The frame images stand upright in: its normal is up, and on a level face its direction runs to
+     * the right. Left out, the Y-up ground; its origin moves nothing.
+     * @default undefined
+     * @optional true
+     */
+    frame?: Base.Frame | undefined;
+}
+/**
  * A center, a major axis direction and two radii for `geom.curves.geom2dEllipse`, a 2D construction
  * curve.
  */

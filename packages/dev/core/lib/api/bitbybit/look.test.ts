@@ -48,7 +48,7 @@ describe("Look", () => {
         it("should give the size in the unit the model is in", () => {
             // Arrange
             const [width, height] = LOOK_MATERIAL_PRESETS["rustic-planks"].size;
-            const preset = Inputs.Look.materialPresetEnum.rusticPlanks;
+            const preset = Inputs.Draw.Look.materialPresetEnum.rusticPlanks;
 
             // Act
             const metres = look.materialPreset({ preset, unit: Inputs.Base.unitOfLengthEnum.metre });
@@ -64,7 +64,7 @@ describe("Look", () => {
             const [width, height] = LOOK_MATERIAL_PRESETS["carbon-fiber"].size;
 
             // Act
-            const made = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.carbonFiber, scale: 2.5, rotation: -30 });
+            const made = look.materialPreset({ preset: Inputs.Draw.Look.materialPresetEnum.carbonFiber, scale: 2.5, rotation: -30 });
 
             // Assert
             expect(made.maps?.size).toStrictEqual([width * 2.5, height * 2.5]);
@@ -97,7 +97,7 @@ describe("Look", () => {
 
         it.each(["velvet", "toString", "__proto__"])("should refuse a preset the library does not have, such as %s", (preset) => {
             // Arrange
-            const inputs = { preset: preset as Inputs.Look.materialPresetEnum };
+            const inputs = { preset: preset as Inputs.Draw.Look.materialPresetEnum };
 
             // Act
             const act = (): unknown => look.materialPreset(inputs);
@@ -113,7 +113,7 @@ describe("Look", () => {
             const gold = LOOK_MATERIAL_PRESETS.gold;
 
             // Act
-            const info = look.materialPresetInfo({ preset: Inputs.Look.materialPresetEnum.gold, unit: Inputs.Base.unitOfLengthEnum.centimetre });
+            const info = look.materialPresetInfo({ preset: Inputs.Draw.Look.materialPresetEnum.gold, unit: Inputs.Base.unitOfLengthEnum.centimetre });
 
             // Assert
             expect(info).toStrictEqual({
@@ -130,7 +130,7 @@ describe("Look", () => {
     describe("applyToShape", () => {
         it("should dress the shape in the look, so it draws as a shape with its appearance", () => {
             // Arrange
-            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+            const steel = look.materialPreset({ preset: Inputs.Draw.Look.materialPresetEnum.brushedSteel });
 
             // Act
             const dressed = look.applyToShape({ shape: SHAPE, look: steel });
@@ -143,11 +143,11 @@ describe("Look", () => {
 
         it("should refuse a missing shape and a missing look", () => {
             // Arrange
-            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+            const steel = look.materialPreset({ preset: Inputs.Draw.Look.materialPresetEnum.brushedSteel });
 
             // Act
-            const noShape = (): unknown => look.applyToShape(new Inputs.Look.ApplyToShapeDto<Inputs.OCCT.TopoDSShapePointer>(undefined, steel));
-            const noLook = (): unknown => look.applyToShape(new Inputs.Look.ApplyToShapeDto(SHAPE));
+            const noShape = (): unknown => look.applyToShape(new Inputs.Draw.Look.ApplyToShapeDto<Inputs.OCCT.TopoDSShapePointer>(undefined, steel));
+            const noLook = (): unknown => look.applyToShape(new Inputs.Draw.Look.ApplyToShapeDto(SHAPE));
 
             // Assert
             expect(noShape).toThrow("`shape` must be a shape the Bitbybit OCCT Kernel made");
@@ -158,7 +158,7 @@ describe("Look", () => {
     describe("forPart", () => {
         it("should pair the id of an original solid with the look of its part, keeping the look as it is", () => {
             // Arrange
-            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+            const steel = look.materialPreset({ preset: Inputs.Draw.Look.materialPresetEnum.brushedSteel });
 
             // Act
             const pair = look.forPart({ originalID: 0, look: steel });
@@ -170,12 +170,12 @@ describe("Look", () => {
 
         it("should refuse an id that is no whole number of at least 0, and a missing look", () => {
             // Arrange
-            const steel = look.materialPreset({ preset: Inputs.Look.materialPresetEnum.brushedSteel });
+            const steel = look.materialPreset({ preset: Inputs.Draw.Look.materialPresetEnum.brushedSteel });
 
             // Act
             const negative = (): unknown => look.forPart({ originalID: -1, look: steel });
             const fraction = (): unknown => look.forPart({ originalID: 1.5, look: steel });
-            const noLook = (): unknown => look.forPart(new Inputs.Look.PartLookDto(3));
+            const noLook = (): unknown => look.forPart(new Inputs.Draw.Look.PartLookDto(3));
 
             // Assert
             expect(negative).toThrow("`originalID` must be the id of an original solid, a whole number of at least 0, got -1");
@@ -187,8 +187,8 @@ describe("Look", () => {
     describe("the preset table", () => {
         it("should hold one row for each preset the enum names, with known kinds, sizes and hashes", () => {
             // Arrange
-            const presets = Object.values(Inputs.Look.materialPresetEnum);
-            const categories: readonly string[] = Object.values(Inputs.Look.materialCategoryEnum);
+            const presets = Object.values(Inputs.Draw.Look.materialPresetEnum);
+            const categories: readonly string[] = Object.values(Inputs.Draw.Look.materialCategoryEnum);
 
             // Act
             const rows = Object.entries(LOOK_MATERIAL_PRESETS);

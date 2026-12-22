@@ -1,9 +1,11 @@
 import type * as Inputs from "../../../inputs";
 import type { UvFace, UvMapping, UvPlacement, UvScales } from "../helper-types";
-import { pointToLocal, vectorToLocal } from "../geometry/frame-axes";
+import { compressedLists } from "../geometry/compressed-lists";
+import { pointToLocal, squareFrame, vectorToLocal } from "../geometry/frame-axes";
 import type { FrameAxes } from "../geometry/frame-axes";
 import { radiansOf } from "../geometry/scalars";
 import { add3, cross3, dot3, length3, scale3, subtract3, vectorAt } from "../geometry/vectors";
+import { uvDirections } from "./mesh-tangents";
 
 type Vec3 = Inputs.Base.Vector3;
 
@@ -26,6 +28,11 @@ const triangleNormal = (face: UvFace, at: number): Vec3 => {
     return cross3(subtract3(vectorAt(face.positions, face.indices[at + 1]!), a), subtract3(vectorAt(face.positions, face.indices[at + 2]!), a));
 };
 
+const unitOrUp = (vector: Vec3): Vec3 => {
+    const size = length3(vector);
+    return size > 0 ? scale3(vector, 1 / size) : [0, 0, 1];
+};
+
 const meanNormal = (face: UvFace): Vec3 => {
     let sum: Vec3 = [0, 0, 0];
     if (face.normals !== undefined) {
@@ -37,8 +44,7 @@ const meanNormal = (face: UvFace): Vec3 => {
             sum = add3(sum, triangleNormal(face, at));
         }
     }
-    const size = length3(sum);
-    return size > 0 ? scale3(sum, 1 / size) : [0, 0, 1];
+    return unitOrUp(sum);
 };
 
 const isFlat = (face: UvFace): boolean => {
@@ -60,50 +66,54 @@ const flat = (pairs: readonly (readonly [number, number])[]): number[] => pairs.
 export const planarUvs = (face: UvFace, axes: FrameAxes): number[] =>
     flat(localPoints(face, axes).map(([x, y]) => [x, -y]));
 
+const boxSideOf = (axes: FrameAxes, facing: Vec3): [axis: number, side: number] => {
+    const normal = vectorToLocal(axes, facing);
+    const sizes = normal.map(Math.abs);
+    const axis = sizes.indexOf(Math.max(...sizes));
+    return [axis, normal[axis]! < 0 ? -1 : 1];
+};
+
+const boxUvOf = ([x, y, z]: Vec3, axis: number, side: number): [number, number] => {
+    if (axis === 0) {
+        return [side * y, -z];
+    }
+    return axis === 1 ? [-side * x, -z] : [side * x, -y];
+};
+
 /**
  * Model-unit texture coordinates of a box projection: the whole face takes the frame axis its mean
  * normal is closest to, and is projected along it as seen from outside, with up along the frame's
  * Z axis on the four sides and along its Y axis on top and bottom, so no image is mirrored.
  */
 export const boxUvs = (face: UvFace, axes: FrameAxes): number[] => {
-    const normal = vectorToLocal(axes, meanNormal(face));
-    const sizes = normal.map(Math.abs);
-    const axis = sizes.indexOf(Math.max(...sizes));
-    const side = normal[axis]! < 0 ? -1 : 1;
-    return flat(localPoints(face, axes).map(([x, y, z]): [number, number] => {
-        if (axis === 0) {
-            return [side * y, -z];
-        }
-        return axis === 1 ? [-side * x, -z] : [side * x, -y];
-    }));
+    const [axis, side] = boxSideOf(axes, meanNormal(face));
+    return flat(localPoints(face, axes).map(point => boxUvOf(point, axis, side)));
 };
 
-const neighboursOf = (face: UvFace): number[][] => {
-    const neighbours = Array.from({ length: pointCount(face) }, (): number[] => []);
+const neighboursOf = (face: UvFace): [Int32Array, Int32Array] => {
+    const sideEnds: number[] = [];
     for (let at = 0; at + 2 < face.indices.length; at += CORNERS) {
         for (let corner = 0; corner < CORNERS; corner++) {
-            const from = face.indices[at + corner]!;
-            const to = face.indices[at + (corner + 1) % CORNERS]!;
-            neighbours[from]!.push(to);
-            neighbours[to]!.push(from);
+            sideEnds.push(face.indices[at + corner]!, face.indices[at + (corner + 1) % CORNERS]!);
         }
     }
-    return neighbours;
+    return compressedLists(pointCount(face), sideEnds, at => sideEnds[at % 2 === 0 ? at + 1 : at - 1]!);
 };
 
 const unwrappedTurns = (face: UvFace, turns: readonly number[]): number[] => {
-    const neighbours = neighboursOf(face);
+    const [start, neighbours] = neighboursOf(face);
     const unwrapped = turns.slice();
     const seen = new Array<boolean>(turns.length).fill(false);
-    for (let start = 0; start < turns.length; start++) {
-        if (seen[start]) {
+    for (let first = 0; first < turns.length; first++) {
+        if (seen[first]) {
             continue;
         }
-        seen[start] = true;
-        const queue = [start];
+        seen[first] = true;
+        const queue = [first];
         for (let head = 0; head < queue.length; head++) {
             const from = queue[head]!;
-            for (const to of neighbours[from]!) {
+            for (let slot = start[from]!; slot < start[from + 1]!; slot++) {
+                const to = neighbours[slot]!;
                 if (!seen[to]) {
                     seen[to] = true;
                     unwrapped[to] = turns[to]! + FULL_TURN * Math.round((unwrapped[from]! - turns[to]!) / FULL_TURN);
@@ -152,28 +162,19 @@ const surfaceScales = (face: UvFace, up: Vec3): UvScales => {
     let rise = 0;
     for (let at = 0; at + 2 < face.indices.length; at += CORNERS) {
         const [a, b, c] = [face.indices[at]!, face.indices[at + 1]!, face.indices[at + 2]!];
-        const pa = vectorAt(face.positions, a);
-        const edge1 = subtract3(vectorAt(face.positions, b), pa);
-        const edge2 = subtract3(vectorAt(face.positions, c), pa);
-        const du1 = uvs[b * UV_SIZE]! - uvs[a * UV_SIZE]!;
-        const dv1 = uvs[b * UV_SIZE + 1]! - uvs[a * UV_SIZE + 1]!;
-        const du2 = uvs[c * UV_SIZE]! - uvs[a * UV_SIZE]!;
-        const dv2 = uvs[c * UV_SIZE + 1]! - uvs[a * UV_SIZE + 1]!;
-        const determinant = du1 * dv2 - du2 * dv1;
-        const triangle = length3(cross3(edge1, edge2)) / 2;
-        if (determinant === 0 || !(triangle > NO_AREA)) {
+        const normal = triangleNormal(face, at);
+        const triangle = length3(normal) / 2;
+        const directions = uvDirections(face.positions, uvs, [a, b, c]);
+        if (directions === undefined || !(triangle > NO_AREA)) {
             continue;
         }
-        const alongU = scale3(subtract3(scale3(edge1, dv2), scale3(edge2, dv1)), 1 / determinant);
-        const alongV = scale3(subtract3(scale3(edge2, du1), scale3(edge1, du2)), 1 / determinant);
+        const [alongU, alongV] = directions;
         const spanV = length3(alongV);
         area += triangle;
         u += length3(alongU) * triangle;
         v += spanV * triangle;
         rise += spanV > 0 ? dot3(alongV, up) / spanV * triangle : 0;
-        if (face.normals !== undefined) {
-            facing += dot3(cross3(alongU, alongV), vectorAt(face.normals, a)) < 0 ? -triangle : triangle;
-        }
+        facing += dot3(cross3(alongU, alongV), face.normals === undefined ? normal : vectorAt(face.normals, a)) < 0 ? -triangle : triangle;
     }
     return area > 0 ? { u: u / area, v: v / area, mirrored: facing < 0, upsideDown: rise < -LEVEL_COSINE * area } : { u: 1, v: 1, mirrored: false, upsideDown: false };
 };
@@ -183,7 +184,7 @@ const surfaceScales = (face: UvFace, up: Vec3): UvScales => {
  * model units: each by the mean length a unit of it spans across the face, weighted by area, so
  * they are exact on a plane and round a cylinder and close where the parameters bunch up. v runs
  * down the image, u is turned round where the parameters would show the image mirrored from the
- * side the normals face, and the image is turned a half turn where it would hang upside down
+ * side the normals face, or the triangles where the face has none, and the image is turned a half turn where it would hang upside down
  * against the frame's Z axis, so it stands as a box projection stands it on the sides.
  */
 export const worldScaledSurfaceUvs = (face: UvFace, axes: FrameAxes): number[] => {
@@ -222,13 +223,16 @@ export const rightHandedTwinFrame = (frame: Inputs.Base.Frame): Inputs.Base.Fram
 };
 
 /**
- * Model-unit texture coordinates of one face by a mapping. `auto` projects a flat face as `box`
- * does, so grain agrees from face to face, and scales a curved face's own parameters as `surface`
- * does; `triplanar`, which a renderer blends without coordinates, gives the `box` ones; `uv` keeps
- * the face's own. A face without its own coordinates takes `box` where `surface` or `uv` would read
- * them.
+ * The axes a frame lays coordinates along: the frame squared, or its right-handed twin where the
+ * model's numbers are in a left-handed system. Gives the name of the part that cannot be squared
+ * instead, as `squareFrame` does.
  */
-export const mappedUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes): number[] => {
+export const layingAxesOf = (frame: Inputs.Base.Frame, leftHanded: boolean): FrameAxes | "normal" | "direction" => {
+    const { origin, normal, direction } = leftHanded ? rightHandedTwinFrame(frame) : frame;
+    return squareFrame(origin, normal, direction);
+};
+
+const mappedOnFace = (face: UvFace, mapping: UvMapping, axes: FrameAxes): number[] => {
     switch (mapping) {
         case "planar":
             return planarUvs(face, axes);
@@ -247,6 +251,17 @@ export const mappedUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes): nu
     }
 };
 
+/**
+ * Model-unit texture coordinates of one face by a mapping. `auto` projects a flat face as `box`
+ * does, so grain agrees from face to face, and scales a curved face's own parameters as `surface`
+ * does; `triplanar`, which a renderer blends without coordinates, and `unwrap`, which takes the
+ * faces of a shape together, give the `box` ones; `uv` keeps the face's own. A face without its own
+ * coordinates takes `box` where `surface` or `uv` would read them. With `leftHanded` they are laid
+ * on the face's right-handed twin, along the axes `layingAxesOf` gives for it.
+ */
+export const mappedUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes, leftHanded = false): number[] =>
+    mappedOnFace(leftHanded ? rightHandedTwin(face) : face, mapping, axes);
+
 const spreadToCorners = (face: UvFace, uvs: ArrayLike<number>): Float64Array => {
     const corners = new Float64Array(face.indices.length * UV_SIZE);
     for (let corner = 0; corner < face.indices.length; corner++) {
@@ -257,10 +272,13 @@ const spreadToCorners = (face: UvFace, uvs: ArrayLike<number>): Float64Array => 
 };
 
 const boxCornerUvs = (face: UvFace, axes: FrameAxes): Float64Array => {
+    const points = localPoints(face, axes);
     const corners = new Float64Array(face.indices.length * UV_SIZE);
     for (let at = 0; at + 2 < face.indices.length; at += CORNERS) {
-        const positions = [0, 1, 2].flatMap(corner => vectorAt(face.positions, face.indices[at + corner]!));
-        corners.set(boxUvs({ positions, indices: [0, 1, 2] }, axes), at * UV_SIZE);
+        const [axis, side] = boxSideOf(axes, unitOrUp(triangleNormal(face, at)));
+        for (let corner = at; corner < at + CORNERS; corner++) {
+            corners.set(boxUvOf(points[face.indices[corner]!]!, axis, side), corner * UV_SIZE);
+        }
     }
     return corners;
 };
@@ -285,22 +303,12 @@ const wrappedCornerUvs = (face: UvFace, axes: FrameAxes, spherical: boolean): Fl
     return corners;
 };
 
-/**
- * Model-unit texture coordinates of a whole mesh, such as a solid's, two for each corner of each
- * triangle in the mesh's order, so a point can take different ones in different triangles. `box`,
- * `auto` and `triplanar` project each triangle along the frame axis its own normal is closest to.
- * `cylindrical` and `spherical` measure as `cylindricalUvs` and `sphericalUvs` do, at the mesh's
- * mean distance, and cut the image on the half-plane behind the frame's X axis: the corners of a
- * triangle across it that lie below the X axis are taken a turn on, and a corner on the frame's Z
- * axis takes the mean turn of its triangle's other corners. `planar`, `surface` and `uv` give each
- * corner its point's coordinates, the last two read from the mesh's own.
- */
-export const cornerUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes): Float64Array => {
+const cornersOnMesh = (face: UvFace, mapping: UvMapping, axes: FrameAxes): Float64Array => {
     switch (mapping) {
         case "planar":
         case "surface":
         case "uv":
-            return spreadToCorners(face, mappedUvs(face, mapping, axes));
+            return spreadToCorners(face, mappedOnFace(face, mapping, axes));
         case "cylindrical":
             return wrappedCornerUvs(face, axes, false);
         case "spherical":
@@ -324,6 +332,21 @@ export const twinCornersBack = (corners: ArrayLike<number>): Float64Array => {
     }
     return back;
 };
+
+/**
+ * Model-unit texture coordinates of a whole mesh, such as a solid's, two for each corner of each
+ * triangle in the mesh's order, so a point can take different ones in different triangles. `box`,
+ * `auto`, `triplanar` and `unwrap` project each triangle along the frame axis its own normal is closest to.
+ * `cylindrical` and `spherical` measure as `cylindricalUvs` and `sphericalUvs` do, at the mesh's
+ * mean distance, and cut the image on the half-plane behind the frame's X axis: the corners of a
+ * triangle across it that lie below the X axis are taken a turn on, and a corner on the frame's Z
+ * axis takes the mean turn of its triangle's other corners. `planar`, `surface` and `uv` give each
+ * corner its point's coordinates, the last two read from the mesh's own. With `leftHanded` they are
+ * laid on the mesh's right-handed twin, along the axes `layingAxesOf` gives for it, and put back in
+ * the order of the mesh's own corners.
+ */
+export const cornerUvs = (face: UvFace, mapping: UvMapping, axes: FrameAxes, leftHanded = false): Float64Array =>
+    leftHanded ? twinCornersBack(cornersOnMesh(rightHandedTwin(face), mapping, axes)) : cornersOnMesh(face, mapping, axes);
 
 /**
  * Texture coordinates placed for an image: model-unit coordinates turned by `rotation` degrees, so

@@ -49,6 +49,14 @@ const POSITIVE_AXES = 3;
 
 const EDGE_FILTERS: readonly AxisFilter[] = [...AXES.slice(0, POSITIVE_AXES).map(direction => ({ select: "along", direction })), ...AXES.map(direction => ({ select: "extreme", direction }))];
 
+const SIGNS = [1, -1] as const;
+
+const EDGE_DIAGONALS: readonly Inputs.Base.Vector3[] = SIGNS.flatMap(first => SIGNS.flatMap((second): Inputs.Base.Vector3[] => [[first, second, 0], [first, 0, second], [0, first, second]]));
+
+const CORNER_DIAGONALS: readonly Inputs.Base.Vector3[] = SIGNS.flatMap(first => SIGNS.flatMap(second => SIGNS.map((third): Inputs.Base.Vector3 => [first, second, third])));
+
+const CORNER_FILTERS: readonly AxisFilter[] = [...EDGE_DIAGONALS, ...CORNER_DIAGONALS].map(direction => ({ select: "extreme", direction }));
+
 const SUPERSETS = 3;
 
 const UNKNOWN_ORDER = Number.MAX_SAFE_INTEGER;
@@ -109,10 +117,23 @@ function plural(count: number, word: string): string {
     return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+function narrowed<R extends FaceReference | EdgeReference>(supersets: readonly R[], filters: readonly AxisFilter[], findsExactly: (reference: R) => boolean): R | undefined {
+    for (const superset of supersets) {
+        for (const { select, direction } of filters) {
+            const reference: R = { ...superset, filter: { select, direction: [...direction] } };
+            if (findsExactly(reference)) {
+                return reference;
+            }
+        }
+    }
+    return undefined;
+}
+
 /**
  * A face reference that finds exactly `faces` of the body `context` holds: the least specific name
  * all of them hold and no other face does, preferring the earliest feature, else one of the names
- * that hold them among others, narrowed by a `facing` or `extreme` filter along an axis.
+ * that hold them among others, narrowed by a `facing` or `extreme` filter along an axis, or by an
+ * `extreme` filter toward a corner, which tells the alike rounds of a plate apart.
  */
 export function faceReferenceFor(faces: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Synthesized<FaceReference> {
     const held = faces.map(face => new Set(context.names[face] ?? []));
@@ -124,17 +145,13 @@ export function faceReferenceFor(faces: readonly number[], context: ResolveConte
     }
     const supersets = candidates.filter(candidate => candidate.faces.length > faces.length && covers(candidate.faces, faces))
         .sort((first, second) => first.faces.length - second.faces.length || byPreference(first, second))
-        .slice(0, SUPERSETS);
-    for (const superset of supersets) {
-        for (const filter of FACE_FILTERS) {
-            const reference: FaceReference = { ...superset.reference, filter: { select: filter.select, direction: [...filter.direction] } };
-            const found = quietly(context.occ, () => facesFound(reference, context, ""));
-            if (found !== undefined && sameSet(found, faces)) {
-                return { reference: { ...reference, count: faces.length } };
-            }
-        }
-    }
-    return { refused: `no name covers exactly the ${plural(faces.length, "picked face")}; pick faces one feature made` };
+        .slice(0, SUPERSETS).map(({ reference }) => reference);
+    const findsExactly = (reference: FaceReference): boolean => {
+        const found = quietly(context.occ, () => facesFound(reference, context, ""));
+        return found !== undefined && sameSet(found, faces);
+    };
+    const filtered = narrowed(supersets, FACE_FILTERS, findsExactly) ?? narrowed(supersets, CORNER_FILTERS, findsExactly);
+    return filtered !== undefined ? { reference: { ...filtered, count: faces.length } } : { refused: `no name covers exactly the ${plural(faces.length, "picked face")}; pick faces one feature made` };
 }
 
 function edgesOf(reference: EdgeReference, context: ResolveContext): number[] | undefined {
@@ -177,7 +194,8 @@ function lengthRange(found: readonly number[], edges: readonly number[], context
  * An edge reference that finds exactly `edges` of the body `context` holds: the edges between two
  * names held by the faces along them, the least specific pair first, else such a pair whose edges
  * hold them among others, narrowed by an `along` or `extreme` filter along an axis, else by a
- * `byLength` range that holds the picked edges and none of the others.
+ * `byLength` range that holds the picked edges and none of the others, else by an `extreme` filter
+ * toward a corner, which tells the alike edges at the corners of a plate apart.
  */
 export function edgeReferenceFor(edges: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Synthesized<EdgeReference> {
     const adjacent = unlessTrapped<number[] | string>(context.occ, () => context.occt.select.faces.ofEdges({ shape: context.shape, indexes: [...edges] }), messageOf);
@@ -193,6 +211,10 @@ export function edgeReferenceFor(edges: readonly number[], context: ResolveConte
         name: `${first.name}|${second.name}`,
     }))).sort(byPreference);
     const supersets: EdgeReference[] = [];
+    const findsExactly = (reference: EdgeReference): boolean => {
+        const found = edgesOf(reference, context);
+        return found !== undefined && sameSet(found, edges);
+    };
     for (const pair of pairs) {
         const reference: EdgeReference = { between: pair.between, count: edges.length };
         const found = edgesOf(reference, context);
@@ -203,22 +225,17 @@ export function edgeReferenceFor(edges: readonly number[], context: ResolveConte
             supersets.push(reference);
         }
     }
-    for (const superset of supersets) {
-        for (const filter of EDGE_FILTERS) {
-            const reference: EdgeReference = { ...superset, filter: { select: filter.select, direction: [...filter.direction] } };
-            const found = edgesOf(reference, context);
-            if (found !== undefined && sameSet(found, edges)) {
-                return { reference };
-            }
-        }
+    const alongAxis = narrowed(supersets, EDGE_FILTERS, findsExactly);
+    if (alongAxis !== undefined) {
+        return { reference: alongAxis };
     }
     for (const superset of supersets) {
         const range = lengthRange(edgesOf(superset, context) ?? [], edges, context);
         const reference: EdgeReference | undefined = range === undefined ? undefined : { ...superset, filter: { select: "byLength", ...range } };
-        const found = reference === undefined ? undefined : edgesOf(reference, context);
-        if (reference !== undefined && found !== undefined && sameSet(found, edges)) {
+        if (reference !== undefined && findsExactly(reference)) {
             return { reference };
         }
     }
-    return { refused: `no two named sets of faces have exactly the ${plural(edges.length, "picked edge")} between them; pick edges along the same faces` };
+    const towardCorner = narrowed(supersets, CORNER_FILTERS, findsExactly);
+    return towardCorner !== undefined ? { reference: towardCorner } : { refused: `no two named sets of faces have exactly the ${plural(edges.length, "picked edge")} between them; pick edges along the same faces` };
 }

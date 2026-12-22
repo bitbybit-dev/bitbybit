@@ -1,18 +1,17 @@
 import type * as Inputs from "../../../inputs";
 import { InputError } from "../../../kernel-calls";
 import { isTriple, unitOf } from "../geometry/frame-axes";
-import { checkedNumber, checkedPoints } from "../geometry/input-checks";
+import { checkedNumber, checkedPoints, propertyOf } from "../geometry/input-checks";
 import { counted } from "../text/wording";
-import { checkedIdList, checkedIds, checkedTags, generatedIds, indexOfIds, shownId } from "./ids";
-import { COORDINATES_3D, FACE_ID_PREFIX, INFINITE_SHARPNESS, MAX_CAGE_POINTS, NO_EDGE, POINT_ID_PREFIX } from "./subd.constants";
-import { checkedFaceLoops, checkedFans, edgeBetween, levelOf, topologyOf } from "./topology";
-import type { CheckedCage, IndexedCrease, SubdCage, SubdCrease, SubdSymmetry, SubdTopology } from "./subd-types";
+import { checkedUvs, copiedUvs } from "./cage-uvs";
+import { checkedEnds, checkedIdList, checkedIds, checkedTags, generatedIds, indexOfIds } from "./ids";
+import { COORDINATES_3D, FACE_ID_PREFIX, INFINITE_SHARPNESS, MAX_CAGE_POINTS, POINT_ID_PREFIX } from "./subd.constants";
+import { checkedFaceLoops, checkedFans, levelOf, topologyOf } from "./topology";
+import type { CheckedCage, CheckedCrease, IndexedCrease, SubdCage, SubdCrease, SubdSymmetry, SubdTopology } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 
 const nameOf = (prefix: string, field: string): string => `${prefix}${field}`;
-
-const propertyOf = (prefix: string, field: string): string => (prefix === "" ? field : prefix.slice(0, -1));
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -26,24 +25,14 @@ const checkedPositions = (points: unknown, name: string, property: string): Floa
     return positions;
 };
 
-const checkedCrease = (crease: unknown, at: number, pointIndex: ReadonlyMap<string, number>, topology: SubdTopology, names: readonly [string, string]): IndexedCrease => {
+const checkedCrease = (crease: unknown, at: number, pointIndex: ReadonlyMap<string, number>, topology: SubdTopology, names: readonly [string, string]): CheckedCrease => {
     const [name, property] = names;
     if (!isRecord(crease)) {
         throw new InputError(`\`${name}[${at}]\` is not a crease: an object with \`a\`, \`b\` and \`sharpness\`.`, property);
     }
-    const [a, b] = (["a", "b"] as const).map((end) => {
-        const id = crease[end];
-        const found = typeof id === "string" ? pointIndex.get(id) : undefined;
-        if (found === undefined) {
-            throw new InputError(`\`${name}[${at}].${end}\` is ${shownId(id)}, which names no point of the cage.`, property);
-        }
-        return found;
-    }) as [number, number];
-    if (edgeBetween(topology, a, b) === NO_EDGE) {
-        throw new InputError(`\`${name}[${at}]\` joins "${String(crease["a"])}" and "${String(crease["b"])}", which share no edge.`, property);
-    }
+    const ends = checkedEnds(crease, pointIndex, topology, `${name}[${at}]`, property);
     const sharpness = checkedNumber(crease["sharpness"], property, 0, INFINITE_SHARPNESS, `${name}[${at}].sharpness`);
-    return { a, b, sharpness };
+    return { ...ends, sharpness };
 };
 
 const checkedCreases = (creases: unknown, pointIndex: ReadonlyMap<string, number>, topology: SubdTopology, name: string, property: string): IndexedCrease[] => {
@@ -56,12 +45,11 @@ const checkedCreases = (creases: unknown, pointIndex: ReadonlyMap<string, number
     const firstOnEdge = new Map<number, number>();
     return creases.map((crease: unknown, at) => {
         const checked = checkedCrease(crease, at, pointIndex, topology, [name, property]);
-        const edge = edgeBetween(topology, checked.a, checked.b);
-        const earlier = firstOnEdge.get(edge);
+        const earlier = firstOnEdge.get(checked.edge);
         if (earlier !== undefined) {
             throw new InputError(`\`${name}[${at}]\` creases the edge \`${name}[${earlier}]\` creases; each edge is listed once.`, property);
         }
-        firstOnEdge.set(edge, at);
+        firstOnEdge.set(checked.edge, at);
         return checked;
     });
 };
@@ -97,7 +85,9 @@ export const checkedCage = (cage: unknown, prefix: string): CheckedCage => {
     const corners = fields["corners"] === undefined ? [] : checkedIdList(fields["corners"], pointIndex, "point", nameOf(prefix, "corners"), propertyOf(prefix, "corners"));
     checkedTags(fields["tags"], faceIndex, nameOf(prefix, "tags"), propertyOf(prefix, "tags"));
     checkedSymmetry(fields["symmetry"], nameOf(prefix, "symmetry"), propertyOf(prefix, "symmetry"));
-    return { level: levelOf(topology, creases, corners), positions, pointIds, faceIds, pointIndex, faceIndex };
+    const uvs = checkedUvs(fields["uvs"], loops, pointCount, nameOf(prefix, "uvs"), propertyOf(prefix, "uvs"));
+    const checked: CheckedCage = { level: levelOf(topology, creases, corners), positions, pointIds, faceIds, pointIndex, faceIndex };
+    return uvs === undefined ? checked : { ...checked, uvs };
 };
 
 const copiedPoint = (point: readonly number[]): Point3 => [point[0]!, point[1]!, point[2]!];
@@ -124,6 +114,9 @@ export const copiedCage = (cage: SubdCage, checked: CheckedCage): SubdCage => {
     }
     if (cage.symmetry !== undefined) {
         copy.symmetry = copiedSymmetry(cage.symmetry);
+    }
+    if (cage.uvs !== undefined) {
+        copy.uvs = copiedUvs(cage.uvs);
     }
     return copy;
 };

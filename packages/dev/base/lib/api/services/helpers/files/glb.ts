@@ -57,15 +57,17 @@ export function glbWithRootScale(glb: Uint8Array, scale: number): Uint8Array {
         return glb;
     }
     const json = checkedJson(JSON.parse(new TextDecoder().decode(glb.subarray(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE, jsonEnd))));
-    return glbWithJson(scaledJson(json, scale), glb.subarray(jsonEnd));
+    return glbWithJson(scaledJson(json, scale), [glb.subarray(jsonEnd)]);
 }
+
+const lengthOf = (pieces: readonly Uint8Array[]): number => pieces.reduce((sum, piece) => sum + piece.length, 0);
 
 const paddedLength = (length: number): number => Math.ceil(length / GLB_ALIGNMENT) * GLB_ALIGNMENT;
 
-function glbWithJson(json: object, rest: Uint8Array): Uint8Array {
+function glbWithJson(json: object, rest: readonly Uint8Array[]): Uint8Array {
     const text = new TextEncoder().encode(JSON.stringify(json));
     const padded = paddedLength(text.length);
-    const result = new Uint8Array(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded + rest.length);
+    const result = new Uint8Array(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded + lengthOf(rest));
     const out = new DataView(result.buffer);
     out.setUint32(0, GLB_MAGIC, true);
     out.setUint32(GLB_VERSION_AT, GLB_VERSION, true);
@@ -74,20 +76,23 @@ function glbWithJson(json: object, rest: Uint8Array): Uint8Array {
     out.setUint32(GLB_HEADER_SIZE + GLB_CHUNK_TYPE_AT, GLB_JSON_CHUNK, true);
     result.set(text, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE);
     result.fill(GLB_JSON_PADDING, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + text.length, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded);
-    result.set(rest, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded);
+    let at = GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + padded;
+    for (const piece of rest) {
+        result.set(piece, at);
+        at += piece.length;
+    }
     return result;
 }
 
-export function glbFileOf(json: object, binary: Uint8Array): Uint8Array {
-    if (binary.length === 0) {
-        return glbWithJson(json, binary);
+export function glbFileOf(json: object, binary: readonly Uint8Array[]): Uint8Array {
+    const length = lengthOf(binary);
+    if (length === 0) {
+        return glbWithJson(json, []);
     }
-    const padded = paddedLength(binary.length);
-    const chunk = new Uint8Array(GLB_CHUNK_HEADER_SIZE + padded);
-    const view = new DataView(chunk.buffer);
+    const padded = paddedLength(length);
+    const header = new Uint8Array(GLB_CHUNK_HEADER_SIZE);
+    const view = new DataView(header.buffer);
     view.setUint32(0, padded, true);
     view.setUint32(GLB_CHUNK_TYPE_AT, GLB_BIN_CHUNK, true);
-    chunk.set(binary, GLB_CHUNK_HEADER_SIZE);
-    chunk.fill(GLB_BIN_PADDING, GLB_CHUNK_HEADER_SIZE + binary.length);
-    return glbWithJson(json, chunk);
+    return glbWithJson(json, [header, ...binary, new Uint8Array(padded - length).fill(GLB_BIN_PADDING)]);
 }

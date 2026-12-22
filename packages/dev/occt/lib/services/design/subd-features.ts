@@ -1,5 +1,6 @@
 import { messageOf } from "@bitbybit-dev/base";
 import { checkedCage } from "@bitbybit-dev/base/lib/api/services/helpers/subd/cage";
+import { copiedUvs } from "@bitbybit-dev/base/lib/api/services/helpers/subd/cage-uvs";
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
@@ -12,7 +13,7 @@ import { nameOf } from "./names";
 import { DesignProblem, pointer, problemsAt, problemsRenamedAt, unlessTrapped } from "./problems";
 import { rolesByFace } from "./subd-roles";
 import type { CageFeature } from "./subd-types";
-import type { DesignPlan, DesignRun } from "./state";
+import type { DesignPlan, DesignRun, UvPatches } from "./state";
 import { bodyKey } from "./state";
 import { joined } from "./steps";
 import { countOf, numberOf, pointOf } from "./values";
@@ -64,6 +65,7 @@ export function cageOf(feature: Feature, path: string, run: DesignRun): Cage {
         ...(symmetry === undefined ? {} : {
             symmetry: { origin: pointOf(symmetry.origin, run.parameters, pointer(at, "symmetry", "origin")), normal: pointOf(symmetry.normal, run.parameters, pointer(at, "symmetry", "normal")) },
         }),
+        ...(given.uvs === undefined ? {} : { uvs: copiedUvs(given.uvs) }),
     };
 }
 
@@ -75,10 +77,16 @@ export function namedCages(listed: readonly Models.OCCT.DesignBuiltCage[], run: 
     });
 }
 
-function patchesOf(feature: CageFeature, cage: Cage, path: string, run: DesignRun): Network {
+/** The patches and seams of the smooth surface of `cage`, made with the continuity and levels `feature` asks for. */
+export function surfaceNetwork(feature: CageFeature, cage: Cage, path: string, run: DesignRun): Network {
     const levels = feature.levels === undefined ? undefined : countOf(feature.levels, run.parameters, pointer(path, "levels"), 1);
     const continuity = CONTINUITY[feature.continuity ?? "tangent"];
     return cageProblemsAt(feature, path, () => run.base.subd.limit.toNurbsPatches({ cage, continuity, ...(levels === undefined ? {} : { levels }) }));
+}
+
+/** The texture coordinate patch of each quad of `network` by the quad's id, or undefined when its cage has no texture coordinates. */
+export function quadUvPatches(network: Network): UvPatches | undefined {
+    return network.uvPatches === undefined ? undefined : new Map(network.uvPatches.map((patch, index) => [network.quadIds[index]!, patch]));
 }
 
 function namesOf(id: string, network: Network, cage: Cage): FaceNames {
@@ -111,13 +119,15 @@ export function cageOutcome(feature: CageFeature, listed: Models.OCCT.DesignBuil
         return { kind: "cage", cage: listed };
     }
     const at = pointer(path, cageField(feature));
-    const network = patchesOf(feature, listed.cage, path, run);
+    const network = surfaceNetwork(feature, listed.cage, path, run);
     const closed = closesOnItself(network);
     if (!closed && feature.body !== undefined) {
         throw new DesignProblem(at, SUBD_BORDER_REFUSAL);
     }
     run.trace?.set(path, { closed });
-    return joined(feature, surfaceOf(network, closed, at, run), namesOf(feature.id, network, listed.cage), path, run, listed);
+    const outcome = joined(feature, surfaceOf(network, closed, at, run), namesOf(feature.id, network, listed.cage), path, run, listed);
+    const uvPatches = quadUvPatches(network);
+    return outcome.kind !== "body" || uvPatches === undefined ? outcome : { ...outcome, uvPatches };
 }
 
 function listedOf(feature: Feature, path: string, run: DesignRun): Models.OCCT.DesignBuiltCage {

@@ -142,6 +142,17 @@ describe("decalMeshOf", () => {
         expect([...new Set(pointsOf(decal.normals).map(normal => Math.round(length3(normal) * 1e12) / 1e12))]).toStrictEqual([1]);
     });
 
+    it("should cut a left-handed face's decal from its twin and mirror it back, so the image runs the other way across the same place", () => {
+        // Act
+        const [own, mirrored] = [false, true].map(leftHanded => decalMeshOf(plate(1), WORLD_AXES, BOX, leftHanded)) as [DecalMesh, DecalMesh];
+
+        // Assert
+        expect(areaOf(mirrored)).toBeCloseTo(1, EXACT);
+        expect(trianglesOf(mirrored).every(normal => normal[2] > 0)).toBe(true);
+        expect(uvAt(own, [-0.5, 0.5, 0])).toEqual([0, 0]);
+        expect(uvAt(mirrored, [-0.5, 0.5, 0])).toEqual([1, 0]);
+    });
+
     it("should not change the face it is given", () => {
         // Arrange
         const face = plate(1);

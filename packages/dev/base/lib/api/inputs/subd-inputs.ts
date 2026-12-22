@@ -16,7 +16,7 @@ export namespace Subd {
      * @beta
      */
     export class SubdCageCreateDto {
-        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry) {
+        constructor(points?: Base.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base.SubdSymmetry, uvs?: Base.SubdUvs) {
             if (points !== undefined) { this.points = points; }
             if (faces !== undefined) { this.faces = faces; }
             if (pointIds !== undefined) { this.pointIds = pointIds; }
@@ -25,6 +25,7 @@ export namespace Subd {
             if (corners !== undefined) { this.corners = corners; }
             if (tags !== undefined) { this.tags = tags; }
             if (symmetry !== undefined) { this.symmetry = symmetry; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The points the faces join, in model units.
@@ -75,6 +76,13 @@ export namespace Subd {
          * @optional true
          */
         symmetry?: Base.SubdSymmetry | undefined;
+        /**
+         * Texture coordinates for the faces' corners: the coordinates, and for each face which of
+         * them sits at each corner. Left out, the cage has none.
+         * @default undefined
+         * @optional true
+         */
+        uvs?: Base.SubdUvs | undefined;
     }
     /**
      * The size, place and number of spans of the box `subd.create.box` makes, its sides parallel to
@@ -82,7 +90,7 @@ export namespace Subd {
      * @beta
      */
     export class SubdBoxDto {
-        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number) {
+        constructor(center?: Base.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number, uvs?: boolean) {
             if (center !== undefined) { this.center = center; }
             if (width !== undefined) { this.width = width; }
             if (height !== undefined) { this.height = height; }
@@ -90,6 +98,7 @@ export namespace Subd {
             if (widthSpans !== undefined) { this.widthSpans = widthSpans; }
             if (heightSpans !== undefined) { this.heightSpans = heightSpans; }
             if (lengthSpans !== undefined) { this.lengthSpans = lengthSpans; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The middle of the box.
@@ -147,6 +156,12 @@ export namespace Subd {
          * @step 1
          */
         lengthSpans?: number | undefined = 1;
+        /**
+         * Whether the cage carries texture coordinates, its sides laid out as a cross, the top and
+         * the bottom above and below the side facing +Z.
+         * @default false
+         */
+        uvs?: boolean | undefined = false;
     }
     /**
      * The size, place and number of spans of the flat cage `subd.create.plane` makes, lying across
@@ -154,12 +169,13 @@ export namespace Subd {
      * @beta
      */
     export class SubdPlaneDto {
-        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number) {
+        constructor(center?: Base.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number, uvs?: boolean) {
             if (center !== undefined) { this.center = center; }
             if (width !== undefined) { this.width = width; }
             if (length !== undefined) { this.length = length; }
             if (widthSpans !== undefined) { this.widthSpans = widthSpans; }
             if (lengthSpans !== undefined) { this.lengthSpans = lengthSpans; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The middle of the plane.
@@ -200,6 +216,12 @@ export namespace Subd {
          * @step 1
          */
         lengthSpans?: number | undefined = 1;
+        /**
+         * Whether the cage carries texture coordinates, the image laid once over the rectangle, its
+         * right along X and its top toward -Z.
+         * @default false
+         */
+        uvs?: boolean | undefined = false;
     }
     /**
      * The size, place and number of spans of the cylinder `subd.create.cylinder` makes, standing on
@@ -207,13 +229,14 @@ export namespace Subd {
      * @beta
      */
     export class SubdCylinderDto {
-        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean) {
+        constructor(center?: Base.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean, uvs?: boolean) {
             if (center !== undefined) { this.center = center; }
             if (radius !== undefined) { this.radius = radius; }
             if (height !== undefined) { this.height = height; }
             if (aroundSpans !== undefined) { this.aroundSpans = aroundSpans; }
             if (heightSpans !== undefined) { this.heightSpans = heightSpans; }
             if (capped !== undefined) { this.capped = capped; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The middle of the bottom.
@@ -260,6 +283,12 @@ export namespace Subd {
          * @default true
          */
         capped?: boolean | undefined = true;
+        /**
+         * Whether the cage carries texture coordinates: once around the side, cut at +X, and up it;
+         * capped, the side takes the image's upper half and each end a disc below.
+         * @default false
+         */
+        uvs?: boolean | undefined = false;
     }
     /**
      * The size, place and number of spans of the cage `subd.create.sphere` makes: a box's cage with
@@ -267,10 +296,11 @@ export namespace Subd {
      * @beta
      */
     export class SubdSphereDto {
-        constructor(center?: Base.Point3, radius?: number, spans?: number) {
+        constructor(center?: Base.Point3, radius?: number, spans?: number, uvs?: boolean) {
             if (center !== undefined) { this.center = center; }
             if (radius !== undefined) { this.radius = radius; }
             if (spans !== undefined) { this.spans = spans; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The sphere's center.
@@ -295,6 +325,12 @@ export namespace Subd {
          * @step 1
          */
         spans?: number | undefined = 2;
+        /**
+         * Whether the cage carries texture coordinates by longitude and latitude, cut along the
+         * meridian at -X. An odd `spans` smears the image across the faces round the poles.
+         * @default false
+         */
+        uvs?: boolean | undefined = false;
     }
     /**
      * The size, place and number of spans of the ring `subd.create.torus` makes, lying across X and
@@ -302,12 +338,13 @@ export namespace Subd {
      * @beta
      */
     export class SubdTorusDto {
-        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number) {
+        constructor(center?: Base.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number, uvs?: boolean) {
             if (center !== undefined) { this.center = center; }
             if (majorRadius !== undefined) { this.majorRadius = majorRadius; }
             if (minorRadius !== undefined) { this.minorRadius = minorRadius; }
             if (majorSpans !== undefined) { this.majorSpans = majorSpans; }
             if (minorSpans !== undefined) { this.minorSpans = minorSpans; }
+            if (uvs !== undefined) { this.uvs = uvs; }
         }
         /**
          * The middle of the ring.
@@ -348,6 +385,12 @@ export namespace Subd {
          * @step 1
          */
         minorSpans?: number | undefined = 6;
+        /**
+         * Whether the cage carries texture coordinates: the image runs once around the ring and once
+         * around the tube, cut where each starts.
+         * @default false
+         */
+        uvs?: boolean | undefined = false;
     }
     /**
      * Closed rings of points with equal counts that `subd.create.fromRings` joins into a tube, and
@@ -464,7 +507,8 @@ export namespace Subd {
     }
     /**
      * A subdivision cage and the ids of some of its points, for `subd.inspect.pointsOf`,
-     * `subd.edit.holdPoints` and `subd.edit.mergePoints`.
+     * `subd.select.facesOfPoints`, `subd.select.edgesOfPoints`, `subd.edit.holdPoints` and
+     * `subd.edit.mergePoints`.
      * @beta
      */
     export class SubdPointIdsDto {
@@ -543,8 +587,8 @@ export namespace Subd {
     }
     /**
      * A subdivision cage and the level of the mesh each address is found on, shared by
-     * `subd.limit.pointAt`, `subd.limit.frameAt`, `subd.limit.pointsAt`, `subd.limit.framesAt` and
-     * `subd.limit.framesAtPoints`.
+     * `subd.limit.pointAt`, `subd.limit.frameAt`, `subd.limit.pointsAt`, `subd.limit.framesAt`,
+     * `subd.limit.uvsAt` and `subd.limit.framesAtPoints`.
      * @beta
      */
     export abstract class SubdAddressSharedDto {
@@ -583,7 +627,7 @@ export namespace Subd {
     }
     /**
      * A subdivision cage, places on its surface and the level of the mesh they are found on, for
-     * `subd.limit.pointsAt` and `subd.limit.framesAt`.
+     * `subd.limit.pointsAt`, `subd.limit.framesAt` and `subd.limit.uvsAt`.
      * @beta
      */
     export class SubdAddressesDto extends SubdAddressSharedDto {
@@ -836,9 +880,9 @@ export namespace Subd {
      * @beta
      */
     export class SubdPointStepsDto {
-        constructor(cage?: Base.SubdCage, points?: string[], steps?: number) {
+        constructor(cage?: Base.SubdCage, ids?: string[], steps?: number) {
             if (cage !== undefined) { this.cage = cage; }
-            if (points !== undefined) { this.points = points; }
+            if (ids !== undefined) { this.ids = ids; }
             if (steps !== undefined) { this.steps = steps; }
         }
         /**
@@ -850,7 +894,7 @@ export namespace Subd {
          * The ids of the points to start from, each listed once.
          * @default undefined
          */
-        points!: string[];
+        ids!: string[];
         /**
          * How many steps along the cage's edges the set grows or shrinks by.
          * @default 1
@@ -859,27 +903,6 @@ export namespace Subd {
          * @step 1
          */
         steps?: number | undefined = 1;
-    }
-    /**
-     * A subdivision cage and some of its points, for `subd.select.facesOfPoints` and
-     * `subd.select.edgesOfPoints`.
-     * @beta
-     */
-    export class SubdPointsDto {
-        constructor(cage?: Base.SubdCage, points?: string[]) {
-            if (cage !== undefined) { this.cage = cage; }
-            if (points !== undefined) { this.points = points; }
-        }
-        /**
-         * The cage, as the `subd.create` methods make it.
-         * @default undefined
-         */
-        cage!: Base.SubdCage;
-        /**
-         * The ids of the points, each listed once.
-         * @default undefined
-         */
-        points!: string[];
     }
     /**
      * A subdivision cage, the ids of the points to move and how far, for `subd.edit.movePoints`.

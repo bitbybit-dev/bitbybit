@@ -46,6 +46,16 @@ describe("subd.create", () => {
         expect(torus.faces).toHaveLength(72);
     });
 
+    it("should give the box, plane, cylinder, sphere and torus texture coordinates only when asked", () => {
+        // Act
+        const asked = [subd.create.box({ uvs: true }), subd.create.plane({ uvs: true }), subd.create.cylinder({ uvs: true }), subd.create.sphere({ uvs: true }), subd.create.torus({ uvs: true })];
+        const plain = [subd.create.box({}), subd.create.plane({}), subd.create.cylinder({}), subd.create.sphere({}), subd.create.torus({})];
+
+        // Assert
+        expect(asked.map((cage) => cage.uvs?.coordinates.length)).toEqual([14, 4, 9 * 2 + 8 + 8, 26 + 2 * 3 + 3, 13 * 7]);
+        expect(plain.some((cage) => "uvs" in cage)).toBe(false);
+    });
+
     it("should leave the ends of a tube open unless asked to close them", () => {
         // Arrange
         const ring = (y: number): Point3[] => [[1, y, 0], [0, y, -1], [-1, y, 0], [0, y, 1]];

@@ -46,9 +46,9 @@ describe("subd.select", () => {
         const cage = subd.create.box({});
 
         // Act
-        const faces = subd.select.facesOfPoints({ cage, points: ["p2", "p3", "p6", "p7"] });
-        const edges = subd.select.edgesOfPoints({ cage, points: ["p2", "p3", "p6", "p7"] });
-        const none = subd.select.facesOfPoints({ cage, points: ["p2", "p3", "p6"] });
+        const faces = subd.select.facesOfPoints({ cage, ids: ["p2", "p3", "p6", "p7"] });
+        const edges = subd.select.edgesOfPoints({ cage, ids: ["p2", "p3", "p6", "p7"] });
+        const none = subd.select.facesOfPoints({ cage, ids: ["p2", "p3", "p6"] });
 
         // Assert
         expect(faces).toEqual(["f3"]);
@@ -80,14 +80,14 @@ describe("subd.select", () => {
 
         // Act
         const shrunk = subd.select.shrink({ cage: plane, faces: ["f1", "f3", "f4", "f5", "f7"] });
-        const grown = subd.select.growPoints({ cage: plane, points: ["p5"] });
-        const kept = subd.select.shrinkPoints({ cage: plane, points: ["p0", "p1", "p4", "p5"] });
+        const grown = subd.select.growPoints({ cage: plane, ids: ["p5"] });
+        const kept = subd.select.shrinkPoints({ cage: plane, ids: ["p0", "p1", "p4", "p5"] });
 
         // Assert
         expect(shrunk).toEqual(["f4"]);
         expect(grown).toEqual(["p1", "p4", "p5", "p6", "p9"]);
         expect(kept).toEqual(["p0"]);
-        expect(() => subd.select.growPoints({ cage: plane, points: ["p0"], steps: 1025 })).toThrow(expect.objectContaining({ property: "steps" }));
+        expect(() => subd.select.growPoints({ cage: plane, ids: ["p0"], steps: 1025 })).toThrow(expect.objectContaining({ property: "steps" }));
     });
 
     it("should refuse a tag the cage lacks and a direction with no length", () => {

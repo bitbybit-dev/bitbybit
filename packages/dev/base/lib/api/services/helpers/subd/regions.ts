@@ -2,7 +2,7 @@ import type * as Inputs from "../../../inputs";
 import { newellNormal } from "../geometry/triangulation";
 import { dot3 } from "../geometry/vectors";
 import { NO_COPY, NO_FACE, NO_REGION } from "./subd.constants";
-import { cornerIndexOf, cornersOf, faceCountOf, fansAt, isBoundaryPoint } from "./topology";
+import { cornerIndexOf, cornersOf, faceCountOf, fansAt, isBoundaryPoint, otherFaceOf } from "./topology";
 import type { CheckedCage, PointCopy, RegionShell, SideSlot, SubdTopology } from "./subd-types";
 
 type Vector3 = Inputs.Base.Vector3;
@@ -22,11 +22,6 @@ export const turnedFaceOf = (before: CheckedCage, after: CheckedCage): string | 
     const now = faceNormalOf(after.positions, after.level.topology, after.faceIndex.get(id)!);
     return dot3(was, was) > 0 && dot3(was, now) <= 0;
 });
-
-export const otherFaceOf = (topology: SubdTopology, edge: number, face: number): number => {
-    const first = topology.edgeFaces[edge * 2]!;
-    return first === face ? topology.edgeFaces[edge * 2 + 1]! : first;
-};
 
 export const isSelectedFace = (selected: Uint8Array, face: number): boolean => face !== NO_FACE && selected[face] === 1;
 
@@ -66,7 +61,7 @@ const isInsideSelection = (topology: SubdTopology, point: number, selected: Uint
     return true;
 };
 
-const sidesOf = (topology: SubdTopology, selected: Uint8Array): SideSlot[] => {
+export const borderSidesOf = (topology: SubdTopology, selected: Uint8Array): SideSlot[] => {
     const sides: SideSlot[] = [];
     for (let face = 0; face < faceCountOf(topology); face++) {
         if (selected[face] !== 1) {
@@ -103,7 +98,7 @@ export const regionShellOf = (topology: SubdTopology, selected: Uint8Array): Reg
             copies.push({ point, region: regionOfFace[faces[0]!]!, faces });
         });
     }
-    return { regionOfFace, regionOfPoint, regionCount, copyOfCorner, copies, sides: sidesOf(topology, selected) };
+    return { regionOfFace, regionOfPoint, regionCount, copyOfCorner, copies, sides: borderSidesOf(topology, selected) };
 };
 
 export const cornerOfShell = (topology: SubdTopology, shell: RegionShell, slot: number, firstCopy: number): number => {

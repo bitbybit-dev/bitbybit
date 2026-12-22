@@ -13,6 +13,10 @@ const oak: Models.OCCT.DesignBuiltMaps = { size: [1, 1], baseColor: { url: "oak.
 const steel: Models.OCCT.DesignBuiltMaps = { size: [2, 2], baseColor: { url: "steel.png" } };
 const glow: Models.OCCT.DesignBuiltMaps = { size: [1, 1], emissive: { url: "glow.png" } };
 
+const UV_PATCH: Models.OCCT.DesignBuiltUvPatch["patch"] = { degreeU: 1, degreeV: 1, poles: [[[1, 0, 0], [1, 3, 0]], [[3, 0, 0], [3, 3, 0]]], knotsU: [0, 1], multiplicitiesU: [2, 2], knotsV: [0, 1], multiplicitiesV: [2, 2] };
+const OTHER_PATCH: Models.OCCT.DesignBuiltUvPatch["patch"] = { ...UV_PATCH, poles: [[[0, 0, 0], [0, 1, 0]], [[1, 0, 0], [1, 1, 0]]] };
+const OWN_UVS = [0, 0, 1, 0, 1, 1, 0, 1];
+
 const tidy = (uvs: Float32Array | undefined): number[] => [...(uvs ?? [])].map(value => Math.round(value * 1e6) / 1e6 + 0);
 
 describe("the look of a shape drawn as one surface", () => {
@@ -120,6 +124,21 @@ describe("the looks of faces that draw images", () => {
         expect(groups[0]!.key).toBe("#ff0000|||1||");
         expect(groups[1]!.key.startsWith("#ffffff|||1|||")).toBe(true);
     });
+
+    it("should give every look the appearance's texture coordinate patches by face index, and none when it gives none", () => {
+        // Arrange
+        const appearance = { maps: oak, mapping: { mode: "uv" as const }, faces: [{ indexes: [1], color: "#00ff00" }], uvPatches: [{ indexes: [0, 1], patch: UV_PATCH }, { indexes: [2], patch: OTHER_PATCH }] };
+
+        // Act
+        const groups = lookGroupsOf(appearance, [0, 1, 2], "#ff0000");
+        const plain = lookGroupsOf({ maps: oak, faces: [{ indexes: [1], color: "#00ff00" }] }, [0, 1], "#ff0000");
+
+        // Assert
+        const byFace = new Map([[0, UV_PATCH], [1, UV_PATCH], [2, OTHER_PATCH]]);
+        expect(groups.map(group => group.faces)).toStrictEqual([[0, 2], [1]]);
+        expect(groups.map(group => group.uvPatches)).toStrictEqual([byFace, byFace]);
+        expect(plain.some(group => "uvPatches" in group)).toBe(false);
+    });
 });
 
 describe("the meshes of looks that draw images", () => {
@@ -150,6 +169,20 @@ describe("the meshes of looks that draw images", () => {
         expect(groups.map(group => group.faces)).toStrictEqual([[1], [0]]);
         expect(tidy(looked.uvs)).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, -1, 0, -1]);
         expect(perLook.map(look => tidy(look.uvs))).toStrictEqual([[], [0, 0, 1, 0, 1, -1, 0, -1]]);
+    });
+
+    it("should read the coordinates of a face under uv mapping from its patch in both merges, and keep the own parameters of a face no patch holds", () => {
+        // Arrange
+        const mesh = { faceList: [{ ...square(0, 0), uvs: OWN_UVS }, { ...square(1, 5), uvs: OWN_UVS }] };
+        const groups = lookGroupsOf({ maps: oak, mapping: { mode: "uv" }, faces: [{ indexes: [1], color: "#00ff00" }], uvPatches: [{ indexes: [0], patch: UV_PATCH }] }, [0, 1], "#ff0000");
+
+        // Act
+        const looked = lookedMeshOf(mesh, groups);
+        const perLook = lookMeshesOf(mesh, groups);
+
+        // Assert
+        expect(tidy(looked.uvs)).toStrictEqual([1, 0, 3, 0, 3, 3, 1, 3, ...OWN_UVS]);
+        expect(perLook.map(look => tidy(look.uvs))).toStrictEqual([[1, 0, 3, 0, 3, 3, 1, 3], OWN_UVS]);
     });
 
     it("should lay the coordinates for a left-handed scene in both merges when asked", () => {

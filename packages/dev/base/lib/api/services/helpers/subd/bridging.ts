@@ -54,6 +54,7 @@ export const subdBridgeFaces = (cage: unknown, first: unknown, second: unknown, 
         ...draft,
         faces: [...draft.faces.filter(keep), ...quads],
         faceIds: [...draft.faceIds.filter(keep), ...ids],
+        faceOrigins: new Map(ids.map((id) => [id, one])),
         tags: withTagged(draft.tags, named, ids),
     }, BRIDGE);
 };

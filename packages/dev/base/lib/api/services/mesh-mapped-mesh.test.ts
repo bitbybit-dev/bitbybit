@@ -126,6 +126,20 @@ describe("mesh: mappedMesh", () => {
         expect(act).toThrow(words);
     });
 
+    it("should show the image of surface the right way round where the mesh's own coordinates run mirrored, as mappedUvs does", () => {
+        // Arrange
+        const mesh = { ...frontWall(), uvs: [1, 0, 0, 0, 0, 1, 1, 1] };
+        const mapping = Inputs.Base.uvMappingEnum.surface;
+
+        // Act
+        const laid = base.mesh.mappedMesh({ mesh, mapping });
+
+        // Assert
+        const expected = tidy(base.mesh.mappedUvs({ mesh, mapping }));
+        const corners = laid.indices.map(point => tidy(laid.uvs!.slice(point * 2, point * 2 + 2)));
+        expect(corners).toStrictEqual(mesh.indices.map(point => expected.slice(point * 2, point * 2 + 2)));
+    });
+
     it("should leave the mesh it reads as it was", () => {
         // Arrange
         const mesh = closedBand();

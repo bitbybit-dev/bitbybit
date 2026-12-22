@@ -44,6 +44,17 @@ export namespace CSV {
 }
 
 /**
+ * The Draw.Look inputs DTOs as their defaults leave them: every property with a default is present,
+ * the way `resolveDto` hands a DTO to the code that reads it.
+ */
+export namespace Draw.Look {
+    export type ApplyToShapeDto<T> = Inputs.Draw.Look.ApplyToShapeDto<T>;
+    export type MaterialPresetDto = WithDefaults<Inputs.Draw.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    export type MaterialPresetInfoDto = WithDefaults<Inputs.Draw.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    export type PartLookDto = Inputs.Draw.Look.PartLookDto;
+}
+
+/**
  * The JSON inputs DTOs as their defaults leave them: every property with a default is present,
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
@@ -58,17 +69,6 @@ export namespace JSON {
     export type SetValueOnPropDto = WithDefaults<Inputs.JSON.SetValueOnPropDto, "property">;
     export type SetValuesOnPathsDto = Inputs.JSON.SetValuesOnPathsDto;
     export type StringifyDto = Inputs.JSON.StringifyDto;
-}
-
-/**
- * The Look inputs DTOs as their defaults leave them: every property with a default is present,
- * the way `resolveDto` hands a DTO to the code that reads it.
- */
-export namespace Look {
-    export type ApplyToShapeDto<T> = Inputs.Look.ApplyToShapeDto<T>;
-    export type MaterialPresetDto = WithDefaults<Inputs.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
-    export type MaterialPresetInfoDto = WithDefaults<Inputs.Look.MaterialPresetInfoDto, "preset" | "unit">;
-    export type PartLookDto = Inputs.Look.PartLookDto;
 }
 
 /**

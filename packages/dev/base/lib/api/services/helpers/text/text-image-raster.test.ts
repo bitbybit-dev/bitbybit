@@ -137,7 +137,7 @@ describe("text image raster", () => {
         const contour = [{ x: 0, y: 0, onCurve: true }, { x: 10, y: 0, onCurve: false }, { x: 10, y: 10, onCurve: false }, { x: 0, y: 10, onCurve: true }];
 
         // Act
-        const polygon = outlinePolygon(contour, (point): RasterPoint => [point.x, point.y]);
+        const polygon = [...outlinePolygon(contour, (point): RasterPoint => [point.x, point.y])];
 
         // Assert
         expect(polygon[0]).toEqual([0, 0]);
@@ -153,7 +153,7 @@ describe("text image raster", () => {
         const contour = [{ x: 0, y: 0, onCurve: false }, { x: 10, y: 0, onCurve: false }, { x: 10, y: 10, onCurve: false }, { x: 0, y: 10, onCurve: false }];
 
         // Act
-        const polygon = outlinePolygon(contour, (point): RasterPoint => [point.x, point.y]);
+        const polygon = [...outlinePolygon(contour, (point): RasterPoint => [point.x, point.y])];
 
         // Assert
         expect(polygon[0]).toEqual([5, 0]);
@@ -166,7 +166,7 @@ describe("text image raster", () => {
         const contour = [{ x: 0, y: 0, onCurve: true }, { x: 1e7, y: 1e7, onCurve: false }, { x: 0, y: 2e7, onCurve: true }];
 
         // Act
-        const polygon = outlinePolygon(contour, (point): RasterPoint => [point.x, point.y]);
+        const polygon = [...outlinePolygon(contour, (point): RasterPoint => [point.x, point.y])];
 
         // Assert
         expect(polygon.length).toBe(1 + 64 + 1);
@@ -177,7 +177,7 @@ describe("text image raster", () => {
         const contour = [{ x: 4, y: 4, onCurve: true }];
 
         // Act
-        const polygon = outlinePolygon(contour, (point): RasterPoint => [point.x, point.y]);
+        const polygon = [...outlinePolygon(contour, (point): RasterPoint => [point.x, point.y])];
 
         // Assert
         expect(polygon).toEqual([]);

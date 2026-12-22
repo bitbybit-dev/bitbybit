@@ -41,20 +41,24 @@ export interface DesignMaps {
 
 /**
  * How a look's images are laid on its faces: `mode` is `auto`, `planar`, `box`, `cylindrical`,
- * `spherical`, `surface`, `triplanar` or `uv`, as `mesh.mappedUvs` takes it, and `frame` is the frame
- * its projections work in, which stays where it is when the part changes size; left out, the ground:
- * normal along Y and X along X. `align` names one edge of the part instead of a frame: the
- * projections then work in the frame at the edge's middle, its x axis along the edge and its normal
- * the normal there of the face the reference's first set finds the edge on, so a wood grain runs
- * along a board's long edge and follows it when the part changes. A part's look and its face entries
- * take `align`; a material's look, which many parts share, takes `frame` only, and a mapping takes
- * `frame` or `align`, never both.
+ * `spherical`, `surface`, `triplanar` or `uv`, as `mesh.mappedUvs` takes it, or `unwrap`, which lays
+ * the faces the look covers flat together, so an image runs on across every edge that is not cut.
+ * `seams` lists the edges to cut; left out, they are found, and an empty list cuts nothing. `frame`
+ * is the frame its projections work in, which stays where it is when the part changes size; left
+ * out, the ground: normal along Y and X along X. `align` names one edge of the part instead of a
+ * frame: the projections then work in the frame at the edge's middle, its x axis along the edge and
+ * its normal the normal there of the face the reference's first set finds the edge on, so a wood
+ * grain runs along a board's long edge and follows it when the part changes. In the mode `unwrap`
+ * images stand upright in the frame, and with `align` right along the edge. A part's look and its
+ * face entries take `align` and `seams`; a material's look, which many parts share, takes `frame`
+ * only, and a mapping takes `frame` or `align`, never both, and `seams` only in the mode `unwrap`.
  * @beta
  */
 export interface DesignMapping {
     mode: `${Base.uvMappingEnum}`;
     frame?: DesignFrame;
     align?: DesignEdgeReference;
+    seams?: DesignEdgeReference[];
 }
 
 /**

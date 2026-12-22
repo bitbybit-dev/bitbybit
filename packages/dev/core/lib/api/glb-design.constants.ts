@@ -21,6 +21,7 @@ export const Z_UP_TO_Y_UP = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2];
 export const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 export const GENERATOR = "Bitbybit";
 export const ROOT_NAME = "design";
+export const HIDDEN_DECAL = "hidden decal";
 export const EMISSIVE_STRENGTH = "KHR_materials_emissive_strength";
 export const MATERIALS_VARIANTS = "KHR_materials_variants";
 export const TEXTURE_BASISU = "KHR_texture_basisu";

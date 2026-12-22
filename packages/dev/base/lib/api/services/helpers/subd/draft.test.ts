@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftOfCage, finishedCage, refusal, withTagged } from "./draft";
+import { draftOfCage, finishedCage, finishedOnSameFaces, refusal, withTagged } from "./draft";
 import { MAX_CAGE_POINTS } from "./subd.constants";
 import type { CageDraft, EditRequest } from "./subd-types";
 import { unitCube } from "./__test__/subd-samples";
@@ -97,5 +97,20 @@ describe("finishing an edited cage", () => {
         expect(() => finishedCage({ ...draft, faces: [...draft.faces.slice(0, 5), [0, 1]] }, REQUEST)).toThrow("Editing the cage would leave face \"f5\" with 2 points; a face needs at least 3.");
         expect(() => finishedCage({ ...draft, faces: [...draft.faces.slice(0, 5), [1, 5, 1, 3]] }, REQUEST)).toThrow("Editing the cage would make face \"f5\" visit \"p1\" twice; a face visits each of its points once.");
         expect(() => finishedCage({ ...draft, points: many, pointIds: many.map((_, at) => `p${at}`), faces: [Array.from({ length: MAX_CAGE_POINTS + 1 }, (_, at) => at)], faceIds: ["f0"] }, REQUEST)).toThrow(`Editing the cage would make ${MAX_CAGE_POINTS + 1} points; a cage holds at most ${MAX_CAGE_POINTS}.`);
+    });
+
+    it("should finish an edit that keeps the faces as it finishes any other, a point out of range refused", () => {
+        // Arrange
+        const [checked, draft] = draftOfCage({ ...unitCube(), creases: [{ a: "p0", b: "p1", sharpness: 2 }], corners: ["p2"], tags: { top: ["f0"] } });
+        const edited = { ...draft, points: draft.points.map(([x, y, z]): [number, number, number] => [x + 1, y, z]), creases: [...draft.creases, ...draft.creases], corners: ["p3", "p3"], tags: { top: ["f0", "f1", "f0"] } };
+        const misplaced = { ...draft, points: [[Infinity, 0, 0] as [number, number, number], ...draft.points.slice(1)] };
+
+        // Act
+        const finished = finishedOnSameFaces(checked, edited, REQUEST);
+
+        // Assert
+        expect(finished).toEqual(finishedCage(edited, REQUEST));
+        expect(finished).toMatchObject({ creases: draft.creases, corners: ["p3"], tags: { top: ["f0", "f1"] } });
+        expect(() => finishedOnSameFaces(checked, misplaced, REQUEST)).toThrow("Editing the cage would");
     });
 });

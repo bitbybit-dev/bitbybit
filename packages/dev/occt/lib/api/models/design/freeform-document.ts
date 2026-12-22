@@ -1,3 +1,4 @@
+import type { Base } from "../../inputs";
 import type { DesignFaceReference, DesignFeatureBase, DesignJoin, DesignNumber, DesignPoint } from "./document";
 
 /**
@@ -95,7 +96,9 @@ export interface DesignSubdSymmetry {
  * `points`, and `faces` as positions in `points` running counterclockwise seen from outside, each
  * face of three points or more. `pointIds` and `faceIds` name them (`p0`, `f0` and so on when left
  * out), `creases` hold edges sharp, `corners` lists the ids of points the surface passes through,
- * `tags` are named sets of face ids, and `symmetry` is carried along for the tools that edit the cage.
+ * `tags` are named sets of face ids, `symmetry` is carried along for the tools that edit the cage,
+ * and `uvs` are its texture coordinates, as numbers, which the faces it makes carry for looks laid by
+ * `uv` mapping.
  * @beta
  */
 export interface DesignSubdCage {
@@ -107,6 +110,7 @@ export interface DesignSubdCage {
     corners?: string[];
     tags?: Record<string, string[]>;
     symmetry?: DesignSubdSymmetry;
+    uvs?: Base.SubdUvs;
 }
 
 /**

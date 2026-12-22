@@ -78,7 +78,7 @@ export const DOCUMENT_KEYS = {
     maps: ["size", "rotation", "offset", "baseColor", "normal", "orm", "emissive"],
     image: ["asset"],
     weightedImage: ["asset", "strength"],
-    mapping: ["mode", "frame", "align"],
+    mapping: ["mode", "frame", "align", "seams"],
     edgeAppearance: ["edges", "color"],
     decal: ["id", "asset", "text", "on", "origin", "direction", "size", "rotation", "opacity"],
     decalText: DECAL_TEXT_KEYS,
@@ -471,12 +471,7 @@ const checkReshapedFace: Check = (value, path, known) => {
     refuseCageFaces((value as Record<string, unknown>)["of"], path, known);
 };
 
-const checkPair: Check = (value, path, known) => {
-    if (!Array.isArray(value) || value.length !== 2) {
-        throw new DesignProblem(path, "two numbers or expressions are expected, one along each direction of the face's surface");
-    }
-    value.forEach((each, index) => checkNumber(each, pointer(path, index), known));
-};
+const checkPair = twoNumbers("two numbers or expressions are expected, one along each direction of the face's surface");
 
 const checkFreeformSides: Check = (value, path) => {
     const sides = checkObject(value, DOCUMENT_KEYS.freeformSides, path, false, "sides { uStart?, uEnd?, vStart?, vEnd? }");
@@ -944,14 +939,16 @@ function checkLook(value: Record<string, unknown>, path: string, known: Known, o
 const PART_LOOK_LISTS: readonly string[] = ["faces", "edges", "decals"];
 const MAPPING_MODES = oneOf(Object.values(Inputs.Base.uvMappingEnum), false);
 
-function twoNumbers(what: string): Check {
+function twoNumbers(expected: string): Check {
     return (value, path, known) => {
         if (!Array.isArray(value) || value.length !== 2) {
-            throw new DesignProblem(path, `${what} is two numbers or expressions`);
+            throw new DesignProblem(path, expected);
         }
         value.forEach((each, index) => checkNumber(each, pointer(path, index), known));
     };
 }
+
+const checkImageSize = twoNumbers("a size, its width and height, is two numbers or expressions");
 
 function image(weighted: boolean): Check {
     return (value, path, known) => {
@@ -982,7 +979,7 @@ function checkDecals(value: unknown, path: string, known: Known): void {
         checkFaces(decal["on"], pointer(decalPath, "on"), known);
         optional(checkPoint)(decal["origin"], pointer(decalPath, "origin"), known);
         optional(checkPoint)(decal["direction"], pointer(decalPath, "direction"), known);
-        twoNumbers("a size, its width and height,")(decal["size"], pointer(decalPath, "size"), known);
+        checkImageSize(decal["size"], pointer(decalPath, "size"), known);
         optional(checkNumber)(decal["rotation"], pointer(decalPath, "rotation"), known);
         optional(checkNumber)(decal["opacity"], pointer(decalPath, "opacity"), known);
     });
@@ -990,9 +987,9 @@ function checkDecals(value: unknown, path: string, known: Known): void {
 
 const checkMaps: Check = (value, path, known) => {
     const maps = checkObject(value, DOCUMENT_KEYS.maps, path, false, "maps { size, rotation?, offset?, baseColor?, normal?, orm?, emissive? }");
-    twoNumbers("a size, its width and height,")(maps["size"], pointer(path, "size"), known);
+    checkImageSize(maps["size"], pointer(path, "size"), known);
     optional(checkNumber)(maps["rotation"], pointer(path, "rotation"), known);
-    optional(twoNumbers("an offset, right and up,"))(maps["offset"], pointer(path, "offset"), known);
+    optional(twoNumbers("an offset, right and up, is two numbers or expressions"))(maps["offset"], pointer(path, "offset"), known);
     for (const key of ["baseColor", "emissive"]) {
         optional(image(false))(maps[key], pointer(path, key), known);
     }
@@ -1001,10 +998,26 @@ const checkMaps: Check = (value, path, known) => {
     }
 };
 
+function checkSeams(value: unknown, mode: unknown, path: string, known: Known, onBody: boolean): void {
+    if (!onBody) {
+        throw new DesignProblem(path, "a material's look is shared by parts, so it cuts no edges: give the seams to the part's mapping, or a face entry's");
+    }
+    if (mode !== Inputs.Base.uvMappingEnum.unwrap) {
+        throw new DesignProblem(path, "seams are the edges an unwrap mapping cuts, so only the mode unwrap takes them");
+    }
+    if (!Array.isArray(value)) {
+        throw new DesignProblem(path, "seams is a list of edge references, an empty one to cut nothing");
+    }
+    value.forEach((edges, index) => checkEdges(edges, pointer(path, index), known));
+}
+
 function checkMapping(value: unknown, path: string, known: Known, onBody: boolean): void {
-    const mapping = checkObject(value, DOCUMENT_KEYS.mapping, path, false, "a mapping { mode, frame?, align? }");
+    const mapping = checkObject(value, DOCUMENT_KEYS.mapping, path, false, "a mapping { mode, frame?, align?, seams? }");
     MAPPING_MODES(mapping["mode"], pointer(path, "mode"));
     optional(checkFrame)(mapping["frame"], pointer(path, "frame"), known);
+    if (mapping["seams"] !== undefined) {
+        checkSeams(mapping["seams"], mapping["mode"], pointer(path, "seams"), known, onBody);
+    }
     if (mapping["align"] === undefined) {
         return;
     }

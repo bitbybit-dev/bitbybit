@@ -75,6 +75,37 @@ describe("checking a document's subd features", () => {
         ]);
     });
 
+    it("should accept texture coordinates on a cage, one per point or split at seams, and on the source of a thickening, and refuse malformed ones at their place", () => {
+        // Arrange
+        const perPoint = { coordinates: lid.cage.points.map((_, index) => [index, 1]) };
+        const seamed = { coordinates: lid.cage.faces.flatMap(face => face.map((_, corner) => [corner, 0])), faces: lid.cage.faces.map((face, index) => face.map((_, corner) => index * face.length + corner)) };
+        const textured = (uvs: unknown): Record<string, unknown> => ({ ...lid, cage: { ...lid.cage, uvs } });
+        const texturedShell = { ...box, cage: { ...box.cage, uvs: { coordinates: box.cage.points.map((_, index) => [index, 2]) } } };
+        const malformed: unknown[] = [
+            perPoint.coordinates,
+            { ...perPoint, seams: [] },
+            { coordinates: perPoint.coordinates.slice(1) },
+            { coordinates: [["size", 1], ...perPoint.coordinates.slice(1)] },
+            { ...seamed, faces: [[0, 1, 2, 99], ...seamed.faces.slice(1)] },
+        ];
+
+        // Act
+        const accepted = [textured(perPoint), textured(seamed)].map(feature => pathsOf(feature));
+        const thickened = pathsOf(texturedShell, thick());
+        const refused = malformed.map(uvs => pathsOf(textured(uvs)));
+
+        // Assert
+        expect(accepted).toEqual([[], []]);
+        expect(thickened).toEqual([]);
+        expect(refused).toEqual([
+            ["/features/0/cage/uvs"],
+            ["/features/0/cage/uvs/seams"],
+            ["/features/0/cage/uvs"],
+            ["/features/0/cage/uvs"],
+            ["/features/0/cage/uvs"],
+        ]);
+    });
+
     it("should refuse a reference to a cage's faces by a role no tag gives or an id the cage lacks, saying what it names its faces by", () => {
         // Act
         const role = issuesOf(lid, roundOn({ of: "lid", role: "side" }, { of: "lid", role: "top" }));

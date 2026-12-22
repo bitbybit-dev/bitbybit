@@ -1,4 +1,5 @@
 import type { LookGroup } from "./draw-appearance";
+import type { ImageDecal } from "./decal-text-types";
 
 export interface GltfTextureInfo {
     index: number;
@@ -22,7 +23,7 @@ export interface GltfMaterial {
     occlusionTexture?: GltfTextureInfo;
     emissiveTexture?: GltfTextureInfo;
     emissiveFactor?: number[];
-    alphaMode?: "BLEND";
+    alphaMode?: "BLEND" | "MASK";
     extensions?: Record<string, object>;
 }
 
@@ -50,6 +51,12 @@ export interface DressedGroup {
 export interface NamedDressing {
     group: LookGroup;
     name: string;
+}
+
+export interface PlacedDecal {
+    place: string;
+    first: ImageDecal;
+    worn: (ImageDecal | undefined)[];
 }
 
 export interface GltfNodeOut {

@@ -26,6 +26,11 @@ export interface TrueTypeTables {
     readonly hmtx: TrueTypeSpan;
 }
 
+export interface TrueTypeKeptGlyphs {
+    readonly glyphs: Map<number, TrueTypeGlyph>;
+    points: number;
+}
+
 export interface TrueTypeFont {
     readonly bytes: Uint8Array;
     readonly unitsPerEm: number;
@@ -37,7 +42,7 @@ export interface TrueTypeFont {
     readonly longOffsets: boolean;
     readonly tables: TrueTypeTables;
     readonly characterMap: TrueTypeCharacterMap;
-    readonly glyphs: Map<number, TrueTypeGlyph>;
+    readonly kept: TrueTypeKeptGlyphs;
 }
 
 export interface TrueTypeComposing {

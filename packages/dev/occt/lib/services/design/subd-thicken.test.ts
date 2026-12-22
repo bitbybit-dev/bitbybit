@@ -216,6 +216,18 @@ describe("thickened subdivision bodies in design documents", () => {
         expect(afterFailure.report[1]!.messages).toEqual(["cage \"shell\" failed earlier"]);
     });
 
+    it("should carry the source cage's texture coordinates into the thickened cage, each copied point taking its source's", () => {
+        // Arrange
+        const coordinates: Inputs.Base.Point2[] = openBoxCage(1).points.map((_, index) => [index, 2]);
+        const textured = shell({ cage: openBoxCage("s", { tags: { visor: [CUBE_FACES.front] }, uvs: { coordinates } }) });
+
+        // Act
+        const cages = occt.design.build({ document: sized(12, 1, textured, helmet()), cages: true }).cages ?? [];
+
+        // Assert
+        expect(cages.map(entry => entry.cage.uvs)).toEqual([{ coordinates }, { coordinates: [...coordinates, ...coordinates] }]);
+    });
+
     it("should refuse a freeform face on a thickened face when the build reaches it, naming the cage of the source that shapes it", () => {
         // Arrange
         const bulge: Models.OCCT.DesignFreeformFaceFeature = { id: "bulge", type: "freeformFace", body: "helmet", face: { of: "helmet", role: "visor" }, moves: [{ at: [1, 1], by: [0, 0, 1] }] };

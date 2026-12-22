@@ -8,9 +8,9 @@ import type * as Models from "../models";
  * @beta
  */
 export interface LookMaterialPresetInfo {
-    preset: `${Inputs.Look.materialPresetEnum}`;
+    preset: `${Inputs.Draw.Look.materialPresetEnum}`;
     name: string;
-    category: `${Inputs.Look.materialCategoryEnum}`;
+    category: `${Inputs.Draw.Look.materialCategoryEnum}`;
     size: Inputs.Base.Vector2;
     thumbnail: Models.OCCT.DesignBuiltImage;
     source: string;

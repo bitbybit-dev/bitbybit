@@ -1,6 +1,6 @@
 import type * as Inputs from "../../../inputs";
 import { InputError } from "../../../kernel-calls";
-import { checkedPoints, checkedWhole } from "../geometry/input-checks";
+import { checkedPoints, checkedWhole, propertyOf } from "../geometry/input-checks";
 import { wrapped } from "../geometry/scalars";
 import { counted } from "../text/wording";
 import { knotVectorIssue, weightsIssue } from "./checks";
@@ -11,8 +11,6 @@ import { copyPoint } from "./refine";
 import type { CurveForm, DistinctKnots, RewrappedSurface, SurfaceForm } from "./nurbs-types";
 
 type Point3 = Inputs.Base.Point3;
-
-const propertyOf = (prefix: string, field: string): string => (prefix === "" ? field : prefix.slice(0, -1));
 
 export const checkedDegree = (degree: number, name: string, property: string): void => {
     checkedWhole(degree, property, 1, MAX_NURBS_DEGREE, name);

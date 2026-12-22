@@ -5,12 +5,12 @@ import { miterOffset } from "../geometry/paths";
 import { add3, cross3, scale3, subtract3, vectorAt } from "../geometry/vectors";
 import { draftOfCage, finishedCage, tagLike, withTagged } from "./draft";
 import { checkedNumber, checkedUnitDirection, checkedWithin } from "../geometry/input-checks";
-import { checkedFaceList, checkedOptionalTag } from "./guards";
+import { checkedFaceList, checkedOptionalTag, creaseEdge } from "./guards";
 import { derivedId, idAllocator } from "./ids";
-import { cornerOfShell, faceNormalOf, isSelectedFace, otherFaceOf, regionShellOf, selectionMask } from "./regions";
+import { cornerOfShell, faceNormalOf, isSelectedFace, regionShellOf, selectionMask } from "./regions";
 import { BORDER_FACE_MARK, EXTRUDED_POINT_MARK, INSET_POINT_MARK, NO_REGION, SIDE_FACE_MARK } from "./subd.constants";
-import { cornerIndexOf, cornersOf, edgeBetween, faceCountOf } from "./topology";
-import type { CageDraft, CheckedCage, EditRequest, PointCopy, RegionShell, ShellEdit, ShellPlan, SubdCage, SubdCrease, SubdTopology } from "./subd-types";
+import { cornerIndexOf, cornersOf, faceCountOf, otherFaceOf } from "./topology";
+import type { CageDraft, CheckedCage, EditRequest, PointCopy, PointLineage, RegionShell, ShellEdit, ShellPlan, SubdCage, SubdCrease, SubdTopology } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 type Vector3 = Inputs.Base.Vector3;
@@ -33,7 +33,7 @@ const shellCreases = (edit: ShellEdit, pointIds: readonly string[], firstCopy: n
     const rungs = new Map<number, SubdCrease>();
     const moved = draft.creases.map((crease) => {
         const ends = [checked.pointIndex.get(crease.a)!, checked.pointIndex.get(crease.b)!];
-        const edge = edgeBetween(topology, ends[0]!, ends[1]!);
+        const edge = creaseEdge(checked, crease);
         const face = topology.edgeFaces[edge * 2]!;
         if (!isSelectedFace(selected, face) || !isSelectedFace(selected, topology.edgeFaces[edge * 2 + 1]!)) {
             return crease;
@@ -57,28 +57,31 @@ const shellApplied = (edit: ShellEdit, plan: ShellPlan): SubdCage => {
     const points = draft.points.map((point, at) => (shell.regionOfPoint[at] === NO_REGION ? point : plan.placeInside(at, shell.regionOfPoint[at]!)));
     const pointIds = [...draft.pointIds];
     const nextPointId = idAllocator(pointIds);
+    const pointOrigins = new Map<string, PointLineage>();
     shell.copies.forEach((copy) => {
+        const id = nextPointId(derivedId(checked.pointIds[copy.point]!, plan.pointMark));
         points.push(plan.placeCopy(copy));
-        pointIds.push(nextPointId(derivedId(checked.pointIds[copy.point]!, plan.pointMark)));
+        pointIds.push(id);
+        pointOrigins.set(id, { kind: "point", point: copy.point });
     });
     const firstCopy = draft.points.length;
     const faces = draft.faces.map((corners, face) => (shell.regionOfFace[face] === NO_REGION ? corners : corners.map((_, corner) => cornerOfShell(topology, shell, topology.faceStart[face]! + corner, firstCopy))));
     const faceIds = [...draft.faceIds];
     const nextFaceId = idAllocator(faceIds);
-    const made: string[] = [];
+    const faceOrigins = new Map<string, number>();
     shell.sides.forEach(({ face, slot }) => {
         const after = (slot + 1) % draft.faces[face]!.length;
         const moved = faces[face]!;
         faces.push([draft.faces[face]![slot]!, draft.faces[face]![after]!, moved[after]!, moved[slot]!]);
         const id = nextFaceId(derivedId(checked.faceIds[face]!, `${plan.faceMark}${slot}`));
         faceIds.push(id);
-        made.push(id);
+        faceOrigins.set(id, face);
         if (plan.refines) {
             tagLike(draft.tags, checked.faceIds[face]!, id);
         }
     });
     const creases = shellCreases(edit, pointIds, firstCopy, plan.refines);
-    return finishedCage({ ...draft, points, pointIds, faces, faceIds, creases, tags: withTagged(draft.tags, plan.tag, made) }, plan.request);
+    return finishedCage({ ...draft, points, pointIds, faces, faceIds, creases, pointOrigins, faceOrigins, tags: withTagged(draft.tags, plan.tag, [...faceOrigins.keys()]) }, plan.request);
 };
 
 const regionSums = (checked: CheckedCage, shell: RegionShell): [Vector3[], Point3[]] => {

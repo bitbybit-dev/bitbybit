@@ -71,6 +71,27 @@ export function withCurveAlongWire<T>(occ: KernelExceptionReader, property: stri
         : undefined);
 }
 
+function pastLast(property: string, index: number, noun: string, last: number | undefined): InputError {
+    const counted = last === undefined ? `the shape has no ${noun}` : `its ${noun} are numbered from 0 to ${last}`;
+    return new InputError(`\`${property}\` holds ${index}, past the shape's last: ${counted}.`, property);
+}
+
+/**
+ * Each index of `indexes` once, in order, refused when one is past the last of the shape's `count`
+ * faces or edges.
+ * @param indexes - The indexes, whole numbers from 0
+ * @param property - The property that held them
+ * @param noun - What the indexes count, as "faces" or "edges"
+ * @param count - How many of them the shape has
+ */
+export function indexesWithin(indexes: readonly number[], property: string, noun: string, count: number): number[] {
+    const past = indexes.find(index => index >= count);
+    if (past !== undefined) {
+        throw pastLast(property, past, noun, count === 0 ? undefined : count - 1);
+    }
+    return [...new Set(indexes)];
+}
+
 /**
  * Runs a kernel call that reads indexes, turning an index the kernel finds past the last face or
  * edge into an input error naming the list that held it.
@@ -87,7 +108,6 @@ export function withIndexesInRange<T>(occ: KernelExceptionReader, noun: string, 
         }
         const index = Number(outside[1]);
         const property = Object.keys(lists).find(name => lists[name]!.includes(index)) ?? Object.keys(lists)[0]!;
-        const counted = outside[2] === undefined ? `the shape has no ${noun}` : `its ${noun} are numbered from 0 to ${outside[2]}`;
-        return new InputError(`\`${property}\` holds ${index}, past the shape's last: ${counted}.`, property);
+        return pastLast(property, index, noun, outside[2] === undefined ? undefined : Number(outside[2]));
     });
 }

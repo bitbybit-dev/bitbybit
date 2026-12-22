@@ -63,7 +63,7 @@ export interface GlbDesignVariantPart {
     id: string;
     /** The material the part is made of in the variant, which names its base look there. */
     material?: GlbDesignMaterial | undefined;
-    /** How the part looks in the variant. Without one, its faces take the design's `faceColor`. */
+    /** How the part looks in the variant, its decals included. Without one, its faces take the design's `faceColor` and it wears no decals. */
     appearance?: Models.OCCT.DesignBuiltAppearance | undefined;
 }
 
@@ -93,7 +93,7 @@ export interface GlbDesign {
     units: GlbDesignUnits;
     /** Which axis of the design points up. The file stands it on glTF's Y up. */
     up: "y" | "z";
-    /** The mesh of every part by its id, as `occt.shapesToMeshes` makes them. A part with no triangles gets a node without a mesh. */
+    /** The mesh of every part by its id, as `occt.shapesToMeshes` makes them with `designUnwrapsOf` as its `unwraps`. A part with no triangles gets a node without a mesh. */
     meshes: ReadonlyMap<string, LookMeshSource>;
     /** The bytes of every image the looks draw and every font the text decals name, by the url the look gives (`designImageUrlsOf` lists them). */
     images?: ReadonlyMap<string, Uint8Array> | undefined;
@@ -110,7 +110,7 @@ export interface GlbDesign {
     /**
      * The material variants of the design. The file's own materials stay the design's, and each
      * variant's looks are mapped onto the same faces, with texture coordinates of their own where a
-     * variant lays its images differently.
+     * variant lays its images differently. Each variant shows its own decals and hides the others.
      */
     variants?: readonly GlbDesignVariant[] | undefined;
 }

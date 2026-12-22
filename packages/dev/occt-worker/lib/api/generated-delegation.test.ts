@@ -565,6 +565,7 @@ const DELEGATIONS: [string, (occt: OCCT) => unknown][] = [
     ["shapes.shell.getShellSurfaceArea", (o) => o.shapes.shell.getShellSurfaceArea(asInputs())],
     ["shapes.shell.sewFaces", (o) => o.shapes.shell.sewFaces(asInputs())],
     ["shapes.shell.sewFacesWithHistory", (o) => o.shapes.shell.sewFacesWithHistory(asInputs())],
+    ["shapes.shell.unwrapSubd", (o) => o.shapes.shell.unwrapSubd(asInputs())],
     ["shapes.solid.createBox", (o) => o.shapes.solid.createBox(asInputs())],
     ["shapes.solid.createBoxFromCorner", (o) => o.shapes.solid.createBoxFromCorner(asInputs())],
     ["shapes.solid.createChristmasTreeSolid", (o) => o.shapes.solid.createChristmasTreeSolid(asInputs())],

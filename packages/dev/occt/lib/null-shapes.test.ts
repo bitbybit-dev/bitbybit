@@ -86,6 +86,31 @@ describe("kernel functions given a null shape", () => {
         expect(read).toBe(`Standard_NullObject: ${message}`);
     });
 
+    const corners = [0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0];
+
+    const replaced = (name: "ReplaceSurface" | "ReplaceSurfaceWithHistory") => (k: BitbybitOcctModule): unknown =>
+        k[name](planarFace(k), 0, 1, 1, 2, 2, corners, [], [0, 1], [2.5, 2], [0, 1], [2, 2], false, false, 1e-4);
+
+    const shelled = (sizes: number[], multiplicities: number[], seams: number[]) => (k: BitbybitOcctModule): unknown =>
+        k.ShellFromPatches(sizes, corners, [1, 1, 1, 1], [0, 1, 0, 1], multiplicities, seams, 1e-4);
+
+    it.each([
+        ["FaceFromNet", (k: BitbybitOcctModule): unknown => k.FaceFromNet(1, 1, 2, 2, corners, [], [0, 1], [2.5, 2], [0, 1], [2, 2], false, false), "FaceFromNet: the u multiplicities: 2.5 is not a whole number"],
+        ["FaceFromNet", (k: BitbybitOcctModule): unknown => k.FaceFromNet(1, 1, 2, 2, corners, [], [0, 1], [2, 2], [0, 1], [2, Number.NaN], false, false), "FaceFromNet: the v multiplicities: nan is not a whole number"],
+        ["FaceFromNet", (k: BitbybitOcctModule): unknown => k.FaceFromNet(1, 1, 2, 2, corners, [], [0, 1], [2, 2147483648], [0, 1], [2, 2], false, false), "FaceFromNet: the u multiplicities: 2147483648 lies outside -2147483647 to 2147483647"],
+        ["ReplaceSurface", replaced("ReplaceSurface"), "ReplaceSurface: the u multiplicities: 2.5 is not a whole number"],
+        ["ReplaceSurfaceWithHistory", replaced("ReplaceSurfaceWithHistory"), "ReplaceSurfaceWithHistory: the u multiplicities: 2.5 is not a whole number"],
+        ["ShellFromPatches", shelled([1.5, 1, 2, 2, 2, 2], [2, 2, 2, 2], []), "ShellFromPatches: the sizes: 1.5 is not a whole number"],
+        ["ShellFromPatches", shelled([1, 1, 2, 2, 2, 2], [2, 2, 2, 0.5], []), "ShellFromPatches: the multiplicities: 0.5 is not a whole number"],
+        ["ShellFromPatches", shelled([1, 1, 2, 2, 2, 2], [2, 2, 2, 2], [0.5]), "ShellFromPatches: the seams: 0.5 is not a whole number"],
+    ])("%s refuses a number it cannot count with, instead of rounding it (case %#)", (_name, run, message) => {
+        // Act
+        const read = messageOf(run);
+
+        // Assert
+        expect(read).toBe(`Standard_DomainError: ${message}`);
+    });
+
     it("keeps working after refusing a null shape", () => {
         // Arrange
         messageOf(k => k.BRep_Tool_Surface(new k.TopoDS_Face()));

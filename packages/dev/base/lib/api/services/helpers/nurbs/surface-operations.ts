@@ -1,7 +1,7 @@
 import type * as Inputs from "../../../inputs";
 import { InputError } from "../../../kernel-calls";
 import { refinedSurfaceMesh } from "../curves/surface-triangulation";
-import { checkedNumber, checkedNumberList, checkedVector, checkedWhole } from "../geometry/input-checks";
+import { checkedMapBuffer, checkedNumber, checkedNumberList, checkedVector, checkedWhole } from "../geometry/input-checks";
 import { transposed } from "../geometry/matrices";
 import { add3, vectorAt } from "../geometry/vectors";
 import { basisScratch, heldRows } from "./basis";
@@ -42,7 +42,7 @@ type Point2 = Inputs.Base.Point2;
 type Point3 = Inputs.Base.Point3;
 type Vec3 = Inputs.Base.Vector3;
 
-const NORMALS_AND_POSITIONS = 2;
+const PARAMETER_PAIR = 2;
 const CONTINUITY_ORDERS: Readonly<Record<string, number>> = { position: 0, tangent: 1, curvature: 2 };
 
 export const nurbsSurface = (parts: SurfaceParts): Surface => {
@@ -83,6 +83,19 @@ export const surfaceDerivativesAt = (surface: Surface, u: number, v: number, ord
 };
 
 export const surfacePointAt = (surface: Surface, u: number, v: number): Point3 => surfaceDerivativesAt(surface, u, v, 0)[0]![0]!;
+
+export const surfacePointsInto = (surface: Surface, parameters: ArrayLike<number>, out: Float64Array): Float64Array => {
+    checkedSurface(surface, "surface.");
+    const form = surfaceFormOf(surface);
+    const scratch = surfaceScratch(form.degreeU, form.degreeV, form.stride, 0);
+    const point = new Float64Array(COORDINATES_3D);
+    for (let at = 0; at < out.length / COORDINATES_3D; at++) {
+        const u = parameterOn(parameters[at * PARAMETER_PAIR]!, surface.knotsU, surface.periodicU);
+        const v = parameterOn(parameters[at * PARAMETER_PAIR + 1]!, surface.knotsV, surface.periodicV);
+        out.set(surfaceDerivativesInto(form, u, v, scratch, point), at * COORDINATES_3D);
+    }
+    return out;
+};
 
 const axesAt = (surface: Surface, u: number, v: number): [Vec3, Vec3] => {
     checkedSurface(surface, "surface.");
@@ -324,13 +337,6 @@ export const surfaceMapEvaluated = (map: Inputs.Base.NurbsSurfaceMap, poles: Arr
     if (map === null || typeof map !== "object" || !Array.isArray(map.indices)) {
         throw new InputError("`map` is not a map that nurbs.surface.compile gives.", "map");
     }
-    const needed = map.poleCountU * map.poleCountV * COORDINATES_3D;
-    if (poles === null || typeof poles !== "object" || poles.length < needed) {
-        throw new InputError(`\`poles\` must hold the ${needed} numbers of the map's control points, x, y and z of each.`, "poles");
-    }
-    const length = map.samplesU * map.samplesV * COORDINATES_3D * NORMALS_AND_POSITIONS;
-    if (output !== undefined && output.length < length) {
-        throw new InputError(`\`output\` holds ${output.length} numbers; the map's positions and normals need ${length}.`, "output");
-    }
-    return evaluatedSurfaceMap(map, poles, output ?? new Float64Array(length));
+    const buffer = checkedMapBuffer(poles, "poles", "control points", map.poleCountU * map.poleCountV, map.samplesU * map.samplesV, output);
+    return evaluatedSurfaceMap(map, poles, buffer);
 };

@@ -83,3 +83,30 @@ export const directedEdgesRepeat = (faces: readonly (readonly number[])[]): bool
 };
 
 export const trianglesOf = (indices: readonly number[]): number[][] => Array.from({ length: indices.length / 3 }, (_, at) => indices.slice(at * 3, at * 3 + 3));
+
+export const seamedTube = (around: number, rows: number): SubdCage => {
+    const points: Point3[] = [];
+    const coordinates: [number, number][] = [];
+    for (let row = 0; row <= rows; row++) {
+        for (let at = 0; at < around; at++) {
+            const angle = (2 * Math.PI * at) / around;
+            points.push([Math.cos(angle), Math.sin(angle), row]);
+        }
+        for (let column = 0; column <= around; column++) {
+            coordinates.push([column / around, row / rows]);
+        }
+    }
+    const faces: number[][] = [];
+    const uvFaces: number[][] = [];
+    for (let row = 0; row < rows; row++) {
+        for (let at = 0; at < around; at++) {
+            const next = (at + 1) % around;
+            faces.push([row * around + at, row * around + next, (row + 1) * around + next, (row + 1) * around + at]);
+            const column = row * (around + 1) + at;
+            uvFaces.push([column, column + 1, column + around + 2, column + around + 1]);
+        }
+    }
+    return { points, faces, uvs: { coordinates, faces: uvFaces } };
+};
+
+export const withHeightUvs = (cage: SubdCage): SubdCage => ({ ...cage, uvs: { coordinates: cage.points.map(([x, , z]) => [x, z]) } });

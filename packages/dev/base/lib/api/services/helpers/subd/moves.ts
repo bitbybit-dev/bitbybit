@@ -7,7 +7,7 @@ import { nearestWithin } from "../geometry/nearest";
 import { uniqueVectors } from "../geometry/vector-grid";
 import { add3, distance3, scale3, subtract3 } from "../geometry/vectors";
 import { counted } from "../text/wording";
-import { draftOfCage, finishedCage } from "./draft";
+import { draftOfCage, finishedOnSameFaces } from "./draft";
 import { checkedPointList } from "./guards";
 import { checkedIdList } from "./ids";
 import type { EditRequest, SubdCage, SymmetryMove } from "./subd-types";
@@ -27,7 +27,7 @@ const withMoved = (cage: unknown, ids: unknown, move: (point: Point3) => Point3,
     checkedPointList(ids, checked, "ids").forEach((point) => {
         points[point] = move(points[point]!);
     });
-    return finishedCage({ ...draft, points }, request);
+    return finishedOnSameFaces(checked, { ...draft, points }, request);
 };
 
 export const subdMovePoints = (cage: unknown, ids: unknown, offset: unknown): SubdCage => {
@@ -51,7 +51,7 @@ export const subdPlacePoints = (cage: unknown, ids: unknown, points: unknown): S
     chosen.forEach((point, at) => {
         placed[point] = [...places[at]!];
     });
-    return finishedCage({ ...draft, points: placed }, PLACE);
+    return finishedOnSameFaces(checked, { ...draft, points: placed }, PLACE);
 };
 
 const checkedEase = (ease: unknown): Inputs.Math.easeEnum => {
@@ -157,5 +157,5 @@ export const subdSoftTransformPoints = (cage: unknown, ids: unknown, transformat
         const target = meanMoved(unionOf(found.members.map((member) => groups[members[member]!]!)).map((group) => transformations[group]!), point);
         return add3(point, scale3(subtract3(target, point), eased(curve, 1 - found.distance / reach)));
     });
-    return finishedCage({ ...draft, points }, TRANSFORM);
+    return finishedOnSameFaces(checked, { ...draft, points }, TRANSFORM);
 };

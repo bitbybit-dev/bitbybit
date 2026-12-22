@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOLE, SQUARE, trueTypeFile } from "../files/__test__/truetype-builder";
-import type { FixturePoint } from "../files/__test__/truetype-builder";
+import type { FixtureGlyph, FixturePoint } from "../files/__test__/truetype-builder";
 import { trueTypeFontOf } from "../files/truetype";
 import { textImage } from "./text-image";
 import type { TextImageSpec } from "./text-image-types";
@@ -248,6 +248,38 @@ describe("text image", () => {
 
         // Act & Assert
         expect(() => textImage(spec)).toThrow("`text` needs more drawing than an image of 200 by 100 pixels allows");
+    });
+
+    it("should refuse a first line whose many dense letters cost more to measure than an image of its size allows", () => {
+        // Arrange
+        const dense = Array.from({ length: 60000 }, (): FixturePoint => [5, 5, true]);
+        const letters = Array.from({ length: 90 }, (_, index) => 0x4e00 + index);
+        const glyphs: FixtureGlyph[] = [{ advance: 500, contours: [dense] }, ...letters.map((): FixtureGlyph => ({ advance: 500, components: [{ glyph: 0, dx: 0, dy: 0 }] }))];
+        const font = trueTypeFontOf(trueTypeFile({ capHeight: 700, glyphs, map: Object.fromEntries(letters.map((code, index) => [code, index + 1])) }));
+        const spec = { ...SPEC, text: String.fromCharCode(...letters), font, padding: 0.5 };
+
+        // Act & Assert
+        expect(() => textImage(spec)).toThrow("`text` needs more drawing than an image of 200 by 100 pixels allows");
+    });
+
+    it("should read no outline of a letter below the first line when nothing is drawn", () => {
+        // Arrange
+        const font = trueTypeFontOf(trueTypeFile({ capHeight: 700, glyphs: [{ advance: 500 }, { advance: 700, contours: [SQUARE] }, { advance: 700, contours: [HOLE] }], map: { 65: 1, 66: 2 } }));
+
+        // Act
+        textImage({ ...SPEC, text: "AA\nBB", font, padding: 0.5 });
+
+        // Assert
+        expect([...font.kept.glyphs.keys()]).toEqual([1]);
+    });
+
+    it("should count the points of outlines too short to draw towards the drawing an image allows", () => {
+        // Arrange
+        const specks = Array.from({ length: 20000 }, (): FixturePoint[] => [[5, 5, true]]);
+        const font = trueTypeFontOf(trueTypeFile({ capHeight: 700, glyphs: [{ advance: 500 }, { advance: 10, contours: specks }], map: { 65: 1 } }));
+
+        // Act & Assert
+        expect(() => textImage({ ...SPEC, text: "A".repeat(300), font })).toThrow("`text` needs more drawing");
     });
 
     it("should draw the same pixels for the same inputs, and change none of them", () => {

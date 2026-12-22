@@ -7,6 +7,12 @@ const WITH_NORMALS = 6;
 const UV_SIZE = 2;
 const WITH_UVS = WITH_NORMALS + UV_SIZE;
 
+function copyNumbers(from: ArrayLike<number>, start: number, count: number, into: Float32Array, at: number): void {
+    for (let i = 0; i < count; i++) {
+        into[at + i] = from[start + i]!;
+    }
+}
+
 export function positionsOf(mesh: Pick<Manifold3D.Mesh, "numProp" | "vertProperties">): Float32Array {
     if (mesh.numProp === POSITION_SIZE) {
         return mesh.vertProperties;
@@ -14,7 +20,7 @@ export function positionsOf(mesh: Pick<Manifold3D.Mesh, "numProp" | "vertPropert
     const count = mesh.vertProperties.length / mesh.numProp;
     const positions = new Float32Array(count * POSITION_SIZE);
     for (let vertex = 0; vertex < count; vertex++) {
-        positions.set(mesh.vertProperties.subarray(vertex * mesh.numProp, vertex * mesh.numProp + POSITION_SIZE), vertex * POSITION_SIZE);
+        copyNumbers(mesh.vertProperties, vertex * mesh.numProp, POSITION_SIZE, positions, vertex * POSITION_SIZE);
     }
     return positions;
 }
@@ -55,11 +61,10 @@ export function creasedMeshData(mesh: CreasingMesh, minSharpAngle: number): Pick
     const vertProperties = new Float32Array(propertyOf.length * numProp);
     propertyOf.forEach((property, made) => {
         const from = property * mesh.numProp;
-        vertProperties.set(mesh.vertProperties.subarray(from, from + POSITION_SIZE), made * numProp);
-        vertProperties.set(creased.normals.subarray(normalOf[made]! * POSITION_SIZE, (normalOf[made]! + 1) * POSITION_SIZE), made * numProp + POSITION_SIZE);
-        if (mesh.numProp > WITH_NORMALS) {
-            vertProperties.set(mesh.vertProperties.subarray(from + WITH_NORMALS, from + mesh.numProp), made * numProp + WITH_NORMALS);
-        }
+        const to = made * numProp;
+        copyNumbers(mesh.vertProperties, from, POSITION_SIZE, vertProperties, to);
+        copyNumbers(creased.normals, normalOf[made]! * POSITION_SIZE, POSITION_SIZE, vertProperties, to + POSITION_SIZE);
+        copyNumbers(mesh.vertProperties, from + WITH_NORMALS, mesh.numProp - WITH_NORMALS, vertProperties, to + WITH_NORMALS);
     });
     return { numProp, vertProperties, triVerts };
 }

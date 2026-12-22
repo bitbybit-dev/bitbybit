@@ -244,6 +244,9 @@ export function lifetimeCases(occt: () => OCCTService, och: () => OccHelper): Li
         ["joining two NURBS patches side to side into a pillow", () => { const patches = [nurbsPatch(2), nurbsPatch(-2)]; return () => occt().shapes.shell.fromNurbsPatches({ patches, seams: pillowSeams }); }],
         ["making the smooth surface of a flat cage into a shell", () => { const cage = och().base.subd.create.plane({ width: 4, length: 4 }); return () => occt().shapes.shell.fromSubd({ cage }); }],
         ["making the smooth surface of a box cage into a solid", () => { const cage = och().base.subd.create.box({ width: 4, length: 4, height: 4 }); return () => occt().shapes.solid.fromSubd({ cage }); }],
+        ["laying a box cage flat, cut round its top", () => { const cage = och().base.subd.create.box({ width: 4, length: 4, height: 4 }); const seams = och().base.subd.select.edgesOfFaces({ cage, faces: cage.faceIds!.slice(0, 1) }); return () => occt().shapes.shell.unwrapSubd({ cage, seams }); }],
+        ["meshing a box with its faces laid flat along the seams found", () => { const shape = box(); return () => occt().shapeToMesh({ shape, precision: 0.1, unwraps: [{}] }); }],
+        ["meshing a ball with its face laid flat along given seams", () => { const shape = ball(); return () => occt().shapeToMesh({ shape, precision: 0.5, unwraps: [{ seams: [0] }] }); }],
     ];
 
     const succeedingAsToday: Arranged[] = [

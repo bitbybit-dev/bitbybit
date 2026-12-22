@@ -133,6 +133,20 @@ function lookOf(part: SourcePart): Models.OCCT.DesignBuiltAppearance | undefined
     return look;
 }
 
+function cutLookOf(part: SourcePart): Models.OCCT.DesignBuiltAppearance | undefined {
+    const look = lookOf(part);
+    if (look === undefined) {
+        return undefined;
+    }
+    delete look.decals;
+    delete look.uvPatches;
+    if (look.mapping !== undefined) {
+        look.mapping = { ...look.mapping };
+        delete look.mapping.seams;
+    }
+    return look;
+}
+
 function piecesBehind(shape: TopoDS_Shape, frames: readonly Inputs.Base.Frame[], context: SectionContext): TopoDS_Shape[] {
     const backs: TopoDS_Shape[] = [];
     return cleanedUpOnError(() => {
@@ -190,7 +204,7 @@ function sectionParts(cut: PartCut, kind: Exclude<Kind, "whole">, options: Secti
         return shape === undefined ? [] : [{ crossing, shape }];
     });
     const sizes = measured(kind, ordered.map(each => each.shape), context.occ);
-    const look = lookOf(cut.part);
+    const look = cutLookOf(cut.part);
     return ordered.flatMap(({ crossing, shape }, index): Made[] => {
         const size = sizes[index] ?? 0;
         if (kind === "cap" && !(size > 0)) {

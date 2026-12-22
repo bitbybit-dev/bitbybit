@@ -907,8 +907,8 @@ export namespace Manifold {
          */
         manifold!: T;
         /**
-         * How the coordinates are laid on the solid. `auto` and `triplanar` lay `box`; `uv` and
-         * `surface` read coordinates the solid already carries.
+         * How the coordinates are laid on the solid. `auto`, `triplanar` and `unwrap` lay
+         * `box`; `uv` and `surface` read coordinates the solid already carries.
          * @default auto
          */
         mapping?: Base.uvMappingEnum | undefined = Base.uvMappingEnum.auto;

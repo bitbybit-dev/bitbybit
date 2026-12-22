@@ -4,6 +4,7 @@ import { pointToLocal, unitOf } from "../geometry/frame-axes";
 import type { FrameAxes } from "../geometry/frame-axes";
 import { radiansOf } from "../geometry/scalars";
 import { add3, between3, cross3, dot3, scale3, subtract3, vectorAt } from "../geometry/vectors";
+import { rightHandedTwin } from "./mesh-uvs";
 
 type Vec3 = Inputs.Base.Vector3;
 
@@ -46,16 +47,7 @@ const clippedToWall = (polygon: readonly DecalCorner[], axis: number, side: numb
     });
 };
 
-/**
- * A decal's mesh on a face: each triangle that faces the frame's positive Z side is clipped to the
- * box the decal spans round the frame (its width along X, its height along Y, its depth along Z),
- * and the pieces are fanned back into triangles wound as the face's are. Points carry the face's
- * normals where it has them, else their triangle's, and are lifted along them by `lift`; texture
- * coordinates run from 0 to 1 across the box, u along X and v down the image, along minus Y. Points
- * of the face that fall inside the box are shared between the triangles that use them when the face
- * has normals.
- */
-export const decalMeshOf = (face: UvFace, frame: FrameAxes, box: DecalBox): DecalMesh => {
+const cutDecalOf = (face: UvFace, frame: FrameAxes, box: DecalBox): DecalMesh => {
     const axes = turnedAxes(frame, box.rotation);
     const [width, height] = box.size;
     const walls: readonly (readonly [number, number])[] = [[0, width * HALF], [1, height * HALF], [2, box.depth * HALF]];
@@ -94,4 +86,23 @@ export const decalMeshOf = (face: UvFace, frame: FrameAxes, box: DecalBox): Deca
         }
     }
     return { positions, indices, normals, uvs };
+};
+
+/**
+ * A decal's mesh on a face: each triangle that faces the frame's positive Z side is clipped to the
+ * box the decal spans round the frame (its width along X, its height along Y, its depth along Z),
+ * and the pieces are fanned back into triangles wound as the face's are. Points carry the face's
+ * normals where it has them, else their triangle's, and are lifted along them by `lift`; texture
+ * coordinates run from 0 to 1 across the box, u along X and v down the image, along minus Y. Points
+ * of the face that fall inside the box are shared between the triangles that use them when the face
+ * has normals. With `leftHanded` the decal is cut from the face's right-handed twin, along the axes
+ * `layingAxesOf` gives for it, and mirrored back.
+ */
+export const decalMeshOf = (face: UvFace, frame: FrameAxes, box: DecalBox, leftHanded = false): DecalMesh => {
+    if (!leftHanded) {
+        return cutDecalOf(face, frame, box);
+    }
+    const decal = cutDecalOf(rightHandedTwin(face), frame, box);
+    const back = rightHandedTwin(decal);
+    return { positions: Array.from(back.positions), indices: Array.from(back.indices), normals: Array.from(back.normals!), uvs: decal.uvs };
 };

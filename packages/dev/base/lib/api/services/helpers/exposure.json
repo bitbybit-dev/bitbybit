@@ -449,6 +449,9 @@
         },
         "inflateRaw": {
             "internal": "file-format plumbing behind io's readers, not geometry"
+        },
+        "reversedBits": {
+            "internal": "the bit order of a Huffman code, shared by the inflater and the deflater"
         }
     },
     "files/mesh-file-axes.ts": {
@@ -644,6 +647,9 @@
         }
     },
     "files/truetype.ts": {
+        "trueTypeAdvance": {
+            "internal": "file-format plumbing: a TrueType font's glyphs and advances, read behind text.textImage"
+        },
         "trueTypeFontOf": {
             "internal": "file-format plumbing: a TrueType font read behind text.textImage"
         },
@@ -722,6 +728,11 @@
         },
         "isEaseCurve": {
             "internal": "input guard for the name of an easing curve, where subd.edit.softMove takes one"
+        }
+    },
+    "geometry/compressed-lists.ts": {
+        "compressedLists": {
+            "internal": "values grouped by owner into flat lists, behind the mesh normals, the texture coordinates and the subdivision topology"
         }
     },
     "geometry/ellipse-arcs.ts": {
@@ -839,6 +850,12 @@
         },
         "checkedTransformation": {
             "internal": "an input guard the services and the kernels run on what they are given, worded for the property that was refused"
+        },
+        "propertyOf": {
+            "internal": "the name a refusal gives the input a prefix leads to"
+        },
+        "checkedMapBuffer": {
+            "internal": "input guard for the points and the output buffer the compiled NURBS and subdivision maps are evaluated with"
         }
     },
     "geometry/lengths.ts": {
@@ -1219,6 +1236,9 @@
         "closestOnTriangle": {
             "exposedAs": "mesh.closestPointOnTriangle"
         },
+        "pointBoxSquared": {
+            "internal": "how near a point anything inside a box can lie, the bound the tree queries and the nearest faces of a shape skip boxes by"
+        },
         "pointInTree": {
             "exposedAs": "mesh.isPointInside"
         },
@@ -1244,7 +1264,15 @@
             "internal": "the acceleration structure the mesh queries build; users ask the query, not for the tree"
         }
     },
+    "mesh/mesh-stretch.ts": {
+        "triangleUvStretch": {
+            "exposedAs": "mesh.uvStretch"
+        }
+    },
     "mesh/mesh-tangents.ts": {
+        "uvDirections": {
+            "internal": "one triangle's step of mesh.tangents and mesh.uvStretch, on point numbers"
+        },
         "vertexTangents": {
             "exposedAs": "mesh.tangents"
         },
@@ -1285,6 +1313,9 @@
         },
         "twinCornersBack": {
             "internal": "the corner order mesh.mappedMesh puts back after laying a left-handed model's twin, reached through the setting"
+        },
+        "layingAxesOf": {
+            "internal": "the axes mesh.mappedUvs lays coordinates along, squared from its `frame`, or from the frame's twin in a left-handed coordinate system"
         }
     },
     "nurbs/basis.ts": {
@@ -1603,6 +1634,9 @@
         "surfacePointAt": {
             "exposedAs": "nurbs.surface.pointAt"
         },
+        "surfacePointsInto": {
+            "internal": "nurbs.surface.pointAt at many parameter pairs into a buffer the caller keeps, under the texture coordinates a design build's faces read from their coordinate surfaces"
+        },
         "surfacePoleParameters": {
             "exposedAs": "nurbs.surface.poleParameters"
         },
@@ -1626,6 +1660,9 @@
         "subdPointsAt": {
             "exposedAs": "subd.limit.pointsAt"
         },
+        "subdUvsAt": {
+            "exposedAs": "subd.limit.uvsAt"
+        },
         "subdFramesAt": {
             "exposedAs": "subd.limit.framesAt"
         },
@@ -1644,6 +1681,20 @@
             "exposedAs": "subd.edit.fillHole"
         }
     },
+    "subd/cage-uvs.ts": {
+        "checkedUvs": {
+            "internal": "input guard: checks a cage's texture coordinates against its faces"
+        },
+        "copiedUvs": {
+            "internal": "the copy of texture coordinates behind subd.create.cage"
+        },
+        "uvCageOf": {
+            "internal": "the cage of texture coordinates that subdivides beside the cage"
+        },
+        "cagePointsOf": {
+            "internal": "which cage point each texture coordinate point sits on, at any level"
+        }
+    },
     "subd/cage.ts": {
         "checkedCage": {
             "internal": "input guard: checks a caller's cage and indexes it"
@@ -1659,6 +1710,17 @@
         },
         "checkedSymmetry": {
             "internal": "input guard for a symmetry plane"
+        }
+    },
+    "subd/carried-uvs.ts": {
+        "ownCornerUv": {
+            "internal": "the texture coordinate a corner of the cage before an edit reads, joined with equal ones at its point or kept apart as its cage has it"
+        },
+        "carriedUvs": {
+            "internal": "the texture coordinates a cage edit gives its new cage, behind every subd.edit method"
+        },
+        "writtenUvs": {
+            "internal": "writes corner coordinates as a cage's texture coordinates, per point when no seam remains, behind cage edits and the shapes subd.create lays them on"
         }
     },
     "subd/compile.ts": {
@@ -1681,6 +1743,23 @@
         },
         "smoothSectorInto": {
             "internal": "makes the patches between creases or borders round one point meet tangent-continuous, behind subd.limit.toNurbsPatches"
+        }
+    },
+    "subd/shape-uvs.ts": {
+        "boxNetUvs": {
+            "internal": "the cross of texture coordinates subd.create.box lays when asked"
+        },
+        "planeGridUvs": {
+            "internal": "the texture coordinates subd.create.plane lays when asked"
+        },
+        "cylinderUvs": {
+            "internal": "the texture coordinates subd.create.cylinder lays when asked"
+        },
+        "torusUvs": {
+            "internal": "the texture coordinates subd.create.torus lays when asked"
+        },
+        "sphereUvs": {
+            "internal": "the texture coordinates by longitude and latitude subd.create.sphere lays when asked"
         }
     },
     "subd/create.ts": {
@@ -1752,6 +1831,9 @@
         },
         "finishedCage": {
             "internal": "checks and assembles the cage an edit gives"
+        },
+        "finishedOnSameFaces": {
+            "internal": "finishes an edit that keeps the cage's points and faces, with the topology already checked"
         }
     },
     "subd/edge-extrude.ts": {
@@ -1800,6 +1882,9 @@
         },
         "checkedBox": {
             "internal": "input guard for what an edit or a selection of a cage is given"
+        },
+        "creaseEdge": {
+            "internal": "the edge of a checked cage a crease lies on"
         }
     },
     "subd/ids.ts": {
@@ -1838,6 +1923,12 @@
         },
         "idAllocator": {
             "internal": "keeps the ids an edit makes from colliding with the ones it keeps"
+        },
+        "checkedIdOf": {
+            "internal": "input guard for a point or face id"
+        },
+        "checkedEnds": {
+            "internal": "input guard for the two different point ids of an edge or a crease"
         }
     },
     "subd/info.ts": {
@@ -1881,8 +1972,14 @@
         "limitRules": {
             "internal": "the limit masks behind subd.limit"
         },
+        "limitPositionsOf": {
+            "internal": "the limit points of a cage at a level, shared by the mesh and the texture coordinates"
+        },
         "limitMeshOf": {
             "internal": "the limit mesh of a checked cage, shared by the addresses"
+        },
+        "uvLimitOf": {
+            "internal": "the texture coordinates of a checked cage at a level, shared by the mesh and the addresses"
         },
         "subdToMesh": {
             "exposedAs": "subd.limit.toMesh"
@@ -1892,6 +1989,9 @@
         },
         "subdLimitNormals": {
             "exposedAs": "subd.limit.limitNormals"
+        },
+        "checkedForLimit": {
+            "internal": "input guard for a cage and the level its limit is worked out at"
         }
     },
     "subd/loops.ts": {
@@ -1985,9 +2085,6 @@
         "turnedFaceOf": {
             "internal": "the first face an edit turned over, compared by id between two checked cages, behind the rim loop of subd.edit.thicken"
         },
-        "otherFaceOf": {
-            "internal": "internal topology"
-        },
         "isSelectedFace": {
             "internal": "chosen faces as a mask on the internal topology"
         },
@@ -1996,6 +2093,9 @@
         },
         "cornerOfShell": {
             "internal": "the groups of chosen faces, their copied points and their outline, behind the extrude and inset edits"
+        },
+        "borderSidesOf": {
+            "internal": "internal topology"
         }
     },
     "subd/rules.ts": {
@@ -2005,11 +2105,14 @@
         "creasedEdgesAt": {
             "internal": "subdivision rules on the internal topology"
         },
-        "pointSharpness": {
-            "internal": "subdivision rules on the internal topology"
-        },
         "subdivisionRules": {
             "internal": "subdivision rules on the internal topology"
+        },
+        "addPointRule": {
+            "internal": "subdivision rules on the internal topology"
+        },
+        "sharpShareOf": {
+            "internal": "how sharp a point is, for the thickened offsets and the subdivision rules"
         }
     },
     "subd/selection.ts": {
@@ -2178,6 +2281,12 @@
         },
         "boundaryLoopAt": {
             "internal": "walks one open boundary from a point on it"
+        },
+        "facesAround": {
+            "internal": "internal topology"
+        },
+        "otherFaceOf": {
+            "internal": "internal topology"
         }
     },
     "subd/welding.ts": {

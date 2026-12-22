@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type { DesignOutcome } from "./cache";
+import { KEPT_ANSWERS } from "./constants";
 import { DesignCache, hashBytes, hashText, stableJson } from "./cache";
 import { release } from "../base/release";
 
@@ -76,6 +77,69 @@ describe("design cache", () => {
         // Assert
         expect(cache.size).toBe(0);
         expect(kept.shape.isDeleted()).toBe(true);
+    });
+
+    describe("answers about a body", () => {
+        it("should ask once for each question of each body, however the question's keys are ordered, and hand out a list of its own every time", () => {
+            // Arrange
+            const cache = new DesignCache(4);
+            const answer = vi.fn(() => [3, 1, 2]);
+
+            // Act
+            const first = cache.answersOf("a")(["select", { count: 3, point: [0, 0, 0] }], answer);
+            first.push(9);
+            const again = cache.answersOf("a")(["select", { point: [0, 0, 0], count: 3 }], answer);
+            again.reverse();
+            const third = cache.answersOf("a")(["select", { point: [0, 0, 0], count: 3 }], answer);
+
+            // Assert
+            expect(third).toEqual([3, 1, 2]);
+            expect(answer).toHaveBeenCalledTimes(1);
+            cache.answersOf("a")(["select", { count: 4, point: [0, 0, 0] }], answer);
+            cache.answersOf("b")(["select", { count: 3, point: [0, 0, 0] }], answer);
+            expect(answer).toHaveBeenCalledTimes(3);
+        });
+
+        it("should keep no answer that failed", () => {
+            // Arrange
+            const answers = new DesignCache(4).answersOf("a");
+
+            // Act & Assert
+            expect(() => answers(["select"], () => { throw new Error("refused"); })).toThrow("refused");
+            expect(answers(["select"], () => [1])).toEqual([1]);
+        });
+
+        it("should drop the answers used longest ago past the most it keeps", () => {
+            // Arrange
+            const cache = new DesignCache(4);
+            const answers = cache.answersOf("a");
+            const answer = vi.fn(() => [1]);
+            for (let at = 0; at < KEPT_ANSWERS; at++) {
+                answers([at], () => [at]);
+            }
+
+            // Act
+            answers([0], answer);
+            answers(["one more"], () => [1]);
+
+            // Assert
+            expect(answers([0], answer)).toEqual([0]);
+            expect(answer).not.toHaveBeenCalled();
+            answers([1], answer);
+            expect(answer).toHaveBeenCalledTimes(1);
+        });
+
+        it.each(["clear", "forget"] as const)("should drop every answer on %s", drop => {
+            // Arrange
+            const cache = new DesignCache(4);
+            cache.answersOf("a")(["select"], () => [1]);
+
+            // Act
+            cache[drop]();
+
+            // Assert
+            expect(cache.answersOf("a")(["select"], () => [2])).toEqual([2]);
+        });
     });
 
     it("should write equal values the same way whatever their key order, leaving out undefined properties", () => {

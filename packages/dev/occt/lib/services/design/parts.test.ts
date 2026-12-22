@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import type { MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, beforeAll, vi } from "vitest";
 import type { BitbybitOcctModule } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OccHelper } from "../../occ-helper";
@@ -69,6 +70,22 @@ describe("the looks of a design's parts", () => {
         expect(rounded(wide.parts[0]?.appearance?.mapping?.frame)).toEqual([[30, 0, 10], [0, 0, 1], [1, 0, 0]]);
     });
 
+    it("should stand an unwrapped look by the edge it aligns to, right along the edge and up across the face it lies on", () => {
+        // Arrange
+        const align = (side: Models.OCCT.DesignFaceReference): Models.OCCT.DesignMapping => ({ mode: "unwrap", align: { between: [TOP, side], count: 1 } });
+        const document = plate([
+            { id: "long", body: "plate", appearance: { maps: MAPS, mapping: align(FRONT) } },
+            { id: "short", body: "plate", appearance: { faces: [{ faces: TOP, maps: MAPS, mapping: align(RIGHT) }] } },
+        ]);
+
+        // Act
+        const [long, short] = occt.design.build({ document }).parts.map(part => part.appearance);
+
+        // Assert
+        expect(rounded(long?.mapping?.frame)).toEqual([[20, 0, 10], [0, 1, 0], [1, 0, 0]]);
+        expect(rounded(short?.faces[0]?.mapping?.frame)).toEqual([[40, 10, 10], [-1, 0, 0], [0, 1, 0]]);
+    });
+
     it("should take the middle of an aligned edge halfway along its length, where a curve's parameter would put it elsewhere", () => {
         // Arrange
         const document: Document = {
@@ -116,6 +133,34 @@ describe("the looks of a design's parts", () => {
         // Assert
         expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([["/parts/0/appearance/mapping/align", "one edge is needed here, and the reference finds 4"]]);
         expect(result.parts[0]?.appearance).toEqual({ faces: [] });
+    });
+
+    it("should number the edges an unwrap mapping cuts as the shape's edges are numbered, each once in ascending order, with hints to find them again, and give none it was not given", () => {
+        // Arrange
+        const seams: Models.OCCT.DesignEdgeReference[] = [{ between: [TOP, FRONT], count: 1 }, { between: [TOP, { of: "plate", role: "side" }], count: 4 }];
+        const document = plate([
+            { id: "cut", body: "plate", appearance: { maps: MAPS, mapping: { mode: "unwrap", seams } } },
+            { id: "found", body: "plate", appearance: { maps: MAPS, mapping: { mode: "unwrap" } } },
+            { id: "whole", body: "plate", appearance: { maps: MAPS, mapping: { mode: "unwrap", seams: [] } } },
+        ]);
+
+        // Act
+        const result = occt.design.build({ document });
+        const hinted = occt.design.withHints({ document });
+
+        // Assert
+        const [cut, found, whole] = result.parts;
+        const edges = occt.shapes.edge.getEdges({ shape: cut!.shape });
+        const atTheTop = edges.flatMap((edge, index) => {
+            const { min, max } = occt.operations.boundingBoxOfShape({ shape: edge });
+            return min[2] > 9.9 && max[2] < 10.1 ? [index] : [];
+        });
+        expect(result.issues).toEqual([]);
+        expect(atTheTop).toHaveLength(4);
+        expect(cut?.appearance?.mapping).toStrictEqual({ mode: "unwrap", seams: atTheTop });
+        expect(found?.appearance?.mapping).toStrictEqual({ mode: "unwrap" });
+        expect(whole?.appearance?.mapping).toStrictEqual({ mode: "unwrap", seams: [] });
+        expect(hinted.parts?.[0]?.appearance?.mapping?.seams?.map(({ between }) => between.map(reference => reference.hint?.v))).toEqual([[1, 1], [1, 1]]);
     });
 
     it("should write hints under the faces an aligned mapping names, so a rebuild can find its edge again", () => {
@@ -223,6 +268,139 @@ describe("the looks of a design's parts", () => {
             ["/parts/0/appearance/decals/1/opacity", "opacity is from 0 to 1, not 1.5"],
         ]);
         expect(result.parts[0]?.appearance?.decals?.map(decal => decal.id)).toEqual(["kept"]);
+    });
+
+    describe("built again", () => {
+        const sides = (): Models.OCCT.DesignFaceReference => ({ of: "plate", role: "side", filter: { select: "nearest", point: [20, 0, "height / 2"], count: 2 } });
+        const looked = (origin: Models.OCCT.DesignPoint = [20, -5, 5]): Document => ({
+            ...plate([{
+                id: "plate", body: "plate",
+                appearance: {
+                    color: { expr: "if(shown == 'red', '#ff0000', '#00ff00')" },
+                    faces: [{ faces: { of: "plate", role: "side", filter: { select: "inSphere", center: [20, 0, 5], radius: 1 } }, color: "#0000ff" }],
+                    decals: [{ id: "logo", asset: "grain", on: sides(), origin, size: [4, 4], opacity: "if(shown == 'red', 1, 0)" }],
+                },
+            }]),
+            parameters: { width: 40, depth: 20, height: 10, shown: { type: "text", value: "red" } },
+        });
+        const spies = (): { nearest: MockInstance; inSphere: MockInstance; frame: MockInstance } => ({
+            nearest: vi.spyOn(occt.select.faces, "nearest"),
+            inSphere: vi.spyOn(occt.select.faces, "inSphere"),
+            frame: vi.spyOn(occt.shapes.face, "frameNearestPoint"),
+        });
+
+        beforeEach(() => {
+            releaseDesignCaches(occt);
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("should place its decals and find its painted faces without asking the kernel when only the looks change, and give each build lists of its own", () => {
+            // Arrange
+            const document = looked();
+            const first = occt.design.build({ document });
+            const asked = spies();
+
+            // Act
+            const second = occt.design.build({ document, parameters: { shown: "green" } });
+
+            // Assert
+            const [before, after] = [first.parts[0]!.appearance!, second.parts[0]!.appearance!];
+            expect(asked.nearest).not.toHaveBeenCalled();
+            expect(asked.inSphere).not.toHaveBeenCalled();
+            expect(asked.frame).not.toHaveBeenCalled();
+            expect([before.color, after.color]).toEqual(["#ff0000", "#00ff00"]);
+            expect([before.decals![0]!.opacity, after.decals![0]!.opacity]).toEqual([1, 0]);
+            expect(before.decals![0]!.faces).toHaveLength(2);
+            expect(after.decals![0]!.faces).toEqual(before.decals![0]!.faces);
+            expect(after.decals![0]!.frame).toEqual(before.decals![0]!.frame);
+            expect(after.faces[0]!.indexes).toEqual(before.faces[0]!.indexes);
+            expect(after.decals![0]!.faces).not.toBe(before.decals![0]!.faces);
+            expect(after.decals![0]!.frame).not.toBe(before.decals![0]!.frame);
+        });
+
+        it("should find a decal's place again when its origin moves, on the faces it found before", () => {
+            // Arrange
+            occt.design.build({ document: looked() });
+            const asked = spies();
+
+            // Act
+            const moved = occt.design.build({ document: looked([12, -5, 5]) });
+
+            // Assert
+            expect(asked.nearest).not.toHaveBeenCalled();
+            expect(asked.frame).toHaveBeenCalledTimes(2);
+            expect(rounded(moved.parts[0]?.appearance?.decals?.[0]?.frame)).toEqual([[12, 0, 5], [0, -1, 0], [1, 0, 0]]);
+        });
+
+        it("should answer a filter over other faces, and place a decal on them, as if asked for the first time", () => {
+            // Arrange
+            const painted = (role: string): Document => plate([{
+                id: "plate", body: "plate",
+                appearance: {
+                    faces: [{ faces: { of: "plate", role, filter: { select: "nearest", point: [20, 10, 5], count: 1 } }, color: "#0000ff" }],
+                    decals: [{ id: "logo", asset: "grain", on: { of: "plate", role }, origin: [20, 10, 5], direction: [1, 0, 0], size: [4, 4] }],
+                },
+            }]);
+            const made = (document: Document): unknown => {
+                const appearance = occt.design.build({ document }).parts[0]!.appearance!;
+                return [appearance.faces[0]!.indexes, rounded(appearance.decals![0]!.frame)];
+            };
+
+            // Act
+            const together = [painted("end"), painted("start")].map(made);
+
+            // Assert
+            releaseDesignCaches(occt);
+            expect(together[1]).toEqual(made(painted("start")));
+            expect(together[1]).not.toEqual(together[0]);
+        });
+
+        it("should ask again when another filter reads the same settings", () => {
+            // Arrange
+            const drilled = (select: string): Document => {
+                const document = plate([{ id: "plate", body: "plate", appearance: { faces: [{ faces: { of: "bore", role: "wall", filter: { select, min: 100, max: 1000 } }, color: "#0000ff" }] } }]);
+                return { ...document, features: [...document.features, { id: "bore", type: "hole", body: "plate", on: TOP, origin: [20, 10, 10], at: [{ id: "one", x: 0, y: 0 }], diameter: 4 }] };
+            };
+
+            // Act
+            const [bySize, byRadius] = ["bySize", "byRadius"].map(select => occt.design.build({ document: drilled(select) }).parts[0]!.appearance?.faces?.map(({ indexes }) => indexes.length) ?? []);
+
+            // Assert
+            expect(bySize).toEqual([1]);
+            expect(byRadius).toEqual([]);
+        });
+
+        it("should find the faces again when the body they are on changes", () => {
+            // Arrange
+            occt.design.build({ document: looked() });
+            const asked = spies();
+
+            // Act
+            const wider = occt.design.build({ document: looked(), parameters: { depth: 30 } });
+
+            // Assert
+            expect(asked.nearest).toHaveBeenCalledTimes(1);
+            expect(asked.inSphere).toHaveBeenCalledTimes(1);
+            expect(rounded(wider.parts[0]?.appearance?.decals?.[0]?.frame)).toEqual([[20, 0, 5], [0, -1, 0], [1, 0, 0]]);
+        });
+
+        it("should find the faces again when an expression in the filter gives another value", () => {
+            // Arrange
+            const document = looked();
+            document.parameters = { ...document.parameters, at: 20 };
+            document.parts![0]!.appearance!.decals![0]!.on = { of: "plate", role: "side", filter: { select: "nearest", point: ["at", 0, 5], count: 1 } };
+            const front = occt.design.build({ document });
+
+            // Act
+            const right = occt.design.build({ document, parameters: { at: 400 } });
+
+            // Assert
+            expect(front.parts[0]!.appearance!.decals![0]!.faces).toHaveLength(1);
+            expect(right.parts[0]!.appearance!.decals![0]!.faces).not.toEqual(front.parts[0]!.appearance!.decals![0]!.faces);
+        });
     });
 
     it("should free every kernel object it reads to place a decal", () => {

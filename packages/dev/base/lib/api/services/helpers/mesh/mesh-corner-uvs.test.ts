@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UvFace } from "../helper-types";
 import { WORLD_AXES } from "../geometry/frame-axes";
-import { cornerUvs, planarUvs, twinCornersBack } from "./mesh-uvs";
+import { cornerUvs, planarUvs, rightHandedTwin, twinCornersBack } from "./mesh-uvs";
 
 const RING = 8;
 const STEP = Math.PI / 4;
@@ -46,16 +46,17 @@ describe("mesh: cornerUvs", () => {
         expect(cornersOfPoint5).toStrictEqual([[1, 0], [1, -1], [1, -1], [0, -1]]);
     });
 
-    it("should lay auto and triplanar as box", () => {
+    it("should lay auto, triplanar and unwrap as box", () => {
         // Arrange
         const cube = weldedCube();
 
         // Act
-        const [box, auto, triplanar] = (["box", "auto", "triplanar"] as const).map(mapping => cornerUvs(cube, mapping, WORLD_AXES));
+        const [box, auto, triplanar, unwrap] = (["box", "auto", "triplanar", "unwrap"] as const).map(mapping => cornerUvs(cube, mapping, WORLD_AXES));
 
         // Assert
         expect(auto).toStrictEqual(box);
         expect(triplanar).toStrictEqual(box);
+        expect(unwrap).toStrictEqual(box);
     });
 
     it("should cut a closed band behind the X axis, taking the corners below it a turn on, so no triangle spans more than its own arc", () => {
@@ -107,6 +108,18 @@ describe("mesh: cornerUvs", () => {
 
         // Assert
         expect(Array.from(back)).toStrictEqual([0, 1, 4, 5, 2, 3, 6, 7, 10, 11, 8, 9]);
+    });
+
+    it("should lay a left-handed mesh's corners on its twin and give them in the mesh's own order", () => {
+        // Arrange
+        const cube = weldedCube();
+
+        // Act
+        const laid = cornerUvs(cube, "box", WORLD_AXES, true);
+
+        // Assert
+        expect(laid).toStrictEqual(twinCornersBack(cornerUvs(rightHandedTwin(cube), "box", WORLD_AXES)));
+        expect(laid).not.toStrictEqual(cornerUvs(cube, "box", WORLD_AXES));
     });
 
     it("should leave the face it reads as it was", () => {

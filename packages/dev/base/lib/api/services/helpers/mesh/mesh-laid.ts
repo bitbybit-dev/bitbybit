@@ -3,18 +3,21 @@ import { creasedVertices } from "./mesh-normals";
 
 const COORDINATES = 3;
 const UV_SIZE = 2;
+const NOT_SEEN = -1;
 
 const sharedPointIndices = (positions: ArrayLike<number>, indices: ArrayLike<number>): Uint32Array => {
     const firstAt = new Map<string, number>();
+    const sharedPoint = new Int32Array(positions.length / COORDINATES).fill(NOT_SEEN);
     const shared = new Uint32Array(indices.length);
     for (let corner = 0; corner < indices.length; corner++) {
         const point = indices[corner]!;
-        const place = `${positions[point * COORDINATES]},${positions[point * COORDINATES + 1]},${positions[point * COORDINATES + 2]}`;
-        const first = firstAt.get(place);
-        if (first === undefined) {
-            firstAt.set(place, point);
+        if (sharedPoint[point] === NOT_SEEN) {
+            const place = `${positions[point * COORDINATES]},${positions[point * COORDINATES + 1]},${positions[point * COORDINATES + 2]}`;
+            const first = firstAt.get(place) ?? point;
+            firstAt.set(place, first);
+            sharedPoint[point] = first;
         }
-        shared[corner] = first ?? point;
+        shared[corner] = sharedPoint[point]!;
     }
     return shared;
 };

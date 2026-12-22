@@ -1,26 +1,11 @@
 import { InputError } from "../../../kernel-calls";
+import { compressedLists } from "../geometry/compressed-lists";
 import { counted } from "../text/wording";
 import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
 import { INFINITE_SHARPNESS, LEAST_FACE_CORNERS, NO_EDGE, NO_FACE, NO_NEXT_POINT, NOT_A_CORNER, QUAD_CORNERS } from "./subd.constants";
 import type { FaceLoops, IndexedCrease, SubdLevel, SubdTopology } from "./subd-types";
 
 const NOT_VISITED = -1;
-
-const compressedLists = (count: number, owners: ArrayLike<number>, values: ArrayLike<number>): [Int32Array, Int32Array] => {
-    const start = new Int32Array(count + 1);
-    for (let at = 0; at < owners.length; at++) {
-        start[owners[at]! + 1]!++;
-    }
-    for (let owner = 0; owner < count; owner++) {
-        start[owner + 1]! += start[owner]!;
-    }
-    const filled = start.slice(0, count);
-    const listed = new Int32Array(owners.length);
-    for (let at = 0; at < owners.length; at++) {
-        listed[filled[owners[at]!]!++] = values[at]!;
-    }
-    return [start, listed];
-};
 
 export const faceLoopsOf = (faces: readonly (readonly number[])[]): FaceLoops => {
     const faceStart = new Int32Array(faces.length + 1);
@@ -90,8 +75,9 @@ export const topologyOf = (pointCount: number, loops: FaceLoops, name = "faces",
         }
     }
     const edgeEnds = Int32Array.from(ends);
-    const [pointEdgeStart, pointEdges] = compressedLists(pointCount, edgeEnds, Int32Array.from({ length: edgeEnds.length }, (_, at) => at >> 1));
-    const [pointFaceStart, pointFaces] = compressedLists(pointCount, faceCorners, slotFacesOf(loops));
+    const [pointEdgeStart, pointEdges] = compressedLists(pointCount, edgeEnds, (at) => at >> 1);
+    const slotFaces = slotFacesOf(loops);
+    const [pointFaceStart, pointFaces] = compressedLists(pointCount, faceCorners, (at) => slotFaces[at]!);
     return { pointCount, faceStart, faceCorners, sideEdges, edgeEnds, edgeFaces: Int32Array.from(faces), pointEdgeStart, pointEdges, pointFaceStart, pointFaces };
 };
 
@@ -120,6 +106,11 @@ export const isEveryFaceQuad = (topology: SubdTopology): boolean => {
 };
 
 export const isBoundaryEdge = (topology: SubdTopology, edge: number): boolean => topology.edgeFaces[edge * 2 + 1] === NO_FACE;
+
+export const otherFaceOf = (topology: SubdTopology, edge: number, face: number): number => {
+    const first = topology.edgeFaces[edge * 2]!;
+    return first === face ? topology.edgeFaces[edge * 2 + 1]! : first;
+};
 
 export const otherEnd = (topology: SubdTopology, edge: number, point: number): number => {
     const a = topology.edgeEnds[edge * 2]!;
@@ -155,8 +146,10 @@ export const edgeBetween = (topology: SubdTopology, a: number, b: number): numbe
     return NO_EDGE;
 };
 
+export const facesAround = (topology: SubdTopology, point: number): Int32Array => topology.pointFaces.subarray(topology.pointFaceStart[point], topology.pointFaceStart[point + 1]);
+
 export const fansAt = (topology: SubdTopology, point: number, kept: (face: number) => boolean): number[][] => {
-    const around = Array.from(topology.pointFaces.subarray(topology.pointFaceStart[point], topology.pointFaceStart[point + 1])).filter(kept);
+    const around = Array.from(facesAround(topology, point)).filter(kept);
     const roots = separateRoots(around.length);
     for (let at = topology.pointEdgeStart[point]!; at < topology.pointEdgeStart[point + 1]!; at++) {
         const edge = topology.pointEdges[at]!;
@@ -169,9 +162,38 @@ export const fansAt = (topology: SubdTopology, point: number, kept: (face: numbe
     return groupsOf(roots, around.keys()).map((group) => group.map((at) => around[at]!));
 };
 
+const otherEdgeAt = (topology: SubdTopology, face: number, point: number, edge: number): number => {
+    const slot = cornerIndexOf(topology, face, point);
+    const after = topology.sideEdges[slot]!;
+    return after === edge ? topology.sideEdges[slot === topology.faceStart[face]! ? topology.faceStart[face + 1]! - 1 : slot - 1]! : after;
+};
+
+const firstEdgeOfFan = (topology: SubdTopology, point: number): number => {
+    const first = topology.pointEdgeStart[point]!;
+    for (let at = first; at < topology.pointEdgeStart[point + 1]!; at++) {
+        if (isBoundaryEdge(topology, topology.pointEdges[at]!)) {
+            return topology.pointEdges[at]!;
+        }
+    }
+    return topology.pointEdges[first]!;
+};
+
+const isOneFan = (topology: SubdTopology, point: number): boolean => {
+    let edge = firstEdgeOfFan(topology, point);
+    const start = topology.edgeFaces[edge * 2]!;
+    let face = start;
+    let reached = 0;
+    do {
+        reached += 1;
+        edge = otherEdgeAt(topology, face, point, edge);
+        face = otherFaceOf(topology, edge, face);
+    } while (face !== NO_FACE && face !== start);
+    return reached === faceCountAt(topology, point);
+};
+
 const everyFace = (): boolean => true;
 
-export const fanCount = (topology: SubdTopology, point: number): number => fansAt(topology, point, everyFace).length;
+export const fanCount = (topology: SubdTopology, point: number): number => (isOneFan(topology, point) ? 1 : fansAt(topology, point, everyFace).length);
 
 export const boundaryNextOf = (topology: SubdTopology): Int32Array => {
     const next = new Int32Array(topology.pointCount).fill(NO_NEXT_POINT);

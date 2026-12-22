@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkDrawableMesh, checkIndexedMesh, checkKeptDesignMesh } from "./mesh-checks";
+import { checkDrawableMesh, checkedDrawableMeshes, checkIndexedMesh, checkKeptDesignMesh } from "./mesh-checks";
 import type { DrawableShapeMesh } from "./draw-helper-types";
 import type { KeptDesignMesh } from "./draw-appearance";
 import type * as Inputs from "./inputs";
@@ -228,5 +228,39 @@ describe("an indexed mesh a caller hands to a drawer", () => {
         expect(past).toThrow("The indexed mesh cannot be drawn: a triangle points at point 3 of its 3 points; indices are whole numbers that count the points from 0.");
         expect(below).toThrow("a triangle points at point -1 of its 3 points");
         expect(between).toThrow("a triangle points at point 0.5 of its 3 points");
+    });
+});
+
+describe("the meshes the worker made of several shapes", () => {
+    it("should hand them back when there is one mesh of faces and edges per shape", () => {
+        // Arrange
+        const meshes = [meshOfFaces([triangleFace(0)]), meshOfFaces([])];
+
+        // Act
+        const checked = checkedDrawableMeshes(meshes, 2);
+
+        // Assert
+        expect(checked).toBe(meshes);
+    });
+
+    it.each([
+        ["no list", { faceList: [], edgeList: [] }],
+        ["a mesh too few", [meshOfFaces([])]],
+        ["a mesh without edges", [meshOfFaces([]), { faceList: [] }]],
+        ["nothing in a mesh's place", [meshOfFaces([]), null]],
+    ])("should refuse %s, counting the shapes", (_name, meshes) => {
+        // Act
+        const check = (): unknown => checkedDrawableMeshes(meshes, 2);
+
+        // Assert
+        expect(check).toThrow("Meshing 2 shapes did not return one mesh of faces and edges per shape.");
+    });
+
+    it("should refuse a mesh with a face that cannot be drawn", () => {
+        // Act
+        const check = (): unknown => checkedDrawableMeshes([meshOfFaces([{ ...triangleFace(7), vertexCoord: [0, 0] }])], 1);
+
+        // Assert
+        expect(check).toThrow(/^Face 7 cannot be drawn/);
     });
 });

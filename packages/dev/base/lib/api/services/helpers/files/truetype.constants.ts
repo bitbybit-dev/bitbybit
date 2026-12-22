@@ -62,4 +62,5 @@ export const F2DOT14_ONE = 16384;
 export const MOST_COMPONENT_DEPTH = 8;
 export const MOST_GLYPH_POINTS = 65536;
 export const MOST_GLYPH_PARTS = 256;
+export const MOST_KEPT_POINTS = 524288;
 export const UINT16_LIMIT = 0x10000;

@@ -1,7 +1,7 @@
 import { hashOfBytes, InputError } from "../../../kernel-calls";
 import { rowCountOf, sparseRowsInto, sparseRowsProduct } from "../geometry/sparse-rows";
 import { vertexNormalsInto } from "../mesh/mesh-normals";
-import { isWholeNumberWithin } from "../geometry/input-checks";
+import { checkedMapBuffer, isWholeNumberWithin } from "../geometry/input-checks";
 import { checkedCage } from "./cage";
 import { limitRules, quadTriangles } from "./limit";
 import { COORDINATES_3D, MAX_MAP_POINTS, MAX_SUBD_LEVEL, SIGNATURE_RADIX } from "./subd.constants";
@@ -12,7 +12,6 @@ import type { CheckedCage, SubdLevel, SubdMap, SubdTopology } from "./subd-types
 const BYTES_PER_VALUE = 8;
 const TRIANGLE_CORNERS = 3;
 const TRIANGLES_PER_QUAD = 2;
-const NORMALS_AND_POSITIONS = 2;
 
 const topologySignature = (level: SubdLevel): string => {
     const { topology, sharpness, held } = level;
@@ -105,13 +104,5 @@ export const subdMapInto = <T extends Float32Array | Float64Array>(map: SubdMap,
 
 export const subdMapEvaluated = (map: unknown, points: ArrayLike<number>, output: Float32Array | Float64Array | undefined): Float32Array | Float64Array => {
     const checked = checkedSubdMap(map);
-    const needed = checked.pointCount * COORDINATES_3D;
-    if (points === null || typeof points !== "object" || points.length < needed) {
-        throw new InputError(`\`points\` must hold the ${needed} numbers of the map's cage points, x, y and z of each.`, "points");
-    }
-    const length = checked.limitPointCount * COORDINATES_3D * NORMALS_AND_POSITIONS;
-    if (output !== undefined && output.length < length) {
-        throw new InputError(`\`output\` holds ${output.length} numbers; the map's positions and normals need ${length}.`, "output");
-    }
-    return subdMapInto(checked, points, output ?? new Float64Array(length));
+    return subdMapInto(checked, points, checkedMapBuffer(points, "points", "cage points", checked.pointCount, checked.limitPointCount, output));
 };

@@ -7,7 +7,7 @@ import { draftOfCage, finishedCage, refusal } from "./draft";
 import { checkedWithin } from "../geometry/input-checks";
 import { derivedId, idAllocator } from "./ids";
 import { MIRROR_MARK } from "./subd.constants";
-import type { CageDraft, CagePlane, EditRequest, SubdCage, SubdCrease, SubdSymmetry } from "./subd-types";
+import type { CageDraft, CagePlane, EditRequest, PointLineage, SubdCage, SubdCrease, SubdSymmetry } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 
@@ -53,12 +53,15 @@ const mirrored = (draft: CageDraft, sides: Int8Array, plane: CagePlane, symmetry
     const points = [...draft.points];
     const pointIds = [...draft.pointIds];
     const nextPointId = idAllocator(pointIds);
+    const pointOrigins = new Map<string, PointLineage>();
     const image = draft.points.map((point, at) => {
         if (sides[at] === ON_PLANE) {
             return at;
         }
         points.push(subtract3(point, scale3(plane.normal, 2 * dot3(subtract3(point, plane.origin), plane.normal))));
-        pointIds.push(nextPointId(derivedId(draft.pointIds[at]!, MIRROR_MARK)));
+        const id = nextPointId(derivedId(draft.pointIds[at]!, MIRROR_MARK));
+        pointIds.push(id);
+        pointOrigins.set(id, { kind: "point", point: at });
         return points.length - 1;
     });
     const nextFaceId = idAllocator(draft.faceIds);
@@ -72,10 +75,13 @@ const mirrored = (draft: CageDraft, sides: Int8Array, plane: CagePlane, symmetry
         pointIds,
         faces: [...draft.faces, ...draft.faces.map((corners) => corners.map((corner) => image[corner]!).reverse())],
         faceIds: [...draft.faceIds, ...draft.faceIds.map((id) => faceImage.get(id)!)],
+        pointOrigins,
+        faceOrigins: new Map(draft.faceIds.map((id, face) => [faceImage.get(id)!, face])),
         creases,
         corners: [...draft.corners, ...draft.corners.map(imageId)],
         tags,
         symmetry: draft.symmetry ?? { origin: [...symmetry.origin], normal: [...symmetry.normal] },
+        uvs: draft.uvs,
     }, request);
 };
 

@@ -201,8 +201,9 @@ describe("drawing the decals of shapes in PlayCanvas", () => {
         const destroyed = vi.spyOn(surfacesOf(drawn)[1]!.material as pc.StandardMaterial, "destroy");
         const texture = (surfacesOf(drawn)[1]!.material as pc.StandardMaterial).diffuseMap!;
         const textureDestroyed = vi.spyOn(texture, "destroy");
+        drawn.remove();
         for (let filler = materialCache.size; filler < CACHE_CONFIG.MAX_MATERIALS; filler++) {
-            materialCache.set(`filler-${filler}`, new pc.StandardMaterial());
+            materialCache.getOrCreate(`filler-${filler}`, () => new pc.StandardMaterial());
         }
 
         // Act

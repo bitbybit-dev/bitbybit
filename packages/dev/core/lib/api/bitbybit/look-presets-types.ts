@@ -15,7 +15,7 @@ export interface LookMaterialPresetFiles extends LookMaterialPresetMaps {
 /** A material preset of the texture library: its name and kind, the folder version its files sit in, the size in millimetres one copy of its images covers, the site they were made from, the SHA-256 of each file and of the KTX2 twin beside each image. */
 export interface LookMaterialPresetRow {
     name: string;
-    category: `${Inputs.Look.materialCategoryEnum}`;
+    category: `${Inputs.Draw.Look.materialCategoryEnum}`;
     version: string;
     size: [number, number];
     source: string;
@@ -24,7 +24,7 @@ export interface LookMaterialPresetRow {
 }
 
 /** Every material preset of the texture library, by id. */
-export type LookMaterialPresetTable = Readonly<Record<`${Inputs.Look.materialPresetEnum}`, LookMaterialPresetRow>>;
+export type LookMaterialPresetTable = Readonly<Record<`${Inputs.Draw.Look.materialPresetEnum}`, LookMaterialPresetRow>>;
 
 /** An image of the texture library as its KTX2 twin is found: the image's file name, the twin's file name and the twin's SHA-256. */
 export interface LookPresetTwin {

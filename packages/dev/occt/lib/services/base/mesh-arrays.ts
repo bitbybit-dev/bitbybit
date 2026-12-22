@@ -1,12 +1,15 @@
 import type * as Inputs from "../../api/inputs";
 import type { AnalysisOf, DecodedMeshOf, FaceLayout, FaceSpan } from "./mesh-arrays-types";
+import { unwrappedFacesOf } from "./mesh-unwraps";
+import type { UnwrappedNodes } from "./mesh-unwraps-types";
 
 /**
  * The triangulated mesh of a shape as the kernel lays it out: every face's nodes, normals, UVs and
  * triangles concatenated in face order, one fixed-size record per face, then the edges and vertices.
  * A document's mesh adds one colour record per face; a mesh asked for with metadata adds one record
  * per face and per edge, with the adjacent and incident face indices concatenated after them. A
- * surface analysis adds one value per node, in the order of the positions.
+ * surface analysis adds one value per node, in the order of the positions, and each set of faces laid
+ * flat together two.
  */
 export interface MeshArrays {
     positions: Float64Array;
@@ -27,6 +30,7 @@ export interface MeshArrays {
     edgeTypes?: Int32Array;
     edgeIncidence?: Int32Array;
     analysis?: Float64Array;
+    unwraps?: UnwrappedNodes[];
 }
 
 /**
@@ -142,6 +146,11 @@ function checkContents(arrays: MeshArrays, contents: MeshContents): void {
     if (contents.analysis) {
         expectLength("analysis", required("analysis", arrays.analysis).length, arrays.positions.length / 3);
     }
+    for (const unwrapped of arrays.unwraps ?? []) {
+        if (unwrapped.faces.length > 0) {
+            expectLength("unwraps", unwrapped.coordinates.length, arrays.positions.length / XYZ * UV);
+        }
+    }
 }
 
 function hex(value: number): string {
@@ -197,10 +206,11 @@ function checkLengths(arrays: MeshArrays): void {
     expectLength("edgeMiddles", arrays.edgeMiddles.length, 3 * (arrays.edges.length / EDGE_RECORD));
 }
 
-function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshContents, layout: FaceLayout<G, A>): DecodedMeshOf<G & FaceFacts & AnalysisOf<A>> {
+function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshContents, layout: FaceLayout<G, A>): DecodedMeshOf<G & FaceFacts & AnalysisOf<A>, A> {
     checkLengths(arrays);
     checkContents(arrays, contents);
     const faceList: (G & FaceFacts & AnalysisOf<A>)[] = [];
+    const spans = new Map<number, FaceSpan>();
     let node = 0;
     let uvNode = 0;
     let triangle = 0;
@@ -234,6 +244,7 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
             face.analysisValues = layout.analysis(span);
         }
         faceList.push(face);
+        spans.set(face.faceIndex, span);
         node += span.nodes;
         uvNode += span.hasUvs ? span.nodes : 0;
         triangle += span.triangles;
@@ -266,9 +277,12 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
         sample += samples;
     }
 
-    const mesh: DecodedMeshOf<G & FaceFacts & AnalysisOf<A>> = { faceList, edgeList, pointsList: points(arrays.vertices, 0, arrays.vertices.length / XYZ) };
+    const mesh: DecodedMeshOf<G & FaceFacts & AnalysisOf<A>, A> = { faceList, edgeList, pointsList: points(arrays.vertices, 0, arrays.vertices.length / XYZ) };
     if (contents.colors) {
         mesh.colorGroups = colorGroups(arrays);
+    }
+    if (arrays.unwraps !== undefined) {
+        mesh.unwraps = arrays.unwraps.map(unwrapped => unwrappedFacesOf(unwrapped, spans, layout.unwrapped(unwrapped.coordinates)));
     }
     return mesh;
 }
@@ -290,6 +304,7 @@ export function decodeMeshArrays(arrays: MeshArrays, contents: MeshContents = { 
             triIndexes: numbers(arrays.triangles, XYZ * span.triangle, XYZ * (span.triangle + span.triangles)),
         }),
         analysis: span => numbers(arrays.analysis!, span.node, span.node + span.nodes),
+        unwrapped: coordinates => span => numbers(coordinates, UV * span.node, UV * (span.node + span.nodes)),
     }) as Inputs.OCCT.DecomposedMeshDto;
 }
 
@@ -313,6 +328,10 @@ export function decodeMeshBuffers(arrays: MeshArrays, contents: MeshContents = {
             triIndexes: triangles.subarray(XYZ * span.triangle, XYZ * (span.triangle + span.triangles)),
         }),
         analysis: span => analysis!.subarray(span.node, span.node + span.nodes),
+        unwrapped: coordinates => {
+            const flat = new Float32Array(coordinates);
+            return span => flat.subarray(UV * span.node, UV * (span.node + span.nodes));
+        },
     });
     return mesh;
 }

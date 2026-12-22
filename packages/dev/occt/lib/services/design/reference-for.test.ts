@@ -211,6 +211,32 @@ describe("naming picked faces and edges", () => {
         expect(apart).toEqual({ refused: "no two named sets of faces have exactly the 2 picked edges between them; pick edges along the same faces", nudged: [], lost: [] });
     });
 
+    it("should name every edge and face of a plate with rounded corners, the alike ones by the corner they lie at", () => {
+        // Arrange
+        const side: Models.OCCT.DesignFaceReference = { of: "plate", role: "side" };
+        const document = plate(named("base"), { id: "round", type: "fillet", body: "plate", radius: 2, edges: { between: [side, side], count: 4 } });
+        const shape = bodyOf(document);
+        const everyEdge = occt.shapes.edge.getEdges({ shape }).map((_, index) => index);
+        const everyFace = occt.shapes.face.getFaces({ shape }).map((_, index) => index);
+        const corner: Inputs.Base.Point3 = [39.4, 19.4, 10];
+        const arc = occt.select.edges.nearest({ shape, point: corner });
+        const round = occt.select.faces.nearest({ shape, point: [corner[0], corner[1], 5] });
+
+        // Act
+        const refused = [
+            ...everyEdge.filter(edge => unhinted({ document, body: "plate", edges: [edge] }).reference === undefined),
+            ...everyFace.filter(face => unhinted({ document, body: "plate", faces: [face] }).reference === undefined),
+        ];
+        const cornerArc = unhinted({ document, body: "plate", edges: arc });
+        const cornerRound = unhinted({ document, body: "plate", faces: round });
+
+        // Assert
+        const filter = { select: "extreme", direction: [1, 1, 0] };
+        expect(refused).toEqual([]);
+        expect(cornerArc.reference).toEqual({ between: [{ of: "plate", role: "end" }, { of: "round", role: "round" }], filter, count: 1 });
+        expect(cornerRound.reference).toEqual({ of: "round", role: "round", filter, count: 1 });
+    });
+
     it("should narrow edges between two sets of faces by their lengths when no axis tells the picked edges from the others", () => {
         // Arrange
         const stepped: Models.OCCT.DesignSketchFeature = {

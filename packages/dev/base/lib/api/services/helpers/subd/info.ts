@@ -3,7 +3,7 @@ import { vectorAt } from "../geometry/vectors";
 import { checkedCage } from "./cage";
 import { checkedIdList } from "./ids";
 import { BOUNDARY_CORNER_VALENCE, BOUNDARY_REGULAR_VALENCE, INSIDE_REGULAR_VALENCE, NO_NEXT_POINT, QUAD_CORNERS } from "./subd.constants";
-import { boundaryLoopAt, boundaryNextOf, cornerCountOf, edgeCountOf, faceCountOf, isBoundaryPoint, isEveryFaceQuad, valenceOf } from "./topology";
+import { boundaryLoopAt, boundaryNextOf, cornerCountOf, cornersOf, edgeCountOf, faceCountOf, isBoundaryPoint, isEveryFaceQuad, valenceOf } from "./topology";
 import type { CheckedCage, SubdInfo, SubdTopology } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
@@ -71,7 +71,7 @@ export const subdControlNet = (cage: unknown): Inputs.Base.Polyline3[] => {
     const checked = checkedCage(cage, "cage.");
     const { topology } = checked.level;
     return Array.from({ length: faceCountOf(topology) }, (_, face) => ({
-        points: Array.from(topology.faceCorners.subarray(topology.faceStart[face], topology.faceStart[face + 1]), (point) => vectorAt(checked.positions, point)),
+        points: cornersOf(topology, face).map((point) => vectorAt(checked.positions, point)),
         isClosed: true,
     }));
 };

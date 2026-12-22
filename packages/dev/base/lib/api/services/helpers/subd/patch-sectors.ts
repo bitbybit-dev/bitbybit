@@ -1,21 +1,18 @@
-import { otherFaceOf } from "./regions";
 import { creasedEdgesAt } from "./rules";
 import { CREASE_EDGES, CREASE_SECTOR_ANGLE, DART_SECTOR_ANGLE, INSIDE_REGULAR_VALENCE, LAST_QUAD_CORNER, LEAST_SMOOTHED_SECTOR_FACES, LEAST_SMOOTHED_VALENCE, NO_FACE, QUAD_CORNERS } from "./subd.constants";
-import { edgeBetween, isBoundaryEdge, slotOf, valenceOf } from "./topology";
+import { cornerIndexOf, facesAround, isBoundaryEdge, otherFaceOf, slotOf, valenceOf } from "./topology";
 import type { CornerSmoothing, PointFan, SideSlot, SubdLevel, SubdTopology } from "./subd-types";
 
 const DART_EDGES = 1;
 
 const axisEdgesOf = (topology: SubdTopology, face: number, point: number): [number, number] => {
     const start = topology.faceStart[face]!;
-    const slot = slotOf(topology, face, point);
-    const after = topology.faceCorners[start + ((slot + 1) % QUAD_CORNERS)]!;
-    const before = topology.faceCorners[start + ((slot + LAST_QUAD_CORNER) % QUAD_CORNERS)]!;
-    return [edgeBetween(topology, point, after), edgeBetween(topology, point, before)];
+    const slot = cornerIndexOf(topology, face, point);
+    return [topology.sideEdges[slot]!, topology.sideEdges[start + ((slot - start + LAST_QUAD_CORNER) % QUAD_CORNERS)]!];
 };
 
 const fanAround = (topology: SubdTopology, point: number, startEdges: ReadonlySet<number>): PointFan => {
-    const around = Array.from(topology.pointFaces.subarray(topology.pointFaceStart[point], topology.pointFaceStart[point + 1]));
+    const around = facesAround(topology, point);
     const start = around.find((face) => startEdges.has(axisEdgesOf(topology, face, point)[0])) ?? around[0]!;
     const sectors: SideSlot[] = [];
     const edges = [axisEdgesOf(topology, start, point)[0]];

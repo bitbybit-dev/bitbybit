@@ -7,9 +7,9 @@ import { checkedCage } from "./cage";
 import { checkedBox, checkedEdge, checkedFaceList, checkedTagIds, checkedTagName } from "./guards";
 import { checkedIdList } from "./ids";
 import { loopWalk, ringWalk } from "./loops";
-import { faceNormalOf, isSelectedFace, otherFaceOf, selectionMask } from "./regions";
+import { borderSidesOf, faceNormalOf, isSelectedFace, selectionMask } from "./regions";
 import { FACING_ANGLE_SLACK, HALF_TURN_DEGREES, MAX_GROW_STEPS } from "./subd.constants";
-import { cornersOf, edgeCountOf, faceCountOf, otherEnd } from "./topology";
+import { cornersOf, edgeCountOf, faceCountOf, otherEnd, otherFaceOf } from "./topology";
 import type { CheckedCage, OrientedEdge, SubdCage, SubdEdge, SubdTopology } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
@@ -178,7 +178,7 @@ const steppedFaces = (cage: unknown, faces: unknown, steps: unknown, growing: bo
 const steppedPoints = (cage: unknown, points: unknown, steps: unknown, growing: boolean): string[] => {
     const checked = cageOf(cage);
     const topology = checked.level.topology;
-    const selected = selectionMask(topology.pointCount, checkedIdList(points, checked.pointIndex, "point", "points", "points"));
+    const selected = pointsNamed(checked, points);
     return idsOf(checked.pointIds, stepped(selected, steps, growing, (mask) => pointsGrownOnce(topology, mask)));
 };
 
@@ -194,18 +194,8 @@ export const subdBoundaryOf = (cage: unknown, faces: unknown): SubdEdge[] => {
     const checked = cageOf(cage);
     const topology = checked.level.topology;
     const selected = selectionMask(faceCountOf(topology), checkedFaceList(faces, checked, "faces"));
-    const edges: SubdEdge[] = [];
-    for (let face = 0; face < selected.length; face++) {
-        if (selected[face] !== 1) {
-            continue;
-        }
+    return borderSidesOf(topology, selected).map(({ face, slot }) => {
         const corners = cornersOf(topology, face);
-        corners.forEach((point, corner) => {
-            const slot = topology.faceStart[face]! + corner;
-            if (!isSelectedFace(selected, otherFaceOf(topology, topology.sideEdges[slot]!, face))) {
-                edges.push({ a: checked.pointIds[point]!, b: checked.pointIds[corners[(corner + 1) % corners.length]!]! });
-            }
-        });
-    }
-    return edges;
+        return { a: checked.pointIds[corners[slot]!]!, b: checked.pointIds[corners[(slot + 1) % corners.length]!]! };
+    });
 };

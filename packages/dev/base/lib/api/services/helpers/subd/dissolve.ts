@@ -1,6 +1,6 @@
 import { InputError } from "../../../kernel-calls";
 import { draftOfCage, finishedCage, refusal, tagLike } from "./draft";
-import { checkedEdgeList } from "./guards";
+import { checkedEdgeList, creaseEdge } from "./guards";
 import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
 import { LEAST_FACE_CORNERS, NO_NEXT_POINT, PASSING_POINT_FACES } from "./subd.constants";
 import { boundaryLoopAt, edgeBetween, edgeCountOf, faceCountOf, isBoundaryEdge } from "./topology";
@@ -59,7 +59,7 @@ const passingPoints = (faces: readonly (readonly number[])[], candidates: Readon
 
 const bridgedCreases = (checked: CheckedCage, draft: CageDraft, faces: readonly (readonly number[])[], removed: ReadonlySet<number>): SubdCrease[] => {
     const keyOf = (a: number, b: number): number => edgeBetween(checked.level.topology, a, b);
-    const sharpness = new Map(draft.creases.map((crease) => [keyOf(checked.pointIndex.get(crease.a)!, checked.pointIndex.get(crease.b)!), crease.sharpness]));
+    const sharpness = new Map(draft.creases.map((crease) => [creaseEdge(checked, crease), crease.sharpness]));
     const bridged: SubdCrease[] = [];
     faces.forEach((corners) => corners.forEach((point, at) => {
         const after = (at + 1) % corners.length;

@@ -6,10 +6,12 @@ import type { BaseBitByBit } from "@bitbybit-dev/base";
 import { checkedUpAxis, InputError } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { resolveDto } from "@bitbybit-dev/base";
-import { decodeMeshArrays, decodeMeshBuffers, decodePolylines, meshBuffersFromLists, type MeshArrays, type MeshContents } from "./mesh-arrays";
+import { decodeMeshArrays, decodeMeshBuffers, decodePolylines, EDGE_RECORD, FACE_RECORD, meshBuffersFromLists, type MeshArrays, type MeshContents } from "./mesh-arrays";
 import { meshTurnedBy } from "./mesh-z-up";
 import { documentTurnOf, EVERY_UP_AXIS, shapeTurnedToZUp, turnedToZUp, TURNED_TO_Z_UP } from "./file-axes";
 import type { WithIsoCurves } from "./mesh-arrays-types";
+import { nodeUnwrapsOf, unwrapsOfEach } from "./mesh-unwraps";
+import type { NodeUnwraps } from "./mesh-unwraps-types";
 import { checkedChoice, checkedDirection, checkedNumber, checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShapes } from "./input-checks";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
@@ -128,7 +130,8 @@ export class MeshingService {
     }
 
     private eachShapeOf(inputs: Resolved.OCCT.ShapesToMeshesDto<TopoDS_Shape>): Inputs.OCCT.ShapeToMeshDto<TopoDS_Shape>[] {
-        return inputs.shapes.map(shape => ({
+        const unwraps = unwrapsOfEach(inputs.unwraps, inputs.shapes.length);
+        return inputs.shapes.map((shape, index) => ({
             shape,
             precision: inputs.precision,
             angularDeflection: inputs.angularDeflection,
@@ -143,6 +146,7 @@ export class MeshingService {
             isoCurvesV: inputs.isoCurvesV,
             surfaceAnalysis: inputs.surfaceAnalysis,
             draftDirection: inputs.draftDirection,
+            unwraps: unwraps[index],
         }));
     }
 
@@ -180,6 +184,7 @@ export class MeshingService {
         const isoCurvesU = checkedWhole(resolved.isoCurvesU, "isoCurvesU", 0, MOST_ISO_CURVES);
         const isoCurvesV = checkedWhole(resolved.isoCurvesV, "isoCurvesV", 0, MOST_ISO_CURVES);
         const analysis = this.nodeAnalysis(resolved.shape, resolved.surfaceAnalysis, resolved.draftDirection);
+        const unwraps = nodeUnwrapsOf(this.occ, resolved.shape, resolved.unwraps, documentTurnOf(resolved.upAxis, this.base.settings.coordinateSystem));
         if (!this.kernelHasMeshBuffers()) {
             return undefined;
         }
@@ -194,7 +199,7 @@ export class MeshingService {
             resolved.allowQualityDecrease,
             resolved.forceFaceDeflection,
             ...this.finenessFor(meshCall, 7, fineness),
-        ), contents, analysis);
+        ), contents, analysis, this.kernelHas("UnwrapAtMeshNodes") ? unwraps : undefined);
         if (!arrays) {
             return undefined;
         }
@@ -252,7 +257,7 @@ export class MeshingService {
         return typeof (this.occ as Partial<BitbybitOcctModule>).DocumentToMeshBuffers === "function";
     }
 
-    private kernelHas(name: "IsoCurvePolylines" | "SurfaceAnalysisAtMeshNodes"): boolean {
+    private kernelHas(name: "IsoCurvePolylines" | "SurfaceAnalysisAtMeshNodes" | "UnwrapAtMeshNodes"): boolean {
         return typeof (this.occ as Partial<BitbybitOcctModule>)[name] === "function";
     }
 
@@ -273,7 +278,7 @@ export class MeshingService {
         };
     }
 
-    private meshArrays(buffers: MeshBuffers, contents: MeshContents, analysis?: NodeAnalysis): MeshArrays | undefined {
+    private meshArrays(buffers: MeshBuffers, contents: MeshContents, analysis?: NodeAnalysis, unwraps?: NodeUnwraps): MeshArrays | undefined {
         try {
             if (!buffers.IsValid) {
                 return undefined;
@@ -303,6 +308,9 @@ export class MeshingService {
             }
             if (analysis) {
                 arrays.analysis = analysis(buffers);
+            }
+            if (unwraps) {
+                arrays.unwraps = unwraps(buffers, { faces: arrays.faces.length / FACE_RECORD, edges: arrays.edges.length / EDGE_RECORD });
             }
             return arrays;
         } finally {

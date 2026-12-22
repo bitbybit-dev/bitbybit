@@ -16,9 +16,10 @@ import { NAME_ID } from "./value-checks";
 
 /** The properties of a subd feature's cage and of the objects inside it. */
 export const SUBD_KEYS = {
-    cage: ["points", "faces", "pointIds", "faceIds", "creases", "corners", "tags", "symmetry"],
+    cage: ["points", "faces", "pointIds", "faceIds", "creases", "corners", "tags", "symmetry", "uvs"],
     crease: ["a", "b", "sharpness"],
     symmetry: ["origin", "normal"],
+    uvs: ["coordinates", "faces"],
 } as const;
 
 const FACE_ID = /^[A-Za-z0-9_][A-Za-z0-9_.#-]*$/;
@@ -43,6 +44,9 @@ function checkValues(cage: Record<string, unknown>, path: string, known: Known, 
     if (cage["symmetry"] !== undefined) {
         const symmetry = checkObject(cage["symmetry"], SUBD_KEYS.symmetry, pointer(path, "symmetry"), false, "symmetry { origin, normal }");
         SUBD_KEYS.symmetry.forEach(key => point(symmetry[key], pointer(path, "symmetry", key), known));
+    }
+    if (cage["uvs"] !== undefined) {
+        checkObject(cage["uvs"], SUBD_KEYS.uvs, pointer(path, "uvs"), false, "texture coordinates { coordinates, faces? }");
     }
     const tags = isRecord(cage["tags"]) ? Object.keys(cage["tags"]) : [];
     const misnamed = tags.find(tag => !NAME_ID.test(tag));
@@ -127,7 +131,7 @@ function remember(feature: Record<string, unknown>, checked: CheckedCage, coarse
 export function checkSubdFeature(feature: Record<string, unknown>, path: string, known: Known, point: Check, number: Check): void {
     refuseConstructionBody(feature, path);
     const at = pointer(path, "cage");
-    const cage = checkObject(feature["cage"], SUBD_KEYS.cage, at, false, "a cage { points, faces, pointIds?, faceIds?, creases?, corners?, tags?, symmetry? }");
+    const cage = checkObject(feature["cage"], SUBD_KEYS.cage, at, false, "a cage { points, faces, pointIds?, faceIds?, creases?, corners?, tags?, symmetry?, uvs? }");
     checkValues(cage, at, known, point, number);
     const structure = structureOf(cage);
     const checked = problemsAt(at, () => checkedCage(structure, ""));

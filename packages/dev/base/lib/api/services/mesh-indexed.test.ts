@@ -231,7 +231,7 @@ describe("mesh: indexed meshes", () => {
             const wide = (): unknown => base.mesh.creasedNormals({ mesh: indexed, angle: 200 });
 
             // Assert
-            expect(wide).toThrow("`angle` is not a number of degrees from 0 to 180.");
+            expect(wide).toThrow("`angle` must be a finite number from 0 to 180; it is 200.");
         });
     });
 

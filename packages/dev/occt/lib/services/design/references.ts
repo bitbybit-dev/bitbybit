@@ -13,10 +13,12 @@ import { occtDtoRegistry } from "../../api/dto-registry";
 import type { DesignValues } from "./values";
 import { hasOnlyKey, numberOf, valueOf } from "./values";
 import { FILTER_POINT_KINDS } from "./constants";
+import type { BodyAnswers } from "./cache";
 
 /**
  * What a reference is resolved against: a body's shape and its face names, the package to filter
- * with, the features that were suppressed, and how references with hints are treated.
+ * with, the features that were suppressed, how references with hints are treated, and what was asked
+ * of the body before.
  */
 export interface ResolveContext {
     shape: TopoDS_Shape;
@@ -27,6 +29,7 @@ export interface ResolveContext {
     suppressed: ReadonlySet<string>;
     rebinding?: Rebinding | undefined;
     parameters?: DesignValues | undefined;
+    answers?: BodyAnswers | undefined;
 }
 
 function filterValue(value: unknown, kind: string | undefined, parameters: DesignValues, path: string): unknown {
@@ -58,7 +61,8 @@ function filtered(kind: "faces" | "edges", found: number[], filter: Models.OCCT.
     const { select, ...given } = filter;
     const inputs = filterInputs(kind, select, given, context, path);
     try {
-        return callByPath(context.occt, `select.${kind}.${select}`, { ...inputs, shape: context.shape, indexes: found }) as number[];
+        const chosen = (): number[] => callByPath(context.occt, `select.${kind}.${select}`, { ...inputs, shape: context.shape, indexes: found }) as number[];
+        return context.answers === undefined ? chosen() : context.answers(["select", kind, select, inputs, found], chosen);
     } catch (error) {
         if (isKernelTrap(error)) {
             throw error;

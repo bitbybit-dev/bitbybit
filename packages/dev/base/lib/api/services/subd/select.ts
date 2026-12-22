@@ -147,11 +147,11 @@ export class SubdSelect {
      * @example
      * ```typescript
      * const cage = bitbybit.subd.create.plane({ widthSpans: 2, lengthSpans: 2 });
-     * const faces = bitbybit.subd.select.facesOfPoints({ cage, points: ["p0", "p1", "p3", "p4"] });
+     * const faces = bitbybit.subd.select.facesOfPoints({ cage, ids: ["p0", "p1", "p3", "p4"] });
      * ```
      */
-    facesOfPoints(inputs: Inputs.Subd.SubdPointsDto): string[] {
-        return subdFacesOfPoints(inputs.cage, inputs.points);
+    facesOfPoints(inputs: Inputs.Subd.SubdPointIdsDto): string[] {
+        return subdFacesOfPoints(inputs.cage, inputs.ids);
     }
 
     /**
@@ -206,11 +206,11 @@ export class SubdSelect {
      * @example
      * ```typescript
      * const cage = bitbybit.subd.create.plane({ widthSpans: 2, lengthSpans: 2 });
-     * const edges = bitbybit.subd.select.edgesOfPoints({ cage, points: ["p0", "p1", "p2"] });
+     * const edges = bitbybit.subd.select.edgesOfPoints({ cage, ids: ["p0", "p1", "p2"] });
      * ```
      */
-    edgesOfPoints(inputs: Inputs.Subd.SubdPointsDto): Inputs.Base.SubdEdge[] {
-        return subdEdgesOfPoints(inputs.cage, inputs.points);
+    edgesOfPoints(inputs: Inputs.Subd.SubdPointIdsDto): Inputs.Base.SubdEdge[] {
+        return subdEdgesOfPoints(inputs.cage, inputs.ids);
     }
 
     /**
@@ -311,12 +311,12 @@ export class SubdSelect {
      * @example
      * ```typescript
      * const cage = bitbybit.subd.create.plane({ widthSpans: 4, lengthSpans: 4 });
-     * const around = bitbybit.subd.select.growPoints({ cage, points: ["p12"], steps: 1 });
+     * const around = bitbybit.subd.select.growPoints({ cage, ids: ["p12"], steps: 1 });
      * ```
      */
     growPoints(inputs: Inputs.Subd.SubdPointStepsDto): string[] {
         const resolved = resolveDto(Inputs.Subd.SubdPointStepsDto, inputs) as Resolved.Subd.SubdPointStepsDto;
-        return subdGrowPoints(resolved.cage, resolved.points, resolved.steps);
+        return subdGrowPoints(resolved.cage, resolved.ids, resolved.steps);
     }
 
     /**
@@ -331,13 +331,13 @@ export class SubdSelect {
      * @example
      * ```typescript
      * const cage = bitbybit.subd.create.plane({ widthSpans: 4, lengthSpans: 4 });
-     * const around = bitbybit.subd.select.growPoints({ cage, points: ["p12"], steps: 2 });
-     * const middle = bitbybit.subd.select.shrinkPoints({ cage, points: around, steps: 1 });
+     * const around = bitbybit.subd.select.growPoints({ cage, ids: ["p12"], steps: 2 });
+     * const middle = bitbybit.subd.select.shrinkPoints({ cage, ids: around, steps: 1 });
      * ```
      */
     shrinkPoints(inputs: Inputs.Subd.SubdPointStepsDto): string[] {
         const resolved = resolveDto(Inputs.Subd.SubdPointStepsDto, inputs) as Resolved.Subd.SubdPointStepsDto;
-        return subdShrinkPoints(resolved.cage, resolved.points, resolved.steps);
+        return subdShrinkPoints(resolved.cage, resolved.ids, resolved.steps);
     }
 
     /**

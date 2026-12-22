@@ -1,5 +1,6 @@
 import { computeVertexNormals } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-normals";
 import type { MergedMeshBuffers, MeshMerge, MeshPart } from "./draw-helper-types";
+import type { MeshCounts, MeshSpan } from "./mesh-buffers-types";
 
 const POSITION_SIZE = 3;
 const UV_SIZE = 2;
@@ -58,4 +59,16 @@ export function mergedMeshBuffers(parts: readonly MeshPart[], merge: MeshMerge =
         index += part.indices.length;
     }
     return { positions, normals, indices, uvs, colors };
+}
+
+/** Where each piece sits in the buffers `mergedMeshBuffers` joins them into, in the order of the pieces. */
+export function meshSpansOf(pieces: readonly MeshCounts[]): MeshSpan[] {
+    let vertexStart = 0;
+    let indexStart = 0;
+    return pieces.map(({ vertexCount, indexCount }): MeshSpan => {
+        const span = { vertexStart, vertexCount, indexStart, indexCount };
+        vertexStart += vertexCount;
+        indexStart += indexCount;
+        return span;
+    });
 }

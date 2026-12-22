@@ -61,7 +61,7 @@ export function notedBoolean<T extends Models.OCCT.ShapeWithHistories<TopoDS_Sha
 }
 
 export function contextOf(body: BodyState, run: DesignRun): ResolveContext {
-    return { shape: body.shape, names: body.names, occt: run.occt, occ: run.occ, base: run.base, suppressed: run.suppressed, rebinding: run.rebinding, parameters: run.parameters };
+    return { shape: body.shape, names: body.names, occt: run.occt, occ: run.occ, base: run.base, suppressed: run.suppressed, rebinding: run.rebinding, parameters: run.parameters, answers: run.cache.answersOf(body.hash) };
 }
 
 export function bodyOf(name: string, run: DesignRun): BodyState {
@@ -281,13 +281,7 @@ export function connectorFrame(connector: Models.OCCT.DesignConnector, body: Bod
     return faceFrame(connector.on, origin, connector.direction, body, path, "on", run);
 }
 
-/**
- * The frame a decal sits in: where the faces it is laid on come nearest its `origin`, the document's
- * origin when it is left out, facing out of the face there, with its x axis along `direction` laid
- * into the face, or along the world axis a connector takes on a face square to one.
- */
-export function decalFrame(decal: Models.OCCT.DesignDecal, faces: readonly number[], body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
-    const point: Inputs.Base.Point3 = decal.origin === undefined ? [0, 0, 0] : pointOf(decal.origin, run.parameters, pointer(path, "origin"));
+function placeNearest(faces: readonly number[], point: Inputs.Base.Point3, body: BodyState, run: DesignRun): number[] {
     const nearest = faces.map(index => {
         const face = run.occt.shapes.face.getFace({ shape: body.shape, index });
         try {
@@ -296,8 +290,19 @@ export function decalFrame(decal: Models.OCCT.DesignDecal, faces: readonly numbe
             release(face);
         }
     }).reduce((best, frame) => run.base.point.distance({ startPoint: frame.origin, endPoint: point }) < run.base.point.distance({ startPoint: best.origin, endPoint: point }) ? frame : best);
-    const origin = tripleOf(nearest.origin);
-    const normal = tripleOf(nearest.normal);
+    return [...tripleOf(nearest.origin), ...tripleOf(nearest.normal)];
+}
+
+/**
+ * The frame a decal sits in: where the faces it is laid on come nearest its `origin`, the document's
+ * origin when it is left out, facing out of the face there, with its x axis along `direction` laid
+ * into the face, or along the world axis a connector takes on a face square to one.
+ */
+export function decalFrame(decal: Models.OCCT.DesignDecal, faces: readonly number[], body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
+    const point: Inputs.Base.Point3 = decal.origin === undefined ? [0, 0, 0] : pointOf(decal.origin, run.parameters, pointer(path, "origin"));
+    const [originX, originY, originZ, normalX, normalY, normalZ] = run.cache.answersOf(body.hash)(["placeNearest", faces, point], () => placeNearest(faces, point, body, run)) as [number, number, number, number, number, number];
+    const origin: Inputs.Base.Point3 = [originX, originY, originZ];
+    const normal: Inputs.Base.Vector3 = [normalX, normalY, normalZ];
     const direction = decal.direction === undefined ? defaultDirection(normal, path) : directionOf(decal.direction, run.parameters, pointer(path, "direction"));
     const frame = squaredFrame(origin, normal, direction, run.base);
     if (frame === undefined) {

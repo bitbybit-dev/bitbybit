@@ -16,7 +16,14 @@ const uvAt = (uvs: ArrayLike<number>, index: number): [number, number] => [uvs[i
 
 const flattened = (vector: Vec3, normal: Vec3 | undefined): Vec3 => normal === undefined ? vector : subtract3(vector, scale3(normal, dot3(vector, normal)));
 
-const uvDirections = (positions: ArrayLike<number>, uvs: ArrayLike<number>, corners: readonly [number, number, number]): [Vec3, Vec3] | undefined => {
+/**
+ * How a point moves on a triangle as each of its texture coordinates grows by 1.
+ * @param positions - Flat array of vertex positions [x,y,z,x,y,z,...]
+ * @param uvs - Flat array of texture coordinates, two per point
+ * @param corners - The triangle's three points by number
+ * @returns The movement along u and the one along v, or undefined where the coordinates lie on one line
+ */
+export const uvDirections = (positions: ArrayLike<number>, uvs: ArrayLike<number>, corners: readonly [number, number, number]): [Vec3, Vec3] | undefined => {
     const [a, b, c] = corners;
     const origin = vectorAt(positions, a);
     const first = subtract3(vectorAt(positions, b), origin);

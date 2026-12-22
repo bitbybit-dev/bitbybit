@@ -179,6 +179,30 @@ describe("sections of a design build", () => {
         freed(section);
     });
 
+    it("should leave what names faces and edges of the whole part out of the look of its caps and pieces, and keep it on a part behind the plane", () => {
+        // Arrange
+        const built = occt.design.build({ document: stand, documents: [plate, post] });
+        const maps: Models.OCCT.DesignBuiltMaps = { size: [10, 10], baseColor: { url: "https://example.com/oak.jpg" } };
+        const appearance: Models.OCCT.DesignBuiltAppearance = {
+            maps,
+            mapping: { mode: "unwrap", seams: [0, 1] },
+            faces: [],
+            decals: [{ id: "badge", image: { url: "https://example.com/badge.png" }, faces: [0], frame: ACROSS_X, size: [2, 2] }],
+            uvPatches: [{ indexes: [0], patch: { degreeU: 1, degreeV: 1, poles: [[[0, 0, 0], [0, 1, 0]], [[1, 0, 0], [1, 1, 0]]], knotsU: [0, 1], multiplicitiesU: [2, 2], knotsV: [0, 1], multiplicitiesV: [2, 2] } }],
+        };
+        const dressed = { ...built, parts: built.parts.map(part => ({ ...part, appearance })) };
+
+        // Act
+        const section = occt.design.section({ build: dressed, frame: ACROSS_X, cut: true });
+
+        // Assert
+        const looksOf = (kind: Models.OCCT.DesignSectionKind): unknown[] => section.parts.filter(part => part.kind === kind).map(part => part.appearance);
+        expect(new Set(section.parts.map(part => part.kind))).toEqual(new Set(["cap", "piece", "whole"]));
+        [...looksOf("cap"), ...looksOf("piece")].forEach(look => expect(look).toStrictEqual({ maps, mapping: { mode: "unwrap" }, faces: [] }));
+        looksOf("whole").forEach(look => expect(look).toStrictEqual(appearance));
+        freed(section);
+    });
+
     it("should share one cap between the placements that meet a part the same way, and place every cap where the plane is", () => {
         // Arrange
         const built = occt.design.build({ document: stand, documents: [plate, post] });

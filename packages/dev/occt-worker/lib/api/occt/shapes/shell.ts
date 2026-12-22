@@ -123,6 +123,31 @@ export class OCCTShell {
     }
 
     /**
+     * Lays a subdivision cage's faces flat as texture coordinates, so an image runs unbroken across
+     * every edge that is not a seam.
+     *
+     * Faces between seams stay in one piece at their size in space, turned so images stand upright. A
+     * closed cage needs seams that let it open, or its piece overlaps itself. Experimental: the inputs
+     * may still change.
+     * @param inputs - The cage, the edges to cut and how much of the model one image spans
+     * @returns A new cage with these texture coordinates in place of any it had, everything else as it was
+     * @group create
+     * @shortname unwrap subd
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const cage = bitbybit.subd.create.box({ width: 2, height: 2, length: 2 });
+     * const top = bitbybit.subd.select.facesFacing({ cage, direction: [0, 1, 0], angle: 10 });
+     * const seams = bitbybit.subd.select.edgesOfFaces({ cage, faces: top });
+     * const unwrapped = await bitbybit.occt.shapes.shell.unwrapSubd({ cage, seams });
+     * ```
+     */
+    unwrapSubd(inputs: Inputs.OCCT.UnwrapSubdDto): Promise<Inputs.Base.SubdCage> {
+        return this.occWorkerManager.genericCallToWorkerPromise("shapes.shell.unwrapSubd", inputs);
+    }
+
+    /**
      * Measures the total area of all the faces of a shell, in square model units.
      * @param inputs - The shell
      * @returns The surface area

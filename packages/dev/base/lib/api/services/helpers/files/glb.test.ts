@@ -102,10 +102,10 @@ describe("glb", () => {
 });
 
 describe("a glb file is written round a glTF document and its binary data", () => {
-    it("should pad the JSON with spaces and the binary data with zeros to four bytes, each in its own chunk, the total in the header", () => {
+    it("should pad the JSON with spaces and the binary data, joined from its pieces, with zeros to four bytes, each in its own chunk, the total in the header", () => {
         // Arrange
         const json = { asset: { version: "2.0" }, buffers: [{ byteLength: 5 }] };
-        const binary = new Uint8Array([9, 8, 7, 6, 5]);
+        const binary = [new Uint8Array([9, 8]), new Uint8Array([7, 6, 5])];
 
         // Act
         const glb = glbFileOf(json, binary);
@@ -119,7 +119,7 @@ describe("a glb file is written round a glTF document and its binary data", () =
         const json = { asset: { version: "2.0" } };
 
         // Act
-        const glb = glbFileOf(json, new Uint8Array(0));
+        const glb = glbFileOf(json, []);
 
         // Assert
         expect(Array.from(glb)).toStrictEqual(Array.from(glbOf(json)));
@@ -127,7 +127,7 @@ describe("a glb file is written round a glTF document and its binary data", () =
 
     it("should make a file the unit scale reads, keeping its binary chunk", () => {
         // Arrange
-        const glb = glbFileOf({ asset: { version: "2.0" }, scenes: [{ nodes: [0] }], nodes: [{ name: "part" }] }, new Uint8Array([1, 2, 3, 4]));
+        const glb = glbFileOf({ asset: { version: "2.0" }, scenes: [{ nodes: [0] }], nodes: [{ name: "part" }] }, [new Uint8Array([1, 2, 3, 4])]);
 
         // Act
         const scaled = glbWithRootScale(glb, 0.001);

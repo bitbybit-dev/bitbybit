@@ -7,8 +7,9 @@ import { uniqueVectors } from "../geometry/vector-grid";
 import { add3, dot3, polar2, scale3, subtract3 } from "../geometry/vectors";
 import { counted } from "../text/wording";
 import { cageOfParts, checkedCage, copiedCage } from "./cage";
+import { boxNetUvs, cylinderUvs, planeGridUvs, sphereUvs, torusUvs } from "./shape-uvs";
 import { COORDINATES_3D, HALF, LEAST_AROUND_SPANS, LEAST_FACE_CORNERS, MAX_AROUND_SPANS, MAX_CAGE_POINTS, MAX_SPANS } from "./subd.constants";
-import type { BoxSizes, BoxSpans, RowsShape, SubdCage } from "./subd-types";
+import type { BoxSizes, BoxSpans, RowsShape, SubdCage, SubdUvs } from "./subd-types";
 
 type Point3 = Inputs.Base.Point3;
 
@@ -76,22 +77,24 @@ const boxSideFaces = (spans: readonly number[], index: ReadonlyMap<string, numbe
     return faces;
 };
 
-const boxParts = (spans: readonly number[]): [Point3[], number[][]] => {
+const boxParts = (spans: readonly number[]): [Point3[], number[][], number[]] => {
     const [lattice, index] = boxLattice(spans);
-    const faces = [0, 1, 2].flatMap((axis) => [...boxSideFaces(spans, index, axis, false), ...boxSideFaces(spans, index, axis, true)]);
-    return [lattice, faces];
+    const sides = [0, 1, 2].flatMap((axis) => [false, true].map((far) => boxSideFaces(spans, index, axis, far)));
+    return [lattice, sides.flat(), sides.flatMap((faces, side) => faces.map(() => side))];
 };
 
-export const subdBox = (center: Point3, sizes: BoxSizes, spans: BoxSpans): SubdCage => {
+const withUvsWhen = (cage: SubdCage, asked: boolean, uvsOf: () => SubdUvs): SubdCage => (asked ? { ...cage, uvs: uvsOf() } : cage);
+
+export const subdBox = (center: Point3, sizes: BoxSizes, spans: BoxSpans, withUvs = false): SubdCage => {
     const origin = checkedPoint(center, "center");
     const size = AXES.map((axis) => checkedSize(sizes[axis], axis));
     const counts = SPANS.map((name) => checkedWhole(spans[name], name, 1, MAX_SPANS));
-    const [lattice, faces] = boxParts(counts);
+    const [lattice, faces, sides] = boxParts(counts);
     const points = lattice.map((cell) => add3(origin, [0, 1, 2].map((axis) => (cell[axis]! / counts[axis]! - HALF) * size[axis]!) as Point3));
-    return cageOfParts(points, faces);
+    return withUvsWhen(cageOfParts(points, faces), withUvs, () => boxNetUvs(lattice, faces, sides, counts));
 };
 
-export const subdPlane = (center: Point3, width: number, length: number, widthSpans: number, lengthSpans: number): SubdCage => {
+export const subdPlane = (center: Point3, width: number, length: number, widthSpans: number, lengthSpans: number, withUvs = false): SubdCage => {
     const origin = checkedPoint(center, "center");
     const sizes = [checkedSize(width, "width"), checkedSize(length, "length")];
     const counts = [checkedWhole(widthSpans, "widthSpans", 1, MAX_SPANS), checkedWhole(lengthSpans, "lengthSpans", 1, MAX_SPANS)];
@@ -101,7 +104,7 @@ export const subdPlane = (center: Point3, width: number, length: number, widthSp
             points.push(add3(origin, [(i / counts[0]! - HALF) * sizes[0]!, 0, (k / counts[1]! - HALF) * sizes[1]!]));
         }
     }
-    return cageOfParts(points, gridFaces(counts[0]! + 1, counts[1]! + 1, OPEN_GRID, true));
+    return withUvsWhen(cageOfParts(points, gridFaces(counts[0]! + 1, counts[1]! + 1, OPEN_GRID, true)), withUvs, () => planeGridUvs(counts[0]!, counts[1]!));
 };
 
 const checkedRows = (rows: unknown, shape: RowsShape): Point3[][] => {
@@ -164,7 +167,7 @@ export const subdFromGrid = (grid: unknown, closedU: unknown, closedV: unknown):
     return cageOfParts(rows.flat(), gridFaces(rows.length, rows[0]!.length, closed, false));
 };
 
-export const subdCylinder = (center: Point3, radius: number, height: number, aroundSpans: number, heightSpans: number, capped: boolean): SubdCage => {
+export const subdCylinder = (center: Point3, radius: number, height: number, aroundSpans: number, heightSpans: number, capped: boolean, withUvs = false): SubdCage => {
     const origin = checkedPoint(center, "center");
     checkedSize(radius, "radius");
     checkedSize(height, "height");
@@ -175,19 +178,19 @@ export const subdCylinder = (center: Point3, radius: number, height: number, aro
         return add3(origin, [x, (height * level) / levels, z]);
     }));
     const [points, faces] = ringsParts(rings, capped, capped);
-    return cageOfParts(points, faces);
+    return withUvsWhen(cageOfParts(points, faces), withUvs, () => cylinderUvs(faces, around, levels, capped));
 };
 
-export const subdSphere = (center: Point3, radius: number, spans: number): SubdCage => {
+export const subdSphere = (center: Point3, radius: number, spans: number, withUvs = false): SubdCage => {
     const origin = checkedPoint(center, "center");
     checkedSize(radius, "radius");
     const count = checkedWhole(spans, "spans", 1, MAX_SPANS);
     const [lattice, faces] = boxParts([count, count, count]);
     const points = lattice.map((cell) => add3(origin, scale3(unitOf(cell.map((value) => value / count - HALF) as Point3)!, radius)));
-    return cageOfParts(points, faces);
+    return withUvsWhen(cageOfParts(points, faces), withUvs, () => sphereUvs(points, faces, origin));
 };
 
-export const subdTorus = (center: Point3, majorRadius: number, minorRadius: number, majorSpans: number, minorSpans: number): SubdCage => {
+export const subdTorus = (center: Point3, majorRadius: number, minorRadius: number, majorSpans: number, minorSpans: number, withUvs = false): SubdCage => {
     const origin = checkedPoint(center, "center");
     checkedSize(majorRadius, "majorRadius");
     checkedSize(minorRadius, "minorRadius");
@@ -204,7 +207,8 @@ export const subdTorus = (center: Point3, majorRadius: number, minorRadius: numb
             points.push(add3(origin, [x, up, z]));
         }
     }
-    return cageOfParts(points, gridFaces(around, across, CLOSED_GRID, true));
+    const faces = gridFaces(around, across, CLOSED_GRID, true);
+    return withUvsWhen(cageOfParts(points, faces), withUvs, () => torusUvs(faces, around, across));
 };
 
 const checkedIndexedMesh = (mesh: unknown): [Point3[], number[][]] => {

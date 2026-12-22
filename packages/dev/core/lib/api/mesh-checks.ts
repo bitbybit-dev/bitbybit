@@ -1,5 +1,6 @@
 import type { KeptDesignMesh, LookMeshSource } from "./draw-appearance";
 import type { DrawableShapeMesh } from "./draw-helper-types";
+import { isRecord } from "@bitbybit-dev/base";
 import type * as Inputs from "./inputs";
 
 const POSITION_SIZE = 3;
@@ -56,6 +57,35 @@ export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): voi
             throw new Error(`${faceNameOf(face?.faceIndex, at)} cannot be drawn: a triangle points at vertex ${stray} of its ${vertexCount} vertices; indexes count the face's own vertices from 0.`);
         }
     });
+}
+
+/**
+ * Whether a value is a mesh of faces and edges, as the worker makes one of a shape: a `faceList` and
+ * an `edgeList`. What they hold is not checked: `checkDrawableMesh` does that.
+ * Experimental: what it takes and returns may still change.
+ * @param mesh - The value to check
+ * @returns True when it holds both lists
+ * @beta
+ */
+export function isMeshOfFacesAndEdges(mesh: unknown): mesh is DrawableShapeMesh {
+    return isRecord(mesh) && Array.isArray(mesh["faceList"]) && Array.isArray(mesh["edgeList"]);
+}
+
+/**
+ * The meshes the worker made of several shapes, once each is known to be one a drawer can draw.
+ * Experimental: what it takes and returns may still change.
+ * @param meshes - What the worker returned
+ * @param count - How many shapes it was handed
+ * @returns The meshes, one per shape
+ * @throws Error when there is not one mesh of faces and edges per shape, or naming the first face that cannot be drawn
+ * @beta
+ */
+export function checkedDrawableMeshes(meshes: unknown, count: number): DrawableShapeMesh[] {
+    if (!Array.isArray(meshes) || meshes.length !== count || !meshes.every(isMeshOfFacesAndEdges)) {
+        throw new Error(`Meshing ${count} shapes did not return one mesh of faces and edges per shape.`);
+    }
+    meshes.forEach(checkDrawableMesh);
+    return meshes;
 }
 
 function notFiniteAt(values: ArrayLike<number>): number | undefined {

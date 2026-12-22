@@ -2,9 +2,9 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "./context";
 import { markAsBackFace } from "./back-faces";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, DataLinkMaterials, TextureCache, lookMapsKeyOf, materialKeyForLog, textureKeyOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, designPartKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { DrawHelperCore, MaterialCache, TextureCache, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, analysisRangeKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { wearDecalImage, wearLookImages } from "./look-textures";
-import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
+import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, DesignDrawPlan, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
 import type { FaceLook, ImageDecal, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { Vector } from "@bitbybit-dev/base";
@@ -12,7 +12,7 @@ import { resolveDto } from "@bitbybit-dev/base";
 import type { JSCADWorkerManager, JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
-import { CACHE_CONFIG, DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE, MATERIAL_DEFAULTS } from "./constants";
+import { DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE, MATERIAL_DEFAULTS } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
 import { freeWithItsLastUser } from "./material-lifetime";
@@ -50,10 +50,9 @@ interface DesignDrawState {
 
 export class DrawHelper extends DrawHelperCore {
 
-    private readonly materialCache = new Map<string, BABYLON.PBRMetallicRoughnessMaterial>();
+    private readonly materialCache = new MaterialCache<BABYLON.PBRMetallicRoughnessMaterial>({ free: material => material.dispose(), worn: () => this.wornMaterials() });
 
     private readonly lookTextures = new TextureCache<BABYLON.Texture>(texture => texture.dispose());
-    private readonly dataLinkMaterials = new DataLinkMaterials();
 
     private readonly designStates = new WeakMap<BABYLON.Mesh, DesignDrawState>();
 
@@ -69,7 +68,7 @@ export class DrawHelper extends DrawHelperCore {
         material: (transparent, metallic, roughness) => this.recipeMaterial(transparent, metallic, roughness),
     });
 
-    private readonly unlitMaterialCache = new Map<string, BABYLON.StandardMaterial>();
+    private readonly unlitMaterialCache = new MaterialCache<BABYLON.StandardMaterial>({ free: material => material.dispose(), worn: () => this.wornMaterials() });
 
     private entityIdCounter = 0;
     private readonly instanceId = `babylon-${Date.now()}`;
@@ -98,27 +97,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     public dispose(): void {
         this.designMeshes.clear();
-        this.materialCache.forEach((material, key) => {
-            try {
-                if (material.dispose) {
-                    material.dispose();
-                }
-            } catch (error) {
-                console.warn(`Error disposing material ${materialKeyForLog(key)}:`, error);
-            }
-        });
         this.materialCache.clear();
-        this.dataLinkMaterials.clear();
-
-        this.unlitMaterialCache.forEach((material, key) => {
-            try {
-                if (material.dispose) {
-                    material.dispose();
-                }
-            } catch (error) {
-                console.warn(`Error disposing unlit material ${key}:`, error);
-            }
-        });
         this.unlitMaterialCache.clear();
         this.lookTextures.clear();
 
@@ -193,34 +172,11 @@ export class DrawHelper extends DrawHelperCore {
         unlit = false
     ): BABYLON.PBRMetallicRoughnessMaterial {
         const key = this.getMaterialKey(hex, alpha, zOffset, unlit);
-
-        const cached = this.materialCache.get(key);
-        if (cached) {
-            this.dataLinkMaterials.used(key);
-            return cached;
-        }
-
-        if (this.materialCache.size >= CACHE_CONFIG.MAX_MATERIALS) {
-            const firstKey = this.materialCache.keys().next().value!;
-            const material = this.materialCache.get(firstKey);
-            if (material && material.dispose) {
-                material.dispose();
-            }
-        }
-
-        const material = createFn();
-        
-        material.onDispose = () => {
-            this.materialCache.delete(key);
-            this.dataLinkMaterials.forget(key);
-        };
-        
-        this.materialCache.set(key, material);
-        const stale = this.dataLinkMaterials.used(key);
-        if (stale !== undefined) {
-            this.materialCache.get(stale)?.dispose();
-        }
-        return material;
+        return this.materialCache.getOrCreate(key, () => {
+            const material = createFn();
+            material.onDispose = () => this.materialCache.forget(key);
+            return material;
+        });
     }
 
     private getOrCreateUnlitMaterial(
@@ -229,28 +185,15 @@ export class DrawHelper extends DrawHelperCore {
         createFn: () => BABYLON.StandardMaterial
     ): BABYLON.StandardMaterial {
         const key = this.getMaterialKey(hex, alpha, 0, true);
+        return this.unlitMaterialCache.getOrCreate(key, () => {
+            const material = createFn();
+            material.onDispose = () => this.unlitMaterialCache.forget(key);
+            return material;
+        });
+    }
 
-        const cached = this.unlitMaterialCache.get(key);
-        if (cached) {
-            return cached;
-        }
-
-        if (this.unlitMaterialCache.size >= CACHE_CONFIG.MAX_MATERIALS) {
-            const firstKey = this.unlitMaterialCache.keys().next().value!;
-            const material = this.unlitMaterialCache.get(firstKey);
-            if (material && material.dispose) {
-                material.dispose();
-            }
-        }
-
-        const material = createFn();
-        
-        material.onDispose = () => {
-            this.unlitMaterialCache.delete(key);
-        };
-        
-        this.unlitMaterialCache.set(key, material);
-        return material;
+    private wornMaterials(): Set<unknown> {
+        return new Set(this.context.scene.meshes.flatMap(({ material }) => material instanceof BABYLON.MultiMaterial ? material.subMaterials : [material]));
     }
 
     private createBackFaceMesh(
@@ -1385,7 +1328,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     async drawShapeWithAppearance(entity: Inputs.Draw.ShapeWithAppearance, options: Inputs.Draw.DrawOcctShapeOptions): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
-        const [mesh] = await this.meshShapesForLooks([entity.shape], resolved);
+        const [mesh] = await this.meshShapesForLooks([entity], resolved);
         const drawable = await this.decalTexts.withTextImages(entity);
         const sized = this.withEdgeWidthSized(this.withSurfaceAnalysisRange(resolved, [mesh!]), [mesh!]);
         return this.keepSurfaceAnalysisRange(this.lookedShapeMesh(mesh!, drawable.appearance, sized), sized);
@@ -1452,7 +1395,7 @@ export class DrawHelper extends DrawHelperCore {
      */
     async drawShapesWithAppearance(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Inputs.Draw.DrawOcctShapeOptions): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
-        const meshes = await this.meshShapesForLooks(entities.map(entity => entity.shape), resolved);
+        const meshes = await this.meshShapesForLooks(entities, resolved);
         const sized = this.withEdgeWidthSized(this.withSurfaceAnalysisRange(resolved, meshes), meshes);
         const drawable = await this.decalTexts.allWithTextImages(entities);
         const container = new BABYLON.Mesh(this.generateEntityId("shapesWithAppearanceContainer"), this.context.scene);
@@ -1485,17 +1428,17 @@ export class DrawHelper extends DrawHelperCore {
             this.poseDesign(state, plan.placements);
             return previous;
         }
-        const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts.map(part => part.shape), options));
+        const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts, options));
         const analysed = this.withSurfaceAnalysisRange(options, [...meshes.values()]);
-        const analysisRange = JSON.stringify([analysed.analysisMin ?? null, analysed.analysisMax ?? null]);
+        const analysisRange = analysisRangeKeyOf(analysed);
         const kept = new Map(state && state.looks === looks && state.precision === options.precision && state.meshing === meshing && state.analysisRange === analysisRange
-            ? state.parts.filter(drawn => plan.parts.has(drawn.part) && plan.placements.has(drawn.part) && drawn.key === designPartKeyOf(plan.parts.get(drawn.part)!)).map(drawn => [drawn.part, drawn])
+            ? state.parts.filter(drawn => drawn.key === plan.partKeys.get(drawn.part)).map(drawn => [drawn.part, drawn])
             : []);
         const target = previous && state ? previous : this.newDesignRoot();
         if (state && target === previous) {
             this.clearDesign(state.parts.filter(drawn => kept.get(drawn.part) !== drawn));
         }
-        const drawnParts = this.fillDesign(target, plan.parts, plan.placements, plan.placed, meshes, analysed, kept);
+        const drawnParts = this.fillDesign(target, plan, meshes, analysed, kept);
         this.designStates.set(target, { placements: plan.placements, meshes: meshesByKeyOf(plan, meshes), signature: plan.signature, looks, precision: options.precision, meshing, analysisRange, parts: drawnParts });
         return this.keepSurfaceAnalysisRange(target, analysed);
     }
@@ -1533,7 +1476,7 @@ export class DrawHelper extends DrawHelperCore {
     keepDesignMeshes(meshes: readonly KeptDesignMesh<unknown>[], drawOptions: Inputs.Draw.DrawOcctShapeOptions): void {
         const resolved = resolveDto(Inputs.Draw.DrawOcctShapeOptions, drawOptions) as Resolved.Draw.DrawOcctShapeOptions;
         const meshing = this.meshingTextOf(resolved);
-        const keepable = meshes.filter((kept): kept is KeptDesignMesh<DrawableShapeMesh> => this.isMeshOfFacesAndEdges(kept.mesh));
+        const keepable = meshes.filter((kept): kept is KeptDesignMesh<DrawableShapeMesh> => isMeshOfFacesAndEdges(kept.mesh));
         keepable.forEach(checkKeptDesignMesh);
         keepable.forEach(({ shapeHash, mesh }) => this.designMeshes.set(keptMeshKeyOf(shapeHash, meshing), mesh));
     }
@@ -1547,18 +1490,10 @@ export class DrawHelper extends DrawHelperCore {
         return designMeshingTextOf(options);
     }
 
-    private async meshShapesForLooks(shapes: Inputs.OCCT.TopoDSShapePointer[], options: Resolved.Draw.DrawOcctShapeOptions): Promise<DrawableShapeMesh[]> {
+    private async meshShapesForLooks(entities: readonly Inputs.Draw.ShapeWithAppearance[], options: Resolved.Draw.DrawOcctShapeOptions): Promise<DrawableShapeMesh[]> {
         const meshing = this.meshingForLooks(options);
-        const meshes: unknown = await this.occWorkerManager.genericCallToWorkerPromise("shapesToMeshBuffers", { ...meshing, shapes });
-        if (!Array.isArray(meshes) || meshes.length !== shapes.length || !meshes.every(mesh => this.isMeshOfFacesAndEdges(mesh))) {
-            throw new Error(`Meshing ${shapes.length} shapes did not return one mesh of faces and edges per shape.`);
-        }
-        meshes.forEach(checkDrawableMesh);
-        return meshes;
-    }
-
-    private isMeshOfFacesAndEdges(mesh: unknown): mesh is DrawableShapeMesh {
-        return typeof mesh === "object" && mesh !== null && Array.isArray((mesh as Record<string, unknown>)["faceList"]) && Array.isArray((mesh as Record<string, unknown>)["edgeList"]);
+        const meshes: unknown = await this.occWorkerManager.genericCallToWorkerPromise("shapesToMeshBuffers", { ...meshing, shapes: entities.map(entity => entity.shape), ...lookUnwrapsInputsOf(entities.map(entity => entity.appearance)) });
+        return checkedDrawableMeshes(meshes, entities.length);
     }
 
     private lookedShapeMesh(mesh: DrawableShapeMesh, appearance: Inputs.Draw.ShapeWithAppearance["appearance"], options: Resolved.Draw.DrawOcctShapeOptions): BABYLON.Mesh {
@@ -1635,7 +1570,7 @@ export class DrawHelper extends DrawHelperCore {
     private decalMaterial(decal: ImageDecal, faceOpacity: number, zOffset: number): BABYLON.PBRMetallicRoughnessMaterial {
         const opacity = (decal.opacity ?? 1) * faceOpacity;
         const decalZOffset = zOffset - 1;
-        return this.getOrCreateMaterial(`decal:${textureKeyOf(decal.image, "srgb")}`, opacity, decalZOffset, () => {
+        return this.getOrCreateMaterial(decalMaterialKeyOf(decal), opacity, decalZOffset, () => {
             const material = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("decalMaterial"), this.context.scene);
             material.baseColor = BABYLON.Color3.White();
             material.metallic = MATERIAL_DEFAULTS.METALNESS.DECAL;
@@ -1671,7 +1606,7 @@ export class DrawHelper extends DrawHelperCore {
     private lookMaterial(look: FaceLook, faceOpacity: number, zOffset: number): BABYLON.PBRMetallicRoughnessMaterial {
         const opacity = look.opacity * faceOpacity;
         const handedness = look.maps?.normal !== undefined && this.context.scene.useRightHandedSystem ? ":scene-rh" : "";
-        return this.getOrCreateMaterial(`look:${look.color}:${look.metallic ?? "-"}:${look.roughness ?? "-"}:${look.emissive ?? "-"}:${look.emissiveStrength ?? "-"}:${lookMapsKeyOf(look)}${handedness}`, opacity, zOffset, () => {
+        return this.getOrCreateMaterial(`${lookMaterialKeyOf(look)}${handedness}`, opacity, zOffset, () => {
             const material = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("lookMaterial"), this.context.scene);
             material.baseColor = BABYLON.Color3.FromHexString(look.color);
             material.metallic = look.metallic ?? this.colourMetallic();
@@ -1695,11 +1630,11 @@ export class DrawHelper extends DrawHelperCore {
         return root;
     }
 
-    private fillDesign(target: BABYLON.Mesh, parts: ReadonlyMap<string, Inputs.Draw.ShapeWithAppearance & { shapeHash?: string }>, placements: Map<string, PartPlacement[]>, placed: readonly string[], meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
+    private fillDesign(target: BABYLON.Mesh, plan: DesignDrawPlan<Inputs.Draw.ShapeWithAppearance & { shapeHash?: string }>, meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
         const zOffset = options.drawEdges || options.drawIsoCurves ? 2 : 0;
-        return placed.map((id): DesignPartDrawn => {
-            const part = parts.get(id)!;
-            const partPlacements = placements.get(id)!;
+        return plan.placed.map((id): DesignPartDrawn => {
+            const part = plan.parts.get(id)!;
+            const partPlacements = plan.placements.get(id)!;
             const matrices = new Float32Array(partPlacements.length * 16);
             partPlacements.forEach((placement, index) => matrices.set(placement.world, index * 16));
             const reused = kept.get(id);
@@ -1718,7 +1653,7 @@ export class DrawHelper extends DrawHelperCore {
                     drawn.metadata = { ...drawn.metadata, part: id, paths };
                 }
             }
-            return { part: id, key: designPartKeyOf(part), matrices, faces, edges, isoCurves };
+            return { part: id, key: plan.partKeys.get(id)!, matrices, faces, edges, isoCurves };
         });
     }
 

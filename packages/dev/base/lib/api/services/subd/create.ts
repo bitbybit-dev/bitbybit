@@ -57,7 +57,7 @@ export class SubdCreate {
      */
     box(inputs: Inputs.Subd.SubdBoxDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdBoxDto, inputs) as Resolved.Subd.SubdBoxDto;
-        return subdBox(resolved.center, resolved, resolved);
+        return subdBox(resolved.center, resolved, resolved, resolved.uvs);
     }
 
     /**
@@ -80,7 +80,7 @@ export class SubdCreate {
      */
     plane(inputs: Inputs.Subd.SubdPlaneDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdPlaneDto, inputs) as Resolved.Subd.SubdPlaneDto;
-        return subdPlane(resolved.center, resolved.width, resolved.length, resolved.widthSpans, resolved.lengthSpans);
+        return subdPlane(resolved.center, resolved.width, resolved.length, resolved.widthSpans, resolved.lengthSpans, resolved.uvs);
     }
 
     /**
@@ -100,7 +100,7 @@ export class SubdCreate {
      */
     cylinder(inputs: Inputs.Subd.SubdCylinderDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdCylinderDto, inputs) as Resolved.Subd.SubdCylinderDto;
-        return subdCylinder(resolved.center, resolved.radius, resolved.height, resolved.aroundSpans, resolved.heightSpans, resolved.capped);
+        return subdCylinder(resolved.center, resolved.radius, resolved.height, resolved.aroundSpans, resolved.heightSpans, resolved.capped, resolved.uvs);
     }
 
     /**
@@ -122,7 +122,7 @@ export class SubdCreate {
      */
     sphere(inputs: Inputs.Subd.SubdSphereDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdSphereDto, inputs) as Resolved.Subd.SubdSphereDto;
-        return subdSphere(resolved.center, resolved.radius, resolved.spans);
+        return subdSphere(resolved.center, resolved.radius, resolved.spans, resolved.uvs);
     }
 
     /**
@@ -142,7 +142,7 @@ export class SubdCreate {
      */
     torus(inputs: Inputs.Subd.SubdTorusDto): Inputs.Base.SubdCage {
         const resolved = resolveDto(Inputs.Subd.SubdTorusDto, inputs) as Resolved.Subd.SubdTorusDto;
-        return subdTorus(resolved.center, resolved.majorRadius, resolved.minorRadius, resolved.majorSpans, resolved.minorSpans);
+        return subdTorus(resolved.center, resolved.majorRadius, resolved.minorRadius, resolved.majorSpans, resolved.minorSpans, resolved.uvs);
     }
 
     /**

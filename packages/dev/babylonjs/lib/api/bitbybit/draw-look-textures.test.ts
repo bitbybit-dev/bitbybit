@@ -29,6 +29,16 @@ const floorBuffers = (): Inputs.OCCT.DecomposedMeshBuffersDto => {
     return meshBuffersOf(mesh);
 };
 
+interface DrawnInputs {
+    shapes: unknown[];
+    unwraps?: Inputs.OCCT.UnwrapFacesDto[][];
+}
+
+const floorLaidFlat = (sets: Inputs.OCCT.UnwrapFacesDto[] | undefined): Inputs.OCCT.DecomposedMeshBuffersDto => sets === undefined ? floorBuffers() : {
+    ...floorBuffers(),
+    unwraps: sets.map(({ id }) => ({ id, faces: [0], uvs: [Float32Array.from([3, 0, 5, 0, 5, 2, 3, 2])], pieces: [0], pieceCount: 1, overlapping: [], seams: [], width: 5, height: 2 })),
+};
+
 const shapeA: Inputs.OCCT.TopoDSShapePointer = { hash: 101, type: "occ-shape" };
 const shapeB: Inputs.OCCT.TopoDSShapePointer = { hash: 102, type: "occ-shape" };
 
@@ -52,6 +62,13 @@ const options = (): Inputs.Draw.DrawOcctShapeOptions => ({ ...new Inputs.Draw.Dr
 
 const surfaceOf = (drawn: BABYLON.Mesh): BABYLON.Mesh => drawn.getChildMeshes(true).find((child): child is BABYLON.Mesh => child instanceof BABYLON.Mesh)!;
 
+type Appearance = Models.OCCT.DesignBuiltAppearance;
+
+const partOf = (id: string, appearance: Appearance): Models.OCCT.DesignBuiltPart<Inputs.OCCT.TopoDSShapePointer> => ({ id, itemKey: `${id}-item`, buildKey: `${id}-build`, name: id, body: id, shape: shapeA, shapeHash: "one-shape", faceNames: [], properties: {}, connectors: [], parameters: {}, appearance });
+const buildOf = (looks: Appearance[]): Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> => ({ parts: looks.map((look, at) => partOf(`part-${at}`, look)), report: [], issues: [], parameters: {}, units: { length: "mm", angle: "deg" }, up: "y" });
+const colored = (at: number): Appearance => ({ color: `#${at.toString(16).padStart(6, "0")}`, faces: [] });
+const lettered = (at: number): Appearance => ({ maps: linked(`TEXT${at}`), faces: [] });
+
 const tidy = (values: ArrayLike<number> | null): number[] => Array.from(values ?? []).map(value => Math.round(value * 1e6) / 1e6 + 0);
 
 describe("drawing shapes whose looks draw images in BabylonJS", () => {
@@ -59,6 +76,7 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
     let scene: BABYLON.Scene;
     let draw: Draw;
     let drawHelper: DrawHelper;
+    let workerCall: Mock;
 
     beforeEach(() => {
         engine = new BABYLON.NullEngine();
@@ -70,13 +88,27 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         const occtWorkerManager = new OCCTWorkerManager();
         drawHelper = new DrawHelper(context, new JSCADText(jscadWorkerManager), new Vector(new MathBitByBit(), new GeometryHelper()), jscadWorkerManager, new ManifoldWorkerManager(), occtWorkerManager);
         draw = new Draw(drawHelper, new BabylonNode(context, drawHelper), new Tag(context), context, testLook());
-        const workerCall: Mock = vi.fn((_method: string, inputs: { shapes: unknown[] }) => Promise.resolve(inputs.shapes.map(() => floorBuffers())));
+        workerCall = vi.fn((_method: string, inputs: DrawnInputs) => Promise.resolve(inputs.shapes.map((_shape, index) => floorLaidFlat(inputs.unwraps?.[index]))));
         occtWorkerManager.genericCallToWorkerPromise = workerCall;
     });
 
     afterEach(() => {
         scene.dispose();
         engine.dispose();
+    });
+
+    it("should lay images whose mapping is unwrap by the faces the worker lays flat, turned for a left-handed scene, and ask for none otherwise", async () => {
+        // Arrange
+        const lookOf = (mode: "unwrap" | "box"): Models.OCCT.DesignBuiltAppearance => ({ maps: wood, mapping: { mode }, faces: [] });
+
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: lookOf("unwrap") }, options: options() });
+        const plain = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: lookOf("box") }, options: options() });
+
+        // Assert
+        expect(tidy(surfaceOf(drawn).getVerticesData(BABYLON.VertexBuffer.UVKind))).toStrictEqual([1, 0, 0, 0, 0, 1, 1, 1]);
+        expect(tidy(surfaceOf(plain).getVerticesData(BABYLON.VertexBuffer.UVKind))).toStrictEqual([0, 0, -1, 0, -1, -1, 0, -1]);
+        expect(workerCall.mock.calls.map(([, inputs]) => (inputs as DrawnInputs).unwraps)).toStrictEqual([[[{ id: "[null,null,null]" }]], undefined]);
     });
 
     it("should lay the images' coordinates as a left-handed scene shows the faces and put each image in its slot, read without a flip", async () => {
@@ -129,12 +161,17 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
 
     it("should let go of the material of the data-link image asked for longest ago once more such materials are kept than allowed, with its texture", async () => {
         // Arrange
-        const drawLinked = async (text: string): Promise<BABYLON.PBRMetallicRoughnessMaterial> => surfaceOf(await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() })).material as BABYLON.PBRMetallicRoughnessMaterial;
+        const drawLinked = async (text: string): Promise<BABYLON.PBRMetallicRoughnessMaterial> => {
+            const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked(text), faces: [] } }, options: options() });
+            const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
+            drawn.dispose();
+            return material;
+        };
         const kept = await drawLinked("QUFBQQ==");
         const dropped = await drawLinked("QkJCQg==");
         const droppedTexture = dropped.baseTexture!;
         for (let filler = 2; filler < CACHE_CONFIG.MAX_DATA_LINK_MATERIALS; filler++) {
-            drawHelper["dataLinkMaterials"].used(`filler:"data:image/png;base64,${filler}"`);
+            drawHelper["materialCache"].getOrCreate(`filler:"data:image/png;base64,${filler}"`, () => new BABYLON.PBRMetallicRoughnessMaterial(`filler-${filler}`, scene));
         }
 
         // Act
@@ -148,17 +185,48 @@ describe("drawing shapes whose looks draw images in BabylonJS", () => {
         expect(scene.textures.includes(kept.baseTexture!)).toBe(true);
     });
 
+    it.each([
+        ["data-link images", lettered, CACHE_CONFIG.MAX_DATA_LINK_MATERIALS + 1],
+        ["colors", colored, CACHE_CONFIG.MAX_MATERIALS + 1],
+    ])("should keep the material of every part drawn when more of them wear their own %s than the cache keeps", async (_name, look, count) => {
+        // Act
+        const drawn = await draw.drawAnyAsync({ entity: buildOf(Array.from({ length: count }, (_, at) => look(at))), options: options() });
+
+        // Assert
+        const worn = new Set(drawn.getChildMeshes(false).map(surface => surface.material));
+        expect(worn.size).toBe(count);
+        expect([...worn].filter(material => !scene.materials.includes(material!))).toStrictEqual([]);
+    });
+
+    it("should keep the materials of a shape still shown and of a part a rebuild keeps while the text drawn on another part changes more often than the cache keeps", async () => {
+        // Arrange
+        const shape = await draw.drawAnyAsync({ entity: { shape: shapeB, appearance: { maps: linked("SHAPE"), faces: [] } }, options: options() });
+        const shapeMaterial = surfaceOf(shape).material as BABYLON.PBRMetallicRoughnessMaterial;
+        let design = await draw.drawAnyAsync({ entity: buildOf([{ maps: linked("KEPT"), faces: [] }, lettered(0)]), options: options() });
+        const keptMaterial = surfaceOf(design).material as BABYLON.PBRMetallicRoughnessMaterial;
+
+        // Act
+        for (let edit = 1; edit <= CACHE_CONFIG.MAX_DATA_LINK_MATERIALS + 1; edit++) {
+            design = await draw.drawAnyAsync({ entity: buildOf([{ maps: linked("KEPT"), faces: [] }, lettered(edit)]), options: options(), babylonMesh: design });
+        }
+
+        // Assert
+        expect(surfaceOf(design).material === keptMaterial).toBe(true);
+        expect([shapeMaterial, keptMaterial].map(material => [scene.materials.includes(material), scene.textures.includes(material.baseTexture!)])).toStrictEqual([[true, true], [true, true]]);
+        expect(scene.materials.length).toBe(CACHE_CONFIG.MAX_DATA_LINK_MATERIALS);
+    });
+
     it("should forget the material of a data-link image once it is disposed elsewhere, so it holds no place among the kept ones", async () => {
         // Arrange
         const drawn = await draw.drawAnyAsync({ entity: { shape: shapeA, appearance: { maps: linked("QUFBQQ=="), faces: [] } }, options: options() });
         const material = surfaceOf(drawn).material as BABYLON.PBRMetallicRoughnessMaterial;
-        const kept = drawHelper["dataLinkMaterials"].size;
+        const kept = drawHelper["materialCache"]["dataLinked"].size;
 
         // Act
         material.dispose();
 
         // Assert
-        expect([kept, drawHelper["dataLinkMaterials"].size]).toStrictEqual([1, 0]);
+        expect([kept, drawHelper["materialCache"]["dataLinked"].size]).toStrictEqual([1, 0]);
     });
 
     it("should draw an image that fails to load as the stand-in of each slot it is in, each slot with a texture of its own", async () => {

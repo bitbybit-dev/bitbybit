@@ -110,6 +110,20 @@ describe("meshBuffersOf, the buffers a drawn mesh hands over", () => {
         }), { seed: SEED, numRuns: 200 });
     });
 
+    it("should list the buffers the coordinates of faces laid flat view, each once, and no shared one", () => {
+        // Arrange
+        const flat = new Float32Array(8);
+        const shared = new Float32Array(new SharedArrayBuffer(16));
+        const unwrapped = (uvs: Float32Array[]): Inputs.OCCT.UnwrappedFacesDto<Float32Array> => ({ faces: uvs.map((_uvs, index) => index), uvs, pieces: uvs.map(() => 0), pieceCount: 1, overlapping: [], seams: [], width: 1, height: 1 });
+
+        // Act
+        const handed = meshBuffersOf([{ faceList: [], edgeList: [], pointsList: [], unwraps: [unwrapped([flat.subarray(0, 4), flat.subarray(4)]), unwrapped([shared]), unwrapped([])] }]);
+
+        // Assert
+        expect(handed).toEqual([flat.buffer]);
+        expect(handed[0]).toBe(flat.buffer);
+    });
+
     it("should hand over nothing for meshes without faces", () => {
         expect(meshBuffersOf([{ faceList: [], edgeList: [], pointsList: [[0, 0, 0]] }, { faceList: [], edgeList: [], pointsList: [] }])).toEqual([]);
     });

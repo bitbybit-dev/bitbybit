@@ -2398,7 +2398,7 @@
             "additionalProperties": false
         },
         "DesignMapping": {
-            "description": "How a look's images are laid on its faces: `mode` is `auto`, `planar`, `box`, `cylindrical`,\n`spherical`, `surface`, `triplanar` or `uv`, as `mesh.mappedUvs` takes it, and `frame` is the frame\nits projections work in, which stays where it is when the part changes size; left out, the ground:\nnormal along Y and X along X. `align` names one edge of the part instead of a frame: the\nprojections then work in the frame at the edge's middle, its x axis along the edge and its normal\nthe normal there of the face the reference's first set finds the edge on, so a wood grain runs\nalong a board's long edge and follows it when the part changes. A part's look and its face entries\ntake `align`; a material's look, which many parts share, takes `frame` only, and a mapping takes\n`frame` or `align`, never both.",
+            "description": "How a look's images are laid on its faces: `mode` is `auto`, `planar`, `box`, `cylindrical`,\n`spherical`, `surface`, `triplanar` or `uv`, as `mesh.mappedUvs` takes it, or `unwrap`, which lays\nthe faces the look covers flat together, so an image runs on across every edge that is not cut.\n`seams` lists the edges to cut; left out, they are found, and an empty list cuts nothing. `frame`\nis the frame its projections work in, which stays where it is when the part changes size; left\nout, the ground: normal along Y and X along X. `align` names one edge of the part instead of a\nframe: the projections then work in the frame at the edge's middle, its x axis along the edge and\nits normal the normal there of the face the reference's first set finds the edge on, so a wood\ngrain runs along a board's long edge and follows it when the part changes. In the mode `unwrap`\nimages stand upright in the frame, and with `align` right along the edge. A part's look and its\nface entries take `align` and `seams`; a material's look, which many parts share, takes `frame`\nonly, and a mapping takes `frame` or `align`, never both, and `seams` only in the mode `unwrap`.",
             "type": "object",
             "properties": {
                 "mode": {
@@ -2411,6 +2411,7 @@
                         "spherical",
                         "surface",
                         "triplanar",
+                        "unwrap",
                         "uv"
                     ]
                 },
@@ -2419,6 +2420,12 @@
                 },
                 "align": {
                     "$ref": "#/$defs/DesignEdgeReference"
+                },
+                "seams": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignEdgeReference"
+                    }
                 }
             },
             "required": [
@@ -5801,7 +5808,7 @@
             "additionalProperties": false
         },
         "DesignSubdCage": {
-            "description": "A subdivision cage, as `subd.create` makes one, with numbers or expressions for its coordinates:\n`points`, and `faces` as positions in `points` running counterclockwise seen from outside, each\nface of three points or more. `pointIds` and `faceIds` name them (`p0`, `f0` and so on when left\nout), `creases` hold edges sharp, `corners` lists the ids of points the surface passes through,\n`tags` are named sets of face ids, and `symmetry` is carried along for the tools that edit the cage.",
+            "description": "A subdivision cage, as `subd.create` makes one, with numbers or expressions for its coordinates:\n`points`, and `faces` as positions in `points` running counterclockwise seen from outside, each\nface of three points or more. `pointIds` and `faceIds` name them (`p0`, `f0` and so on when left\nout), `creases` hold edges sharp, `corners` lists the ids of points the surface passes through,\n`tags` are named sets of face ids, `symmetry` is carried along for the tools that edit the cage,\nand `uvs` are its texture coordinates, as numbers, which the faces it makes carry for looks laid by\n`uv` mapping.",
             "type": "object",
             "properties": {
                 "points": {
@@ -5854,6 +5861,42 @@
                 },
                 "symmetry": {
                     "$ref": "#/$defs/DesignSubdSymmetry"
+                },
+                "uvs": {
+                    "type": "object",
+                    "properties": {
+                        "coordinates": {
+                            "description": "The coordinates as [u, v] pairs.",
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                    {
+                                        "type": "number"
+                                    },
+                                    {
+                                        "type": "number"
+                                    }
+                                ],
+                                "minItems": 2,
+                                "maxItems": 2
+                            }
+                        },
+                        "faces": {
+                            "description": "Each face as the positions of its corners' coordinates in `coordinates`, counted from 0, in\nthe order of the face's points. Left out, there is one coordinate per cage point, in the\norder of `points`, and the cage has no seams.",
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number"
+                                }
+                            }
+                        }
+                    },
+                    "required": [
+                        "coordinates"
+                    ],
+                    "additionalProperties": false
                 }
             },
             "required": [

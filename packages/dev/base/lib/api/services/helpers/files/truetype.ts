@@ -34,6 +34,7 @@ import {
     MOST_COMPONENT_DEPTH,
     MOST_GLYPH_PARTS,
     MOST_GLYPH_POINTS,
+    MOST_KEPT_POINTS,
     MOST_UNITS_PER_EM,
     ON_CURVE,
     OS2_CAP_HEIGHT_AT,
@@ -368,21 +369,28 @@ function contoursOf(font: TrueTypeFont, index: number, depth: number, composing:
     return count >= 0 ? simpleContours(data, count, composing) : compositeContours(font, data, depth, composing);
 }
 
-function advanceOf(font: TrueTypeFont, index: number): number {
+export function trueTypeAdvance(font: TrueTypeFont, index: number): number {
+    if (!Number.isInteger(index) || index < 0 || index >= font.glyphCount) {
+        throw new Error(`The font has no glyph ${index}; its glyphs run from 0 to ${font.glyphCount - 1}`);
+    }
     const hmtx = new FontBytes(font.bytes).part(font.tables.hmtx);
     return hmtx.u16(Math.min(index, font.metricsCount - 1) * LONG_METRIC_SIZE);
 }
 
 export function trueTypeGlyph(font: TrueTypeFont, index: number): TrueTypeGlyph {
-    if (!Number.isInteger(index) || index < 0 || index >= font.glyphCount) {
-        throw new Error(`The font has no glyph ${index}; its glyphs run from 0 to ${font.glyphCount - 1}`);
-    }
-    const known = font.glyphs.get(index);
+    const { kept } = font;
+    const known = kept.glyphs.get(index);
     if (known !== undefined) {
         return known;
     }
-    const glyph: TrueTypeGlyph = { advance: advanceOf(font, index), contours: contoursOf(font, index, 0, { points: 0, parts: 0 }) };
-    font.glyphs.set(index, glyph);
+    const composing: TrueTypeComposing = { points: 0, parts: 0 };
+    const glyph: TrueTypeGlyph = { advance: trueTypeAdvance(font, index), contours: contoursOf(font, index, 0, composing) };
+    if (kept.points + composing.points > MOST_KEPT_POINTS) {
+        kept.glyphs.clear();
+        kept.points = 0;
+    }
+    kept.glyphs.set(index, glyph);
+    kept.points += composing.points;
     return glyph;
 }
 
@@ -465,7 +473,7 @@ export function trueTypeFontOf(input: Uint8Array): TrueTypeFont {
         longOffsets: locaFormat === 1,
         tables: spans,
         characterMap: characterMapOf(file, table("cmap")),
-        glyphs: new Map<number, TrueTypeGlyph>(),
+        kept: { glyphs: new Map<number, TrueTypeGlyph>(), points: 0 },
     };
     return { ...font, capHeight: capHeightOf(font, tables.get("OS/2")) };
 }

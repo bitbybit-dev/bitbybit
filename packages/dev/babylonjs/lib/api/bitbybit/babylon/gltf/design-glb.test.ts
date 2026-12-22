@@ -119,4 +119,29 @@ describe("a design written as a glb file loads in Babylon's glTF loader", () => 
         expect([painted, turnedLook, reset]).toStrictEqual([["Plate", [1, 0, 0], -1], ["Oak", [1, 1, 1], 1], ["Oak", [1, 1, 1], 0]]);
         expect(rounded(wood.getVerticesData(BABYLON.VertexBuffer.UV2Kind)!)).toStrictEqual(rounded(lookUvsOf([{ look: turned, faces: [top] }], false)!));
     });
+
+    it("should show each variant's own decals and cut the others out whole, and bring the design's back", async () => {
+        // Arrange
+        const decal = (id: string, size: [number, number]) => ({ id, image: { url: OAK_URL }, faces: [0], frame: { origin: [5, 10, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number], direction: [1, 0, 0] as [number, number, number] }, size });
+        const variants: GlbDesignVariant[] = [{ name: "Race", parts: [{ id: "plate", appearance: { faces: [], decals: [{ ...decal("number", [6, 6]), opacity: 0.5 }] } }] }];
+        const container = await load({ ...bench, components: undefined, parts: [{ id: "plate", name: "Plate", appearance: { faces: [], decals: [decal("badge", [4, 2])] } }], variants });
+        const rootNode = container.meshes.find(mesh => mesh.name === "__root__")!;
+        const decals = container.meshes.filter(mesh => mesh.isVerticesDataPresent(BABYLON.VertexBuffer.UVKind));
+        const looks = (): [string, number, boolean][] => decals.map(mesh => {
+            const material = mesh.material as BABYLON.PBRMaterial;
+            return [material.name, material.alpha, material.needAlphaTestingForMesh(mesh) && material.alpha < material.alphaCutOff];
+        });
+
+        // Act
+        const own = looks();
+        service.selectMaterialVariant({ rootNode, variantName: "Race" });
+        const race = looks();
+        service.resetMaterialVariant({ rootNode });
+        const reset = looks();
+
+        // Assert
+        expect(own).toStrictEqual([["badge", 1, false], ["hidden decal", 0, true]]);
+        expect(race).toStrictEqual([["hidden decal", 0, true], ["number", 0.5, false]]);
+        expect(reset).toStrictEqual(own);
+    });
 });

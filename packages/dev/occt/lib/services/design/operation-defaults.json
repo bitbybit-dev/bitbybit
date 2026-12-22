@@ -624,6 +624,7 @@
   "shapes.shell.isClosed": {},
   "shapes.shell.sewFaces": {"tolerance":1e-7},
   "shapes.shell.sewFacesWithHistory": {"tolerance":1e-7},
+  "shapes.shell.unwrapSubd": {},
   "shapes.solid.createBox": {"width":1,"length":2,"height":3,"center":[0,0,0],"originOnCenter":true},
   "shapes.solid.createBoxFromCorner": {"width":1,"length":2,"height":3,"corner":[0,0,0]},
   "shapes.solid.createChristmasTreeSolid": {"height":6,"innerDist":1.5,"outerDist":3,"nrSkirts":5,"trunkHeight":1,"trunkWidth":1,"half":false,"rotation":0,"origin":[0,0,0],"direction":[0,1,0],"extrusionLengthFront":1,"extrusionLengthBack":0},

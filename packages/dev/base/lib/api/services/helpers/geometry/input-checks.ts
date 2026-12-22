@@ -3,9 +3,14 @@ import { InputError } from "../../../kernel-calls";
 import type { NumberLimits } from "../helper-types";
 import { isFrameShaped, isTriple, squareFrame, unitOf } from "./frame-axes";
 import { composed, isTransformMatrix } from "./matrices";
+import { POSITION_SIZE } from "./matrices.constants";
 
 type Point3 = Inputs.Base.Point3;
 type Vec3 = Inputs.Base.Vector3;
+
+const NORMALS_AND_POSITIONS = 2;
+
+export const propertyOf = (prefix: string, field: string): string => (prefix === "" ? field : prefix.slice(0, -1));
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
@@ -184,4 +189,16 @@ export const checkedTransformation = (value: unknown, property: string, atLeastO
         throw new InputError(`\`${shown}\` holds no matrix: it needs a matrix of 16 finite numbers, or a list of them.`, property);
     }
     return matrices;
+};
+
+export const checkedMapBuffer = (values: ArrayLike<number>, property: string, noun: string, pointCount: number, sampleCount: number, output: Float32Array | Float64Array | undefined): Float32Array | Float64Array => {
+    const needed = pointCount * POSITION_SIZE;
+    if (values === null || typeof values !== "object" || values.length < needed) {
+        throw new InputError(`\`${property}\` must hold the ${needed} numbers of the map's ${noun}, x, y and z of each.`, property);
+    }
+    const length = sampleCount * POSITION_SIZE * NORMALS_AND_POSITIONS;
+    if (output !== undefined && output.length < length) {
+        throw new InputError(`\`output\` holds ${output.length} numbers; the map's positions and normals need ${length}.`, "output");
+    }
+    return output ?? new Float64Array(length);
 };

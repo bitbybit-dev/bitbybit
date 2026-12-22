@@ -13,13 +13,15 @@ export const bezierSegments = (form: CurveForm): BezierSegment[] => {
         }
     }
     const split = refinedCurve(clamped, missing);
+    let from = 0;
     return grouped.knots.slice(0, -1).map((start, at) => {
         const end = grouped.knots[at + 1]!;
-        const from = at * degree * stride;
+        const points = split.points.slice(from, from + (degree + 1) * stride);
+        from += Math.max(grouped.multiplicities[at + 1]!, degree) * stride;
         return {
             start,
             end,
-            form: { degree, knots: fullKnots([start, end], [degree + 1, degree + 1]), points: split.points.slice(from, from + (degree + 1) * stride), stride },
+            form: { degree, knots: fullKnots([start, end], [degree + 1, degree + 1]), points, stride },
         };
     });
 };

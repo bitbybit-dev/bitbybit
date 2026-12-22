@@ -5,7 +5,7 @@ import { isFrameShaped, pointToWorld, squareFrame } from "@bitbybit-dev/base/lib
 import type { ShapeWithAppearance } from "./draw-appearance";
 import type { DrawableSheetPart } from "./draw-sheet-types";
 import { isDrawableSheetPart } from "./draw-sheet";
-import { isLookDecals, isLookMapping, isLookMaps } from "./draw-look-maps";
+import { isLookDecals, isLookMapping, isLookMaps, isLookUvPatches } from "./draw-look-maps-checks";
 
 /**
  * Base interface for draw options - engine-specific implementations extend this
@@ -381,7 +381,8 @@ export class DrawCore {
      * Whether the entity is a kernel shape with an appearance to draw it in: a `shape` the OCCT
      * kernel returned and, when given, an `appearance` whose `faces` and `edges` entries each list
      * integer indexes, with colors given as strings, images and their mapping as `isLookMaps`
-     * and `isLookMapping` ask and decals as `isLookDecals` asks. A shape with roles, such as a sheet metal part or
+     * and `isLookMapping` ask, decals as `isLookDecals` asks and texture coordinate patches as
+     * `isLookUvPatches` asks. A shape with roles, such as a sheet metal part or
      * a gear with its faces named, carries no appearance and is one too, so it draws as its `shape`.
      */
     detectShapeWithAppearance(entity: unknown): entity is ShapeWithAppearance {
@@ -662,7 +663,8 @@ function isAppearance(value: unknown): boolean {
         && (value["edgeColor"] === undefined || typeof value["edgeColor"] === "string")
         && isEntryList(value["faces"], isLookValues)
         && isEntryList(value["edges"], entry => entry["color"] === undefined || typeof entry["color"] === "string")
-        && (value["decals"] === undefined || isLookDecals(value["decals"]));
+        && (value["decals"] === undefined || isLookDecals(value["decals"]))
+        && (value["uvPatches"] === undefined || isLookUvPatches(value["uvPatches"]));
 }
 
 const TRANSFORM_MATRIX_SIZE = 16;

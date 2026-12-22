@@ -8,12 +8,13 @@ import * as Inputs from "../../api/inputs";
 import { release } from "../base/release";
 import type { BodyState, DesignRun } from "./state";
 import { bodyKey } from "./state";
-import { designFrameOf } from "./placement";
+import { designFrameOf, tripleOf } from "./placement";
 import { declaredValues, numberOf, parametersIn, propertyValue, textOf } from "./values";
 import { buildKeyOf, itemKeyOf, versionOf } from "./identity";
 import { DECAL_TEXT_DEFAULTS, DIMENSIONS, HEX_COLOR, MAP_STRENGTHS } from "./constants";
 import { builtSheetOf, gaugeOf } from "./sheet-features";
 import { isSheetStart } from "./sheet-kinds";
+import { laysImagesByUv, uvPatchesOf } from "./subd-uv-patches";
 import type { SheetStartFeature } from "./sheet-types";
 
 
@@ -157,11 +158,19 @@ function mapsOf(maps: Models.OCCT.DesignMaps, path: string, run: DesignRun): Mod
     return built;
 }
 
+function alignedFrame(align: Models.OCCT.DesignEdgeReference, mode: Models.OCCT.DesignMapping["mode"], body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
+    const frame = edgeFrame(align, body, path, run);
+    return mode === "unwrap"
+        ? { ...frame, normal: tripleOf(run.base.vector.cross({ first: frame.normal, second: frame.direction })) }
+        : frame;
+}
+
 function mappingOf(mapping: Models.OCCT.DesignMapping, path: string, run: DesignRun, ground: Inputs.Base.Frame | undefined, body: BodyState | undefined): Models.OCCT.DesignBuiltMapping {
     const frame = mapping.align !== undefined && body !== undefined
-        ? edgeFrame(mapping.align, body, pointer(path, "align"), run)
+        ? alignedFrame(mapping.align, mapping.mode, body, pointer(path, "align"), run)
         : mapping.frame === undefined ? ground : designFrameOf(mapping.frame, run.parameters, pointer(path, "frame"), run.base);
-    return { mode: mapping.mode, ...(frame === undefined ? {} : { frame }) };
+    const seams = mapping.seams === undefined || body === undefined ? undefined : mapping.seams.flatMap((reference, index) => resolveEdges(reference, contextOf(body, run), pointer(path, "seams", index)));
+    return { mode: mapping.mode, ...(frame === undefined ? {} : { frame }), ...(seams === undefined ? {} : { seams: [...new Set(seams)].sort((first, second) => first - second) }) };
 }
 
 function decalOf(decal: Models.OCCT.DesignDecal, path: string, body: BodyState, run: DesignRun): Models.OCCT.DesignBuiltDecal {
@@ -258,7 +267,9 @@ function appearanceOf(part: Models.OCCT.DesignPart, partPath: string, material: 
     });
     const merged: BuiltLook = { ...fromMaterial, ...fromPart };
     const look = withGroundMapping(merged, ground, merged.maps !== undefined || faces.some(face => face.material === undefined && face.maps !== undefined));
-    return { ...look, faces, ...(edgeEntries === undefined ? {} : { edges }), ...(decalEntries === undefined ? {} : { decals }) };
+    const built: Models.OCCT.DesignBuiltAppearance = { ...look, faces, ...(edgeEntries === undefined ? {} : { edges }), ...(decalEntries === undefined ? {} : { decals }) };
+    const uvPatches = laysImagesByUv(built) ? uvPatchesOf(body.names, run) : [];
+    return uvPatches.length === 0 ? built : { ...built, uvPatches };
 }
 
 function declaredParts(document: Models.OCCT.DesignPartDocument, run: DesignRun): Models.OCCT.DesignPart[] {

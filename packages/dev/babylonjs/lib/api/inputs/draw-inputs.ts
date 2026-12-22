@@ -2,6 +2,7 @@
 import type * as BABYLON from "@babylonjs/core";
 import * as Inputs from "./index";
 import { Base } from "./base-inputs";
+import { Draw as SharedDraw } from "@bitbybit-dev/core/lib/api/inputs";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 
 /**
@@ -11,6 +12,7 @@ import type * as Models from "@bitbybit-dev/core/lib/api/models";
  * in place instead of creating a second one, which is what makes animation cheap.
  */
 export namespace Draw {
+    export import Look = SharedDraw.Look;
 
     /**
      * The union of every option shape a draw call accepts. Which one applies depends on what is being
@@ -470,7 +472,7 @@ export namespace Draw {
         /**
          * Provide options without default values
          */
-        constructor(faceOpacity?: number, faceMaterial?: Base.Material, faceColour?: Base.Color, crossSectionColour?: Base.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base.Color, backFaceOpacity?: number, minSharpAngle?: number, look?: Models.OCCT.DesignBuiltAppearance, partLooks?: Inputs.Look.PartLookDto[]) {
+        constructor(faceOpacity?: number, faceMaterial?: Base.Material, faceColour?: Base.Color, crossSectionColour?: Base.Color, crossSectionWidth?: number, crossSectionOpacity?: number, computeNormals?: boolean, drawTwoSided?: boolean, backFaceColour?: Base.Color, backFaceOpacity?: number, minSharpAngle?: number, look?: Models.OCCT.DesignBuiltAppearance, partLooks?: Inputs.Draw.Look.PartLookDto[]) {
             if (faceOpacity !== undefined) { this.faceOpacity = faceOpacity; }
             if (faceMaterial !== undefined) { this.faceMaterial = faceMaterial; }
             if (faceColour !== undefined) { this.faceColour = faceColour; }
@@ -573,7 +575,7 @@ export namespace Draw {
          * @optional true
          * @beta
          */
-        partLooks?: Inputs.Look.PartLookDto[] | undefined;
+        partLooks?: Inputs.Draw.Look.PartLookDto[] | undefined;
     }
     /**
      * Built by `draw.optionsOcctShape` for OCCT shapes: meshing, which faces, edges, vertices and
