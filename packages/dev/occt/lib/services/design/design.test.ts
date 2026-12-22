@@ -1325,7 +1325,7 @@ describe("OCCT design documents", () => {
             expect(veneered!.faces[0]!.mapping).toEqual({ mode: "auto", frame: zGround });
         });
 
-        it("should report a size not above 0, a negative strength, an occlusion strength above 1 and a frame whose direction lies along its normal, and keep the material's look", () => {
+        it("should report a size not above 0, a negative strength, an occlusion strength above 1 and keep the material's look, and a frame whose direction lies along its normal, and lay the images without it", () => {
             // Arrange
             const check = { asset: "check" };
             const document: Document = {
@@ -1345,7 +1345,8 @@ describe("OCCT design documents", () => {
             const result = occt.design.build({ document });
 
             // Assert
-            expect(result.parts.slice(0, 4).map(part => part.appearance)).toEqual([0, 1, 2, 3].map(() => ({ color: "#808080", faces: [] })));
+            expect([0, 1, 3].map(index => result.parts[index]!.appearance)).toEqual([0, 1, 2].map(() => ({ color: "#808080", faces: [] })));
+            expect(result.parts[2]!.appearance).toEqual({ color: "#808080", maps: { size: [100, 100], baseColor: { url: "textures/check.png" } }, mapping: { mode: "planar" }, faces: [] });
             expect(result.parts[4]!.appearance!.maps!.normal).toEqual({ url: "textures/check.png", strength: 3 });
             expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([
                 ["/parts/0/appearance/maps/size/1", "a size is above 0, not 0"],

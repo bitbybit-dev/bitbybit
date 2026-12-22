@@ -51,7 +51,7 @@ function colourOf(value: Models.OCCT.DesignText, path: string, run: DesignRun): 
     return colour;
 }
 
-function lookOf(look: Look, path: string, run: DesignRun, ground: Inputs.Base.Frame | undefined, body?: BodyState): BuiltLook {
+function lookOf(look: Look, path: string, run: DesignRun, issues: Models.OCCT.DesignIssue[], ground: Inputs.Base.Frame | undefined, body?: BodyState): BuiltLook {
     const built: BuiltLook = {};
     for (const key of ["color", "edgeColor", "emissive"] as const) {
         const value = look[key];
@@ -76,7 +76,7 @@ function lookOf(look: Look, path: string, run: DesignRun, ground: Inputs.Base.Fr
         built.maps = mapsOf(look.maps, pointer(path, "maps"), run);
     }
     if (look.mapping !== undefined) {
-        built.mapping = mappingOf(look.mapping, pointer(path, "mapping"), run, ground, body);
+        built.mapping = mappingOf(look.mapping, pointer(path, "mapping"), run, issues, ground, body);
     }
     return built;
 }
@@ -165,11 +165,11 @@ function alignedFrame(align: Models.OCCT.DesignEdgeReference, mode: Models.OCCT.
         : frame;
 }
 
-function mappingOf(mapping: Models.OCCT.DesignMapping, path: string, run: DesignRun, ground: Inputs.Base.Frame | undefined, body: BodyState | undefined): Models.OCCT.DesignBuiltMapping {
-    const frame = mapping.align !== undefined && body !== undefined
+function mappingOf(mapping: Models.OCCT.DesignMapping, path: string, run: DesignRun, issues: Models.OCCT.DesignIssue[], ground: Inputs.Base.Frame | undefined, body: BodyState | undefined): Models.OCCT.DesignBuiltMapping {
+    const frame = attempt(issues, () => mapping.align !== undefined && body !== undefined
         ? alignedFrame(mapping.align, mapping.mode, body, pointer(path, "align"), run)
-        : mapping.frame === undefined ? ground : designFrameOf(mapping.frame, run.parameters, pointer(path, "frame"), run.base);
-    const seams = mapping.seams === undefined || body === undefined ? undefined : mapping.seams.flatMap((reference, index) => resolveEdges(reference, contextOf(body, run), pointer(path, "seams", index)));
+        : mapping.frame === undefined ? ground : designFrameOf(mapping.frame, run.parameters, pointer(path, "frame"), run.base)) ?? ground;
+    const seams = mapping.seams === undefined || body === undefined ? undefined : mapping.seams.flatMap((reference, index) => attempt(issues, () => resolveEdges(reference, contextOf(body, run), pointer(path, "seams", index))) ?? []);
     return { mode: mapping.mode, ...(frame === undefined ? {} : { frame }), ...(seams === undefined ? {} : { seams: [...new Set(seams)].sort((first, second) => first - second) }) };
 }
 
@@ -220,12 +220,12 @@ function materialOf(materials: Models.OCCT.DesignMaterial[], id: string, run: De
     };
 }
 
-function faceMaterialLookOf(value: Models.OCCT.DesignText, path: string, run: DesignRun, ground: Inputs.Base.Frame | undefined, worn: Set<number>): WornLook {
+function faceMaterialLookOf(value: Models.OCCT.DesignText, path: string, run: DesignRun, issues: Models.OCCT.DesignIssue[], ground: Inputs.Base.Frame | undefined, worn: Set<number>): WornLook {
     const id = materialIdOf(value, run.materials, path, run);
     const index = run.materials.findIndex(material => material.id === id);
     worn.add(index);
     const appearance = run.materials[index]!.appearance;
-    return { material: id, ...(appearance === undefined ? {} : lookOf(appearance, pointer("/materials", index, "appearance"), run, ground)) };
+    return { material: id, ...(appearance === undefined ? {} : lookOf(appearance, pointer("/materials", index, "appearance"), run, issues, ground)) };
 }
 
 function withGroundMapping<T extends BuiltLook>(look: T, ground: Inputs.Base.Frame | undefined, drawsImages: boolean): T {
@@ -236,17 +236,17 @@ function appearanceOf(part: Models.OCCT.DesignPart, partPath: string, material: 
     if (part.appearance === undefined && material?.appearance === undefined) {
         return undefined;
     }
-    const fromMaterial = material?.appearance === undefined ? {} : attempt(issues, () => lookOf(material.appearance!, pointer(materialPath, "appearance"), run, ground)) ?? {};
-    const fromPart = part.appearance === undefined ? {} : attempt(issues, () => lookOf(part.appearance!, pointer(partPath, "appearance"), run, ground, body)) ?? {};
+    const fromMaterial = material?.appearance === undefined ? {} : attempt(issues, () => lookOf(material.appearance!, pointer(materialPath, "appearance"), run, issues, ground)) ?? {};
+    const fromPart = part.appearance === undefined ? {} : attempt(issues, () => lookOf(part.appearance!, pointer(partPath, "appearance"), run, issues, ground, body)) ?? {};
     const context = contextOf(body, run);
     const faces = (part.appearance?.faces ?? []).flatMap((entry, index) => {
         const entryPath = pointer(partPath, "appearance", "faces", index);
         const resolved = attempt(issues, (): Models.OCCT.DesignBuiltFaceAppearance => {
             const indexes = resolveFaces(entry.faces, context, pointer(entryPath, "faces"));
             if (entry.material === undefined) {
-                return { indexes, ...lookOf(entry, entryPath, run, ground, body) };
+                return { indexes, ...lookOf(entry, entryPath, run, issues, ground, body) };
             }
-            const look = { ...faceMaterialLookOf(entry.material, pointer(entryPath, "material"), run, ground, worn), ...lookOf(entry, entryPath, run, ground, body) };
+            const look = { ...faceMaterialLookOf(entry.material, pointer(entryPath, "material"), run, issues, ground, worn), ...lookOf(entry, entryPath, run, issues, ground, body) };
             return { indexes, ...withGroundMapping(look, ground, look.maps !== undefined) };
         });
         return resolved === undefined ? [] : [resolved];
@@ -281,7 +281,8 @@ function declaredParts(document: Models.OCCT.DesignPartDocument, run: DesignRun)
  * appearance, its volume and, when its material has a density, its mass in kilograms. A part whose
  * body failed, waits for a script, or was lost when a feature that changes it was skipped is left out,
  * and why is added to `issues`, as is any property, material value, face look or edge colour that
- * could not be evaluated. A part whose body was suppressed, or made by a feature skipped because
+ * could not be evaluated. A look whose images are aligned to an edge or cut along seams that cannot be
+ * found keeps its colour, finish and images, laid without them. A part whose body was suppressed, or made by a feature skipped because
  * something it read was suppressed, is left out with no issue: that is an option switched off, not a
  * problem.
  */

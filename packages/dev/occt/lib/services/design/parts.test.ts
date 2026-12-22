@@ -123,7 +123,7 @@ describe("the looks of a design's parts", () => {
         expect(result.parts.map(part => rounded(part.appearance?.mapping?.frame)[1])).toEqual([[0, -1, 0], [0, 1, 0]]);
     });
 
-    it("should report an aligned mapping whose edge reference finds more than one edge, and keep the rest of the part's look out", () => {
+    it("should report an aligned mapping whose edge reference finds more than one edge, and lay the part's images in its mode without it", () => {
         // Arrange
         const document = plate([{ id: "plate", body: "plate", appearance: { color: "#8a5a3c", maps: MAPS, mapping: { mode: "planar", align: { between: [TOP, { of: "plate", role: "side" }], count: 4 } } } }]);
 
@@ -132,7 +132,21 @@ describe("the looks of a design's parts", () => {
 
         // Assert
         expect(result.issues.map(issue => [issue.path, issue.message])).toEqual([["/parts/0/appearance/mapping/align", "one edge is needed here, and the reference finds 4"]]);
-        expect(result.parts[0]?.appearance).toEqual({ faces: [] });
+        expect(result.parts[0]?.appearance).toMatchObject({ color: "#8a5a3c", maps: { size: [100, 100] }, mapping: { mode: "planar" }, faces: [] });
+        expect(result.parts[0]?.appearance?.mapping).toEqual({ mode: "planar" });
+    });
+
+    it("should keep a look and its other seams when one seam of its unwrap mapping finds other edges than it counts, and say which", () => {
+        // Arrange
+        const seams: Models.OCCT.DesignEdgeReference[] = [{ between: [TOP, RIGHT], count: 3 }, { between: [TOP, FRONT], count: 1 }];
+        const document = plate([{ id: "plate", body: "plate", appearance: { color: "#8a5a3c", roughness: 0.4, maps: MAPS, mapping: { mode: "unwrap", seams } } }]);
+
+        // Act
+        const result = occt.design.build({ document });
+
+        // Assert
+        expect(result.issues.map(issue => issue.path.startsWith("/parts/0/appearance/mapping/seams/0"))).toEqual([true]);
+        expect(result.parts[0]?.appearance).toMatchObject({ color: "#8a5a3c", roughness: 0.4, maps: { size: [100, 100] }, mapping: { mode: "unwrap", seams: [expect.any(Number)] } });
     });
 
     it("should number the edges an unwrap mapping cuts as the shape's edges are numbered, each once in ascending order, with hints to find them again, and give none it was not given", () => {
