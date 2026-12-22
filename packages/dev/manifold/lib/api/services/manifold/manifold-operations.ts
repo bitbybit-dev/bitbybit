@@ -1,9 +1,13 @@
 import * as Inputs from "../../inputs";
 import type * as Manifold3D from "manifold-3d";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
-import { resolveDto } from "@bitbybit-dev/base";
+import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { asNewOriginal } from "../as-new-original";
+import { mergeOpenEdges } from "../merge-open-edges";
 import { meshDataWithUvs, positionsOf, uvsOf } from "../mesh-data";
+import { expectFirstNormalChannel } from "../normal-channel";
+import { withTolerance } from "../solid-tolerance";
 
 /**
  * Changing Manifold solids beyond booleans: wrapping them in a convex hull, slicing and projecting
@@ -36,7 +40,7 @@ export class ManifoldOperations {
      * ```
      */
     hull(inputs: Inputs.Manifold.ManifoldDto<Manifold3D.Manifold>): Manifold3D.Manifold {
-        return inputs.manifold.hull();
+        return asNewOriginal(inputs.manifold.hull());
     }
 
     /**
@@ -54,7 +58,7 @@ export class ManifoldOperations {
      */
     hullPoints(inputs: Inputs.Manifold.HullPointsDto<(Inputs.Base.Point3 | Manifold3D.Manifold)[]>): Manifold3D.Manifold {
         const { Manifold } = this.manifold;
-        return Manifold.hull(inputs.points);
+        return asNewOriginal(Manifold.hull(inputs.points));
     }
 
     /**
@@ -112,7 +116,7 @@ export class ManifoldOperations {
      */
     setTolerance(inputs: Inputs.Manifold.ManifoldRefineToleranceDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ManifoldRefineToleranceDto, inputs) as Resolved.Manifold.ManifoldRefineToleranceDto<Manifold3D.Manifold>;
-        return resolved.manifold.setTolerance(resolved.tolerance);
+        return withTolerance(resolved.manifold, resolved.tolerance);
     }
 
     /**
@@ -195,8 +199,8 @@ export class ManifoldOperations {
     }
 
     /**
-     * Computes a normal for every vertex from the mesh and stores it in three property channels
-     * starting at `normalIdx`.
+     * Computes a normal for every vertex from the mesh and stores it in the first three property
+     * channels.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -212,7 +216,8 @@ export class ManifoldOperations {
      */
     calculateNormals(inputs: Inputs.Manifold.CalculateNormalsDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.CalculateNormalsDto, inputs) as Resolved.Manifold.CalculateNormalsDto<Manifold3D.Manifold>;
-        return resolved.manifold.calculateNormals(resolved.normalIdx, resolved.minSharpAngle);
+        expectFirstNormalChannel(resolved.normalIdx);
+        return resolved.manifold.calculateNormals(resolved.minSharpAngle);
     }
 
     /**
@@ -303,31 +308,38 @@ export class ManifoldOperations {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; `minSmoothness` above 0 rounds
-     * those a little, and 1 smooths everything. The geometry itself does not change until it is
-     * refined.
-     * @param inputs - The solid, the sharp angle in degrees and the smoothness of sharp edges
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
+     * geometry itself does not change until it is refined, and the result carries the normals used.
+     * @param inputs - The solid and the sharp angle in degrees
      * @returns The solid with smoothing tangents
      * @group adjustments
      * @shortname smooth out
      * @drawable true
      * @example
      * ```typescript
-     * const smoothed = await bitbybit.manifold.manifold.operations.smoothOut({ manifold: cube, minSharpAngle: 60, minSmoothness: 0 });
+     * const smoothed = await bitbybit.manifold.manifold.operations.smoothOut({ manifold: cube, minSharpAngle: 60 });
      * const rounded = await bitbybit.manifold.manifold.operations.refineToLength({ manifold: smoothed, length: 0.5 });
      * ```
      */
     smoothOut(inputs: Inputs.Manifold.ManifoldSmoothOutDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ManifoldSmoothOutDto, inputs) as Resolved.Manifold.ManifoldSmoothOutDto<Manifold3D.Manifold>;
-        return resolved.manifold.smoothOut(resolved.minSharpAngle, resolved.minSmoothness);
+        if (resolved.minSmoothness > 0) {
+            throw new InputError(`Manifold no longer rounds the edges it keeps sharp, so minSmoothness must be 0, got ${resolved.minSmoothness}; raise minSharpAngle to smooth more edges`, "minSmoothness");
+        }
+        const shaded = resolved.manifold.calculateNormals(resolved.minSharpAngle);
+        try {
+            return shaded.smoothByNormals();
+        } finally {
+            shaded.delete();
+        }
     }
 
     /**
      * Marks a solid for smoothing using the normals stored in its vertex properties, so a later
      * `refine` or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * `normalIdx` is the first of the three normal channels, as `calculateNormals` stores them;
-     * where the normals on a vertex disagree the edge stays sharp.
+     * It reads the first three channels, where `calculateNormals` stores them; where the normals on a
+     * vertex disagree the edge stays sharp.
      * @param inputs - The solid and the first normal channel
      * @returns The solid with smoothing tangents
      * @group adjustments
@@ -340,7 +352,8 @@ export class ManifoldOperations {
      */
     smoothByNormals(inputs: Inputs.Manifold.ManifoldSmoothByNormalsDto<Manifold3D.Manifold>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ManifoldSmoothByNormalsDto, inputs) as Resolved.Manifold.ManifoldSmoothByNormalsDto<Manifold3D.Manifold>;
-        return resolved.manifold.smoothByNormals(resolved.normalIdx);
+        expectFirstNormalChannel(resolved.normalIdx);
+        return resolved.manifold.smoothByNormals();
     }
 
     /**
@@ -424,9 +437,8 @@ export class ManifoldOperations {
             runOriginalID: source.runOriginalID,
             runTransform: source.runTransform,
             faceID: source.faceID,
-            tolerance: source.tolerance,
         });
-        mesh.merge();
+        mergeOpenEdges(mesh);
         return new this.manifold.Manifold(mesh);
     }
 }

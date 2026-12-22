@@ -24,10 +24,11 @@ root by transforming its node's solid with the root's matrix.
 - **A compound is a union.** `Manifold.union` of its parts, since the kernel's own compose joins
   overlapping parts anyway, and a `union` node is the same call; an `intersection` is
   `Manifold.intersection`. A `voids` node subtracts the union of its `openings` from its `host` solid.
-- **A cut reaches through within the recipe's tolerance.** The kernel's booleans are exact, so an
-  opening that rounding left 1e-11 short of its wall's face leaves a skin that thin over the window,
-  where the recipe means a hole, and one whose sill rounding left just above the wall's bottom leaves
-  a sliver under the door. The exact kernel avoids both by cutting fuzzily; Manifold has no fuzzy
+- **A cut reaches through within the recipe's tolerance.** The kernel's booleans take
+  coordinates nearer than a solid's precision (about 1.2e-7 of its size) as equal and are exact beyond
+  it, so an opening a little further short of its wall's face leaves a skin that thin over the window,
+  where the recipe means a hole, and one whose sill ends as little above the wall's bottom leaves a
+  sliver under the door. The exact kernel avoids both by cutting fuzzily; Manifold has no fuzzy
   boolean, so before each cut the tool is compared with the outline of the solid it cuts
   (`recipe-reach.ts`): its bounding box, and its faces, read once from its mesh. Two rules reach a
   tool through:
@@ -62,7 +63,7 @@ root by transforming its node's solid with the root's matrix.
     for it, deleted with the outline (`releaseOutline`), because a `difference` deletes each step's
     solid while the outline read before the step is still in use. The points stay the
     test of lying on the solid, and the slice only refuses: checking the points' area exactly
-    (Clipper, `CrossSection`) refuses faces that run partly over air, which the points pass and which
+    (`CrossSection`) refuses faces that run partly over air, which the points pass and which
     moving out only clears, and accepting every face with nothing beyond it moved faces over air
     too, whose corners then flipped the faces beside them into sheets on the IFC corpus. Faces of the
     solid on a side of its box that the tool's box already reaches are left to the first rule.
@@ -96,11 +97,10 @@ root by transforming its node's solid with the root's matrix.
   part by part and each part reached on its own, so a part falling short of a face is reached though
   another part runs past it; a tool of more than 64 parts, which a shared compound nested in itself
   reaches in a few steps, is reached as a whole. Any tool takes it - a prism, a triangle mesh, a
-  turn - and no extrusion is made again, which would leave one of manifold-3d's vectors alive per
-  call. Every other side stays where it is drawn: a niche keeps its depth, an opening inside a wall
+  turn - and no extrusion is made again. Every other side stays where it is drawn: a niche keeps its depth, an opening inside a wall
   its outline, the thin strips beside it their volume.
 
-  manifold-3d hands a mesh out in 32-bit floats only. The solid's mesh, which only finds its faces,
+  The meshes are read in 32-bit floats (`getMesh`). The solid's mesh, which only finds its faces,
   is read moved by the centre of its box, which keeps the rounding to its size rather than its
   distance from the origin: a face comes to within about sixty billionths of the solid's size, which
   reaches the tolerance only for a solid some 170 m across at the finest IFC precision (0.01 mm). A
@@ -110,9 +110,9 @@ root by transforming its node's solid with the root's matrix.
   centre, only when a face of the solid off the box sides it reaches lies near it, and its faces are
   judged only when one of its triangles is flush with one. Where faces are reached, the corners'
   moves are worked out again from the full-precision positions that the one `warpBatch` writing them
-  hands over, in the order `getMesh` lists them, with the corner planes already chosen; a separate
-  full-precision read would cost a second warp, and manifold-3d compiles a small WebAssembly module
-  for every warp callback, which is most of what a warp costs. Measured in CPU time against cuts that
+  hands over, in the order `getMesh` lists them, with the corner planes already chosen, so there
+  is one warp for each tool: manifold-3d compiles a small WebAssembly module for every warp callback,
+  which is most of what a warp costs. Measured in CPU time against cuts that
   reach only the sides of the host's box, the slowest IFC files of the corpus build 1 to 10 % slower,
   a plain wall with windows as fast, and a 90,000-triangle mesh with hundreds of openings about a
   fifth slower. What the reach
@@ -185,7 +185,7 @@ recipe's (affine, not flattening, mirroring all or none) and lofts each cross-se
 radius, in enough segments to keep each within `2 pi / circularSegments` of a turn, and places the
 cross-section along it with base's sweep frames: tangents that halve each corner, X axes carried
 along the path without twisting (from `xDirection` when given), and a corner frame stretched by the
-mitre so the solid keeps its width through it. Both return the kernel's manifold, built by `ofMesh`.
+mitre so the solid keeps its width through it. Both return the kernel's manifold, built by `manifoldOfMesh`.
 
 ## Drawing
 
@@ -196,11 +196,10 @@ box keeps its edges. The angle is the drawing option `minSharpAngle` (40 degrees
 `computeNormals` is true, its default, and 0 when it is false, which shades every face flat by the
 same path. The mesh comes back with six properties per vertex, the normal after the position.
 
-The kernel's own `calculateNormals` is not used for drawing. On a solid built after many others, as a
-recipe builds a whole building, its normals came back attached to the wrong vertices when read with a
-plain `getMesh()`, and `getMesh` with a normal index (meant for normals the input meshes carried, turned
-with each run's transform) wrote past its buffers and corrupted the kernel's memory. Neither happened on
-a solid built alone, which is why the tests build a recipe's solid and a moved and turned one.
+The kernel's own `calculateNormals` is not used for drawing. In manifold-3d 3.5, on a solid built after
+many others, as a recipe builds a whole building, its normals came back attached to the wrong vertices.
+It did not happen on a solid built alone, which is why the tests build a recipe's solid and a moved and
+turned one.
 
 The renderers read the mesh through core's `manifoldMeshAttributes`, one path for all three: the
 worker's normals when a vertex carries six properties, otherwise `creasedMesh` with the same angle on
@@ -216,11 +215,9 @@ shares it; the service holds no state of its own beyond the kernel it wraps.
 
 Every test runs with the kernel ledger (`lib/api/__test__/kernel-ledger.setup.ts`, the root
 `scripts/README.md`): each outermost call through the service tree is checked for kernel objects it
-made and left alive outside its answer. manifold-3d's own JavaScript leaks some of the vectors it
-converts arrays through (`toPolygons` never deletes each polygon's vector, `extrude` and `revolve`
-never delete the polygons they read, `triangulate` never deletes its result). The ledger tells those
-apart by where they were made, not by their class: an object manifold-3d's own script made and no
-call from our code returned is the library's, counted apart and bounded per call and per class in
-`scripts/kernel-ledger.allow.json` (`foreign`), and anything else left alive is the call's. `extrude` translates
-a centred solid itself, because the library's centring leaves the uncentred solid behind.
+made and left alive outside its answer. The ledger tells an object the kernel library leaks from one
+of ours by where it was made, not by its class: an object manifold-3d's own script made and no call
+from our code returned is the library's, counted apart and bounded per call and per class in
+`scripts/kernel-ledger.allow.json` (`foreign`, empty since manifold-3d 4 deletes the vectors it
+converts arrays through), and anything else left alive is the call's.
 `kernel-lifetimes.test.ts` names the cases one at a time through `ledgerRun`.

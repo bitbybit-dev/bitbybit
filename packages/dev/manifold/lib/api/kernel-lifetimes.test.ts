@@ -148,7 +148,7 @@ describe("Manifold kernel object lifetimes", () => {
         });
     });
 
-    it("should count the solid it builds from a mesh among what the call made, so a leak of it would show", () => {
+    it("should count the solid it builds from a mesh and the one it cleans of degenerate triangles among what the call made, so a leak of either would show", () => {
         // Arrange
         const source = cube();
         const mesh = source.getMesh();
@@ -158,7 +158,7 @@ describe("Manifold kernel object lifetimes", () => {
         const run = ledgerRun(() => manifold.manifold.shapes.manifoldFromMesh({ mesh }));
 
         // Assert
-        expect([run.made, namesOf(run.leaked)]).toEqual([1, []]);
+        expect([run.made, namesOf(run.leaked)]).toEqual([2, []]);
         (run.result as Manifold3D.Manifold).delete();
     });
 
@@ -248,7 +248,7 @@ describe("the kernel ledger on what the library's own code makes", () => {
         run.result?.delete();
     });
 
-    it("should judge a vector a public call's own code drops as left alive, and count the vector the library's code drops apart, as the library's", () => {
+    it("should judge a vector a public call's own code drops as left alive, and find nothing the library's code dropped", () => {
         // Arrange
         const Vector = vectorClassOf(wasm);
         const square = manifold.crossSection.shapes.square({ center: false, size: 2 });
@@ -265,12 +265,12 @@ describe("the kernel ledger on what the library's own code makes", () => {
 
         // Assert
         const tally = judged.get("crossSection.crossSectionToPolygons")?.ok;
-        expect([tally?.leakedCalls, tally?.leaked, tally?.foreignCalls, tally?.foreign]).toEqual([1, { Vector_vec2: 1 }, 1, { Vector_vec2: 1 }]);
+        expect([tally?.leakedCalls, tally?.leaked, tally?.foreignCalls, tally?.foreign]).toEqual([1, { Vector_vec2: 1 }, 0, {}]);
         dropped.forEach(handle => handle.delete());
         square.delete();
     });
 
-    it("should keep the most of each class one call of a path left beside the totals of all its calls", () => {
+    it("should find nothing the library's code left behind when it hands sections over as polygons", () => {
         // Arrange
         const one = manifold.crossSection.shapes.square({ center: false, size: 2 });
         const two = new wasm.CrossSection(TWO_APART_SQUARES);
@@ -283,7 +283,7 @@ describe("the kernel ledger on what the library's own code makes", () => {
 
         // Assert
         const tally = judged.get("crossSection.crossSectionToPolygons")?.ok;
-        expect([tally?.foreignCalls, tally?.foreign, tally?.foreignMost]).toEqual([2, { Vector_vec2: 3 }, { Vector_vec2: 2 }]);
+        expect([tally?.foreignCalls, tally?.foreign, tally?.foreignMost]).toEqual([0, {}, {}]);
         one.delete();
         two.delete();
     });

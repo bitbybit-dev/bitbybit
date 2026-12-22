@@ -107,7 +107,7 @@
     },
     "type": "module",
     "dependencies": {
-        "manifold-3d": "3.5.4",
+        "manifold-3d": "4.0.0",
         "@bitbybit-dev/base": "1.8.3"
     },
     "devDependencies": {

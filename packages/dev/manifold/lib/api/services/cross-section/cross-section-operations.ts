@@ -6,6 +6,7 @@ import { isTransformMatrix, linearDeterminant } from "@bitbybit-dev/base/lib/api
 import { pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/paths";
 import type * as Resolved from "../../resolved-inputs";
 import { loftMesh } from "../recipes/recipe-loft";
+import { asNewOriginal } from "../as-new-original";
 import { manifoldOfMesh } from "../manifold-of-mesh";
 import type { ProfileRings } from "../recipes/recipe-types";
 import { DEGENERATE_DETERMINANT, FULL_TURN, MIN_CIRCLE_SIDES, MIN_LOFT_FRAMES, NO_DIRECTION } from "./cross-section.constants";
@@ -68,13 +69,7 @@ export class CrossSectionOperations {
      */
     extrude(inputs: Inputs.Manifold.ExtrudeDto<Manifold3D.CrossSection>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.ExtrudeDto, inputs) as Resolved.Manifold.ExtrudeDto<Manifold3D.CrossSection>;
-        const extruded = resolved.crossSection.extrude(resolved.height, resolved.nDivisions, resolved.twistDegrees, [resolved.scaleTopX, resolved.scaleTopY], false);
-        if (!resolved.center) {
-            return extruded;
-        }
-        const centred = extruded.translate([0, 0, -resolved.height / 2]);
-        extruded.delete();
-        return centred;
+        return asNewOriginal(resolved.crossSection.extrude(resolved.height, resolved.nDivisions, resolved.twistDegrees, [resolved.scaleTopX, resolved.scaleTopY], resolved.center));
     }
 
     /**
@@ -96,7 +91,8 @@ export class CrossSectionOperations {
      */
     revolve(inputs: Inputs.Manifold.RevolveDto<Manifold3D.CrossSection>): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.RevolveDto, inputs) as Resolved.Manifold.RevolveDto<Manifold3D.CrossSection>;
-        const res = resolved.crossSection.revolve(resolved.circularSegments, resolved.revolveDegrees);
+        const quality = this.manifold.forDivisions(resolved.circularSegments, resolved.revolveDegrees);
+        const res = asNewOriginal(resolved.crossSection.revolve(quality, resolved.revolveDegrees));
         if (!resolved.matchProfile) {
             return res;
         }
@@ -141,7 +137,7 @@ export class CrossSectionOperations {
             throw new InputError(`A loft needs one cross-section, or one for each of its ${frames.length} frames`, "crossSections");
         }
         const sections: ProfileRings[] = crossSections.map((crossSection) => crossSection.toPolygons());
-        return manifoldOfMesh(this.manifold, loftMesh(this.manifold, sections, Float64Array.from(frames.flat()), undefined, "The loft"));
+        return asNewOriginal(manifoldOfMesh(this.manifold, loftMesh(this.manifold, sections, Float64Array.from(frames.flat()), undefined, "The loft")));
     }
 
     /**
@@ -196,7 +192,7 @@ export class CrossSectionOperations {
      */
     offset(inputs: Inputs.Manifold.OffsetDto<Manifold3D.CrossSection>): Manifold3D.CrossSection {
         const resolved = resolveDto(Inputs.Manifold.OffsetDto, inputs) as Resolved.Manifold.OffsetDto<Manifold3D.CrossSection>;
-        return resolved.crossSection.offset(resolved.delta, resolved.joinType as Manifold3D.JoinType, resolved.miterLimit, resolved.circularSegments);
+        return resolved.crossSection.offset(resolved.delta, resolved.joinType, resolved.miterLimit, resolved.circularSegments);
     }
 
     /**
@@ -245,7 +241,7 @@ export class CrossSectionOperations {
                 builtFromPolygons.push(section);
                 return section;
             });
-            return CrossSection.compose(sections);
+            return CrossSection.union(sections);
         } finally {
             builtFromPolygons.forEach((section) => section.delete());
         }

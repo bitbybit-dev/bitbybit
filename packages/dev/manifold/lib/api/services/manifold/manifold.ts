@@ -1,4 +1,5 @@
 import type * as Manifold3D from "manifold-3d";
+import { expectFirstNormalChannel } from "../normal-channel";
 import { ManifoldShapes } from "./manifold-shapes";
 import { ManifoldBooleans } from "./manifold-booleans";
 import { ManifoldOperations } from "./manifold-operations";
@@ -49,7 +50,8 @@ export class Manifold {
      * ```
      */
     manifoldToMesh(inputs: Inputs.Manifold.ManifoldToMeshDto<Manifold3D.Manifold>): Manifold3D.Mesh {
-        return inputs.manifold.getMesh(inputs.normalIdx);
+        expectFirstNormalChannel(inputs.normalIdx);
+        return inputs.manifold.getMesh();
     }
 
     /**

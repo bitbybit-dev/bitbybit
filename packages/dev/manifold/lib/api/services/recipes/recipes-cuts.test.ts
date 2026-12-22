@@ -1178,6 +1178,7 @@ describe("ManifoldRecipes.build and cuts that end within the recipe's tolerance 
         const openingInsideTheSlab = 200 * ((800 - 600 + (1000 - 600)) / 2);
         const keptOutline = 8500 + 200 + 500 + 200 + 400 + 200 + 200 + 200 + 300 * Math.SQRT2 + 7500 + 7500 + 8000;
         const depth = 350;
+        const genusOfTwoSolidsMeetingAlongALine = -1;
         const nodes: Base.RecipeNode[] = [
             { op: "polygon", points: [0, 24], holes: [] },
             { op: "extrude", profile: 0, direction: [0, 0, 1], depth },
@@ -1190,7 +1191,7 @@ describe("ManifoldRecipes.build and cuts that end within the recipe's tolerance 
         const [slab] = built(recipeOf(nodes, [4], [...notchedSlab, ...opening]));
 
         // Assert
-        expect(slab?.genus).toBe(0);
+        expect(slab?.genus).toBe(genusOfTwoSolidsMeetingAlongALine);
         expect(slab?.volume).toBeCloseTo((slabArea - openingInsideTheSlab) * depth, 0);
         expect(slab?.area).toBeCloseTo(2 * (slabArea - openingInsideTheSlab) + keptOutline * depth, 0);
     });

@@ -2,6 +2,7 @@ import * as Inputs from "../../inputs/manifold-inputs";
 import type * as Manifold3D from "manifold-3d";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { asNewOriginal } from "../as-new-original";
 import { manifoldOfMesh } from "../manifold-of-mesh";
 
 const VERTEX_MERGE_TOLERANCE = 1e-7;
@@ -39,7 +40,9 @@ export class ManifoldShapes {
      * ```
      */
     manifoldFromMesh(inputs: Inputs.Manifold.CreateFromMeshDto): Manifold3D.Manifold {
-        return manifoldOfMesh(this.manifold, inputs.mesh as Manifold3D.Mesh);
+        const mesh = inputs.mesh as Manifold3D.Mesh;
+        const solid = manifoldOfMesh(this.manifold, mesh);
+        return mesh.runOriginalID?.length ? solid : asNewOriginal(solid);
     }
 
     /**
@@ -107,7 +110,7 @@ export class ManifoldShapes {
         meshDto.vertProperties = vertProperties;
         meshDto.triVerts = triVerts;
 
-        return manifoldOfMesh(this.manifold, meshDto as Manifold3D.Mesh);
+        return asNewOriginal(manifoldOfMesh(this.manifold, meshDto as Manifold3D.Mesh));
     }
 
     /**
@@ -128,7 +131,7 @@ export class ManifoldShapes {
     cube(inputs: Inputs.Manifold.CubeDto): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.CubeDto, inputs) as Resolved.Manifold.CubeDto;
         const { Manifold } = this.manifold;
-        return Manifold.cube(resolved.size, resolved.center);
+        return asNewOriginal(Manifold.cube(resolved.size, resolved.center));
     }
 
     /**
@@ -149,7 +152,7 @@ export class ManifoldShapes {
     sphere(inputs: Inputs.Manifold.SphereDto): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.SphereDto, inputs) as Resolved.Manifold.SphereDto;
         const { Manifold } = this.manifold;
-        return Manifold.sphere(resolved.radius, resolved.circularSegments);
+        return asNewOriginal(Manifold.sphere(resolved.radius, resolved.circularSegments));
     }
 
     /**
@@ -166,7 +169,7 @@ export class ManifoldShapes {
      */
     tetrahedron(): Manifold3D.Manifold {
         const { Manifold } = this.manifold;
-        return Manifold.tetrahedron();
+        return asNewOriginal(Manifold.tetrahedron());
     }
 
     /**
@@ -189,7 +192,7 @@ export class ManifoldShapes {
     cylinder(inputs: Inputs.Manifold.CylinderDto): Manifold3D.Manifold {
         const resolved = resolveDto(Inputs.Manifold.CylinderDto, inputs) as Resolved.Manifold.CylinderDto;
         const { Manifold } = this.manifold;
-        return Manifold.cylinder(resolved.height, resolved.radiusLow, resolved.radiusHigh, resolved.circularSegments, resolved.center);
+        return asNewOriginal(Manifold.cylinder(resolved.height, resolved.radiusLow, resolved.radiusHigh, resolved.circularSegments, resolved.center));
     }
 
 }

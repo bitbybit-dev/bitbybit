@@ -27,11 +27,11 @@ export class CalculateNormalsDto<T> {
      */
     manifold!: T;
     /**
-     * The property channel that receives the X of each normal; Y and Z follow in the next two, and
-     * channels are added as needed.
+     * The property channel that receives the X of each normal; Y and Z follow in the next two.
+     * Normals always start at the first channel, so only 0 is allowed.
      * @default 0
      * @minimum 0
-     * @maximum Infinity
+     * @maximum 0
      * @step 1
      */
     normalIdx?: number | undefined = 0;

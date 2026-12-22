@@ -74,12 +74,12 @@ describe("the mesh services", () => {
     });
 
     describe("transform", () => {
-        it("should read the placement of a run out of the mesh's own window on it", () => {
+        it("should give the identity for a run whose mesh carries no placement", () => {
             // Act
             const transform = manifold.mesh.evaluate.transform(new Inputs.Manifold.MeshTriangleRunIndexDto(mesh, 0));
 
             // Assert
-            expect(transform.filter((value) => value !== undefined)).toEqual([1]);
+            expect(transform).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
         });
     });
 

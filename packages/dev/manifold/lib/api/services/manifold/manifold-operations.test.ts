@@ -136,6 +136,31 @@ describe("ManifoldOperations", () => {
             // Assert
             expect(manifold.manifold.evaluate.tolerance(new Inputs.Manifold.ManifoldDto(loosened))).toBeCloseTo(0.1, 6);
         });
+
+        it("should drop the detail finer than a tolerance it raises, and keep every triangle when it lowers one", () => {
+            // Arrange
+            const sphere = manifold.manifold.shapes.sphere(new Inputs.Manifold.SphereDto(1, 128));
+
+            // Act
+            const coarser = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(sphere, 0.05));
+            const finer = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(sphere, 1e-9));
+
+            // Assert
+            expect(trianglesOf(coarser)).toBeLessThan(trianglesOf(sphere) / 4);
+            expect(trianglesOf(finer)).toBe(trianglesOf(sphere));
+        });
+
+        it("should give back an empty solid as it is", () => {
+            // Arrange
+            const empty = manifold.manifold.booleans.subtract(new Inputs.Manifold.TwoManifoldsDto(cube, cube));
+
+            // Act
+            const loosened = manifold.manifold.operations.setTolerance(new Inputs.Manifold.ManifoldRefineToleranceDto(empty, 0.1));
+
+            // Assert
+            expect(manifold.manifold.evaluate.isEmpty(new Inputs.Manifold.ManifoldDto(loosened))).toBe(true);
+            expect(manifold.manifold.evaluate.tolerance(new Inputs.Manifold.ManifoldDto(loosened))).toBe(0);
+        });
     });
 
     describe("refineToTolerance", () => {
@@ -171,6 +196,14 @@ describe("ManifoldOperations", () => {
             // Assert
             expect(manifold.manifold.evaluate.numProp(new Inputs.Manifold.ManifoldDto(withNormals))).toBeGreaterThanOrEqual(3);
         });
+
+        it("should refuse a normal channel other than the first, naming the option", () => {
+            // Act
+            const storing = (): unknown => manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, 2, 60));
+
+            // Assert
+            expect(storing).toThrow("normalIdx must be 0, got 2");
+        });
     });
 
     describe("calculateCurvature", () => {
@@ -190,6 +223,21 @@ describe("ManifoldOperations", () => {
 
             // Assert
             expect(volumeOf(smoothed)).toBeCloseTo(CUBE_VOLUME, 5);
+        });
+    });
+
+    describe("smoothOut on edges the angle lets through", () => {
+        it("should round a cube outwards once it is refined, and refuse a smoothness of sharp edges, naming the option", () => {
+            // Arrange
+            const smoothed = manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(cube, 180, 0));
+
+            // Act
+            const refined = manifold.manifold.operations.refine(new Inputs.Manifold.ManifoldRefineDto(smoothed, 8));
+            const rounding = (): unknown => manifold.manifold.operations.smoothOut(new Inputs.Manifold.ManifoldSmoothOutDto(cube, 60, 0.5));
+
+            // Assert
+            expect(volumeOf(refined)).toBeGreaterThan(CUBE_VOLUME * 1.1);
+            expect(rounding).toThrow("minSmoothness must be 0, got 0.5");
         });
     });
 

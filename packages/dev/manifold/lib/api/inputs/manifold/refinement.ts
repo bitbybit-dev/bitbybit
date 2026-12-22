@@ -78,11 +78,11 @@ export class ManifoldSmoothByNormalsDto<T> {
      */
     manifold!: T;
     /**
-     * The first of the three property channels holding the normals; the solid must have at least
-     * that many plus three.
+     * The first of the three property channels holding the normals. Normals always start at the
+     * first channel, so only 0 is allowed.
      * @default 0
      * @minimum 0
-     * @maximum Infinity
+     * @maximum 0
      * @step 1
      */
     normalIdx?: number | undefined = 0;
@@ -224,10 +224,11 @@ export class ManifoldSmoothOutDto<T> {
      */
     minSharpAngle?: number | undefined = 60;
     /**
-     * How much the sharp edges are rounded, from 0 for a hard edge to 1 for fully smooth.
+     * How much the sharp edges are rounded. Kept edges are always hard, so only 0 is allowed; raise
+     * `minSharpAngle` to smooth more edges.
      * @default 0
      * @minimum 0
-     * @maximum 1
+     * @maximum 0
      * @step 0.1
      */
     minSmoothness?: number | undefined = 0;

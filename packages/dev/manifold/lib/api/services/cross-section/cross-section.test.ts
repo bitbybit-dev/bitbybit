@@ -166,6 +166,26 @@ describe("ManifoldCrossSection", () => {
         });
     });
 
+    describe("shapes.create and the regions its fill rule keeps", () => {
+        const outer: Inputs.Base.Vector2[] = [[0, 0], [4, 0], [4, 4], [0, 4]];
+        const inner: Inputs.Base.Vector2[] = [[1, 1], [3, 1], [3, 3], [1, 3]];
+
+        it.each([
+            [Inputs.Manifold.fillRuleEnum.evenOdd, "a ring", [outer, inner], 12],
+            [Inputs.Manifold.fillRuleEnum.nonZero, "the whole square, whichever way it runs", [[...outer].reverse()], 16],
+            [Inputs.Manifold.fillRuleEnum.positive, "nothing of a clockwise square", [[...outer].reverse()], 0],
+            [Inputs.Manifold.fillRuleEnum.positive, "a square and a second one inside it as one", [outer, inner], 16],
+            [Inputs.Manifold.fillRuleEnum.negative, "a clockwise square", [[...outer].reverse()], 16],
+            [Inputs.Manifold.fillRuleEnum.negative, "nothing of a counterclockwise square", [outer], 0],
+        ])("should keep with %s %s", (fillRule, _kept, polygons, area) => {
+            // Act
+            const section = manifold.crossSection.shapes.create(new Inputs.Manifold.CreateContourSectionDto(polygons, fillRule));
+
+            // Assert
+            expect(manifold.crossSection.evaluate.area(new Inputs.Manifold.CrossSectionDto(section))).toBeCloseTo(area, 6);
+        });
+    });
+
     describe("crossSectionFromPoints", () => {
         it("should close a section through the points it was given", () => {
             // Arrange
@@ -382,6 +402,19 @@ describe("ManifoldCrossSection", () => {
 
             // Assert
             expect(manifold.manifold.evaluate.volume(new Inputs.Manifold.ManifoldDto(solid))).toBeGreaterThan(0);
+        });
+
+        it("should divide a partial turn into as many steps as it was asked for", () => {
+            // Arrange
+            const away = manifold.crossSection.transforms.translate(new Inputs.Manifold.TranslateCrossSectionDto(manifold.crossSection.shapes.square(new Inputs.Manifold.SquareDto(false, 1)), [2, 0]));
+            const steps = 6;
+            const verticesPerProfile = 4;
+
+            // Act
+            const quarter = manifold.crossSection.operations.revolve(new Inputs.Manifold.RevolveDto(away, 90, false, steps));
+
+            // Assert
+            expect(manifold.manifold.evaluate.numVert(new Inputs.Manifold.ManifoldDto(quarter))).toBe(verticesPerProfile * (steps + 1));
         });
 
         it("should stand a revolved solid up when asked to match the profile", () => {

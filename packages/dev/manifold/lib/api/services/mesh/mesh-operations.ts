@@ -1,5 +1,6 @@
 import type * as Inputs from "../../inputs";
 import type * as Manifold3D from "manifold-3d";
+import { mergeOpenEdges } from "../merge-open-edges";
 
 /**
  * Repairs on Manifold mesh data before it is turned back into a solid; today that is `merge`, which
@@ -27,6 +28,6 @@ export class MeshOperations {
      * ```
      */
     merge(inputs: Inputs.Manifold.MeshDto<Manifold3D.Mesh>): boolean {
-        return inputs.mesh.merge();
+        return mergeOpenEdges(inputs.mesh);
     }
 }

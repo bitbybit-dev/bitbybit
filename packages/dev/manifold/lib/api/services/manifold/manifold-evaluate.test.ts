@@ -117,6 +117,31 @@ describe("ManifoldEvaluate", () => {
             expect(id).toBeGreaterThanOrEqual(0);
         });
 
+        it("should give every freshly built solid an identity of its own", () => {
+            // Arrange
+            const { shapes, operations } = manifold.manifold;
+            const square = manifold.crossSection.shapes.square(new Inputs.Manifold.SquareDto(false, 1));
+            const standing = new Inputs.Manifold.ExtrudeDto(square);
+            standing.center = false;
+            const mesh = { numProp: 3, vertProperties: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), triVerts: Uint32Array.from([0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3]) };
+            const built = [
+                shapes.sphere(new Inputs.Manifold.SphereDto(1, 16)),
+                shapes.cylinder(new Inputs.Manifold.CylinderDto(1, 1, 1, 16)),
+                shapes.tetrahedron(),
+                shapes.manifoldFromMesh(new Inputs.Manifold.CreateFromMeshDto(mesh)),
+                manifold.crossSection.operations.extrude(standing),
+                manifold.crossSection.operations.revolve(new Inputs.Manifold.RevolveDto(square, 360, false, 16)),
+                operations.hull(new Inputs.Manifold.ManifoldDto(cube)),
+            ];
+
+            // Act
+            const ids = built.map((solid) => manifold.manifold.evaluate.originalID(new Inputs.Manifold.ManifoldDto(solid)));
+
+            // Assert
+            expect(ids.every((id) => id >= 0)).toBe(true);
+            expect(new Set(ids).size).toBe(built.length);
+        });
+
         it("should give a solid built by a boolean no identity of its own", () => {
             // Arrange
             const moved = manifold.manifold.transforms.translateXYZ(new Inputs.Manifold.TranslateXYZDto(cube, CUBE_SIZE / 2, 0, 0));

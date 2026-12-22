@@ -2,6 +2,7 @@ import * as Inputs from "../../inputs";
 import type * as Manifold3D from "manifold-3d";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { toleranceOf } from "../solid-tolerance";
 
 /**
  * Measuring Manifold solids and reading their bookkeeping: surface area and volume, vertex,
@@ -177,7 +178,7 @@ export class ManifoldEvaluate {
      * ```
      */
     tolerance(inputs: Inputs.Manifold.ManifoldDto<Manifold3D.Manifold>): number {
-        return inputs.manifold.tolerance();
+        return toleranceOf(inputs.manifold);
     }
 
     /**

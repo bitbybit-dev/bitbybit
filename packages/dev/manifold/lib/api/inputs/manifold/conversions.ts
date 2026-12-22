@@ -26,7 +26,8 @@ export class ManifoldToMeshDto<T> {
      */
     manifold!: T;
     /**
-     * The property channel holding the normals, when the solid carries them.
+     * The property channel holding the normals, when the solid carries them: 0, the only channel
+     * normals start at. Any other value throws.
      * @optional true
      */
     normalIdx?: number | undefined;
@@ -44,7 +45,8 @@ export class ManifoldsToMeshesDto<T> {
      */
     manifolds!: T[];
     /**
-     * One normal channel per solid, when they carry normals.
+     * One normal channel per solid, when they carry normals: 0 for each, the only channel normals
+     * start at. Any other value throws.
      * @optional true
      */
     normalIdx?: number[] | undefined;
@@ -63,7 +65,8 @@ export class DecomposeManifoldOrCrossSectionDto<T> {
      */
     manifoldOrCrossSection!: T;
     /**
-     * The property channel holding the normals of a solid, when it carries them.
+     * The property channel holding the normals of a solid, when it carries them: 0, the only channel
+     * normals start at. Any other value throws.
      * @optional true
      */
     normalIdx?: number | undefined;

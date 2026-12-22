@@ -2,6 +2,7 @@ import * as Inputs from "../../inputs/manifold-inputs";
 import type * as Manifold3D from "manifold-3d";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { sectionOfPolygons } from "./section-of-polygons";
 
 /**
  * Building Manifold cross-sections, the flat outlines that become solids: squares, rectangles,
@@ -34,8 +35,7 @@ export class CrossSectionShapes {
      */
     create(inputs: Inputs.Manifold.CreateContourSectionDto): Manifold3D.CrossSection {
         const resolved = resolveDto(Inputs.Manifold.CreateContourSectionDto, inputs) as Resolved.Manifold.CreateContourSectionDto;
-        const { CrossSection } = this.manifold;
-        return new CrossSection(resolved.polygons, resolved.fillRule);
+        return sectionOfPolygons(this.manifold, resolved.polygons, resolved.fillRule);
     }
 
     /**

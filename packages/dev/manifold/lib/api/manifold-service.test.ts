@@ -150,7 +150,7 @@ describe("Manifold unit tests", () => {
         it("should read the positions of a solid that carries other values per vertex, giving it fresh normals", () => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
-            const carrying = cube.calculateNormals(0, 90);
+            const carrying = cube.calculateNormals(90);
 
             // Act
             const decomposed = manifold.decomposeManifoldOrCrossSection({ manifoldOrCrossSection: carrying, minSharpAngle: 40 }) as Manifold3DMesh;

@@ -5261,7 +5261,10 @@ export interface OperationParams {
     "manifold.decomposeManifoldOrCrossSection": {
         /** The solid or cross-section to turn into plain data. */
         manifoldOrCrossSection: unknown | PipelineRef;
-        /** The property channel holding the normals of a solid, when it carries them. */
+        /**
+         * The property channel holding the normals of a solid, when it carries them: 0, the only channel
+         * normals start at. Any other value throws.
+         */
         normalIdx?: number | PipelineRef;
         /**
          * When given, normals follow the positions, split across edges sharper than this, in degrees; 0
@@ -5556,7 +5559,10 @@ export interface OperationParams {
     "manifold.manifold.manifoldsToMeshes": {
         /** The solids to turn into mesh data, one mesh each. */
         manifolds: unknown[] | PipelineRef;
-        /** One normal channel per solid, when they carry normals. */
+        /**
+         * One normal channel per solid, when they carry normals: 0 for each, the only channel normals
+         * start at. Any other value throws.
+         */
         normalIdx?: number[] | PipelineRef;
     };
     /**
@@ -5569,7 +5575,10 @@ export interface OperationParams {
     "manifold.manifold.manifoldToMesh": {
         /** The solid to turn into mesh data. */
         manifold: unknown | PipelineRef;
-        /** The property channel holding the normals, when the solid carries them. */
+        /**
+         * The property channel holding the normals, when the solid carries them: 0, the only channel
+         * normals start at. Any other value throws.
+         */
         normalIdx?: number | PipelineRef;
     };
     /**
@@ -5605,8 +5614,8 @@ export interface OperationParams {
         meanIdx?: number | PipelineRef;
     };
     /**
-     * Computes a normal for every vertex from the mesh and stores it in three property channels
-     * starting at `normalIdx`.
+     * Computes a normal for every vertex from the mesh and stores it in the first three property
+     * channels.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -5615,8 +5624,8 @@ export interface OperationParams {
         /** The solid to compute normals for. */
         manifold: unknown | PipelineRef;
         /**
-         * The property channel that receives the X of each normal; Y and Z follow in the next two, and
-         * channels are added as needed.
+         * The property channel that receives the X of each normal; Y and Z follow in the next two.
+         * Normals always start at the first channel, so only 0 is allowed.
          */
         normalIdx?: number | PipelineRef;
         /**
@@ -5769,15 +5778,15 @@ export interface OperationParams {
      * Marks a solid for smoothing using the normals stored in its vertex properties, so a later
      * `refine` or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * `normalIdx` is the first of the three normal channels, as `calculateNormals` stores them;
-     * where the normals on a vertex disagree the edge stays sharp.
+     * It reads the first three channels, where `calculateNormals` stores them; where the normals on a
+     * vertex disagree the edge stays sharp.
      */
     "manifold.manifold.operations.smoothByNormals": {
         /** The solid to mark for smoothing. */
         manifold: unknown | PipelineRef;
         /**
-         * The first of the three property channels holding the normals; the solid must have at least
-         * that many plus three.
+         * The first of the three property channels holding the normals. Normals always start at the
+         * first channel, so only 0 is allowed.
          */
         normalIdx?: number | PipelineRef;
     };
@@ -5785,9 +5794,8 @@ export interface OperationParams {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; `minSmoothness` above 0 rounds
-     * those a little, and 1 smooths everything. The geometry itself does not change until it is
-     * refined.
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
+     * geometry itself does not change until it is refined, and the result carries the normals used.
      */
     "manifold.manifold.operations.smoothOut": {
         /** The solid to mark for smoothing. */
@@ -5797,7 +5805,10 @@ export interface OperationParams {
          * smoothed.
          */
         minSharpAngle?: number | PipelineRef;
-        /** How much the sharp edges are rounded, from 0 for a hard edge to 1 for fully smooth. */
+        /**
+         * How much the sharp edges are rounded. Kept edges are always hard, so only 0 is allowed; raise
+         * `minSharpAngle` to smooth more edges.
+         */
         minSmoothness?: number | PipelineRef;
     };
     /**

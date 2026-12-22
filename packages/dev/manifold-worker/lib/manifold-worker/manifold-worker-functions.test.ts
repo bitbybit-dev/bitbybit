@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import type { InputIssueReport } from "@bitbybit-dev/base";
 import { setInputIssueSink } from "@bitbybit-dev/base";
 import type { DataInput } from "./manifold-worker";
@@ -13,6 +13,7 @@ const A_CUBE = { size: 1, center: false };
 const createShape = (): Record<string, unknown> => ({
     $$: Math.floor(Math.random() * 10000) + 1,
     delete: vi.fn(),
+    asOriginal: vi.fn(() => createShape()),
     translate: vi.fn(() => createShape()),
     scale: vi.fn(() => createShape()),
     rotate: vi.fn(() => createShape()),
@@ -224,8 +225,8 @@ describe("the worker message loop over the real kernel", () => {
         it("should answer a cached 0 as 0 rather than as nothing", () => {
             // Arrange
             const hash = hashOf(answerTo({ functionName: "manifold.shapes.cube", inputs: A_CUBE }, "uid-1"));
-            const shape = kernel.Manifold.cube.mock.results[0]?.value as { volume: () => number };
-            const volume = shape.volume;
+            const cube = kernel.Manifold.cube.mock.results[0]?.value as { asOriginal: Mock<() => { volume: () => number }> };
+            const volume = cube.asOriginal.mock.results[0]?.value.volume;
             answerTo({ functionName: "manifold.evaluate.volume", inputs: { manifold: { hash, type: "manifold-shape" } } }, "uid-2");
 
             // Act

@@ -1,5 +1,6 @@
 import * as Inputs from "../../inputs";
 import type * as Manifold3D from "manifold-3d";
+import { sectionOfPolygons } from "./section-of-polygons";
 import { CrossSectionShapes } from "./cross-section-shapes";
 import { CrossSectionOperations } from "./cross-section-operations";
 import { CrossSectionTransforms } from "./cross-section-transforms";
@@ -72,7 +73,7 @@ export class CrossSection {
         }
         
         const polygon: Manifold3D.SimplePolygon = points.map(p => [p[0], p[1]] as Manifold3D.Vec2);
-        return this.manifold.CrossSection.ofPolygons([polygon], resolved.fillRule);
+        return sectionOfPolygons(this.manifold, [polygon], resolved.fillRule);
     }
 
     /**
@@ -113,7 +114,7 @@ export class CrossSection {
         const polygons: Manifold3D.SimplePolygon[] = polygonPoints.map(polygon => 
             polygon.map(p => [p[0], p[1]] as Manifold3D.Vec2)
         );
-        return this.manifold.CrossSection.ofPolygons(polygons, resolved.fillRule);
+        return sectionOfPolygons(this.manifold, polygons, resolved.fillRule);
     }
 
     /**

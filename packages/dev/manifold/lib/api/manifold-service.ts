@@ -5,6 +5,7 @@ import { CrossSection } from "./services/cross-section/cross-section";
 import { Mesh } from "./services/mesh/mesh";
 import { ManifoldRecipes } from "./services/recipes/recipes";
 import { creasedMeshData, runsOf } from "./services/mesh-data";
+import { expectFirstNormalChannel } from "./services/normal-channel";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { BaseBitByBit, checkedSettings } from "@bitbybit-dev/base";
 
@@ -78,7 +79,8 @@ export class ManifoldService {
         if ((inputs.manifoldOrCrossSection as Manifold3D.Manifold).getMesh) {
             const solid = inputs.manifoldOrCrossSection as Manifold3D.Manifold;
             if (inputs.minSharpAngle === undefined) {
-                return solid.getMesh(inputs.normalIdx);
+                expectFirstNormalChannel(inputs.normalIdx);
+                return solid.getMesh();
             }
             if (!Number.isFinite(inputs.minSharpAngle) || inputs.minSharpAngle < 0) {
                 throw new RangeError(`minSharpAngle must be a finite angle of at least 0 degrees, got ${inputs.minSharpAngle}`);

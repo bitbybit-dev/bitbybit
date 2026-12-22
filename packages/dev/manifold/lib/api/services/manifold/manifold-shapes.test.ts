@@ -233,6 +233,25 @@ describe("ManifoldShapes", () => {
         });
     });
 
+    describe("manifoldFromMesh given a thin wall whose top is a separate strip of triangles", () => {
+        const LENGTH = 4500;
+        const WALL_THICKNESS = 40;
+        const WALL_HEIGHT = 3400;
+        const wall = {
+            numProp: 3,
+            vertProperties: Float32Array.from([4400, 30, 0, 4400, 30, 3400, -100, 30, 3400, -100, 30, 0, -100, 70, 0, -100, 70, 3400, 4400, 70, 3400, 4400, 70, 0, 4400, 30, 3600, 4400, 70, 3600]),
+            triVerts: Uint32Array.from([0, 1, 2, 2, 3, 0, 4, 5, 6, 6, 7, 4, 7, 0, 3, 3, 4, 7, 5, 2, 1, 1, 6, 5, 6, 1, 8, 8, 9, 6, 4, 3, 2, 2, 5, 4, 0, 7, 6, 1, 6, 9, 6, 1, 0, 9, 8, 1]),
+        };
+
+        it("should keep the volume the triangles enclose", () => {
+            // Act
+            const solid = manifold.manifold.shapes.manifoldFromMesh(new Inputs.Manifold.CreateFromMeshDto(wall));
+
+            // Assert
+            expect(manifold.manifold.evaluate.volume(new Inputs.Manifold.ManifoldDto(solid))).toBeCloseTo(LENGTH * WALL_THICKNESS * WALL_HEIGHT, 0);
+        });
+    });
+
     describe("manifoldsToMeshes", () => {
         it("should turn every solid it was given into a mesh", () => {
             // Arrange
@@ -249,13 +268,24 @@ describe("ManifoldShapes", () => {
         it("should hand each solid the normal channel that lines up with it", () => {
             // Arrange
             const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
-            const withNormals = manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, 3, 60));
+            const withNormals = manifold.manifold.operations.calculateNormals(new Inputs.Manifold.CalculateNormalsDto(cube, 0, 60));
 
             // Act
-            const meshes = manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([withNormals], [3]));
+            const meshes = manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([withNormals], [0]));
 
             // Assert
             expect(manifold.mesh.evaluate.numProp(new Inputs.Manifold.MeshDto(meshes[0]))).toBeGreaterThan(3);
+        });
+
+        it("should refuse a normal channel other than the first, naming the option", () => {
+            // Arrange
+            const cube = manifold.manifold.shapes.cube(new Inputs.Manifold.CubeDto(true, CUBE_SIZE));
+
+            // Act
+            const reading = (): unknown => manifold.manifold.manifoldsToMeshes(new Inputs.Manifold.ManifoldsToMeshesDto([cube], [3]));
+
+            // Assert
+            expect(reading).toThrow("normalIdx must be 0, got 3");
         });
     });
 

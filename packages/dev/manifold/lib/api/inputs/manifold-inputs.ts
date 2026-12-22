@@ -627,11 +627,11 @@ export namespace Manifold {
          */
         manifold!: T;
         /**
-         * The property channel that receives the X of each normal; Y and Z follow in the next two, and
-         * channels are added as needed.
+         * The property channel that receives the X of each normal; Y and Z follow in the next two.
+         * Normals always start at the first channel, so only 0 is allowed.
          * @default 0
          * @minimum 0
-         * @maximum Infinity
+         * @maximum 0
          * @step 1
          */
         normalIdx?: number | undefined = 0;
@@ -826,11 +826,11 @@ export namespace Manifold {
          */
         manifold!: T;
         /**
-         * The first of the three property channels holding the normals; the solid must have at least
-         * that many plus three.
+         * The first of the three property channels holding the normals. Normals always start at the
+         * first channel, so only 0 is allowed.
          * @default 0
          * @minimum 0
-         * @maximum Infinity
+         * @maximum 0
          * @step 1
          */
         normalIdx?: number | undefined = 0;
@@ -972,10 +972,11 @@ export namespace Manifold {
          */
         minSharpAngle?: number | undefined = 60;
         /**
-         * How much the sharp edges are rounded, from 0 for a hard edge to 1 for fully smooth.
+         * How much the sharp edges are rounded. Kept edges are always hard, so only 0 is allowed; raise
+         * `minSharpAngle` to smooth more edges.
          * @default 0
          * @minimum 0
-         * @maximum 1
+         * @maximum 0
          * @step 0.1
          */
         minSmoothness?: number | undefined = 0;
@@ -1948,7 +1949,8 @@ export namespace Manifold {
          */
         manifold!: T;
         /**
-         * The property channel holding the normals, when the solid carries them.
+         * The property channel holding the normals, when the solid carries them: 0, the only channel
+         * normals start at. Any other value throws.
          * @optional true
          */
         normalIdx?: number | undefined;
@@ -1966,7 +1968,8 @@ export namespace Manifold {
          */
         manifolds!: T[];
         /**
-         * One normal channel per solid, when they carry normals.
+         * One normal channel per solid, when they carry normals: 0 for each, the only channel normals
+         * start at. Any other value throws.
          * @optional true
          */
         normalIdx?: number[] | undefined;
@@ -1985,7 +1988,8 @@ export namespace Manifold {
          */
         manifoldOrCrossSection!: T;
         /**
-         * The property channel holding the normals of a solid, when it carries them.
+         * The property channel holding the normals of a solid, when it carries them: 0, the only channel
+         * normals start at. Any other value throws.
          * @optional true
          */
         normalIdx?: number | undefined;

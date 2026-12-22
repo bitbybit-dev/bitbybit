@@ -183,8 +183,8 @@ export class ManifoldOperations {
     }
 
     /**
-     * Computes a normal for every vertex from the mesh and stores it in three property channels
-     * starting at `normalIdx`.
+     * Computes a normal for every vertex from the mesh and stores it in the first three property
+     * channels.
      *
      * Edges sharper than `minSharpAngle`, in degrees, keep separate normals on each side and stay
      * crisp; at 0 every triangle keeps its own normal. Flat faces of several triangles stay flat.
@@ -286,17 +286,16 @@ export class ManifoldOperations {
      * Marks a solid for smoothing by working out tangents from its triangles, so a later `refine`
      * or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; `minSmoothness` above 0 rounds
-     * those a little, and 1 smooths everything. The geometry itself does not change until it is
-     * refined.
-     * @param inputs - The solid, the sharp angle in degrees and the smoothness of sharp edges
+     * Edges sharper than `minSharpAngle`, in degrees, stay sharp; raise it to smooth more of them. The
+     * geometry itself does not change until it is refined, and the result carries the normals used.
+     * @param inputs - The solid and the sharp angle in degrees
      * @returns The solid with smoothing tangents
      * @group adjustments
      * @shortname smooth out
      * @drawable true
      * @example
      * ```typescript
-     * const smoothed = await bitbybit.manifold.manifold.operations.smoothOut({ manifold: cube, minSharpAngle: 60, minSmoothness: 0 });
+     * const smoothed = await bitbybit.manifold.manifold.operations.smoothOut({ manifold: cube, minSharpAngle: 60 });
      * const rounded = await bitbybit.manifold.manifold.operations.refineToLength({ manifold: smoothed, length: 0.5 });
      * ```
      */
@@ -308,8 +307,8 @@ export class ManifoldOperations {
      * Marks a solid for smoothing using the normals stored in its vertex properties, so a later
      * `refine` or `refineToLength` bends the new triangles into a smooth surface.
      *
-     * `normalIdx` is the first of the three normal channels, as `calculateNormals` stores them;
-     * where the normals on a vertex disagree the edge stays sharp.
+     * It reads the first three channels, where `calculateNormals` stores them; where the normals on a
+     * vertex disagree the edge stays sharp.
      * @param inputs - The solid and the first normal channel
      * @returns The solid with smoothing tangents
      * @group adjustments

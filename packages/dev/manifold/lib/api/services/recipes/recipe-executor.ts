@@ -3,6 +3,7 @@ import type { Base } from "@bitbybit-dev/base";
 import { loftMesh } from "./recipe-loft";
 import { outlineOf, reachedThrough, releaseOutline } from "./recipe-reach";
 import { manifoldOfMesh } from "../manifold-of-mesh";
+import { mergeOpenEdges } from "../merge-open-edges";
 import type { Built, CutOutline, ProfileRings } from "./recipe-types";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { asTheRecipeSays, type RootPlacing } from "./recipe-placing";
@@ -11,7 +12,6 @@ const UNIT_HEIGHT = 1;
 const FULL_TURN = 2 * Math.PI;
 const MIN_REVOLVE_SEGMENTS = 3;
 const POSITION_PROPERTIES = 3;
-const FILL_RULE: Manifold3D.FillRule = "NonZero";
 const MAX_TOOL_PARTS = 64;
 
 function isHalfSpace(value: Built | undefined): value is Base.RecipeHalfSpaceNode {
@@ -92,7 +92,7 @@ class RecipeExecutor {
         try {
             this.buildNodes();
             this.recipe.roots.forEach((root, index) => {
-                results.push(this.failed.has(root.node) ? this.wasm.Manifold.compose([]) : this.placed(root, index));
+                results.push(this.failed.has(root.node) ? this.wasm.Manifold.union([]) : this.placed(root, index));
             });
             return results;
         } catch (error) {
@@ -152,7 +152,7 @@ class RecipeExecutor {
             if (!this.emptyWhenFailed) {
                 throw asError(thrown, rootSubject(root, index));
             }
-            return this.wasm.Manifold.compose([]);
+            return this.wasm.Manifold.union([]);
         }
     }
 
@@ -238,7 +238,9 @@ class RecipeExecutor {
         }
         const normal = along[0] * across[1] - along[1] * across[0];
         try {
-            const turned = this.wasm.Manifold.revolve(profile, Math.max(MIN_REVOLVE_SEGMENTS, Math.ceil((this.circularSegments * node.angle) / FULL_TURN)), degreesOf(node.angle));
+            const divisions = Math.max(MIN_REVOLVE_SEGMENTS, Math.ceil((this.circularSegments * node.angle) / FULL_TURN));
+            const degrees = degreesOf(node.angle);
+            const turned = this.wasm.Manifold.revolve(profile, this.wasm.forDivisions(divisions, degrees), degrees);
             try {
                 return turned.transform([across[0], across[1], 0, 0, 0, 0, normal, 0, along[0], along[1], 0, 0, ox, oy, 0, 1]);
             } finally {
@@ -270,12 +272,12 @@ class RecipeExecutor {
 
     private polygon(node: Base.RecipePolygonNode): Manifold3D.CrossSection {
         const { CrossSection } = this.wasm;
-        const outline = new CrossSection([this.ring(node.points)], FILL_RULE);
+        const outline = CrossSection.nonZero([this.ring(node.points)]);
         if (node.holes.length === 0) {
             return outline;
         }
         try {
-            const holes = new CrossSection(node.holes.map((hole) => this.counterClockwiseRing(hole)), FILL_RULE);
+            const holes = CrossSection.nonZero(node.holes.map((hole) => this.counterClockwiseRing(hole)));
             try {
                 return outline.subtract(holes);
             } finally {
@@ -442,7 +444,7 @@ class RecipeExecutor {
         const positions = this.recipe.buffers.f64.subarray(node.positions[0], node.positions[0] + node.positions[1]);
         const indices = this.recipe.buffers.i32.subarray(node.indices[0], node.indices[0] + node.indices[1]);
         const mesh = new this.wasm.Mesh({ numProp: POSITION_PROPERTIES, vertProperties: Float32Array.from(positions), triVerts: Uint32Array.from(indices) });
-        mesh.merge();
+        mergeOpenEdges(mesh);
         try {
             return manifoldOfMesh(this.wasm, mesh);
         } catch (error) {
