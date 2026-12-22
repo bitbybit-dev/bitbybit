@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@bitbybit-dev/playcanvas": "1.8.3",
-    "playcanvas": "2.24.0"
+    "playcanvas": "2.25.0"
   },
   "devDependencies": {
     "@bitbybit-dev/occt": "1.8.3",

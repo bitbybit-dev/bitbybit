@@ -18,7 +18,7 @@ export function createMockContext(): Context {
     context.scene = new pc.Entity("root");
     context.app = partialMock<pc.AppBase>({
         graphicsDevice: partialMock<pc.NullGraphicsDevice>({
-            _vram: { texShadow: 0, texAsset: 0, texLightmap: 0, tex: 0, vb: 0, ib: 0, ub: 0, sb: 0 },
+            _vram: { texShadow: 0, texAsset: 0, texLightmap: 0, tex: 0, vb: 0, ib: 0, ub: 0, sb: 0, totalUsed: 0, geom: 0, buffers: 0 },
             createVertexBufferImpl: vi.fn(() => ({ destroy: vi.fn(), unlock: vi.fn(), loseContext: vi.fn() })),
             createIndexBufferImpl: vi.fn(() => ({ destroy: vi.fn(), unlock: vi.fn(), loseContext: vi.fn() })),
         }),
