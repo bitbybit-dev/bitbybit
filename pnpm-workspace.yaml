@@ -43,6 +43,11 @@ allowBuilds:
 # `minimatch()`, `new Minimatch()` and `match()`, which 11 keeps (it drops makeRe, the AST class and
 # RegExp portions), so the override is scoped to 10 as js-yaml's is to 4. Drop the entry once
 # api-extractor and typescript-estree ask for 11 themselves (eslint 10.15 already does).
+#
+# semver parses some ranges in time that grows out of bounds (GHSA-rfgr-cjwv-66j6), fixed in 7.8.6
+# with no 7.7 patch, and api-extractor asks for ~7.7.4. The entry is scoped to that range; drop it
+# once api-extractor moves.
 overrides:
   js-yaml@4: ^4.3.2
   minimatch@10: ^11.0.8
+  semver@~7.7.4: ^7.8.6
