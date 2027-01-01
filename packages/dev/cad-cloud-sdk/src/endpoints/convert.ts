@@ -1,4 +1,4 @@
-import type { StepToGltfBody, StepToGltfAdvancedBody, StepToGltfWithDracoBody, StepToGltfAdvancedWithDracoBody, TaskCreatedResult, TaskDownload } from "../types/index.js";
+import type { StepToGltfBody, StepToGltfAdvancedBody, StepToGltfWithDracoBody, StepToGltfAdvancedWithDracoBody, TaskCreatedResult, FinishedTask } from "../types/index.js";
 import type { PollOptions } from "../polling.js";
 import { pollTask } from "../polling.js";
 import { unwrap } from "../unwrap.js";
@@ -25,7 +25,7 @@ export class ConvertEndpoint {
     async stepToGltfAndPoll(
         body: StepToGltfBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.stepToGltf(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);
@@ -38,7 +38,7 @@ export class ConvertEndpoint {
     async stepToGltfAdvancedAndPoll(
         body: StepToGltfAdvancedBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.stepToGltfAdvanced(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);
@@ -61,7 +61,7 @@ export class ConvertEndpoint {
     async stepToGltfWithDracoAndPoll(
         body: StepToGltfWithDracoBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.stepToGltfWithDraco(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);
@@ -74,7 +74,7 @@ export class ConvertEndpoint {
     async stepToGltfAdvancedWithDracoAndPoll(
         body: StepToGltfAdvancedWithDracoBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.stepToGltfAdvancedWithDraco(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);

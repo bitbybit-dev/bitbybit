@@ -4,12 +4,19 @@ import { CadEndpoint } from "./endpoints/cad.js";
 import { ConvertEndpoint } from "./endpoints/convert.js";
 import { FilesEndpoint } from "./endpoints/files.js";
 import { validateRequestBody, getEndpointSchema } from "./validation/index.js";
+import type { HealthResponse } from "./types/index.js";
 
 const DEFAULT_BASE_URL = "https://api.bitbybit.dev";
 
 export interface BitbybitClientOptions {
-    /** Your Bitbybit API key (starts with `bbk_`). */
-    apiKey: string;
+    /** Your Bitbybit API key (starts with `bb_`). Give this or `accessToken`, not both. */
+    apiKey?: string;
+    /**
+     * Gives the short-lived access token to send instead of an API key. It is asked before every
+     * request, so return the token you hold until it is about to expire, then a fresh one.
+     * Used by the editors on bitbybit.dev; in your own app, use `apiKey`.
+     */
+    accessToken?: () => string | Promise<string>;
     /**
      * Base URL of the Bitbybit API.
      * @default "https://api.bitbybit.dev"
@@ -26,7 +33,7 @@ export interface BitbybitClientOptions {
 /**
  * Type-safe client for the Bitbybit CAD Cloud API.
  *
- * **Server-side only** — never expose your API key in frontend code.
+ * **Keep an API key on your server**: never put it in frontend code.
  *
  * @example
  * ```ts
@@ -59,15 +66,11 @@ export class BitbybitClient {
     readonly files: FilesEndpoint;
 
     private readonly baseUrl: string;
-    private readonly apiKey: string;
+    private readonly credential: () => Promise<Record<string, string>>;
     private readonly validate: boolean;
 
     constructor(opts: BitbybitClientOptions) {
-        if (!opts.apiKey) {
-            throw new Error("BitbybitClient requires an apiKey");
-        }
-
-        this.apiKey = opts.apiKey;
+        this.credential = credentialOf(opts);
         this.baseUrl = (opts.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
         this.validate = opts.validate !== false;
 
@@ -80,16 +83,17 @@ export class BitbybitClient {
     }
 
     /** Check that the API is up, and the release it runs. */
-    async health(): Promise<{ ok: boolean; version: string; timestamp: string }> {
+    async health(): Promise<HealthResponse> {
         const res = await fetch(`${this.baseUrl}/health`);
-        return res.json() as Promise<{ ok: boolean; version: string; timestamp: string }>;
+        return res.json() as Promise<HealthResponse>;
     }
 
     /**
      * Low-level request method used by all endpoints.
      * Can also be used directly for custom / future endpoints.
+     * `headers` are sent beside the client's own, which they do not replace.
      */
-    async request(method: string, path: string, body?: unknown): Promise<Response> {
+    async request(method: string, path: string, body?: unknown, headers?: Readonly<Record<string, string>>): Promise<Response> {
         if (this.validate && body != null && method !== "GET") {
             const endpointKey = pathToEndpointKey(path);
             if (endpointKey) {
@@ -101,17 +105,15 @@ export class BitbybitClient {
         }
 
         const url = `${this.baseUrl}${path}`;
-        const headers: Record<string, string> = {
-            "x-api-key": this.apiKey,
-        };
+        const own = await this.credential();
 
         let serializedBody: string | undefined;
         if (body != null) {
-            headers["Content-Type"] = "application/json";
+            own["Content-Type"] = "application/json";
             serializedBody = JSON.stringify(body);
         }
 
-        const init: RequestInit = { method, headers };
+        const init: RequestInit = { method, headers: { ...without(headers, own), ...own } };
         if (serializedBody !== undefined) {
             init.body = serializedBody;
         }
@@ -120,6 +122,30 @@ export class BitbybitClient {
 
         return res;
     }
+}
+
+function without(headers: Readonly<Record<string, string>> | undefined, own: Readonly<Record<string, string>>): Record<string, string> {
+    const taken = new Set(Object.keys(own).map((name) => name.toLowerCase()));
+    return Object.fromEntries(Object.entries(headers ?? {}).filter(([name]) => !taken.has(name.toLowerCase())));
+}
+
+function credentialOf({ apiKey, accessToken }: BitbybitClientOptions): () => Promise<Record<string, string>> {
+    if (accessToken !== undefined) {
+        if (apiKey !== undefined) {
+            throw new Error("BitbybitClient takes an apiKey or an accessToken, not both");
+        }
+        return async () => {
+            const token = await accessToken();
+            if (!token) {
+                throw new Error("BitbybitClient was given an empty accessToken");
+            }
+            return { authorization: `Bearer ${token}` };
+        };
+    }
+    if (!apiKey) {
+        throw new Error("BitbybitClient requires an apiKey or an accessToken");
+    }
+    return () => Promise.resolve({ "x-api-key": apiKey });
 }
 
 const STATIC_PATH_MAP: Record<string, string> = {

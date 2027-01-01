@@ -2,6 +2,7 @@ export { BitbybitClient } from "./client.js";
 export type { BitbybitClientOptions } from "./client.js";
 
 export { BitbybitApiError } from "./errors.js";
+export type { BitbybitApiErrorOptions } from "./errors.js";
 export { BitbybitValidationError } from "./validation/index.js";
 
 export { unwrap } from "./unwrap.js";

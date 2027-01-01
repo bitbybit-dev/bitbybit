@@ -10,7 +10,7 @@ import type { components, paths } from "./generated.js";
 
 /** Submit multiple parameter variations of the same model for parallel generation */
 export type BatchModelSubmissionBody = components["schemas"]["BatchModelSubmissionBody"];
-/** Confirmation that a task was successfully cancelled */
+/** What cancelling a task did */
 export type CancelResult = components["schemas"]["CancelResult"];
 /** Success response for task cancellation */
 export type CancelTaskResponse = components["schemas"]["CancelTaskResponse"];
@@ -190,6 +190,90 @@ export type InnermostStep = components["schemas"]["InnermostStep"];
 export type InputFileItem = components["schemas"]["InputFileItem"];
 /** A unit of length: 'mm' (millimetres), 'cm' (centimetres), 'm' (metres) or 'in' (inches). */
 export type LengthUnit = components["schemas"]["LengthUnit"];
+/** Fills closed outlines with a V-bit, with sharp corners, as signs are carved. */
+export type MachiningCarve = components["schemas"]["MachiningCarve"];
+/** Breaks edges with the side of a V-bit. */
+export type MachiningChamfer = components["schemas"]["MachiningChamfer"];
+/** What a person set on top of an operation. Given again with every request, it is still there when the job is worked out again. */
+export type MachiningChange = components["schemas"]["MachiningChange"];
+/** A tool: the shape that cuts, what stands above it, and what it is made of. Only the cutting part may touch the material. */
+export type MachiningCutter = components["schemas"]["MachiningCutter"];
+/** How one control reads and writes G-code. Its lengths are in millimetres, or in the unit they are listed under, whatever the 'unit' of the request is. */
+export type MachiningDialect = components["schemas"]["MachiningDialect"];
+/** Drills holes. */
+export type MachiningDrill = components["schemas"]["MachiningDrill"];
+/** Cuts lines into the surface they lie over, at an even depth below it. */
+export type MachiningEngrave = components["schemas"]["MachiningEngrave"];
+/** A clamp, a vice or a screw that nothing may touch, where it stands in the part's own axes. */
+export type MachiningFixture = components["schemas"]["MachiningFixture"];
+/** Cuts along given lines, such as the outline of a part cut from a board. */
+export type MachiningFollow = components["schemas"]["MachiningFollow"];
+/** The zero of a setup and its axes, in those of the part's file. The operations and the program are in it. */
+export type MachiningFrame = components["schemas"]["MachiningFrame"];
+/** A hole that goes straight down in the setup's frame. */
+export type MachiningHole = components["schemas"]["MachiningHole"];
+/** A flat line to cut along. */
+export type MachiningLine = components["schemas"]["MachiningLine"];
+/** The machine the job is for: a mill of three axes. Everything but its type and unit may be left out, and the report tells what was not checked for want of it. */
+export type MachiningMachine = components["schemas"]["MachiningMachine"];
+/** A row of your own for the cutting table: the speeds, feeds and depths to begin with for one material and one kind of tool. It is looked at before the built-in rows. Its numbers are in millimetres, metres a minute and N/mm2, whatever the 'unit' of the request is. */
+export type MachiningMaterial = components["schemas"]["MachiningMaterial"];
+/** One step of the job. Its heights and places are in the setup's frame. A number that is left out is worked out or taken from the cutting table, and the report says which. */
+export type MachiningOperation = components["schemas"]["MachiningOperation"];
+/** What an operation of a job does. One that is skipped, waits or writes lines of your own has no figures of a cut, and one that found nothing to do has 0 'points'. */
+export type MachiningOperationReport = components["schemas"]["MachiningOperationReport"];
+/** What an operation of a job does. One that is skipped, waits or writes lines of your own has no figures of a cut, and one that found nothing to do has 0 'points'. */
+export type MachiningOperationReportOutput = components["schemas"]["MachiningOperationReportOutput"];
+/** Which files a job gives beside its programs and its report. */
+export type MachiningOutputOptions = components["schemas"]["MachiningOutputOptions"];
+/** Writes lines of your own into the program, as they stand. What they do is not simulated. */
+export type MachiningOwnLines = components["schemas"]["MachiningOwnLines"];
+/** How to read the program: the control it is written for, its unit and its zero. */
+export type MachiningOwnProgram = components["schemas"]["MachiningOwnProgram"];
+/** The part to mill, as it is to come out. It stands as in its file, Z up, and every place of the request is in the file's own axes, or in those of a setup's 'frame'. */
+export type MachiningPart = components["schemas"]["MachiningPart"];
+/** Waits. */
+export type MachiningPause = components["schemas"]["MachiningPause"];
+/** Plans and simulates the milling of a part on a machine of three axes: from the part, the material, the tools and a list of operations come the tool paths, the programs for the machine, the material that is left and a report of times, loads and everything that may go wrong. */
+export type MachiningPlanBody = components["schemas"]["MachiningPlanBody"];
+/** The report of a job: how long it takes, what every operation cuts and leaves, and everything that may go wrong. */
+export type MachiningPlanReport = components["schemas"]["MachiningPlanReport"];
+/** What one operation of a program does. */
+export type MachiningPlayedOperationReport = components["schemas"]["MachiningPlayedOperationReport"];
+/** What one operation of a program does. */
+export type MachiningPlayedOperationReportOutput = components["schemas"]["MachiningPlayedOperationReportOutput"];
+/** Writes the job as G-code for a control, one program for each setup. */
+export type MachiningProgram = components["schemas"]["MachiningProgram"];
+/** Finishes gentle ground in lines side by side. */
+export type MachiningRaster = components["schemas"]["MachiningRaster"];
+/** Records the material as it is cut, to be played. It is a picture; the figures of the report come from the finer cells of 'voxel'. */
+export type MachiningRecording = components["schemas"]["MachiningRecording"];
+/** Clears only where material still stands higher than it should, as after a wider cutter. */
+export type MachiningRest = components["schemas"]["MachiningRest"];
+/** Clears the material level by level. */
+export type MachiningRough = components["schemas"]["MachiningRough"];
+/** One way the part is held, and what is done to it there. */
+export type MachiningSetup = components["schemas"]["MachiningSetup"];
+/** Simulates a milling program that exists already, written by hand or by another tool: what it cuts, what is left, how long it takes, and whether it runs into the part, a fixture or the limits of the machine. */
+export type MachiningSimulateBody = components["schemas"]["MachiningSimulateBody"];
+/** Which files a simulation gives beside its report. */
+export type MachiningSimulationOutputOptions = components["schemas"]["MachiningSimulationOutputOptions"];
+/** The report of a simulated program: how long it takes, what it cuts and leaves, and everything that may go wrong. */
+export type MachiningSimulationReport = components["schemas"]["MachiningSimulationReport"];
+/** Finishes a part all round in one line that goes down steadily. */
+export type MachiningSpiral = components["schemas"]["MachiningSpiral"];
+/** The material the part is cut from: a 'box' or a 'cylinder', a body in a 'file' of its own, the part itself grown by an allowance ('around'), or what an earlier run left ('saved'). */
+export type MachiningStock = components["schemas"]["MachiningStock"];
+/** Stops so that a person can take a loose piece off. */
+export type MachiningTakeAway = components["schemas"]["MachiningTakeAway"];
+/** Taps threads. It takes no 'feed': a tap goes down one pitch at every turn, so that follows from its pitch and 'spindleSpeed'. */
+export type MachiningTap = components["schemas"]["MachiningTap"];
+/** Mills threads with a thread mill. */
+export type MachiningThread = components["schemas"]["MachiningThread"];
+/** The shape of the part of the tool that cuts. */
+export type MachiningTip = components["schemas"]["MachiningTip"];
+/** Finishes steep ground in lines of equal height. */
+export type MachiningWaterline = components["schemas"]["MachiningWaterline"];
 /** Iterate over an array, executing sub-steps for each element. Produces an array of results (or a reduced value). Map and choice steps nest 3 levels deep, the deepest holding plain steps only. */
 export type MapStep = components["schemas"]["MapStep"];
 /** Mesh angular deflection in radians. Range: [0.01, π] */
@@ -291,6 +375,14 @@ export type NestingTotalsOutput = components["schemas"]["NestingTotalsOutput"];
 export type OutputFormat = components["schemas"]["OutputFormat"];
 /** Controls which output formats are generated and their quality settings */
 export type OutputOptions = components["schemas"]["OutputOptions"];
+/** List the faces of a solid part: each with the index an optimisation, a stress analysis and a search for vibration modes name it by in 'held' and 'faces', its area, its middle, its box and, for a flat one, the way it faces, with a glTF of the part whose vertices say which face they are on. For a part in a mesh file this is where its faces are named, by the same 'faceAngle' the analysis is then given. */
+export type PartFacesBody = components["schemas"]["PartFacesBody"];
+/** The faces of a part: the part, and each face with its index, area, middle, box and, when it is flat, the way it faces. The areas and places are read from the triangles of the glTF, so those of a round face are close and not exact. */
+export type PartFacesReport = components["schemas"]["PartFacesReport"];
+/** One load on one or more faces of the part: a force, a pressure or a torque, or several of them at once. */
+export type PartLoad = components["schemas"]["PartLoad"];
+/** One way the part is loaded: its loads and its own weight act at the same time. */
+export type PartLoadCase = components["schemas"]["PartLoadCase"];
 /** Request body for the Phone Nest model */
 export type PhoneNestBody = components["schemas"]["PhoneNestBody"];
 /** Phone Nest model parameters - all optional, sane defaults apply */
@@ -357,6 +449,22 @@ export type StepToGltfAdvancedWithDracoBody = components["schemas"]["StepToGltfA
 export type StepToGltfBody = components["schemas"]["StepToGltfBody"];
 /** Convert a STEP file to Draco-compressed glTF with default settings. Upload the STEP file first, then pass its ID here. */
 export type StepToGltfWithDracoBody = components["schemas"]["StepToGltfWithDracoBody"];
+/** Compares two saved stocks, such as what a job planned and what a changed program leaves. */
+export type StockCompareBody = components["schemas"]["StockCompareBody"];
+/** How two saved stocks differ. */
+export type StockComparisonReport = components["schemas"]["StockComparisonReport"];
+/** Analyse a solid part under load: say which faces are held, what forces, pressures and torques act on others and whether the part weighs, and get back how it bends and how much stress is in it, as a coloured glTF of its surface that swings between its shape at rest and its bent one, with a report of the peaks and of what each held face carries. The material is one, the same in every direction, and the moves are taken as small: twice the force gives twice the move and twice the stress. */
+export type StressBody = components["schemas"]["StressBody"];
+/** What the part was analysed with and what came out. */
+export type StressRecord = components["schemas"]["StressRecord"];
+/** What the part was analysed with and what came out. */
+export type StressRecordOutput = components["schemas"]["StressRecordOutput"];
+/** The report of a stress analysis: the part, the record of its stresses, moves and reactions, how the glTF shows them, and the timings. */
+export type StressReport = components["schemas"]["StressReport"];
+/** How the glTF shows the result: its colours and how much it exaggerates the bending. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+export type StressView = components["schemas"]["StressView"];
+/** How the glTF shows the result: its colours and how much it exaggerates the bending. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+export type StressViewOutput = components["schemas"]["StressViewOutput"];
 /** Status summary for one sub-task within a compound (parallel) task */
 export type SubTaskSummary = components["schemas"]["SubTaskSummary"];
 /** HTTP 202 response when a task is accepted for async processing */
@@ -367,6 +475,8 @@ export type TaskCreatedResult = components["schemas"]["TaskCreatedResult"];
 export type TaskDetail = components["schemas"]["TaskDetail"];
 /** Success envelope containing a single task's full details */
 export type TaskDetailResponse = components["schemas"]["TaskDetailResponse"];
+/** A file a task was sent with */
+export type TaskInputFile = components["schemas"]["TaskInputFile"];
 /** Type of work: 'cad' (single operation), 'model' (parametric model), 'convert-simple'/'convert-advanced' (file conversion), 'pipeline' (sequential chain), 'compound' (parallel batch), 'tenant' (tenant-scoped) */
 export type TaskKind = components["schemas"]["TaskKind"];
 /** Paginated list of tasks with total count */
@@ -375,6 +485,10 @@ export type TaskList = components["schemas"]["TaskList"];
 export type TaskListResponse = components["schemas"]["TaskListResponse"];
 /** Result download link for standard tasks, or a compound manifest with per-sub-task download links */
 export type TaskOrCompoundResultResponse = components["schemas"]["TaskOrCompoundResultResponse"];
+/** The request a task was started with, as its owner sent it */
+export type TaskRequest = components["schemas"]["TaskRequest"];
+/** Success envelope containing the request a task was started with */
+export type TaskRequestResponse = components["schemas"]["TaskRequestResponse"];
 /** Download information for a completed task result */
 export type TaskResultDownload = components["schemas"]["TaskResultDownload"];
 /** Success envelope containing a download link for a task result */
@@ -385,6 +499,16 @@ export type TaskResultsDownload = components["schemas"]["TaskResultsDownload"];
 export type TaskResultsResponse = components["schemas"]["TaskResultsResponse"];
 /** Task lifecycle state: waiting (pending dependencies), queued (in queue), processing (actively computing), completed (result available), failed (error occurred), cancelled (user-cancelled), expired (result TTL exceeded) */
 export type TaskStatus = components["schemas"]["TaskStatus"];
+/** Optimise a solid part: say which faces are held, what forces, pressures and torques act on others, whether the part weighs, and how much of it may stay, and get back the stiffest part of that mass inside it, as one closed triangle mesh with a report. The part is the space material may fill, and is itself left as it was. Wherever the result reaches the part's surface it lies on it, so a bolt hole or a mating face it reaches comes out as it was, and the report says how much material stands behind each held and loaded face. */
+export type TopologyBody = components["schemas"]["TopologyBody"];
+/** Which mesh files the optimised part is written to. */
+export type TopologyOutputOptions = components["schemas"]["TopologyOutputOptions"];
+/** What the part was optimised with and what it came to. */
+export type TopologyRecord = components["schemas"]["TopologyRecord"];
+/** What the part was optimised with and what it came to. */
+export type TopologyRecordOutput = components["schemas"]["TopologyRecordOutput"];
+/** The report of an optimised part: the part, the record of its stiffness, stresses, faces and bodies, the simplification and the timings. */
+export type TopologyReport = components["schemas"]["TopologyReport"];
 /** Fill a solid part with a triply periodic minimal surface (TPMS) lattice: a gyroid, Schwarz P, Schwarz D, Neovius or I-WP surface repeated at a cell size along each axis of a frame you place and turn, as a sheet of a given thickness or as a network, the solid on one side of the surface, optionally joined to a closed skin on the part's surface. The result is written as one closed triangle mesh, simplified unless asked not to. */
 export type TpmsBody = components["schemas"]["TpmsBody"];
 /** Which mesh files the lattice is written to. */
@@ -443,12 +567,24 @@ export type UnfoldSolidToFlatBody = components["schemas"]["UnfoldSolidToFlatBody
 export type UploadResponse = components["schemas"]["UploadResponse"];
 /** Response after requesting a file upload. Contains the pre-signed URL to PUT your file to. */
 export type UploadResult = components["schemas"]["UploadResult"];
+/** Find the vibration modes of a solid part: the shapes it swings in by itself after a knock, and how many times a second. A motor, a pump or a road that shakes the part near one of these frequencies makes it swing hard, so the two are kept apart. Say what the part is made of and, if it is fixed somewhere, which faces are held, and get back the slowest modes as an animated glTF of the part's surface, with a report of their frequencies and of where each moves and stresses the part the most. The material is one, the same in every direction; what damps the swing, and what the loads on the part do to it, are left out. */
+export type VibrationBody = components["schemas"]["VibrationBody"];
+/** What the part's modes were found with and what came out. */
+export type VibrationRecord = components["schemas"]["VibrationRecord"];
+/** What the part's modes were found with and what came out. */
+export type VibrationRecordOutput = components["schemas"]["VibrationRecordOutput"];
+/** The report of a part's vibration modes: the part, the record of its mass and its modes, how the glTF shows them, and the timings. */
+export type VibrationReport = components["schemas"]["VibrationReport"];
+/** How the glTF shows the modes: its colours and how far it swings them. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+export type VibrationView = components["schemas"]["VibrationView"];
+/** How the glTF shows the modes: its colours and how far it swings them. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+export type VibrationViewOutput = components["schemas"]["VibrationViewOutput"];
 
 // ---------------------------------------------------------------------------
 // Path-derived query parameter types
 // ---------------------------------------------------------------------------
 
-/** Query parameters for listing tasks (pagination, status filter, kind filter) */
+/** Query parameters for listing tasks (pagination, status filter, kind filter, preview filter) */
 export type TaskListQuery = NonNullable<paths["/api/v1/tasks"]["get"]["parameters"]["query"]>;
 /** Query parameters for listing files (pagination, status filter) */
 export type FileListQuery = NonNullable<paths["/api/v1/files"]["get"]["parameters"]["query"]>;

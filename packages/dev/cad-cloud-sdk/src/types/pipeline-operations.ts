@@ -147,6 +147,8 @@ export type OperationPath =
     | "json.setValueOnProp"
     | "json.setValuesOnPaths"
     | "json.stringify"
+    | "line.closestPoint"
+    | "line.closestPointsOfLines"
     | "line.create"
     | "line.createSegment"
     | "line.distanceToPoint"
@@ -355,6 +357,7 @@ export type OperationPath =
     | "math.exp"
     | "math.floor"
     | "math.fract"
+    | "math.haltonNumbers"
     | "math.inverseLerp"
     | "math.lerp"
     | "math.ln"
@@ -378,9 +381,12 @@ export type OperationPath =
     | "math.round"
     | "math.roundAndRemoveTrailingZeros"
     | "math.roundToDecimals"
+    | "math.roundToSignificantDigits"
+    | "math.roundToStep"
     | "math.shortestAngle"
     | "math.sign"
     | "math.sin"
+    | "math.singularValues"
     | "math.smoothstep"
     | "math.sqrt"
     | "math.subtract"
@@ -406,6 +412,7 @@ export type OperationPath =
     | "occt.analysis.measure.boundingBoxInFrame"
     | "occt.analysis.measure.dihedralAngle"
     | "occt.analysis.measure.extrema"
+    | "occt.analysis.measure.massProperties"
     | "occt.analysis.measure.minCurvatureRadius"
     | "occt.analysis.measure.orientedBoundingBox"
     | "occt.analysis.measure.principalFrame"
@@ -599,6 +606,7 @@ export type OperationPath =
     | "occt.operations.distancesToShapeFromPoints"
     | "occt.operations.extrude"
     | "occt.operations.extrudeShapes"
+    | "occt.operations.extrudeUntil"
     | "occt.operations.extrudeWithHistory"
     | "occt.operations.hatchedSectionByFrame"
     | "occt.operations.hiddenLines"
@@ -1180,7 +1188,10 @@ export type OperationPath =
     | "point.translatePointsWithVectors"
     | "point.translateXYZPoints"
     | "point.twoPointsAlmostEqual"
+    | "point.weightedAveragePoint"
+    | "polyline.checkOutline2d"
     | "polyline.clipByLine2d"
+    | "polyline.convexHull2d"
     | "polyline.countPoints"
     | "polyline.create"
     | "polyline.getPoints"
@@ -1189,6 +1200,7 @@ export type OperationPath =
     | "polyline.maxFilletsHalfLine"
     | "polyline.orient2d"
     | "polyline.perimeter2d"
+    | "polyline.pointAtLength"
     | "polyline.polygonArea"
     | "polyline.polygonNormal"
     | "polyline.polylineSelfIntersection"
@@ -1202,6 +1214,7 @@ export type OperationPath =
     | "polyline.sortSegmentsIntoPolylines"
     | "polyline.sweepFrames"
     | "polyline.sweepPlacements"
+    | "polyline.tangentAtLength"
     | "polyline.tangents"
     | "polyline.transformPolyline"
     | "polyline.twoPolylineIntersection"
@@ -1218,6 +1231,7 @@ export type OperationPath =
     | "text.length"
     | "text.padEnd"
     | "text.padStart"
+    | "text.readXml"
     | "text.regexMatch"
     | "text.regexReplace"
     | "text.regexSearch"
@@ -1244,6 +1258,7 @@ export type OperationPath =
     | "vector.add"
     | "vector.addAll"
     | "vector.all"
+    | "vector.angleAroundAxis"
     | "vector.angleBetween"
     | "vector.angleBetweenNormalized2d"
     | "vector.cross"
@@ -3847,6 +3862,31 @@ export interface OperationParams {
         json: unknown | PipelineRef;
     };
     /**
+     * Finds the point of a line that is nearest to a given point, between its start and its end.
+     *
+     * A point beside the line gives the foot of the perpendicular on it, and one past either end
+     * gives that end.
+     */
+    "line.closestPoint": {
+        /** The line to measure to; nothing past its start or its end counts. */
+        line: unknown | PipelineRef;
+        /** The point to measure from. */
+        point: [number, number, number] | PipelineRef;
+    };
+    /**
+     * Finds the shortest bridge between two lines: where each one comes nearest to the other.
+     *
+     * Both lines run on past their ends without limit. The bridge starts on the first line, ends on
+     * the second, and has no length where they cross. Parallel lines are equally far apart
+     * everywhere, so they give undefined, as does a line without a length.
+     */
+    "line.closestPointsOfLines": {
+        /** The first line, which the bridge starts on. */
+        line1: unknown | PipelineRef;
+        /** The second line, which the bridge ends on. */
+        line2: unknown | PipelineRef;
+    };
+    /**
      * Builds a line object from a start and an end point.
      *
      * Example: start [0,0,0], end [10,5,0] -> { start: [0,0,0], end: [10,5,0] }
@@ -6385,6 +6425,25 @@ export interface OperationParams {
         number?: number | PipelineRef;
     };
     /**
+     * Gives numbers between 0 and 1 that fill the range evenly however many are taken, and are the same
+     * every time.
+     *
+     * Random numbers leave gaps and clumps; these do not, which suits sampling. Pair numbers of
+     * different prime bases for points of a plane or of space.
+     * Example: base 2, count 5 -> [0.5, 0.25, 0.75, 0.125, 0.625]
+     */
+    "math.haltonNumbers": {
+        /** How many numbers to give. */
+        count?: number | PipelineRef;
+        /**
+         * The base the sequence counts in. For points take another prime for every direction, such as 2
+         * for x and 3 for y.
+         */
+        base?: number | PipelineRef;
+        /** How many numbers of the sequence to leave out before the first one given. */
+        skip?: number | PipelineRef;
+    };
+    /**
      * Finds where a value sits between a start and an end, as a fraction: the `t` that `lerp` would
      * need to produce it.
      *
@@ -6644,6 +6703,33 @@ export interface OperationParams {
         decimalPlaces?: number | PipelineRef;
     };
     /**
+     * Rounds a number to a count of significant digits, however large or small the number is.
+     *
+     * Three digits suit a value shown to people: it reads the same in millimeters and in meters.
+     * Example: 1234.56 with 3 digits -> 1230, 0.00123456 with 3 digits -> 0.00123
+     */
+    "math.roundToSignificantDigits": {
+        /** The value to shorten, of any size and sign. */
+        number?: number | PipelineRef;
+        /** How many digits to keep, counted from the first one that is not 0. */
+        digits?: number | PipelineRef;
+    };
+    /**
+     * Rounds a number to the nearest step, the steps counted from `start`.
+     *
+     * From 1 with a step of 5 come 1, 6 and 11, as on a slider. Steps of 0.1 give 0.3,
+     * without trailing noise. An infinite number stays as it is.
+     * Example: 7.4 with step 5 -> 5, 7.4 with step 5 from 1 -> 6
+     */
+    "math.roundToStep": {
+        /** The number to bring onto the nearest step. */
+        number?: number | PipelineRef;
+        /** The distance between two steps; 0 leaves the number as it is. */
+        step?: number | PipelineRef;
+        /** The number the steps are counted from, such as the lowest value of a range. */
+        start?: number | PipelineRef;
+    };
+    /**
      * Gives the angle that `to` names, whole turns aside, nearest to `from`, so going from `from` to
      * it is the short way round.
      *
@@ -6678,6 +6764,18 @@ export interface OperationParams {
     "math.sin": {
         /** The number the method works on; for the trigonometric methods an angle in radians. */
         number?: number | PipelineRef;
+    };
+    /**
+     * Takes a table of numbers apart into the directions it stretches and how much it stretches each:
+     * its singular value decomposition.
+     *
+     * As many rows are independent as `sizes` are clearly above 0; the smallest over the largest says
+     * how close one is to being lost. Throws when rows differ in length.
+     * Example: [[3, 0], [0, 4]] -> sizes [4, 3]
+     */
+    "math.singularValues": {
+        /** The rows of the table, every one as long as the first. */
+        rows: unknown[] | PipelineRef;
     };
     /**
      * Turns a value from 0 to 1 into a smooth S-curve that starts and ends gently; the value is
@@ -7044,6 +7142,24 @@ export interface OperationParams {
         shapeA: unknown | PipelineRef;
         /** The second shape, side B of the results. */
         shapeB: unknown | PipelineRef;
+    };
+    /**
+     * Weighs a solid by its exact shape: its volume, its mass, the middle of it and how hard it is to
+     * turn about that middle, as `mesh.massProperties` gives them for a mesh.
+     *
+     * Give the last three to `simulation.mechanisms.link` for a robot or machine in physics.
+     */
+    "occt.analysis.measure.massProperties": {
+        /**
+         * The solid, or a compound of solids, whose weights are added up; one that is inside out weighs as
+         * much as any other.
+         */
+        shape: unknown | PipelineRef;
+        /**
+         * How heavy one cubic model unit is, in kg: 7850 for steel in meters, 7.85e-6 in millimeters.
+         * A density in `simulation.physics` is always for a cubic meter.
+         */
+        density?: number | PipelineRef;
     };
     /**
      * Finds the tightest bend of a shape, sampled over its faces and edges, and where it is.
@@ -9017,6 +9133,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
         /** The diameter of the counterbore, in model units; it must be wider than `diameter`. */
         counterboreDiameter?: number | PipelineRef;
         /**
@@ -9051,6 +9172,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
         /** The diameter of the counterbore, in model units; it must be wider than `diameter`. */
         counterboreDiameter?: number | PipelineRef;
         /**
@@ -9086,6 +9212,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
         /**
          * The diameter of the countersink where it meets the surface, in model units; it must be wider
          * than `diameter`.
@@ -9123,6 +9254,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
         /**
          * The diameter of the countersink where it meets the surface, in model units; it must be wider
          * than `diameter`.
@@ -9198,8 +9334,9 @@ export interface OperationParams {
      * Drills plain holes into a shape, one at each frame: its origin is where the hole enters and its
      * normal points out of the material.
      *
-     * `depth` 0 drills through the shape; `tipAngle`, in degrees, is 0 for a flat bottom and 118 for
-     * a drill point. Holes that meet are cut as one; give at least one frame.
+     * `depth` 0 drills through; `tipAngle` is 0 for a flat bottom, 118 for a drill point.
+     * `startsAtFrame` leaves what stands above a frame. Holes that meet are cut as one; give at least
+     * one frame.
      */
     "occt.features.holes": {
         /** The shape to drill into. */
@@ -9221,6 +9358,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
     };
     /**
      * Drills holes as `holes` does, and reports a history for the shape, then one per hole in the
@@ -9248,6 +9390,11 @@ export interface OperationParams {
          * bottom, and 118 is the point of a twist drill.
          */
         tipAngle?: number | PipelineRef;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         */
+        startsAtFrame?: boolean | PipelineRef;
     };
     /**
      * Cuts a pocket into a base by sweeping a profile face that lies on one of its faces along
@@ -11512,6 +11659,35 @@ export interface OperationParams {
         direction?: [number, number, number] | PipelineRef;
     };
     /**
+     * Sweeps a flat profile straight to a face or a body, its end cut to the slope or curve it meets.
+     *
+     * A face goes on past its edges; a body stops the profile where its faces cover all of it. What is
+     * not stopped all over is refused, unless `skipUnstopped` is set. Experimental: what it accepts may
+     * still change.
+     */
+    "occt.operations.extrudeUntil": {
+        /**
+         * The profile to sweep: a flat face, or a shape holding faces in one plane. A wire has to be made a
+         * face first.
+         */
+        shape: unknown | PipelineRef;
+        /**
+         * What ends the extrusion: a face, which goes on past its edges as far as its surface does, or a
+         * body, passed where it covers only part of the profile.
+         */
+        until: unknown | PipelineRef;
+        /**
+         * The way to go, of any length. Left out, the extrusion goes square to the profile, to the side
+         * where `until` lies; needed when it lies on both sides.
+         */
+        direction?: [number, number, number] | PipelineRef;
+        /**
+         * When true, a part of the profile that is not stopped all over is left out, not refused; where
+         * `until` runs through the profile, the side it stops is kept.
+         */
+        skipUnstopped?: boolean | PipelineRef;
+    };
+    /**
      * Extrudes a shape as `extrude` does, and reports what each part of the profile became:
      * `history.firstFaces` and `lastFaces` are the caps of a face profile (a wire has none),
      * `history.facesFromEdges` the side swept from each profile edge and
@@ -11652,15 +11828,14 @@ export interface OperationParams {
         tidy?: boolean | PipelineRef;
     };
     /**
-     * Builds a surface through a series of wires, like skin stretched over ribs: each wire is one
-     * section and the surface passes through them in list order.
+     * Builds a surface through wires, edges or faces in list order, like skin stretched over ribs.
      *
-     * Edges are accepted as single-edge wires. With `makeSolid` true and closed sections the result
-     * is capped into a solid; otherwise it is a shell. Sections match up best with equal edge
-     * counts.
+     * With `makeSolid` true, closed sections are capped into a solid; otherwise the result is a
+     * shell. Wires of equal edge counts join corner to corner as drawn. Flat faces are lined up and
+     * keep their holes, paired by where they lie.
      */
     "occt.operations.loft": {
-        /** The section wires, or edges, in the order the surface passes through them. */
+        /** The section wires, edges or faces, in the order the surface passes through them. */
         shapes: unknown[] | PipelineRef;
         /** When true, the loft is capped into a solid; the sections must be closed for that. */
         makeSolid?: boolean | PipelineRef;
@@ -11775,7 +11950,7 @@ export interface OperationParams {
      * of a solid.
      */
     "occt.operations.loftWithHistory": {
-        /** The section wires, or edges, in the order the surface passes through them. */
+        /** The section wires, edges or faces, in the order the surface passes through them. */
         shapes: unknown[] | PipelineRef;
         /** When true, the loft is capped into a solid; the sections must be closed for that. */
         makeSolid?: boolean | PipelineRef;
@@ -12009,21 +12184,25 @@ export interface OperationParams {
     /**
      * Sweeps one or more profile shapes along a path wire and closes the result into a solid.
      *
-     * The profiles should be placed on the path; with several profiles the sweep blends from one to
-     * the next along the way. An edge profile is swept as a one-edge wire.
+     * Place the profiles on the path; the sweep blends from one to the next. A flat face keeps its
+     * holes, so a ring becomes a tube; several faces pair theirs in list order. Sharp corners are
+     * mitred, in a blend too.
      */
     "occt.operations.pipe": {
         /** The main shape: the path wire for a pipe, the wire to extend when adding edges. */
         shape: unknown | PipelineRef;
-        /** The other shapes: the profiles placed on the path, or the edges and wires to add. */
+        /**
+         * The other shapes: the profiles placed on the path (wires, edges or faces), or the edges and
+         * wires to add.
+         */
         shapes: unknown[] | PipelineRef;
     };
     /**
      * Sweeps a regular polygon along a wire, giving a bar with `nrCorners` flat sides, from 3 to 1000.
      *
-     * The polygon of `radius` starts perpendicular to the wire. `makeSolid` gives a solid instead of
-     * a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An invalid
-     * bar is refused; on a nearly straight path, use the discrete trihedron.
+     * The polygon starts across the wire; sharp corners are mitred. `makeSolid` gives a solid instead
+     * of a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An
+     * invalid bar is refused; if nearly straight, try the discrete trihedron.
      */
     "occt.operations.pipePolylineWireNGon": {
         /** The path wire the tube follows. */
@@ -12067,9 +12246,9 @@ export interface OperationParams {
     /**
      * Sweeps a circle along a wire, giving a round tube of the given radius that follows the path.
      *
-     * `makeSolid` gives a solid instead of a shell. Along smoothly joined lines and arcs the tube is
-     * exact; `bendRadius` bends a polyline's corners into such arcs first. Elsewhere `trihedronEnum`
-     * and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
+     * `makeSolid` gives a solid instead of a shell. Along lines and arcs the tube is exact, with sharp
+     * corners mitred; `bendRadius` bends the corners into arcs first. Elsewhere
+     * `trihedronEnum` and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
      */
     "occt.operations.pipeWireCylindrical": {
         /** The path wire the tube follows. */
@@ -12149,15 +12328,18 @@ export interface OperationParams {
     "occt.operations.pipeWithHistory": {
         /** The main shape: the path wire for a pipe, the wire to extend when adding edges. */
         shape: unknown | PipelineRef;
-        /** The other shapes: the profiles placed on the path, or the edges and wires to add. */
+        /**
+         * The other shapes: the profiles placed on the path (wires, edges or faces), or the edges and
+         * wires to add.
+         */
         shapes: unknown[] | PipelineRef;
     };
     /**
      * Sweeps a profile along a spine while scaling it, such as a tube that widens toward one end.
      *
-     * `params` are places along the spine from 0 to 1, each scaled by the entry of `scales` at the
-     * same position; between them the scale changes smoothly. Place the profile across the start of
-     * the spine; `makeSolid` needs it closed.
+     * `params` are places along the spine from 0 to 1, each scaled by its entry in `scales`. Place the
+     * profile across the start of the spine; `makeSolid` needs it closed. Round the spine's sharp
+     * corners: the pipe thins past them.
      */
     "occt.operations.pipeWithScaling": {
         /** The path to sweep along, an edge or a wire. */
@@ -19284,7 +19466,10 @@ export interface OperationParams {
     "occt.shapes.wire.addEdgesAndWiresToWire": {
         /** The main shape: the path wire for a pipe, the wire to extend when adding edges. */
         shape: unknown | PipelineRef;
-        /** The other shapes: the profiles placed on the path, or the edges and wires to add. */
+        /**
+         * The other shapes: the profiles placed on the path (wires, edges or faces), or the edges and
+         * wires to add.
+         */
         shapes: unknown[] | PipelineRef;
     };
     /**
@@ -22626,6 +22811,44 @@ export interface OperationParams {
         tolerance?: number | PipelineRef;
     };
     /**
+     * Averages points by how much each counts, such as the center of gravity of several masses.
+     *
+     * A point of weight 0 changes nothing. Throws when the two lists differ in length, a weight is
+     * negative, or the weights add up to 0.
+     * Example: [0,0,0] of weight 3 and [8,0,0] of weight 1 -> [2,0,0]
+     */
+    "point.weightedAveragePoint": {
+        /** The points, each `[x, y, z]`. */
+        points: [number, number, number][] | PipelineRef;
+        /** One weight for each point, 0 or more and not all 0, in any unit as long as it is the same one. */
+        weights: number[] | PipelineRef;
+    };
+    /**
+     * Checks that a flat outline and the holes in it make one flat piece.
+     *
+     * No outline may cross itself, and every hole has to lie inside, touching nothing. `scales` are
+     * checked too when given.
+     * Example: a 4 by 4 square with a hole that reaches past its side -> `holes[0]` crosses or touches the outline
+     */
+    "polyline.checkOutline2d": {
+        /** The outline's corners in order, in either direction; the last joins back to the first. */
+        outline: [number, number][] | PipelineRef;
+        /** The outlines that are to stay open inside it, each its own list of corners. */
+        holes?: [number, number][] | PipelineRef;
+        /**
+         * The radius the corners will be rounded with, in model units, as `mesh.extrude` rounds them; it
+         * can cut off a corner that a hole lies in.
+         */
+        cornerRadius?: number | PipelineRef;
+        /** How many straight pieces draw a quarter turn of a rounded corner. */
+        segments?: number | PipelineRef;
+        /**
+         * How large `mesh.extrude` is to make it at each height: pairs of a rising height, 0 to 1, and a
+         * scale. Left out, there is nothing to check.
+         */
+        scales?: [number, number][] | PipelineRef;
+    };
+    /**
      * Cuts a flat outline by a line and keeps the part on one side of it.
      *
      * The left side, looking along `direction`, is kept, or the right when `keepLeft` is false. An
@@ -22644,6 +22867,18 @@ export interface OperationParams {
          * the part on its right.
          */
         keepLeft?: boolean | PipelineRef;
+    };
+    /**
+     * Finds the smallest outline without a dent that holds every point, like a rubber band around
+     * them.
+     *
+     * The corners come counter-clockwise, starting from the leftmost point, without the points on a
+     * straight side. Points on one line give its two ends, and a single point gives itself.
+     * Example: [[0,0], [4,0], [2,1], [4,4], [0,4]] -> [[0,0], [4,0], [4,4], [0,4]]
+     */
+    "polyline.convexHull2d": {
+        /** The points, each `[x, y]`, in any order. */
+        points: [number, number][] | PipelineRef;
     };
     /**
      * Counts the points of the polyline.
@@ -22730,6 +22965,20 @@ export interface OperationParams {
     "polyline.perimeter2d": {
         /** The outline's corners in order; the last joins back to the first. */
         points: [number, number][] | PipelineRef;
+    };
+    /**
+     * Finds the point a length along the polyline.
+     *
+     * A length past an end of an open polyline stays at that end. On a closed one it goes on round,
+     * over the closing segment. A polyline without length throws, and so does a length that is no
+     * finite number.
+     * Example: 5 along [[0,0,0], [3,0,0], [3,4,0]] -> [3, 2, 0]
+     */
+    "polyline.pointAtLength": {
+        /** The polyline, open or closed. */
+        polyline: unknown | PipelineRef;
+        /** How far along the polyline to go from its first point, in model units. */
+        length?: number | PipelineRef;
     };
     /**
      * Measures the area a polyline encloses, read as a closed outline in its own plane.
@@ -22893,6 +23142,19 @@ export interface OperationParams {
         polyline: unknown | PipelineRef;
         /** Roughly where the profile's X axis points at the start; it is turned square to the path. */
         firstDirection?: [number, number, number] | PipelineRef;
+    };
+    /**
+     * Finds the direction the polyline heads in at a length along it.
+     *
+     * At a corner it is the direction of the segment that starts there. Lengths past an end are read
+     * as in `pointAtLength`, which also says what throws.
+     * Example: 5 along [[0,0,0], [3,0,0], [3,4,0]] -> [0, 1, 0]
+     */
+    "polyline.tangentAtLength": {
+        /** The polyline, open or closed. */
+        polyline: unknown | PipelineRef;
+        /** How far along the polyline to go from its first point, in model units. */
+        length?: number | PipelineRef;
     };
     /**
      * Finds the direction a path heads in at each of its points.
@@ -23080,6 +23342,17 @@ export interface OperationParams {
         length?: number | PipelineRef;
         /** The filler repeated until the length is reached; the last repeat is cut short if needed. */
         padString?: string | PipelineRef;
+    };
+    /**
+     * Reads an XML text into its outermost element, with everything inside it as plain JSON.
+     *
+     * Comments and processing instructions are left out, and entities such as `&amp;` become their
+     * characters. An element has a `name`, its `attributes`, its `children` and its `text`. XML that is
+     * cut off or closes its elements out of order is refused.
+     */
+    "text.readXml": {
+        /** The XML, from its first element to its last closing tag. */
+        text: string | PipelineRef;
     };
     /**
      * Finds the parts of a text that a regular expression matches.
@@ -23457,6 +23730,22 @@ export interface OperationParams {
     "vector.all": {
         /** The booleans to check. */
         vector: unknown[] | PipelineRef;
+    };
+    /**
+     * Finds how far one vector has to turn about an axis to point the way of another, in degrees
+     * from -180 to 180.
+     *
+     * Only the parts square to the axis count, so the vectors may lean along it; one that runs along
+     * it gives undefined.
+     * Example: [1,0,5] to [0,-1,0] about [0,0,1] -> -90
+     */
+    "vector.angleAroundAxis": {
+        /** The vector that turns. */
+        first: [number, number, number] | PipelineRef;
+        /** The vector it turns towards. */
+        second: [number, number, number] | PipelineRef;
+        /** The direction it turns about; the angle is counter-clockwise when this points toward you. */
+        axis: [number, number, number] | PipelineRef;
     };
     /**
      * Measures the angle between two vectors in degrees, always between 0 and 180.

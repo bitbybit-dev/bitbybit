@@ -2,6 +2,7 @@ import type {
     FileUploadBody,
     UploadResult,
     ConfirmResult,
+    DeleteResult,
     FileDetail,
     FileList,
     FileListQuery,
@@ -56,7 +57,7 @@ export class FilesEndpoint {
     }
 
     /** Delete a file. */
-    async delete(fileId: string): Promise<{ deleted: boolean }> {
+    async delete(fileId: string): Promise<DeleteResult> {
         return unwrap(
             await this.fetch("DELETE", `/api/v1/files/${encodeURIComponent(fileId)}`),
         );

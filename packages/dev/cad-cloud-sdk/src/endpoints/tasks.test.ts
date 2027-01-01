@@ -32,6 +32,23 @@ describe("TasksEndpoint", () => {
         });
     });
 
+    describe("getRequest", () => {
+        it("sends GET to /api/v1/tasks/{id}/request, the id encoded, and returns what the task was sent with", async () => {
+            // Arrange
+            const request = { taskId: "task/special", endpoint: "/api/v1/cad/pipeline", method: "POST", body: { steps: [] }, files: [] };
+            const { fn, calls } = spyFetcher(okResponse(request));
+            const tasks = new TasksEndpoint(fn);
+
+            // Act
+            const result = await tasks.getRequest("task/special");
+
+            // Assert
+            expect(calls[0]!.method).toBe("GET");
+            expect(calls[0]!.path).toBe("/api/v1/tasks/task%2Fspecial/request");
+            expect(result).toStrictEqual(request);
+        });
+    });
+
     describe("list", () => {
         it("sends GET to /api/v1/tasks without query when none provided", async () => {
             // Arrange
@@ -62,6 +79,18 @@ describe("TasksEndpoint", () => {
             expect(calls[0]!.path).toContain("status=completed");
             expect(calls[0]!.path).toContain("kind=model");
         });
+
+        it.each([true, false])("asks for previews or for the other tasks when isPreview is %s", async (isPreview) => {
+            // Arrange
+            const { fn, calls } = spyFetcher(okResponse({ tasks: [], total: 0 }));
+            const tasks = new TasksEndpoint(fn);
+
+            // Act
+            await tasks.list({ isPreview });
+
+            // Assert
+            expect(calls[0]!.path).toBe(`/api/v1/tasks?isPreview=${String(isPreview)}`);
+        });
     });
 
     describe("getResult", () => {
@@ -88,6 +117,18 @@ describe("TasksEndpoint", () => {
             // Assert
             expect(calls[0]!.path).toBe("/api/v1/tasks/t-1/result/glb");
         });
+
+        it("takes the name of a file the known formats do not list", async () => {
+            // Arrange
+            const { fn, calls } = spyFetcher(okResponse({ downloadUrl: "https://example.com/r" }));
+            const tasks = new TasksEndpoint(fn);
+
+            // Act
+            await tasks.getResult("t-1", "program-1");
+
+            // Assert
+            expect(calls[0]!.path).toBe("/api/v1/tasks/t-1/result/program-1");
+        });
     });
 
     describe("getResults", () => {
@@ -109,7 +150,7 @@ describe("TasksEndpoint", () => {
     describe("cancel", () => {
         it("sends DELETE to /api/v1/tasks/{id}", async () => {
             // Arrange
-            const { fn, calls } = spyFetcher(okResponse({ cancelled: true }));
+            const { fn, calls } = spyFetcher(okResponse({ cancelled: false, previousStatus: "completed" }));
             const tasks = new TasksEndpoint(fn);
 
             // Act
@@ -118,7 +159,7 @@ describe("TasksEndpoint", () => {
             // Assert
             expect(calls[0]!.method).toBe("DELETE");
             expect(calls[0]!.path).toBe("/api/v1/tasks/t-1");
-            expect(result).toStrictEqual({ cancelled: true });
+            expect(result).toStrictEqual({ cancelled: false, previousStatus: "completed" });
         });
     });
 

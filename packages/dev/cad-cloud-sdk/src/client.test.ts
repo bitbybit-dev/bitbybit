@@ -19,7 +19,15 @@ describe("BitbybitClient", () => {
             const act = () => new BitbybitClient({ apiKey: "" });
 
             // Assert
-            expect(act).toThrow("BitbybitClient requires an apiKey");
+            expect(act).toThrow("BitbybitClient requires an apiKey or an accessToken");
+        });
+
+        it("throws when given both an apiKey and an accessToken", () => {
+            // Act
+            const act = () => new BitbybitClient({ apiKey: "bb_test", accessToken: () => "token" });
+
+            // Assert
+            expect(act).toThrow("BitbybitClient takes an apiKey or an accessToken, not both");
         });
 
         it("creates endpoint instances", () => {
@@ -53,6 +61,33 @@ describe("BitbybitClient", () => {
     });
 
     describe("request", () => {
+        it("asks for the access token before every request and sends it instead of a key", async () => {
+            // Arrange
+            const tokens = ["first", "second"];
+            const client = new BitbybitClient({ accessToken: () => Promise.resolve(tokens.shift() ?? "") });
+            fetchMock.mockImplementation(() => Promise.resolve(new Response("{}", { status: 200 })));
+
+            // Act
+            await client.request("GET", "/api/v1/tasks/1");
+            await client.request("GET", "/api/v1/tasks/2");
+
+            // Assert
+            const sent = fetchMock.mock.calls.map((call) => (call[1] as RequestInit).headers);
+            expect(sent).toEqual([{ authorization: "Bearer first" }, { authorization: "Bearer second" }]);
+        });
+
+        it("refuses an empty access token and sends nothing", async () => {
+            // Arrange
+            const client = new BitbybitClient({ accessToken: () => "" });
+
+            // Act
+            const act = client.request("GET", "/api/v1/tasks/1");
+
+            // Assert
+            await expect(act).rejects.toThrow("BitbybitClient was given an empty accessToken");
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
         it("sends x-api-key on every request and Content-Type only with a body", async () => {
             // Arrange
             const client = new BitbybitClient({ apiKey: "bbk_mykey" });
@@ -70,6 +105,30 @@ describe("BitbybitClient", () => {
             expect(postArgs![1].headers["x-api-key"]).toBe("bbk_mykey");
             expect(postArgs![1].headers["Content-Type"]).toBe("application/json");
             expect(postArgs![1].body).toBe(JSON.stringify({ kind: "probe" }));
+        });
+
+        it("sends the headers it is given beside its own, which they do not replace", async () => {
+            // Arrange
+            const client = new BitbybitClient({ apiKey: "bbk_mykey", validate: false });
+            fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+
+            // Act
+            await client.request("POST", "/api/v1/cad/execute", {}, { "Idempotency-Key": "one", "x-api-key": "another", "Content-Type": "text/plain" });
+
+            // Assert
+            expect(fetchMock.mock.calls[0]![1].headers).toEqual({ "Idempotency-Key": "one", "x-api-key": "bbk_mykey", "Content-Type": "application/json" });
+        });
+
+        it("keeps its own headers when the same ones are given in another case", async () => {
+            // Arrange
+            const client = new BitbybitClient({ apiKey: "bbk_mykey" });
+            fetchMock.mockResolvedValueOnce(new Response("{}", { status: 200 }));
+
+            // Act
+            await client.request("POST", "/api/v1/custom", { a: 1 }, { "X-API-Key": "other", "content-type": "text/plain", accept: "application/json" });
+
+            // Assert
+            expect(fetchMock.mock.calls[0]![1].headers).toEqual({ accept: "application/json", "x-api-key": "bbk_mykey", "Content-Type": "application/json" });
         });
 
         it("sends JSON body for POST requests", async () => {

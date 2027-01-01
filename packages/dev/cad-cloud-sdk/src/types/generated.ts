@@ -59,7 +59,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -120,7 +123,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -181,7 +187,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -333,7 +342,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path: {
                     /** @description Model slug (e.g. dragon-cup, phone-nest) */
                     modelName: string;
@@ -406,7 +418,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path: {
                     /** @description Model slug (e.g. dragon-cup, phone-nest) */
                     modelName: string;
@@ -530,7 +545,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -632,7 +650,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -730,7 +751,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -800,7 +824,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -870,7 +897,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -940,7 +970,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1005,12 +1038,15 @@ export interface paths {
         put?: never;
         /**
          * Sheet metal - unfold a face to flat geometry
-         * @description Proprietary sheet-metal unfold: flattens a single developable face (by index) of an uploaded STEP shape. Requires the 'cad' API key scope. Returns 202 with a task ID; the flattened geometry is delivered as the task's output files.
+         * @description Proprietary sheet-metal unfold: flattens a single developable face (by index) of an uploaded STEP shape. Requires the 'cad' API key scope. Returns 202 with a task ID; the flattened geometry is delivered as the task's output files. The task fails with the reason when the face does not lay flat.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1080,7 +1116,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1145,12 +1184,15 @@ export interface paths {
         put?: never;
         /**
          * Sheet metal - unfold all solids to flat geometry
-         * @description Proprietary sheet-metal unfold: loads every solid in an uploaded STEP file and flattens each to a flat pattern. Requires the 'cad' API key scope. Returns 202 with a task ID; every flat is one part of a single output per format, named after its solid, so a nesting call reads one part per flat.
+         * @description Proprietary sheet-metal unfold: loads every solid in an uploaded STEP file and flattens each to a flat pattern. Requires the 'cad' API key scope. Returns 202 with a task ID; every flat is one part of a single output per format, named after its solid, so a nesting call reads one part per flat. The task fails, naming each solid with its reason, when one of them does not unfold.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1220,7 +1262,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1290,7 +1335,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1360,7 +1408,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1430,7 +1481,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1500,7 +1554,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1570,7 +1627,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1640,7 +1700,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1705,12 +1768,15 @@ export interface paths {
         put?: never;
         /**
          * Lattices - grow a Plateau foam inside a part
-         * @description Proprietary open-cell foam inside a solid part of an uploaded STEP file: seeds become cells inside the part, the cells' edges inside it become struts, the struts are relaxed so they meet at even angles as the borders of a real foam do, and they are blended smoothly where they meet, optionally joined to a closed skin of a given thickness on the part's surface. The seeds are grown on the server (evenly spaced, random or on a grid) or given by the caller, and the struts' radius is one number, a change from the part's surface to its core ('grading'), or one value for each seed. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far it may stray from the foam to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the foam comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the PlateauFoamReport (the part, every seed, the radii, the foam's record, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels over the part's box, whose foam needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
+         * @description Proprietary open-cell foam inside a solid part of an uploaded STEP, STL or 3MF file: seeds become cells inside the part, the cells' edges inside it become struts, the struts are relaxed so they meet at even angles as the borders of a real foam do, and they are blended smoothly where they meet, optionally joined to a closed skin of a given thickness on the part's surface. The seeds are grown on the server (evenly spaced, random or on a grid) or given by the caller, and the struts' radius is one number, a change from the part's surface to its core ('grading'), or one value for each seed. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far it may stray from the foam to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the foam comes as binary STL and/or 3MF, written Z-up as the part's file stood, and the PlateauFoamReport (the part, every seed, the radii, the foam's record, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels over the part's box, whose foam needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1780,7 +1846,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1845,12 +1914,15 @@ export interface paths {
         put?: never;
         /**
          * Lattices - fill a part with a TPMS lattice
-         * @description Proprietary triply periodic minimal surface (TPMS) lattice inside a solid part of an uploaded STEP file: a gyroid, Schwarz P, Schwarz D (diamond), Neovius or I-WP surface, repeated at a cell size along each axis of a frame you place and turn, as a sheet (a wall of a given thickness centred on the surface) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the TpmsReport (the part, the lattice's record with its volume fraction, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels along a side of the part, whose lattice needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
+         * @description Proprietary triply periodic minimal surface (TPMS) lattice inside a solid part of an uploaded STEP, STL or 3MF file: a gyroid, Schwarz P, Schwarz D (diamond), Neovius or I-WP surface, repeated at a cell size along each axis of a frame you place and turn, as a sheet (a wall of a given thickness centred on the surface) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the part's file stood, and the TpmsReport (the part, the lattice's record with its volume fraction, the simplification and the timings) is delivered as the metadata result. A request whose voxel would make too many voxels along a side of the part, whose lattice needs too many voxels near its surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -1915,18 +1987,532 @@ export interface paths {
         put?: never;
         /**
          * Lattices - grow a reaction-diffusion lattice in a part
-         * @description Proprietary reaction-diffusion lattice inside a solid part of an uploaded STEP file: a Gray-Scott pattern grown from a seeded random start, a maze, a coral or your own feed and kill rates, at a spacing between its features, kept as a sheet (a wall of a given thickness on the pattern's boundary) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. The lattice is one connected solid in each separate solid of the part: pieces that would float are left out, and the voids it closes in are counted in the report. The same body and seed grow the same pattern. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the STEP file stood, and the ReactionLatticeReport (the part, the lattice's record with its volume fraction and its pieces, the simplification and the timings) is delivered as the metadata result. A request whose part needs too many cells for its spacing, too many steps over them, too many voxels along a side of the part or near the lattice's surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
+         * @description Proprietary reaction-diffusion lattice inside a solid part of an uploaded STEP, STL or 3MF file: a Gray-Scott pattern grown from a seeded random start, a maze, a coral or your own feed and kill rates, at a spacing between its features, kept as a sheet (a wall of a given thickness on the pattern's boundary) or as a network (the solid on one side of it, grown or shrunk by an offset), optionally joined to a closed skin of a given thickness on the part's surface. The lattice is one connected solid in each separate solid of the part: pieces that would float are left out, and the voids it closes in are counted in the report. The same body and seed grow the same pattern. Without a skin the lattice is trimmed exactly to the part, so its cut faces lie on the part's surface; rounded edges round those rims instead. Every length is in millimetres. The result is one closed triangle mesh with no crossing triangles: 'voxel' sets how fine it is, and 'simplifyTolerance' how far the lattice's surface may stray to come to fewer triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the lattice comes as binary STL and/or 3MF, written Z-up as the part's file stood, and the ReactionLatticeReport (the part, the lattice's record with its volume fraction and its pieces, the simplification and the timings) is delivered as the metadata result. A request whose part needs too many cells for its spacing, too many steps over them, too many voxels along a side of the part or near the lattice's surface, or whose mesh would come to too many triangles, is refused with the limit and what to change.
          */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
                 path?: never;
                 cookie?: never;
             };
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ReactionLatticeBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/optimize/topology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Optimize - find the stiffest part of a given mass
+         * @description Proprietary topology optimisation of a solid part of an uploaded STEP, STL or 3MF file: name the faces that are held, the forces, pressures and torques on other faces in one or more load cases, with the part's own weight if it matters, and the share of the part that may stay, and the server finds where that much material makes the part stiffest. The faces are named by the indexes POST /api/v1/cad/pro/analysis/faces lists. The part itself is the space material may fill. Wherever the result reaches the part's surface it lies on it, so the holes and mating faces it reaches keep their shape, and the report says how much material stands behind each held and loaded face. 'leastMember' says how thick the thinnest member may be. Lengths are in millimetres, forces in newtons, torques in newton metres and pressures and stresses in N/mm2. The result is one closed triangle mesh with no crossing triangles. Requires the 'cad' API key scope. Returns 202 with a task ID; the optimised part comes as binary STL and/or 3MF, written Z-up as the part's file stood, and the TopologyReport (the part, how stiff the result is under each load case, its peak stresses, the material behind each face, the bodies, the simplification and the timings) is delivered as the metadata result. A request with too many cells for its size and load cases, whose loads nothing holds or cancel out, or whose mass is too small to join a load to a held face, is refused with what to change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TopologyBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/analysis/stress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analysis - find a part's stress and bending under load
+         * @description Proprietary linear stress analysis of a solid part of an uploaded STEP, STL or 3MF file: name the faces that are held, the forces, pressures and torques on other faces in one or more load cases, with the part's own weight if it matters, and the material's Young's modulus, and the server finds how the part bends under them and the stress over its surface. The faces are named by the indexes POST /api/v1/cad/pro/analysis/faces lists. Lengths are in millimetres, forces in newtons, torques in newton metres and pressures and stresses in N/mm2. The material is one, the same in every direction, and the moves are taken as small. Requires the 'cad' API key scope. Returns 202 with a task ID; the result comes as a binary glTF ('glb') of the part's surface coloured by stress, with one scene and one bending animation for each load case, and the StressReport (the part, the peak stresses, the largest moves and what each held face carries under each load case, the colour scale and the timings) is delivered as the metadata result. The glTF stands Y-up in metres. Its vertices carry the numbers behind the colours: _STRESS, the equivalent (von Mises) stress, and _PRINCIPAL, the principal stress largest in size, positive where the part is pulled, both in N/mm2, and _FACE, the face by its index. A request with too many cells for its size and load cases, or whose loads nothing holds or cancel out, is refused with what to change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StressBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/analysis/vibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analysis - find a part's vibration modes
+         * @description Proprietary modal analysis of a solid part of an uploaded STEP, STL or 3MF file: give the material's Young's modulus and density and, if the part is fixed somewhere, the faces that are held, and the server finds the shapes the part swings in by itself and how many times a second it does so in each, from the slowest up. The faces are named by the indexes POST /api/v1/cad/pro/analysis/faces lists. Lengths are in millimetres, frequencies in hertz and the density in kg/m3. The material is one, the same in every direction, and what damps the swing is left out. Requires the 'cad' API key scope. Returns 202 with a task ID; the result comes as a binary glTF ('glb') of the part's surface coloured by how far each place moves, with one scene and one swinging animation for each mode, and the VibrationReport (the part, its mass, the frequency of each mode, where it moves and stresses the part the most and how much of the mass swings with it, the colour scale and the timings) is delivered as the metadata result. The glTF stands Y-up in metres. A mode has a shape but no size of its own, so its moves, and the numbers its vertices carry, are for a swing of 1 millimetre where the part moves the most: _STRESS, the equivalent (von Mises) stress, and _PRINCIPAL, the principal stress largest in size, both in N/mm2, and _FACE, the face by its index. A request with too many cells for its size and modes, or for a part in separate pieces that nothing holds, is refused with what to change.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VibrationBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/analysis/faces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analysis - list the faces of a part
+         * @description Lists the faces of a solid part of an uploaded STEP, STL or 3MF file, to name the held and the loaded ones in an optimisation, a stress analysis or a search for vibration modes: each face with its index, area, middle and box, and the way a flat one faces. The faces of a STEP file are the solid's own. An STL or 3MF names none, so they are found in the mesh where its surface turns sharply; 'faceAngle' says how sharply, and the analysis takes the same angle. Lengths are in millimetres. Requires the 'cad' API key scope. Returns 202 with a task ID; the result comes as a binary glTF ('glb') of the part's surface, Y-up in metres, whose vertices carry the index of their face as _FACE, and the PartFacesReport (the part, its faces and the timings) is delivered as the metadata result.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartFacesBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/machining/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Machining - plan and simulate a milling job
+         * @description Proprietary planning of milling on a machine of three axes. Give the part and the stock it is cut from, as a STEP, STL or 3MF file, a box or a cylinder, the tools, and a list of operations - roughing, finishing, contours, holes, threads, engraving and more - and the server works out the tool paths, cuts the material in a simulation, and tells what is left, how long it takes, how hard each tool works and everything that may go wrong: a tool or its holder that runs into the part or a fixture, a rapid move through the material, a piece that comes loose, a limit of the machine. Everything is in the axes of the part's file, Z-up as CAD files usually stand, and in the 'unit' of the request. With a 'program' it writes one for each setup in the dialect of your machine. A program is held back when the report finds an error, unless you ask for it all the same. A part that is held in several ways one after another takes 'setups'. A job that was changed goes on from a saved stock with 'from', so what came before is not worked out again. Requires the 'cad' API key scope. Returns 202 with a task ID. The results are 'program-1', 'program-2' and so on, one for each setup, 'glb', the tool paths and the material that is left as a binary glTF, Y-up in metres, with one node for each operation. Its points carry _SECOND, the second from the start of the operation, _KIND, the kind of move that ends there (0 rapid, 1 link, 2 entry, 3 cut, 4 exit, 5 drill, 6 dwell, 7 tap), and _FEED, the feed in the unit of the request a minute; 'stock', the material that is left, to go on from in a later request, 'stock-1' and so on for the operations in 'stocksAfter', 'recording', the material as it is cut, to be played, and the MachiningPlanReport as the metadata result. A file that was asked for and is not there is in its 'outputsLeftOut' with the reason. The request itself is at most 512 KB. A simulation is only as true as what it is given: check every program on your own machine, with your own tools and limits, before you cut.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MachiningPlanBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/machining/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Machining - simulate a program
+         * @description Proprietary simulation of a milling program that exists already, written by hand or by another tool. Upload the G-code and give the part, the stock, the tools and the fixtures, and the server runs it line by line: what it cuts, what is left, how long it takes, how hard each tool works, and whether it runs into the part, a fixture or the limits of the machine, each with the line it happens at. A program that cannot be read is refused in the report, with the line and the word. Everything is in the axes of the part's file, Z-up as CAD files usually stand, and in the 'unit' of the request. With 'compareWithStockFileId' the material that is left is compared with a saved stock of the same 'stock' and 'voxel', such as what the job planned, to see what a change to the program did. Requires the 'cad' API key scope. Returns 202 with a task ID. The results are 'glb', the tool paths and the material that is left as a binary glTF, Y-up in metres, with one node for each operation. Its points carry _SECOND, the second from the start of the operation, _KIND, the kind of move that ends there (0 rapid, 1 link, 2 entry, 3 cut, 4 exit, 5 drill, 6 dwell, 7 tap), _LINE, the line of the program, and _FEED, the feed in the unit of the request a minute, unless the program gives times instead of feeds; 'stock', the material that is left, 'recording', the material as it is cut, to be played, and the MachiningSimulationReport as the metadata result. A file that was asked for and is not there is in its 'outputsLeftOut' with the reason.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MachiningSimulateBody"];
+                };
+            };
+            responses: {
+                /** @description Task accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Validation error */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cad/pro/machining/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Machining - compare two stocks
+         * @description Compares two saved stocks, such as what a job planned and what a changed program leaves: the volume that only one of them has, and where they differ the most. Both must come from the same stock with the same 'voxel', as the stocks of one job and of the simulations of its programs do. Requires the 'cad' API key scope. Returns 202 with a task ID, and the StockComparisonReport is delivered as the metadata result.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Send true for a small run made only to look at. The task then says isPreview true, and the task list can leave it out. */
+                    "X-Task-Preview"?: boolean;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StockCompareBody"];
                 };
             };
             responses: {
@@ -2249,6 +2835,8 @@ export interface paths {
                     status?: "waiting" | "queued" | "processing" | "completed" | "failed" | "cancelled" | "expired";
                     /** @description Return only tasks of this kind: cad for a single operation, model for a registered parametric model, convert-simple and convert-advanced for STEP conversions, pipeline for a chained run, compound for a parallel run. */
                     kind?: "cad" | "model" | "convert-simple" | "convert-advanced" | "pipeline" | "compound";
+                    /** @description Return only previews (true) or only the other tasks (false): the small runs a preview route makes, and those sent with the X-Task-Preview header. Without it, both. */
+                    isPreview?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -2263,6 +2851,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TaskListResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
             };
@@ -2307,6 +2904,15 @@ export interface paths {
                         "application/json": components["schemas"]["TaskDetailResponse"];
                     };
                 };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
                     headers: {
@@ -2322,7 +2928,7 @@ export interface paths {
         post?: never;
         /**
          * Tasks - cancel a task
-         * @description Cancels a waiting or queued task. Has no effect on completed/failed tasks.
+         * @description Stops a waiting, queued or running task. A task that has already ended stays as it is: the answer then has cancelled false and the status the task ended with.
          */
         delete: {
             parameters: {
@@ -2336,13 +2942,88 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Task cancelled */
+                /** @description Whether this call stopped the task, and the status it had */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["CancelTaskResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description The task kept changing while it was being cancelled, so nothing was stopped: ask again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tasks/{taskId}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tasks - get what a task was sent with
+         * @description Returns the request a task was started with: its path, its settings and the files it named, so the same work can be opened again, changed and sent as a new task. Every file says whether it is still stored; one that is not has to be uploaded again. Only the API key that sent the task, or its owner signed in, can read it, for as long as the task is kept.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Task ID */
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The request the task was started with */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaskRequestResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Not found */
@@ -2356,6 +3037,9 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2391,6 +3075,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TaskOrCompoundResultResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Not found */
@@ -2455,6 +3148,15 @@ export interface paths {
                         "application/json": components["schemas"]["TaskResultResponse"];
                     };
                 };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
                 /** @description Not found */
                 404: {
                     headers: {
@@ -2513,6 +3215,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TaskResultsResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Not found */
@@ -2575,6 +3286,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TaskAcceptedResponse"];
+                    };
+                };
+                /** @description Insufficient scope */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
                     };
                 };
                 /** @description Not found */
@@ -2868,13 +3588,13 @@ export interface components {
             nrSkinCellDivisionsTop?: number;
             /** @description Subdivisions at bottom of each cell */
             nrSkinCellDivisionsBottom?: number;
-            /** @description Outer cell extrusion height */
+            /** @description Height of the pyramid scales on the outer wall; a negative value points them the other way */
             skinCellOuterHeight?: number;
-            /** @description Inner cell extrusion height */
+            /** @description Height of the pyramid scales on the inner wall and the floor ring; a negative value points them the other way */
             skinCellInnerHeight?: number;
-            /** @description Bottom cell height */
+            /** @description Height of the pyramid scales under the cup, which is lifted by as much */
             skinCellBottomHeight?: number;
-            /** @description Top cell height */
+            /** @description Height of the pyramid scales on the rim; a negative value points them the other way */
             skinCellTopHeight?: number;
             /** @description Shell wall thickness */
             thickness?: number;
@@ -3355,6 +4075,7 @@ export interface components {
             parts?: "all" | number[];
             /** @description The views, the first being the base the others line up with; views a plan states are kept as stated. Left out, a sheet the plan or a rule makes gets the views that describe its part: a plate its front and one edge view, a turned part its side and its end, any other part front, top and right, each with the isometric, which may take a smaller scale of its own. A view that does not fit beside them at their scale goes to a continuation sheet, and when the principal views' annotation letters would be under 2.5 mm together, each principal view whose letters would read on a sheet of its own gets one (the front stays); each continuation sheet says why in its pagination. A sheet of a list that states no views gets front, top, right and isometric. Empty only beside a flat pattern, for a sheet of the flat pattern alone, or beside shared notes, for a sheet of the general notes alone. */
             views?: components["schemas"]["DrawingView"][];
+            /** @description The sections, each cut along a plane of its own and drawn beside the views. */
             sections?: components["schemas"]["DrawingSection"][];
             /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
             lines?: {
@@ -3363,6 +4084,7 @@ export interface components {
             };
             /** @description False for a sheet without a title block; true, or left out, for one with empty fields. */
             titleBlock?: boolean | components["schemas"]["DrawingTitleBlock"];
+            /** @description The rows of the revision table. No table is drawn when left out. */
             revisions?: components["schemas"]["DrawingRevision"][];
             /** @description 'auto' sizes the first view's width and height and the one size each top, bottom, left or right view of it adds; on a sheet of one part it also sizes every distinct outside diameter once, in the first view that sees it from the side, and calls out every distinct radius of a round once, in the first view that sees it end-on. 'ordinate' gives the same, except that the first view is measured by ordinates from the lower left corner of the part's box, the corner the hole table measures from, to each hole centre it sees end-on and to the far sides. Left out, a plan without 'sheets', like a sheet a rule makes, gets 'auto', and a sheet given in a 'sheets' list draws none unless it or the plan asks for them. False draws none. */
             dimensions?: false | "auto" | "ordinate";
@@ -3385,7 +4107,7 @@ export interface components {
         };
         /** @description The sheet a drawing is laid out on. */
         DrawingSheet: {
-            /** @description A standard sheet by name, or a custom one by its width and height in millimetres. A3 when left out. */
+            /** @description A standard sheet by name, or a custom one by its width and height in millimetres. Left out, it is A3, or on a sheet of a set what the plan's own sheet says. */
             size?: ("A0" | "A1" | "A2" | "A3" | "A4" | "ANSI-A" | "ANSI-B" | "ANSI-C" | "ANSI-D" | "ANSI-E") | {
                 width: number;
                 height: number;
@@ -3400,12 +4122,14 @@ export interface components {
              * @enum {string}
              */
             projection?: "first-angle" | "third-angle";
-            /** @description The sheet's scale. 'fill', the default, takes the largest scale at which every view fits from the scales ISO 5455 recommends and those GOST 2.302 adds (1:2.5, 1:4, 1:15, 1:25, 1:40, 1:75 and the like); 'auto' keeps to the preferred 1, 2 and 5 steps. A fixed scale that does not fit is refused with the scale and the sheet that would. */
+            /** @description The sheet's scale. 'fill' takes the largest scale at which every view fits from the scales ISO 5455 recommends and those GOST 2.302 adds (1:2.5, 1:4, 1:15, 1:25, 1:40, 1:75 and the like); 'auto' keeps to the preferred 1, 2 and 5 steps. A fixed scale that does not fit is refused with the scale and the sheet that would. Left out, it is 'fill', or on a sheet of a set what the plan's own sheet says. */
             scale?: ("fill" | "auto") | components["schemas"]["DrawingScale"];
         };
         /** @description A drawing scale, numerator to denominator: 1 to 50 is { numerator: 1, denominator: 50 }. Between 1:1000 and 100:1. */
         DrawingScale: {
+            /** @description The length on paper: 1 in 1:50. */
             numerator: number;
+            /** @description The length of the model it stands for: 50 in 1:50. */
             denominator: number;
         };
         /** @description A view frame in the model's space, which is Y-up as a STEP file is read: millimetres, an origin, a normal and a direction. */
@@ -3463,7 +4187,10 @@ export interface components {
         };
         /** @description The hatch on what a section's plane cuts: ansi31 at 45 degrees, 3 mm apart, when left out. */
         DrawingHatch: {
-            /** @enum {string} */
+            /**
+             * @description 'ansi31' for single lines, 'ansi32' for pairs of lines, 'ansi37' for crossed lines, or 'solid' for a filled cut.
+             * @enum {string}
+             */
             pattern?: "ansi31" | "ansi32" | "ansi37" | "solid";
             /** @description Degrees. */
             angle?: number;
@@ -3472,20 +4199,29 @@ export interface components {
         };
         /** @description The fields of the title block. Every field is empty unless given. */
         DrawingTitleBlock: {
+            /** @description The drawing's title. */
             title?: string;
+            /** @description The drawing's number. */
             number?: string;
+            /** @description What the part is made of. */
             material?: string;
+            /** @description The revision the drawing is at, such as B. */
             revision?: string;
             /** @description A text like any other: nothing defaults to today, so the same plan draws the same sheet on any day. */
             date?: string;
+            /** @description Who drew it. */
             drawnBy?: string;
+            /** @description Who checked it. */
             checkedBy?: string;
             /** @description Who approved the drawing, one of the fields ISO 7200 makes mandatory: shown as APPROVED BY in a row of its own when given. */
             approvedBy?: string;
             /** @description What kind of document the sheet is, such as Assembly drawing or Detail drawing, one of the fields ISO 7200 makes mandatory: shown as DOCUMENT TYPE in a row of its own when given. */
             documentType?: string;
+            /** @description The company the drawing belongs to. */
             company?: string;
+            /** @description The part's surface finish. */
             finish?: string;
+            /** @description Fields of your own, each with a caption and its value. */
             custom?: {
                 caption: string;
                 value?: string;
@@ -3497,9 +4233,13 @@ export interface components {
         };
         /** @description One row of the revision table. */
         DrawingRevision: {
+            /** @description The revision's mark, such as B. */
             mark?: string;
+            /** @description What changed. */
             description?: string;
+            /** @description When, as a text. */
             date?: string;
+            /** @description Who made the change. */
             by?: string;
         };
         /** @description A hole table alone: the sheet is these rows and nothing else, in columns as a parts list alone stands. A set writes such sheets after a part's sheet whose hole table runs over it. */
@@ -3616,6 +4356,7 @@ export interface components {
             parts?: "all" | number[];
             /** @description The views, the first being the base the others line up with; views a plan states are kept as stated. Left out, a sheet the plan or a rule makes gets the views that describe its part: a plate its front and one edge view, a turned part its side and its end, any other part front, top and right, each with the isometric, which may take a smaller scale of its own. A view that does not fit beside them at their scale goes to a continuation sheet, and when the principal views' annotation letters would be under 2.5 mm together, each principal view whose letters would read on a sheet of its own gets one (the front stays); each continuation sheet says why in its pagination. A sheet of a list that states no views gets front, top, right and isometric. Empty only beside a flat pattern, for a sheet of the flat pattern alone, or beside shared notes, for a sheet of the general notes alone. */
             views?: components["schemas"]["DrawingView"][];
+            /** @description The sections, each cut along a plane of its own and drawn beside the views. */
             sections?: components["schemas"]["DrawingSection"][];
             /** @description How hidden lines are found. 'auto', the default, keeps the exact method to a budget: it draws the sheet exactly when the exact method is predicted to take about 12 s or less on CAD Cloud for all its views together, and by sight otherwise. Freeform faces (B-spline and Bezier surfaces and the surfaces made from them) and tori cost the exact method far more than plain faces, and a face that winds round more than once, as on a coil spring, more still. The report's run.chosenBy says 'budget' or 'within', and run.exactEstimate gives the predicted seconds on CAD Cloud, about, whenever a view was drawn by sight. On a sheet over the budget a view is drawn by sight even when a few faces cannot be meshed; they hide nothing, and a warning says so. 'exact' works from the geometry alone; 'sight' draws the model's own edges and finds what is hidden approximately, in seconds where 'exact' takes minutes on a large assembly; 'mesh' draws the edges of a tessellation. */
             lines?: {
@@ -3624,6 +4365,7 @@ export interface components {
             };
             /** @description False for a sheet without a title block; true, or left out, for one with empty fields. */
             titleBlock?: boolean | components["schemas"]["DrawingTitleBlock"];
+            /** @description The rows of the revision table. No table is drawn when left out. */
             revisions?: components["schemas"]["DrawingRevision"][];
             /** @description 'auto' sizes the first view's width and height and the one size each top, bottom, left or right view of it adds; on a sheet of one part it also sizes every distinct outside diameter once, in the first view that sees it from the side, and calls out every distinct radius of a round once, in the first view that sees it end-on. 'ordinate' gives the same, except that the first view is measured by ordinates from the lower left corner of the part's box, the corner the hole table measures from, to each hole centre it sees end-on and to the far sides. Left out, a plan without 'sheets', like a sheet a rule makes, gets 'auto', and a sheet given in a 'sheets' list draws none unless it or the plan asks for them. False draws none. */
             dimensions?: false | "auto" | "ordinate";
@@ -3688,15 +4430,17 @@ export interface components {
         };
         /** @description Grow a smooth open-cell foam inside a solid part: seeds become cells inside the part, the cells' edges become struts that meet like the borders of a real foam, blended smoothly where they meet, optionally graded from the part's skin to its core and joined to a closed skin, and the result is written as one closed triangle mesh, simplified unless asked not to. */
         PlateauFoamBody: {
-            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
-            stepFileId: string;
-            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
             fileUnit?: components["schemas"]["LengthUnit"];
-            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
             solid?: number;
             /** @description Seeds grown inside the part by the server. Give 'seeds' or 'points', not both. */
             seeds?: components["schemas"]["PlateauFoamSeeds"];
-            /** @description Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both. */
+            /** @description Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both. */
             points?: [
                 number,
                 number,
@@ -3789,7 +4533,7 @@ export interface components {
         };
         /** @description One escape hole: a straight, flat-ended cylinder from outside the part through the skin to the foam's open interior past it, a voxel deep into the open space, so the resin or powder can run out. Its rims are sharp or rounded as 'edges' says. The report says whether it reached the open interior. */
         PlateauFoamEscapeHole: {
-            /** @description Where the hole goes, [x, y, z] in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y, on or near the part's surface: the point is moved onto the nearest point of the surface, which may lie no farther from it than the hole's radius. The report gives the point used. */
+            /** @description Where the hole goes, [x, y, z] in millimetres in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y, on or near the part's surface: the point is moved onto the nearest point of the surface, which may lie no farther from it than the hole's radius. The report gives the point used. */
             point: [
                 number,
                 number,
@@ -3806,20 +4550,22 @@ export interface components {
         };
         /** @description Which mesh files the foam is written to. */
         PlateauFoamOutputOptions: {
-            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the part's file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
         };
         /** @description Preview a Plateau foam before growing it: the same body as a foam, which builds the cells and the relaxed, bowed struts that body would grow and returns them as lines with a report, without meshing them. The struts are those the foam itself would have, so the cells and radii can be tuned here first. 'voxel' still matters, because it also sets how finely the part itself is read; the settings that only shape the mesh ('blend', 'edges', 'edgeRadius', 'smoothRounds', 'simplifyTolerance' and 'outputs') are checked and otherwise unused. A body the foam would refuse is refused here with the same message, but a preview that succeeds does not promise the foam will: the foam's mesh has limits of its own, on the voxels near its surface and on its triangles. */
         PlateauFoamPreviewBody: {
-            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
-            stepFileId: string;
-            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
             fileUnit?: components["schemas"]["LengthUnit"];
-            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
             solid?: number;
             /** @description Seeds grown inside the part by the server. Give 'seeds' or 'points', not both. */
             seeds?: components["schemas"]["PlateauFoamSeeds"];
-            /** @description Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both. */
+            /** @description Your own seeds, [x, y, z] each in millimetres in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The report's seeds are in the same space, so a run's seeds can be sent back here. At most 10000. Give 'seeds' or 'points', not both. */
             points?: [
                 number,
                 number,
@@ -3878,11 +4624,13 @@ export interface components {
         };
         /** @description Fill a solid part with a triply periodic minimal surface (TPMS) lattice: a gyroid, Schwarz P, Schwarz D, Neovius or I-WP surface repeated at a cell size along each axis of a frame you place and turn, as a sheet of a given thickness or as a network, the solid on one side of the surface, optionally joined to a closed skin on the part's surface. The result is written as one closed triangle mesh, simplified unless asked not to. */
         TpmsBody: {
-            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
-            stepFileId: string;
-            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
             fileUnit?: components["schemas"]["LengthUnit"];
-            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
             solid?: number;
             /**
              * @description The surface: 'gyroid' (the default), 'schwarzP' (Schwarz P, the primitive surface), 'diamond' (Schwarz D), 'neovius' or 'iwp' (Schoen's I-WP).
@@ -3904,7 +4652,7 @@ export interface components {
             thickness?: number;
             /** @description How far a network's solid grows past the surface, in millimetres, or shrinks with a negative offset, at most half the smallest cell size either way. Defaults to 0, where the solid fills one side of the surface, about half the part. A sheet takes 'thickness' instead. */
             offset?: number;
-            /** @description Where the lattice's frame starts, [x, y, z] in millimetres in the Y-up working space the part is read into: a STEP file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The surface passes through this point as it passes through the origin of its formula, so moving it shifts the lattice inside the part. Defaults to [0, 0, 0]. */
+            /** @description Where the lattice's frame starts, [x, y, z] in millimetres in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. The surface passes through this point as it passes through the origin of its formula, so moving it shifts the lattice inside the part. Defaults to [0, 0, 0]. */
             origin?: [
                 number,
                 number,
@@ -3937,16 +4685,18 @@ export interface components {
         };
         /** @description Which mesh files the lattice is written to. */
         TpmsOutputOptions: {
-            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the part's file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
         };
         /** @description Fill a solid part with a reaction-diffusion lattice: a maze or coral pattern of the Gray-Scott model, or your own feed and kill, grown from a seeded random start inside the part, made a sheet of a given thickness along the pattern's boundary or a network of the pattern's solid, optionally joined to a closed skin on the part's surface. Each separate solid of the part keeps its own lattice of one piece. The result is written as one closed triangle mesh, simplified unless asked not to, with a report; the part itself is left as it was. */
         ReactionLatticeBody: {
-            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. */
-            stepFileId: string;
-            /** @description The unit a STEP file's numbers are really in, when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. Each file is scaled from it, so the model is read in millimetres, the unit every length of the request and its results is in. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. Left out, each file's own unit is used. */
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
             fileUnit?: components["schemas"]["LengthUnit"];
-            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed when the file holds more than one solid; a file of one solid fills it. */
+            /** @description Which solid of the file to fill, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
             solid?: number;
             /**
              * @description The pattern grown: 'maze' (the default), walls that wind through the part, and 'coral', thicker branches. 'custom' grows your own 'feed' and 'kill' instead.
@@ -3993,8 +4743,1562 @@ export interface components {
         };
         /** @description Which mesh files the lattice is written to. */
         ReactionLatticeOutputOptions: {
-            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the STEP file stood. Defaults to 'stl'. */
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the part's file stood. Defaults to 'stl'. */
             formats: ("stl" | "3mf")[];
+        };
+        /** @description Optimise a solid part: say which faces are held, what forces, pressures and torques act on others, whether the part weighs, and how much of it may stay, and get back the stiffest part of that mass inside it, as one closed triangle mesh with a report. The part is the space material may fill, and is itself left as it was. Wherever the result reaches the part's surface it lies on it, so a bolt hole or a mating face it reaches comes out as it was, and the report says how much material stands behind each held and loaded face. */
+        TopologyBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to optimise, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
+            solid?: number;
+            /** @description Only with 'meshFileId'. A mesh names no faces, so they are found in it: a face ends where the surface turns by at least this many degrees, from 1 to 90, and where a flat stretch meets a round one. A larger angle joins the strips of a coarsely meshed round face, a smaller one parts faces that meet at a shallow angle. Defaults to 30. The faces and their indexes change with it, so give the angle the faces were listed with. */
+            faceAngle?: number;
+            /** @description The faces that do not move, as where the part is bolted or welded down, 1 to 2000 of them: indexes counting from 0, which POST /cad/pro/analysis/faces lists with where each face is. A STEP file's faces count in the order the solid holds them, which is the order occt.shapes.face.getFaces lists them in; a mesh file's are found by 'faceAngle'. A face is held or loaded, not both. */
+            held: number[];
+            /** @description The material's Poisson ratio, from 0 to 0.45. Defaults to 0.3, which suits most metals. */
+            poisson?: number;
+            /** @description The material's density, in kg/m3: about 7850 for steel, 2700 for aluminium and 1010 for a printed nylon. Needed when a case has 'gravity', and read for nothing else. */
+            density?: number;
+            /** @description The load cases, 1 to 16: each is a way the part is loaded at a different time, and the part is made stiff for all of them together. At least one has 'loads', since a part is not optimised for its own weight alone; the weight is that of the material that stays. */
+            cases: components["schemas"]["PartLoadCase"][];
+            /** @description How much of the part stays, as a share of its volume from 0.01 to 0.95: 0.3 leaves three tenths of it. A share too small to join every load to a held face, or to stand behind the held and the loaded faces, is refused. */
+            massShare: number;
+            /** @description About how thick the thinnest member may be, in millimetres. It also sets how finely the part is solved, so a smaller one takes longer. */
+            leastMember: number;
+            /** @description The material's Young's modulus, in N/mm2 (the same number as MPa): about 210000 for steel, 69000 for aluminium and 2000 for a printed nylon. Give it to have the displacements in the report; the optimised part is the same without it. */
+            youngModulus?: number;
+            /** @description The size of the cubes the part is solved on, in millimetres, at most a third of 'leastMember'. Smaller is finer and slower. Defaults to a quarter of 'leastMember', or to as much more, up to a third, as the limits ask. A part takes at most 600000 cells inside it, and its cells times its load cases may come to at most 2400000: a size that makes more is refused, naming one that fits. So is one whose grid of cubes round the part, which a slender part lying at a slant hardly fills, comes to more than 32000000. So is one that makes more than 4096 cubes along a side of the part. */
+            cellSize?: number;
+            /** @description Rounds of smoothing, which bring the mesh closer to the optimised part's surface, with fewer thin triangles. 0 leaves the mesh unsmoothed: quicker, and rougher. Defaults to 3, at most 20. */
+            smoothRounds?: number;
+            /** @description How far, in millimetres, the mesh may stray from the surface as meshed, so that it comes to fewer triangles. The simplified mesh stays closed, no two of its triangles cross, and where the result keeps the part's own surface it stays on it. Defaults to 0.1 of 'cellSize', or of a quarter of 'leastMember' without one; 0 writes the mesh unsimplified. A mesh of more than 2000000 triangles, simplified or not, is refused. */
+            simplifyTolerance?: number;
+            outputs?: components["schemas"]["TopologyOutputOptions"];
+        };
+        /** @description One way the part is loaded: its loads and its own weight act at the same time. */
+        PartLoadCase: {
+            /** @description The loads that act at once, 1 to 64. A case with 'gravity' may leave them out. */
+            loads?: components["schemas"]["PartLoad"][];
+            /** @description The pull on the part's own mass, as a multiple of the earth's (9.80665 m/s2) and at least 0.000001 long: [x, y, z] in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. [0, -1, 0] is the part's own weight, hanging down the file's Z; [0, -5, 0] is five times it, as in a jolt of 5 g. It needs the material's 'density'. Left out, the part weighs nothing. */
+            gravity?: [
+                number,
+                number,
+                number
+            ];
+        };
+        /** @description One load on one or more faces of the part: a force, a pressure or a torque, or several of them at once. */
+        PartLoad: {
+            /** @description The faces the load acts on, 1 to 2000 of them: indexes counting from 0, which POST /cad/pro/analysis/faces lists with where each face is. A STEP file's faces count in the order the solid holds them, which is the order occt.shapes.face.getFaces lists them in; a mesh file's are found by 'faceAngle'. The loads of all the cases may name 8000 faces together. */
+            faces: number[];
+            /** @description The whole force on those faces, [x, y, z] in newtons in the Y-up working space the part is read into: the file's Z-up numbers are turned a quarter about X first, so the file's +Y is -Z here, and the file's +Z is +Y. It is spread evenly over the area of them all, and is at least 0.000001 N long. A weight of 1000 N hanging down the file's Z is [0, -1000, 0]. */
+            force?: [
+                number,
+                number,
+                number
+            ];
+            /** @description The pressure on those faces, in N/mm2 (the same number as MPa; 1 bar is 0.1). It pushes straight into the part all over them, whichever way they bend, as a liquid or a gas does; a negative one pulls. Either way its size is at least 0.000001 N/mm2. */
+            pressure?: number;
+            /** @description The whole torque on those faces, [x, y, z] in newton metres (N m) in the same working space. It turns them about the line that runs along it through the middle of their area, by the right hand: anticlockwise as seen from its tip. It is at least 0.000001 N m long. */
+            torque?: [
+                number,
+                number,
+                number
+            ];
+        };
+        /** @description Which mesh files the optimised part is written to. */
+        TopologyOutputOptions: {
+            /** @description The files to write: 'stl' (binary STL) and '3mf' (a 3MF package of one mesh object, in millimetres). Both are written Z-up, as the part's file stood. Defaults to 'stl'. */
+            formats: ("stl" | "3mf")[];
+        };
+        /** @description Analyse a solid part under load: say which faces are held, what forces, pressures and torques act on others and whether the part weighs, and get back how it bends and how much stress is in it, as a coloured glTF of its surface that swings between its shape at rest and its bent one, with a report of the peaks and of what each held face carries. The material is one, the same in every direction, and the moves are taken as small: twice the force gives twice the move and twice the stress. */
+        StressBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to analyse, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
+            solid?: number;
+            /** @description Only with 'meshFileId'. A mesh names no faces, so they are found in it: a face ends where the surface turns by at least this many degrees, from 1 to 90, and where a flat stretch meets a round one. A larger angle joins the strips of a coarsely meshed round face, a smaller one parts faces that meet at a shallow angle. Defaults to 30. The faces and their indexes change with it, so give the angle the faces were listed with. */
+            faceAngle?: number;
+            /** @description The faces that do not move, as where the part is bolted or welded down, 1 to 2000 of them: indexes counting from 0, which POST /cad/pro/analysis/faces lists with where each face is. A STEP file's faces count in the order the solid holds them, which is the order occt.shapes.face.getFaces lists them in; a mesh file's are found by 'faceAngle'. A face is held or loaded, not both. */
+            held: number[];
+            /** @description The material's Poisson ratio, from 0 to 0.45. Defaults to 0.3, which suits most metals. */
+            poisson?: number;
+            /** @description The material's density, in kg/m3: about 7850 for steel, 2700 for aluminium and 1010 for a printed nylon. Needed when a case has 'gravity', and read for nothing else. */
+            density?: number;
+            /** @description The load cases, 1 to 16: each is analysed by itself, and nothing is summed over them. */
+            cases: components["schemas"]["PartLoadCase"][];
+            /** @description The material's Young's modulus, in N/mm2 (the same number as MPa): about 210000 for steel, 69000 for aluminium and 2000 for a printed nylon. */
+            youngModulus: number;
+            /** @description The size of the cubes the part is solved on, in millimetres. Smaller is finer and slower. Defaults to about 5 cubes through the part's ordinary wall, which is twice its volume over its area, with more for a stout part and fewer for a large thin one. One that leaves less than 1.5 cubes through that wall is refused, naming the largest that fits. A part takes at most 600000 cells inside it, and its cells times its load cases may come to at most 2400000: a size that makes more is refused, naming one that fits. So is one whose grid of cubes round the part, which a slender part lying at a slant hardly fills, comes to more than 32000000. */
+            cellSize?: number;
+            /** @description The longest edge of the result's triangles, in millimetres: a smaller one shows the result in finer detail, in a larger file, which grows with every load case too. The stress is read at the triangles' corners, so a size well over the cubes' can miss a peak. Defaults to 1.5 of the cubes, or to more where that would add over 300000 triangles to the part's own. A result has at most 1000000 triangles: a size that takes more is refused, and so is a part whose own surface does. */
+            surfaceSize?: number;
+        };
+        /** @description Find the vibration modes of a solid part: the shapes it swings in by itself after a knock, and how many times a second. A motor, a pump or a road that shakes the part near one of these frequencies makes it swing hard, so the two are kept apart. Say what the part is made of and, if it is fixed somewhere, which faces are held, and get back the slowest modes as an animated glTF of the part's surface, with a report of their frequencies and of where each moves and stresses the part the most. The material is one, the same in every direction; what damps the swing, and what the loads on the part do to it, are left out. */
+        VibrationBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to find the vibration modes of, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
+            solid?: number;
+            /** @description Only with 'meshFileId'. A mesh names no faces, so they are found in it: a face ends where the surface turns by at least this many degrees, from 1 to 90, and where a flat stretch meets a round one. A larger angle joins the strips of a coarsely meshed round face, a smaller one parts faces that meet at a shallow angle. Defaults to 30. The faces and their indexes change with it, so give the angle the faces were listed with. */
+            faceAngle?: number;
+            /** @description The faces that do not move, as where the part is bolted or welded down, 1 to 2000 of them: indexes counting from 0, which POST /cad/pro/analysis/faces lists with where each face is. A STEP file's faces count in the order the solid holds them, which is the order occt.shapes.face.getFaces lists them in; a mesh file's are found by 'faceAngle'. Left out, nothing holds the part, as when it hangs from a thread; it then has to be one piece. */
+            held?: number[];
+            /** @description The material's Poisson ratio, from 0 to 0.45. Defaults to 0.3, which suits most metals. */
+            poisson?: number;
+            /** @description The material's density, in kg/m3: about 7850 for steel, 2700 for aluminium and 1010 for a printed nylon. A heavier part swings slower. */
+            density: number;
+            /** @description The material's Young's modulus, in N/mm2 (the same number as MPa): about 210000 for steel, 69000 for aluminium and 2000 for a printed nylon. A stiffer part swings faster. */
+            youngModulus: number;
+            /** @description How many modes to find, from the slowest up, 1 to 20. More take longer. Defaults to 6. */
+            modeCount?: number;
+            /** @description The size of the cubes the part is solved on, in millimetres. Smaller is finer and slower. Defaults to about 5 cubes through the part's ordinary wall, which is twice its volume over its area, with more for a stout part and fewer for a large thin one. One that leaves less than 1.5 cubes through that wall is refused, naming the largest that fits. A part takes at most 600000 cells inside it, and its cells times its modes and 3 more may come to at most 5400000: a size that makes more is refused, naming one that fits. So is one whose grid of cubes round the part, which a slender part lying at a slant hardly fills, comes to more than 32000000. */
+            cellSize?: number;
+            /** @description The longest edge of the result's triangles, in millimetres: a smaller one shows the result in finer detail, in a larger file, which grows with every mode too. The stress is read at the triangles' corners, so a size well over the cubes' can miss a peak. Defaults to 1.5 of the cubes, or to more where that would add over 300000 triangles to the part's own. A result has at most 1000000 triangles: a size that takes more is refused, and so is a part whose own surface does. */
+            surfaceSize?: number;
+        };
+        /** @description List the faces of a solid part: each with the index an optimisation, a stress analysis and a search for vibration modes name it by in 'held' and 'faces', its area, its middle, its box and, for a flat one, the way it faces, with a glTF of the part whose vertices say which face they are on. For a part in a mesh file this is where its faces are named, by the same 'faceAngle' the analysis is then given. */
+        PartFacesBody: {
+            /** @description ID of the previously uploaded STEP file holding the part (.step, .stp or gzip-compressed .stpz), at most 100 MB. It is read in millimetres, or in the unit 'fileUnit' names. Give the part as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded mesh file holding the part, an STL (binary or ASCII) or a 3MF, at most 200 MB and 2000000 triangles. An STL names no unit: it is read in millimetres, or in the unit 'fileUnit' names. A 3MF is read in the unit it states. The mesh has to be closed, and each closed body in it is a solid. A mesh with a gap, with an edge where more than two triangles meet, or with bodies that run through each other is refused, naming a place where it is so; nothing is repaired. Of a 3MF, the objects its build places are read, without its supports and open surfaces. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the part's file are really in. With a STEP file, for when its header states another unit or none: some exporters write a model drawn in metres under a millimetre header. A header naming no unit counts as millimetres; a file whose header names a unit other than mm, cm, m or in, or several different ones, is refused, since its unit is converted already. With an STL, which names no unit: millimetres when left out. Refused beside a 3MF, which states its own unit. The part is scaled from this unit into millimetres, the unit every length of the request and its results is in. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to list the faces of, counting from 0 in the order the file lists them. Needed only when the file holds more than one solid. */
+            solid?: number;
+            /** @description Only with 'meshFileId'. A mesh names no faces, so they are found in it: a face ends where the surface turns by at least this many degrees, from 1 to 90, and where a flat stretch meets a round one. A larger angle joins the strips of a coarsely meshed round face, a smaller one parts faces that meet at a shallow angle. Defaults to 30. The faces and their indexes change with it, so give the angle the faces were listed with. */
+            faceAngle?: number;
+        };
+        /** @description Plans and simulates the milling of a part on a machine of three axes: from the part, the material, the tools and a list of operations come the tool paths, the programs for the machine, the material that is left and a report of times, loads and everything that may go wrong. */
+        MachiningPlanBody: {
+            /**
+             * @description The unit of every length, place and feed of the request and of its results: 'mm', 'cm', 'm', 'in' or 'ft'. Feeds are in it a minute. A length is from 0.01 mm to 10 m, and a place at most 10 m away.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description How far the result may be from the part, 0.001 to 10 mm. 0.05 mm when left out. */
+            tolerance?: number;
+            /** @description The size of the cells the stock is held in, 0.01 to 100 mm. A quarter of the smallest detail is a good start; a smaller one takes longer and more memory. Whether the tool cuts into the part is measured against the part itself and does not depend on it. Needed, except with a 'saved' stock, which keeps its own or gets a smaller one. */
+            voxel?: number;
+            /** @description A quick look: 'tolerance' and 'voxel' are doubled, and no program is written. False when left out. */
+            draft?: boolean;
+            part: components["schemas"]["MachiningPart"];
+            stock: components["schemas"]["MachiningStock"];
+            /** @description What the stock is made of, to take speeds, feeds and depths from the cutting table. Built in are 'polyurethaneFoam', 'softwood', 'hardwood', 'plywood', 'mdf', 'acrylic', 'aluminium', 'brass', 'lowCarbonSteel' and 'marble', each with a few other names. Without it, every operation needs its own 'feed' and 'spindleSpeed'. */
+            material?: string;
+            /** @description Rows of your own for the cutting table. They go before the built-in ones. */
+            materials?: components["schemas"]["MachiningMaterial"][];
+            /** @description The tools of the job. */
+            cutters: components["schemas"]["MachiningCutter"][];
+            machine?: components["schemas"]["MachiningMachine"];
+            /** @description The zero the operations are given in. The part's own axes when left out. */
+            frame?: components["schemas"]["MachiningFrame"];
+            /** @description Where that zero stands on the machine's axes. Without it, only the length of the machine's travel is checked, not whether a move leaves it. */
+            place?: [
+                number,
+                number,
+                number
+            ];
+            /** @description What holds the part, in the axes of the part's file. */
+            fixtures?: components["schemas"]["MachiningFixture"][];
+            /** @description What to do, one after another, 1 to 1000 operations. */
+            operations?: components["schemas"]["MachiningOperation"][];
+            /** @description For a part that is held in several ways one after another, up to 16. With one setup, give 'frame', 'place', 'fixtures' and 'operations' in the request itself. */
+            setups?: components["schemas"]["MachiningSetup"][];
+            /** @description What a person set on top of the operations. */
+            changes?: components["schemas"]["MachiningChange"][];
+            /** @description How far round the holder the report looks for the nearest approach. 20 mm when left out. */
+            holderReach?: number;
+            /** @description The 'id' of the operation to begin with, for a job that was changed from there on. The stock is then the one an earlier run left before it, given as a 'saved' stock. */
+            from?: string;
+            /** @description Whether the report says what stays uncut, why, and how large a cutter would reach it. It takes longer. False when left out. */
+            advice?: boolean;
+            program?: components["schemas"]["MachiningProgram"];
+            outputs?: components["schemas"]["MachiningOutputOptions"];
+        };
+        /** @description The part to mill, as it is to come out. It stands as in its file, Z up, and every place of the request is in the file's own axes, or in those of a setup's 'frame'. */
+        MachiningPart: {
+            /** @description ID of the previously uploaded STEP file holding the body (.step, .stp or gzip-compressed .stpz), at most 100 MB. Give the body as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded STL or 3MF file holding the body, at most 200 MB and 2000000 triangles. Its mesh has to be closed; one with a gap or with bodies that run through each other is refused, naming a place where it is so. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the file are really in, for an STL, which names none (millimetres when left out), and for a STEP file whose header states another unit or none. Refused beside a 3MF, which states its own. Whatever the file's unit is, the body is brought to its true size in the 'unit' of the request. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to take, counting from 0 in the order the file lists them. All of them when left out. */
+            solid?: number;
+        };
+        /** @description The material the part is cut from: a 'box' or a 'cylinder', a body in a 'file' of its own, the part itself grown by an allowance ('around'), or what an earlier run left ('saved'). */
+        MachiningStock: {
+            /** @constant */
+            type: "box";
+            /** @description How much larger than the part the box is on every side. Give this, or 'least' and 'most'. */
+            margin?: number;
+            /** @description The corner of the box with the least x, y and z. */
+            least?: [
+                number,
+                number,
+                number
+            ];
+            /** @description The opposite corner. */
+            most?: [
+                number,
+                number,
+                number
+            ];
+        } | {
+            /** @constant */
+            type: "cylinder";
+            /** @description The middle of its foot. */
+            origin: [
+                number,
+                number,
+                number
+            ];
+            /** @description The way it goes up from there. */
+            axis: [
+                number,
+                number,
+                number
+            ];
+            diameter: number;
+            height: number;
+        } | {
+            /** @constant */
+            type: "file";
+            /** @description ID of the previously uploaded STEP file holding the body (.step, .stp or gzip-compressed .stpz), at most 100 MB. Give the body as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded STL or 3MF file holding the body, at most 200 MB and 2000000 triangles. Its mesh has to be closed; one with a gap or with bodies that run through each other is refused, naming a place where it is so. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the file are really in, for an STL, which names none (millimetres when left out), and for a STEP file whose header states another unit or none. Refused beside a 3MF, which states its own. Whatever the file's unit is, the body is brought to its true size in the 'unit' of the request. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to take, counting from 0 in the order the file lists them. All of them when left out. */
+            solid?: number;
+        } | {
+            /** @constant */
+            type: "around";
+            /** @description How much the part is grown on every side, as a casting is. */
+            allowance: number;
+        } | {
+            /** @constant */
+            type: "saved";
+            /** @description ID of an uploaded 'stock' file, the stock as an earlier run or simulation left it, at most 256 MB. */
+            stockFileId: string;
+        };
+        /** @description A row of your own for the cutting table: the speeds, feeds and depths to begin with for one material and one kind of tool. It is looked at before the built-in rows. Its numbers are in millimetres, metres a minute and N/mm2, whatever the 'unit' of the request is. */
+        MachiningMaterial: {
+            /** @description What the stock is made of. Capitals make no difference. */
+            material: string;
+            /** @description Other names of the material. */
+            alsoCalled?: string[];
+            /**
+             * @description The kind of tool the row is for. 'endMill' when left out, which every tool but a drill, a saw and a tap counts as.
+             * @enum {string}
+             */
+            tool?: "endMill" | "drill" | "saw" | "tap";
+            /** @description What the tool is made of, such as 'carbide'. The row goes with every tool when left out. */
+            toolMaterial?: string;
+            /** @description How fast the edge goes through the material, in metres a minute. One number, or 1 to 100 pairs that rise, with the values between them on the line from one to the next: [diameter in mm, speed]. */
+            cuttingSpeed: number | [
+                number,
+                number
+            ][];
+            /** @description How far the tool goes for each edge that passes, in millimetres. One number, or 1 to 100 pairs that rise, with the values between them on the line from one to the next: [diameter in mm, feed]. Needed, except in a row for a tap. */
+            feedPerTooth?: number | [
+                number,
+                number
+            ][];
+            /** @description In millimetres. An edge that gets less rubs instead of cutting, and the report warns of it. */
+            leastFeedPerTooth?: number;
+            /** @description How many times the feed may be raised where a narrow cut makes thin chips. Never when left out. */
+            mostRaise?: number;
+            /** @description The deepest slot at full width, in diameters of the tool. */
+            slotDepth?: number;
+            /** @description How wide a cut along a wall is, in diameters of the tool. It goes together with 'sideDepth'. */
+            sideWidth?: number;
+            /** @description How deep a cut along a wall is, in diameters of the tool. It goes together with 'sideWidth'. */
+            sideDepth?: number;
+            /** @description The force each square millimetre of chip takes, in N/mm2, for the power. One number, or 1 to 100 pairs that rise, with the values between them on the line from one to the next: [feed a tooth in mm, pressure]. No power is told when left out. */
+            pressure?: number | [
+                number,
+                number
+            ][];
+            /** @description How long a tool may stay in the cut without a break, in seconds. */
+            mostSeconds?: number;
+            /** @description What to cool with. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description A note, given back in the report. */
+            note?: string;
+            /** @description Where the numbers come from, given back in the report. */
+            sources?: {
+                /** @description Which numbers of the row come from it. All of them when left out. */
+                for?: ("cuttingSpeed" | "feedPerTooth" | "leastFeedPerTooth" | "mostRaise" | "slotDepth" | "sideWidth" | "sideDepth" | "pressure" | "mostSeconds" | "coolant")[];
+                /** @description What it is called. */
+                name: string;
+                /** @description Where it can be read. */
+                url?: string;
+            }[];
+        };
+        /** @description A tool: the shape that cuts, what stands above it, and what it is made of. Only the cutting part may touch the material. */
+        MachiningCutter: {
+            /** @description The name the operations call it by. No two cutters have the same. */
+            name: string;
+            /** @description The number the machine's tool table knows it by. Its place in the list, counted from 1, when left out. No two cutters have the same. */
+            number?: number;
+            tip: components["schemas"]["MachiningTip"];
+            /** @description How far up from the tip it cuts. Needed, except for a 'saw', a 'profile' and a 'threadMill', which know it from their shape and take none. */
+            cuttingLength?: number;
+            /** @description The thinner piece above the cutting part. */
+            neck?: {
+                diameter: number;
+                length: number;
+            };
+            /** @description The piece the holder grips. */
+            shank?: {
+                diameter: number;
+                length: number;
+            };
+            /** @description The holder, as cylinders one on top of another from the shank up. Without one, what the holder may hit is not checked. */
+            holder?: {
+                diameter: number;
+                length: number;
+            }[];
+            /** @description How many cutting edges it has. Needed for a feed from the cutting table. */
+            flutes?: number;
+            /** @description Whether it cuts straight down. One that does not enters along a slope. False when left out, but a drill and a tap always do, and a 'vBit' does unless you say otherwise. */
+            plunges?: boolean;
+            /** @description What it is made of, such as 'carbide', to find its row of the cutting table. */
+            material?: string;
+            /** @description How many minutes it may cut before it is worn. */
+            life?: number;
+        };
+        /** @description The shape of the part of the tool that cuts. */
+        MachiningTip: {
+            /** @constant */
+            type: "flat";
+            /** @description How wide it cuts. */
+            diameter: number;
+        } | {
+            /** @constant */
+            type: "ball";
+            /** @description How wide it cuts. */
+            diameter: number;
+        } | {
+            /** @constant */
+            type: "bullNose";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description The radius of its rounded corner. */
+            cornerRadius: number;
+        } | {
+            /** @constant */
+            type: "taper";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description How wide it is at the tip. */
+            tipDiameter: number;
+            /** @description The whole angle between the two sides, in degrees. Makers often print half of it. */
+            angle: number;
+            /** @description The radius of the corner at the tip. Half of 'tipDiameter' when left out, which makes it a ball. */
+            cornerRadius?: number;
+        } | {
+            /** @constant */
+            type: "vBit";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description The whole angle between the two sides, in degrees. Makers often print half of it. */
+            angle: number;
+            /** @description How wide its flat tip is. A sharp point when left out. */
+            tipDiameter?: number;
+        } | {
+            /** @constant */
+            type: "drill";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description The whole angle of its point, in degrees: 118 or 140 are common. */
+            tipAngle: number;
+        } | {
+            /** @constant */
+            type: "lollipop";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description How thick its neck is. */
+            neckDiameter: number;
+        } | {
+            /** @constant */
+            type: "saw";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description How thick the blade is. */
+            thickness: number;
+            /** @description The diameter of the discs that clamp the blade. It cuts no deeper than from there to its edge. */
+            collar?: number;
+        } | {
+            /** @constant */
+            type: "profile";
+            /** @description Where the outline starts, as [radius, 0]. [0, 0], the tip, when left out. */
+            start?: [
+                number,
+                number
+            ];
+            /** @description The sides of its outline one after another, 1 to 256 of them. The outline may only rise. */
+            sides: {
+                /** @description Where the side ends, as [radius, height] over the tip. */
+                to: [
+                    number,
+                    number
+                ];
+                /** @description Makes it an arc of this radius: one that bulges out when positive, a hollow one when negative. A straight line when left out. */
+                radius?: number;
+            }[];
+        } | {
+            /** @constant */
+            type: "threadMill";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description How thick its neck is. */
+            neckDiameter: number;
+            /** @description The distance from one turn of the thread to the next. */
+            pitch: number;
+            /** @description How many rows of teeth it has. One when left out. */
+            rows?: number;
+            /** @description The angle of a tooth, in degrees. Defaults to 60. */
+            angle?: number;
+        } | {
+            /** @constant */
+            type: "tap";
+            /** @description How wide it cuts. */
+            diameter: number;
+            /** @description The distance from one turn of the thread to the next. */
+            pitch: number;
+            /** @description How many turns of its thread the pointed start takes. Defaults to 3. */
+            leadThreads?: number;
+        };
+        /** @description The machine the job is for: a mill of three axes. Everything but its type and unit may be left out, and the report tells what was not checked for want of it. */
+        MachiningMachine: {
+            /** @constant */
+            type: "threeAxis";
+            /**
+             * @description The unit of the lengths of the machine, which may be another one than the request's.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description How far each axis goes, from its least to its greatest place. */
+            travel?: {
+                x: [
+                    number,
+                    number
+                ];
+                y: [
+                    number,
+                    number
+                ];
+                z: [
+                    number,
+                    number
+                ];
+            };
+            /** @description The greatest feed of x, y and z, in lengths a minute. */
+            feed?: [
+                number,
+                number,
+                number
+            ];
+            /** @description The greatest acceleration of x, y and z, in lengths per second squared. */
+            acceleration?: [
+                number,
+                number,
+                number
+            ];
+            /** @description How fast rapid moves are, in lengths a minute. Their time is not counted when left out. */
+            rapidFeed?: number;
+            /** @description Whether rapid moves run in a straight line. It goes before the dialect's own setting. */
+            straightRapids?: boolean;
+            /** @description How far the machine may cut a corner, for the time. That of the 'program' when left out. */
+            rounding?: number;
+            spindle?: {
+                /** @description The least and the greatest speed, in turns a minute. */
+                speed?: [
+                    number,
+                    number
+                ];
+                /** @description In kilowatts. */
+                power?: number;
+                /** @description How long it takes to come up to speed. */
+                seconds?: number;
+            };
+            rack?: {
+                /** @description The numbers of the tools in it. */
+                tools?: number[];
+                /** @description How long a tool change takes. */
+                changeSeconds?: number;
+            };
+        };
+        /** @description The zero of a setup and its axes, in those of the part's file. The operations and the program are in it. */
+        MachiningFrame: {
+            /** @description Where its zero is. */
+            origin: [
+                number,
+                number,
+                number
+            ];
+            /** @description Where Z goes: from the part up to the spindle. */
+            normal: [
+                number,
+                number,
+                number
+            ];
+            /** @description Where X goes. It is turned square to 'normal' when it is not. */
+            direction: [
+                number,
+                number,
+                number
+            ];
+        };
+        /** @description A clamp, a vice or a screw that nothing may touch, where it stands in the part's own axes. */
+        MachiningFixture: {
+            /** @description ID of the previously uploaded STEP file holding the body (.step, .stp or gzip-compressed .stpz), at most 100 MB. Give the body as 'stepFileId' or as 'meshFileId', not both. */
+            stepFileId?: string;
+            /** @description In place of 'stepFileId': ID of the previously uploaded STL or 3MF file holding the body, at most 200 MB and 2000000 triangles. Its mesh has to be closed; one with a gap or with bodies that run through each other is refused, naming a place where it is so. */
+            meshFileId?: string;
+            /** @description The unit the numbers of the file are really in, for an STL, which names none (millimetres when left out), and for a STEP file whose header states another unit or none. Refused beside a 3MF, which states its own. Whatever the file's unit is, the body is brought to its true size in the 'unit' of the request. */
+            fileUnit?: components["schemas"]["LengthUnit"];
+            /** @description Which solid of the file to take, counting from 0 in the order the file lists them. All of them when left out. */
+            solid?: number;
+            /** @description Whether it holds the piece it touches, so that the piece is not told as loose. False when left out. */
+            holds?: boolean;
+        };
+        /** @description One step of the job. Its heights and places are in the setup's frame. A number that is left out is worked out or taken from the cutting table, and the report says which. */
+        MachiningOperation: components["schemas"]["MachiningRough"] | components["schemas"]["MachiningRest"] | components["schemas"]["MachiningRaster"] | components["schemas"]["MachiningWaterline"] | components["schemas"]["MachiningSpiral"] | components["schemas"]["MachiningFollow"] | components["schemas"]["MachiningDrill"] | components["schemas"]["MachiningChamfer"] | components["schemas"]["MachiningEngrave"] | components["schemas"]["MachiningCarve"] | components["schemas"]["MachiningThread"] | components["schemas"]["MachiningTap"] | components["schemas"]["MachiningPause"] | components["schemas"]["MachiningOwnLines"] | components["schemas"]["MachiningTakeAway"];
+        /** @description Clears the material level by level. */
+        MachiningRough: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rough";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How far one line is from the next. From the cutting table or the cutter when left out. */
+            stepOver?: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description Clears with a steady load: the cutter meets the same width of material all the way, so it can cut with most of its edge and run faster. 'stepOver' is then that width. It needs a cutter that is flat over half its width. */
+            steady?: boolean;
+            /** @description Only with 'steady': how far apart the levels are on which it comes up again where the part slopes. */
+            stepUp?: number;
+            /** @description Whether the feed follows the load found in the simulation. A 'feed' of yours is only lowered; one from the cutting table is raised too, as far as its row allows. True with 'steady' and false otherwise when left out. */
+            followLoad?: boolean;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+            /** @description How little material is not worth a move. 0.1 mm when left out. */
+            leastDepth?: number;
+        };
+        /** @description Clears only where material still stands higher than it should, as after a wider cutter. */
+        MachiningRest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "rest";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How far one line is from the next. From the cutting table or the cutter when left out. */
+            stepOver?: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description Clears with a steady load: the cutter meets the same width of material all the way, so it can cut with most of its edge and run faster. 'stepOver' is then that width. It needs a cutter that is flat over half its width. */
+            steady?: boolean;
+            /** @description Only with 'steady': how far apart the levels are on which it comes up again where the part slopes. */
+            stepUp?: number;
+            /** @description Whether the feed follows the load found in the simulation. A 'feed' of yours is only lowered; one from the cutting table is raised too, as far as its row allows. True with 'steady' and false otherwise when left out. */
+            followLoad?: boolean;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+            /** @description How little material is not worth a move. 0.1 mm when left out. */
+            leastDepth?: number;
+        };
+        /** @description Finishes gentle ground in lines side by side. */
+        MachiningRaster: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "raster";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How far one line is from the next. From the cutting table or the cutter when left out. */
+            stepOver?: number;
+            /** @description The height that may stay between two lines, from which their distance follows. The 'tolerance' when neither it nor a step is given. */
+            ridge?: number;
+            /** @description The angle of the lines from X, in degrees. 0 when left out. */
+            direction?: number;
+            /** @description Leaves out ground steeper than this, in degrees. */
+            mostSlope?: number;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+        };
+        /** @description Finishes steep ground in lines of equal height. */
+        MachiningWaterline: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "waterline";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description The height that may stay between two lines, from which their distance follows. The 'tolerance' when neither it nor a step is given. */
+            ridge?: number;
+            /** @description Leaves out ground gentler than this, in degrees. */
+            leastSlope?: number;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /**
+             * @description Which way the cutter goes along the material. It climbs when left out.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional";
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+        };
+        /** @description Finishes a part all round in one line that goes down steadily. */
+        MachiningSpiral: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "spiral";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description The height that may stay between two lines, from which their distance follows. The 'tolerance' when neither it nor a step is given. */
+            ridge?: number;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /**
+             * @description Which way the cutter goes along the material. It climbs when left out.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional";
+        };
+        /** @description Cuts along given lines, such as the outline of a part cut from a board. */
+        MachiningFollow: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "follow";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description The lines to cut along. */
+            lines: components["schemas"]["MachiningLine"][];
+            /**
+             * @description On which side of the line the cutter goes, seen along it. 'on' it when left out, which a chamfer does not take.
+             * @enum {string}
+             */
+            side?: "on" | "left" | "right";
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description Whether the feed follows the load found in the simulation. A 'feed' of yours is only lowered; one from the cutting table is raised too, as far as its row allows. True with 'steady' and false otherwise when left out. */
+            followLoad?: boolean;
+            /** @description The height to begin at. The top of the material when left out. */
+            top?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /** @description How thick a layer stays at the bottom. None when left out. */
+            leave?: number;
+            /** @description Bridges that keep the piece in its place. */
+            tabs?: {
+                /** @description How wide each one is. */
+                width: number;
+                /** @description How high each one is. */
+                height: number;
+                /** @description How many to spread along each line. Give this or 'places'. */
+                count?: number;
+                /** @description Where to put them, each [x, y]. */
+                places?: [
+                    number,
+                    number
+                ][];
+            };
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+        };
+        /** @description A flat line to cut along. */
+        MachiningLine: {
+            /** @description Its points one after another, each [x, y] in the setup's frame. */
+            points: [
+                number,
+                number
+            ][];
+            /** @description Whether it goes from its last point back to its first. False when left out. */
+            closed?: boolean;
+        };
+        /** @description Drills holes. */
+        MachiningDrill: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "drill";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            holes: components["schemas"]["MachiningHole"][];
+            /** @description How deep it drills between two ways out of the hole, 0 to drill in one go. A hole deeper than three diameters is pecked when left out. */
+            peck?: number;
+            /** @description The drill goes back by this much between two pecks and stays in the hole. It needs a 'peck'. */
+            chipBreak?: number;
+            /** @description How many seconds it waits at the bottom. None when left out. */
+            dwell?: number;
+        };
+        /** @description A hole that goes straight down in the setup's frame. */
+        MachiningHole: {
+            /** @description The middle of the hole, [x, y]. */
+            at: [
+                number,
+                number
+            ];
+            /** @description The height it starts at. */
+            top: number;
+            /** @description The height the tip of the tool goes down to. */
+            bottom: number;
+        };
+        /** @description Breaks edges with the side of a V-bit. */
+        MachiningChamfer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "chamfer";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description How wide the chamfer is, seen from above. */
+            width: number;
+            /** @description How far the tip goes below the slope, so that the side cuts and not the point. Half the 'width' when left out. */
+            below?: number;
+            /** @description The edges to break. Left out, every edge between a level face and an upright one below it. */
+            lines?: components["schemas"]["MachiningLine"][];
+            /**
+             * @description On which side of the line the cutter goes, seen along it. 'on' it when left out, which a chamfer does not take.
+             * @enum {string}
+             */
+            side?: "on" | "left" | "right";
+            /** @description The height of the edges. Needed with 'lines'; without them only the edges at this height are broken. */
+            top?: number;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+        };
+        /** @description Cuts lines into the surface they lie over, at an even depth below it. */
+        MachiningEngrave: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "engrave";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description The lines to engrave. */
+            lines: components["schemas"]["MachiningLine"][];
+            /** @description How deep below the part's own surface. */
+            depth: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description The height to go down to. The foot of the part when left out. */
+            bottom?: number;
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+        };
+        /** @description Fills closed outlines with a V-bit, with sharp corners, as signs are carved. */
+        MachiningCarve: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carve";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description The closed outlines to fill, such as those of letters. */
+            lines: components["schemas"]["MachiningLine"][];
+            /** @description The deepest it goes. As deep as the outline is wide when left out. */
+            depth?: number;
+            /** @description How much deeper each level goes. From the cutting table or the cutter when left out. */
+            stepDown?: number;
+            /** @description How far one line is from the next. From the cutting table or the cutter when left out. */
+            stepOver?: number;
+            /** @description For a flat cutter that clears the middle first: the angle of the V-bit that comes after it, in degrees. */
+            wallAngle?: number;
+            /** @description The height of the level face it is carved into. The top of the material when left out. */
+            top?: number;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+            /** @description How steeply the cutter goes into the material, in degrees. About 2.9 when left out. */
+            entryAngle?: number;
+        };
+        /** @description Mills threads with a thread mill. */
+        MachiningThread: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "thread";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description How fast the cutter goes in the cut, in lengths a minute. From the cutting table when left out. */
+            feed?: number;
+            /** @description The holes, drilled to the inner diameter of the thread before; or with 'outside' the studs. */
+            holes: components["schemas"]["MachiningHole"][];
+            /** @description The outer diameter of the thread. */
+            diameter: number;
+            /** @description From one turn to the next. That of the thread mill when left out. */
+            pitch?: number;
+            /** @description How deep the thread is. As the ISO standard has it for the pitch when left out. */
+            threadDepth?: number;
+            /** @description In how many passes it is cut. Defaults to 1. */
+            passes?: number;
+            /**
+             * @description 'right' when left out.
+             * @enum {string}
+             */
+            hand?: "right" | "left";
+            /** @description Whether the thread is on a stud and not in a hole. False when left out. */
+            outside?: boolean;
+            /**
+             * @description Which way the cutter goes along the material: 'climb', 'conventional', or 'either' where both will do. When left out it climbs, and a raster goes either way.
+             * @enum {string}
+             */
+            way?: "climb" | "conventional" | "either";
+        };
+        /** @description Taps threads. It takes no 'feed': a tap goes down one pitch at every turn, so that follows from its pitch and 'spindleSpeed'. */
+        MachiningTap: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "tap";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The 'name' of the cutter to use. */
+            cutter: string;
+            /** @description How fast it goes into the material. Half of the feed at full width when left out. */
+            entryFeed?: number;
+            /** @description How fast it goes from one cut to the next near the part. The 'feed' when left out. */
+            linkFeed?: number;
+            /** @description In turns a minute. From the cutting table when left out. */
+            spindleSpeed?: number;
+            /**
+             * @description Which way the spindle turns. 'clockwise' when left out.
+             * @enum {string}
+             */
+            turns?: "clockwise" | "counterClockwise";
+            /** @description What to cool with, [] for nothing. From the cutting table when left out. */
+            coolant?: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+            /** @description How much stays on the part for a later operation. Nothing when left out. The operations that cut below the part's surface take none. */
+            allowance?: number;
+            /** @description How far the neck, the shank and the holder stay away. 0.5 mm when left out. */
+            holderRoom?: number;
+            /** @description How far the cutter stays away from fixtures. 0.5 mm when left out. */
+            fixtureRoom?: number;
+            /** @description How far over the material it travels. 2 mm when left out. */
+            clearance?: number;
+            /** @description How finely the lines are looked for. A smaller one takes longer. Chosen from the cutter when left out. */
+            gridStep?: number;
+            /** @description Breaks in which the tool cools: it waits out of the material, at the next place where it leaves the cut anyway. */
+            rest?: {
+                /** @description After so many seconds of cutting. */
+                every: number;
+                /** @description How long it waits. */
+                seconds: number;
+            };
+            /** @description The holes, drilled before. */
+            holes: components["schemas"]["MachiningHole"][];
+        };
+        /** @description Waits. */
+        MachiningPause: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "pause";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description How long. Until somebody goes on when left out. */
+            seconds?: number;
+            /** @description What to tell the person at the machine. A program shows the first 200 characters of it. */
+            message?: string;
+        };
+        /** @description Writes lines of your own into the program, as they stand. What they do is not simulated. */
+        MachiningOwnLines: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "ownLines";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description The lines, one after another. */
+            lines: string[];
+        };
+        /** @description Stops so that a person can take a loose piece off. */
+        MachiningTakeAway: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "takeAway";
+            /** @description A name of its own, by which the report, 'changes' and 'from' call it. No two operations have the same, in all setups together. */
+            id: string;
+            /** @description A place on each piece to take, each [x, y, z]. Every loose piece when left out. */
+            places?: [
+                number,
+                number,
+                number
+            ][];
+        };
+        /** @description One way the part is held, and what is done to it there. */
+        MachiningSetup: {
+            /** @description A name of its own. */
+            id: string;
+            /** @description The zero the operations are given in. The part's own axes when left out. */
+            frame?: components["schemas"]["MachiningFrame"];
+            /** @description Where that zero stands on the machine's axes. Without it, only the length of the machine's travel is checked, not whether a move leaves it. */
+            place?: [
+                number,
+                number,
+                number
+            ];
+            /** @description What holds the part, in the axes of the part's file. */
+            fixtures?: components["schemas"]["MachiningFixture"][];
+            /** @description What to do, one after another, 1 to 1000 operations. */
+            operations?: components["schemas"]["MachiningOperation"][];
+        };
+        /** @description What a person set on top of an operation. Given again with every request, it is still there when the job is worked out again. */
+        MachiningChange: {
+            /** @description The 'id' of the operation. One that the job no longer has is told in the report and changes nothing. */
+            operation: string;
+            /** @description Leaves the operation out. */
+            skip?: boolean;
+            /** @description Times the feed. */
+            feedShare?: number;
+            /** @description Times the speed of the spindle. */
+            speedShare?: number;
+        };
+        /** @description Writes the job as G-code for a control, one program for each setup. */
+        MachiningProgram: {
+            dialect: components["schemas"]["MachiningDialect"];
+            /**
+             * @description The unit of the program. Millimetres when left out.
+             * @enum {string}
+             */
+            unit?: "mm" | "in";
+            /** @description Which of the control's zeros the program is written for, 1 to 6. Defaults to 1, which G54 calls. */
+            origin?: number;
+            /** @description How far the control may round a corner. 0.01 mm when left out, or the 'tolerance' when that is finer. */
+            rounding?: number;
+            /** @description A comment at the top of the program, of which the first 72 characters are written. */
+            title?: string;
+            /** @description The number of the first program, for a 'fanucLike' control whose dialect brings no 'start' of its own. The program of every further setup counts on. */
+            number?: number;
+            /** @description A job whose report has an error gives no program, since it may break a tool, the machine or the part. True hands the programs out all the same, with a comment at their top that says so. */
+            evenWithErrors?: boolean;
+        };
+        /** @description How one control reads and writes G-code. Its lengths are in millimetres, or in the unit they are listed under, whatever the 'unit' of the request is. */
+        MachiningDialect: {
+            /**
+             * @description What the words mean: as in LinuxCNC ('linuxCnc'), or as in Fanuc and the many controls that follow it ('fanucLike'). Everything else is that language's own when left out.
+             * @enum {string}
+             */
+            language: "linuxCnc" | "fanucLike";
+            /**
+             * @description What a number without a point is, such as X5: 5 'units', or 5 of the smallest 'steps'. LinuxCNC always reads units. A 'fanucLike' program with such a number is refused when this is left out.
+             * @enum {string}
+             */
+            wholeNumbers?: "units" | "steps";
+            /** @description Those smallest steps, of a length, of a feed a minute and of a feed a turn, for programs in millimetres and in inches, and of an angle in degrees. */
+            steps?: {
+                mm?: {
+                    length?: number;
+                    feed?: number;
+                    turnFeed?: number;
+                };
+                in?: {
+                    length?: number;
+                    feed?: number;
+                    turnFeed?: number;
+                };
+                angle?: number;
+            };
+            /** @description How far over the last depth a drill stops its rapid move, in millimetres. */
+            peckClearance?: number;
+            /** @description The words that switch each medium on and off. Left out, that is flood by M8 and mist by M7, both ended by M9. When given, it is the whole list. */
+            coolant?: {
+                [key: string]: {
+                    on: string;
+                    off: string;
+                };
+            };
+            /** @description How many digits after the point are written, for programs in millimetres and in inches. */
+            decimals?: {
+                mm?: {
+                    length?: number;
+                    feed?: number;
+                };
+                in?: {
+                    length?: number;
+                    feed?: number;
+                };
+            };
+            /** @description Whether 5 is written '5.' */
+            keepsPoint?: boolean;
+            /** @description Whether rapid moves run in a straight line on this control. */
+            straightRapids?: boolean;
+            /** @description How far the line numbers count on from line to line. 0 writes none. */
+            lineStep?: number;
+            /**
+             * @description How a line ends.
+             * @enum {string}
+             */
+            lineEnd?: "lf" | "crLf";
+            /** @description Lines written first, as they stand. Nobody checks what they do. That goes for 'beforeChange' and 'end' too. */
+            start?: string[];
+            /** @description Lines written before every tool change. They should send the spindle to a height where any tool may travel and be changed. */
+            beforeChange?: string[];
+            /** @description Lines written last. */
+            end?: string[];
+            /** @description The word a 'fanucLike' control may need before a tap to keep feed and spindle together, such as M29. Ask the maker of the machine. LinuxCNC needs none. */
+            rigidTapping?: string;
+        };
+        /** @description Which files a job gives beside its programs and its report. */
+        MachiningOutputOptions: {
+            /** @description The files to write beside the report: 'glb', the tool paths and the material that is left as a binary glTF, and 'stock', the material that is left, to go on from in a later request. Both when left out, [] for neither. */
+            formats?: ("glb" | "stock")[];
+            /**
+             * @description How coarse the material is drawn in the 'glb': one step for so many cells, 1, 2, 4 or 8. Defaults to 2.
+             * @enum {number}
+             */
+            surfaceVoxels?: 1 | 2 | 4 | 8;
+            /** @description Adds a 'recording' file: the material as it is cut, to be played. None when left out. */
+            recording?: components["schemas"]["MachiningRecording"];
+            /** @description The ids of operations after which to keep the material too, up to 10. They come as the files 'stock-1', 'stock-2' and so on, in the order of this list. With one of them as a 'saved' stock and 'from', a changed job is worked out from there on. */
+            stocksAfter?: string[];
+        };
+        /** @description Records the material as it is cut, to be played. It is a picture; the figures of the report come from the finer cells of 'voxel'. */
+        MachiningRecording: {
+            /** @description Into how many parts of equal time the cutting is divided. Defaults to 1200. A few more are added where an operation ends. */
+            frames?: number;
+            /** @description About how many triangles the material is drawn with at a time. Defaults to 100000. */
+            triangles?: number;
+            /** @description Whether every point tells how far it is from the part, for a coloured picture. It takes longer. False when left out. */
+            deviations?: boolean;
+        };
+        /** @description Simulates a milling program that exists already, written by hand or by another tool: what it cuts, what is left, how long it takes, and whether it runs into the part, a fixture or the limits of the machine. */
+        MachiningSimulateBody: {
+            /**
+             * @description The unit of every length, place and feed of the request and of its results: 'mm', 'cm', 'm', 'in' or 'ft'. Feeds are in it a minute. A length is from 0.01 mm to 10 m, and a place at most 10 m away.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description How far the result may be from the part, 0.001 to 10 mm. 0.05 mm when left out. */
+            tolerance?: number;
+            /** @description The size of the cells the stock is held in, 0.01 to 100 mm. A quarter of the smallest detail is a good start; a smaller one takes longer and more memory. Whether the tool cuts into the part is measured against the part itself and does not depend on it. Needed, except with a 'saved' stock, which keeps its own or gets a smaller one. */
+            voxel?: number;
+            /** @description A quick look: 'tolerance' and 'voxel' are doubled, and no program is written. False when left out. */
+            draft?: boolean;
+            part: components["schemas"]["MachiningPart"];
+            stock: components["schemas"]["MachiningStock"];
+            /** @description What the stock is made of, to take speeds, feeds and depths from the cutting table. Built in are 'polyurethaneFoam', 'softwood', 'hardwood', 'plywood', 'mdf', 'acrylic', 'aluminium', 'brass', 'lowCarbonSteel' and 'marble', each with a few other names. Without it, every operation needs its own 'feed' and 'spindleSpeed'. */
+            material?: string;
+            /** @description Rows of your own for the cutting table. They go before the built-in ones. */
+            materials?: components["schemas"]["MachiningMaterial"][];
+            /** @description The tools of the job. */
+            cutters: components["schemas"]["MachiningCutter"][];
+            machine?: components["schemas"]["MachiningMachine"];
+            /** @description The zero the operations are given in. The part's own axes when left out. */
+            frame?: components["schemas"]["MachiningFrame"];
+            /** @description Where that zero stands on the machine's axes. Without it, only the length of the machine's travel is checked, not whether a move leaves it. */
+            place?: [
+                number,
+                number,
+                number
+            ];
+            /** @description What holds the part, in the axes of the part's file. */
+            fixtures?: components["schemas"]["MachiningFixture"][];
+            /** @description May stay from the job the program was made with. They are checked, and the program says what is cut. */
+            operations?: components["schemas"]["MachiningOperation"][];
+            /** @description For a part that is held in several ways one after another, up to 16. With one setup, give 'frame', 'place', 'fixtures' and 'operations' in the request itself. */
+            setups?: components["schemas"]["MachiningSetup"][];
+            /** @description What a person set on top of the operations. */
+            changes?: components["schemas"]["MachiningChange"][];
+            /** @description How far round the holder the report looks for the nearest approach. 20 mm when left out. */
+            holderReach?: number;
+            /** @description ID of the uploaded program: G-code as text, at most 64 MB. */
+            programFileId: string;
+            program: components["schemas"]["MachiningOwnProgram"];
+            /** @description ID of an uploaded 'stock' file to compare the material that is left with, such as what the job planned. */
+            compareWithStockFileId?: string;
+            outputs?: components["schemas"]["MachiningSimulationOutputOptions"];
+        };
+        /** @description How to read the program: the control it is written for, its unit and its zero. */
+        MachiningOwnProgram: {
+            dialect: components["schemas"]["MachiningDialect"];
+            /**
+             * @description The unit of the program. Millimetres when left out.
+             * @enum {string}
+             */
+            unit?: "mm" | "in";
+            /** @description Which of the control's zeros the program is written for, 1 to 6. Defaults to 1, which G54 calls. */
+            origin?: number;
+            /** @description How far the control may round a corner. 0.01 mm when left out, or the 'tolerance' when that is finer. */
+            rounding?: number;
+            /** @description The 'id' of the setup the program is for. Needed when there is more than one. */
+            setup?: string;
+        };
+        /** @description Which files a simulation gives beside its report. */
+        MachiningSimulationOutputOptions: {
+            /** @description The files to write beside the report: 'glb', the tool paths and the material that is left as a binary glTF, and 'stock', the material that is left, to go on from in a later request. Both when left out, [] for neither. */
+            formats?: ("glb" | "stock")[];
+            /**
+             * @description How coarse the material is drawn in the 'glb': one step for so many cells, 1, 2, 4 or 8. Defaults to 2.
+             * @enum {number}
+             */
+            surfaceVoxels?: 1 | 2 | 4 | 8;
+            /** @description Adds a 'recording' file: the material as it is cut, to be played. None when left out. */
+            recording?: components["schemas"]["MachiningRecording"];
+        };
+        /** @description Compares two saved stocks, such as what a job planned and what a changed program leaves. */
+        StockCompareBody: {
+            /**
+             * @description The unit of the results.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description ID of an uploaded 'stock' file, the stock as an earlier run or simulation left it, at most 256 MB. */
+            firstStockFileId: string;
+            /** @description ID of an uploaded 'stock' file, the stock as an earlier run or simulation left it, at most 256 MB. */
+            secondStockFileId: string;
         };
         /** @description Request a pre-signed upload URL. After receiving the URL, PUT the raw file bytes to it within the expiration window. */
         FileUploadBody: {
@@ -4038,7 +6342,9 @@ export interface components {
         /** @description One bend: line, angle, radii (inner/outer/neutral and per-end for cones), and developed lengths. */
         UnfoldBend: {
             faceIndex: number;
+            /** @description The face of the flat panel the bend starts at, or -1 when it starts at another bend. */
             flatA: number;
+            /** @description The face of the flat panel the bend leads to, or -1 when it leads to another bend or ends in a curled edge. */
             flatB: number;
             lineStart: [
                 number,
@@ -4055,7 +6361,7 @@ export interface components {
                 number,
                 number
             ];
-            /** @description Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a bend the layout cut, and for a 0-degree join of two coplanar panels, which draws no bend line. */
+            /** @description Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a joint of a closed loop that the flat leaves open, and for a 0-degree join of two coplanar panels, which draws no bend line. */
             flatLineStart?: [
                 number,
                 number,
@@ -4085,8 +6391,10 @@ export interface components {
             T: number;
             K: number;
             allowance: number;
-            bendDeduction: number;
-            outsideSetback: number;
+            /** @description How much shorter the flat is than the two flanges measured to where their outer faces meet: twice the outside setback less the allowance. null at 180 degrees or more, where the outer faces never meet; the allowance still holds there. */
+            bendDeduction: number | null;
+            /** @description From the bend line to where the two flanges' outer faces meet. null at 180 degrees or more, where they never meet. */
+            outsideSetback: number | null;
             innerArcLength: number;
             outerArcLength: number;
             /**
@@ -4099,6 +6407,7 @@ export interface components {
              * @enum {string}
              */
             kind: "cyl" | "cone" | "sharp";
+            /** @description true when the bend face is not quite a cylinder or a cone, so that its strip in the flat is close but not exact. */
             layoutApprox: boolean;
         };
         /** @description A classified source face: its index and uid, its role, and label anchors. */
@@ -4123,7 +6432,7 @@ export interface components {
                 number
             ];
             /**
-             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
+             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (in reports made before, the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
              * @enum {string}
              */
             bendOutcome?: "fold" | "cutout" | "duplicate" | "";
@@ -4311,6 +6620,7 @@ export interface components {
         /** @description One sheet as drawn: what the set says of it, where it lies beside the others, its fingerprint and its report. */
         DrawnSetSheet: {
             name: string;
+            /** @description The product of the model the sheet documents, by its number; -1 when it documents none. */
             product: number;
             quantity: number;
             isAssembly: boolean;
@@ -4698,6 +7008,7 @@ export interface components {
         /** @description One sheet of the set an inspection writes out: as the set will draw it, with the fingerprint the sheet will have when the plan of the set is drawn. */
         DrawingInspectedSheet: {
             name: string;
+            /** @description The product of the model the sheet documents, by its number; -1 when it documents none. */
             product: number;
             quantity: number;
             isAssembly: boolean;
@@ -5338,6 +7649,969 @@ export interface components {
                 total: number;
             };
         };
+        /** @description What the part was optimised with and what it came to. */
+        TopologyRecord: {
+            /** @description The share of the part's volume asked to stay. */
+            massShare: number;
+            /** @description The least thickness of a member asked for, in millimetres. */
+            leastMember: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The Young's modulus given, in N/mm2. */
+            youngModulus?: number;
+            /** @description The density given, in kg/m3. */
+            density?: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+            };
+            /** @description The share of the mass that stays which a full 'leastMember' of material behind every held and loaded face would take, from 0 to 1. It is worked out before the part is optimised; what the result has behind each face is under 'faces'. Near a half and above, little is left for what joins them: give a larger 'massShare', a smaller 'leastMember' or fewer faces. */
+            seatShare: number;
+            /** @description What each load case does to the optimised part, in the order of the request. */
+            cases: {
+                /** @description How stiff the optimised part is under this case beside the whole part: 1 is as stiff, 0.5 bends twice as far. Under gravity it can pass 1, since the optimised part has less weight to carry. */
+                stiffnessShare: number;
+                /** @description The largest equivalent (von Mises) stress away from the held and loaded faces, in N/mm2. It is good for comparing designs, not a proof of strength. Left out when no stress was read that far from them. */
+                peakStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description How far the optimised part moves where it moves the most, in millimetres. Only with 'youngModulus'. */
+                displacement?: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The held and the loaded faces and the material behind each, in the order of their indexes. */
+            faces: {
+                /** @description The face, by the index the request names it by. */
+                face: number;
+                /**
+                 * @description 'held' or 'loaded'.
+                 * @enum {string}
+                 */
+                role: "held" | "loaded";
+                /** @description Its area, in square millimetres. */
+                area: number;
+                /** @description The share of it with solid material a full 'leastMember' deep behind it, 1 when all of it has. A place that falls a little short does not count, so read 'leastDepth' beside it. */
+                backedShare: number;
+                /** @description The least depth of solid material behind any place of it, in millimetres. */
+                leastDepth: number;
+            }[];
+            /** @description The separate bodies of the result. More than one is a true answer when the loads do not need them joined; a load case that pulls them apart ties them together. */
+            bodies: number;
+            /** @description The closed hollows in the result, which powder or resin cannot drain from. */
+            voids: number;
+            /** @description Voxels along x, y and z of the grid the result was meshed on. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels near the result's surface, which the server's limit of voxels near the surface counts. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
+            partRefinements: number;
+            /** @description The volume of the part's triangulation, in cubic millimetres. */
+            partVolume: number;
+            /** @description Vertices of the result's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the result's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the result's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The result's volume over the part's, from 0 to 1: close to 'massShare'. */
+            volumeFraction: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the result's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out to keep the mesh sound. */
+                refused: number;
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
+                restored: number;
+                /** @description The faults in the mesh corrected before it was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the surface meshed, before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the surface meshed, after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description Where the result ends on the part's surface. */
+            cut: {
+                /** @description The triangles that lie on the part's own surface. */
+                triangles: number;
+            };
+            /** @description How far the result's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before the cut to the part. */
+                trianglesBefore: number;
+                /** @description The triangles as returned, after simplifying and the cut to the part. */
+                trianglesAfter: number;
+                /** @description The optimised part's volume before simplifying, in cubic millimetres; it is estimated. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of optimising the part, each named by its key, and in all ('total'). 'optimize' grows as the cubes get smaller and with every load case. */
+            timings: {
+                part: number;
+                optimize: number;
+                mesh: number;
+                smooth: number;
+                cut: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
+        /** @description What the part was analysed with and what came out. */
+        StressRecord: {
+            /** @description The Young's modulus used, in N/mm2. */
+            youngModulus: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The density given, in kg/m3. */
+            density?: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+                /** @description The volume those cubes hold over the part's own: close to 1. */
+                volumeShare: number;
+            };
+            /** @description What each load case does to the part, in the order of the request. */
+            cases: {
+                /** @description The largest equivalent (von Mises) stress on the part's surface, in N/mm2. At a sharp inside corner, and at the edge of a held or loaded face, it grows as the cubes get smaller: read 'clearStress' beside it. */
+                peakStress: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description How far the part moves where it moves the most, in millimetres. */
+                displacement: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest stress farther than 'clearReach' from the held and the loaded faces, in N/mm2. Left out when no place of the part is that far from them. */
+                clearStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                clearStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The force each held face carries, in the order of 'held'. */
+                reactions: {
+                    /** @description The face, by the index the request names it by. */
+                    face: number;
+                    /** @description The force the face puts on the part, [x, y, z] in newtons in the Y-up working space. Over all the held faces these forces balance the forces and pressures on the part and its weight. What a face turns the part with is not given: one that alone holds a part under a torque has a force near zero. */
+                    force: [
+                        number,
+                        number,
+                        number
+                    ];
+                }[];
+            }[];
+            /** @description How far from the held and the loaded faces 'clearStress' begins, in millimetres. */
+            clearReach: number;
+            /** @description The length no edge of the result's triangles is longer than, in millimetres. */
+            surfaceSize: number;
+            /** @description The triangles of the part's surface as returned. */
+            triangles: number;
+            /** @description Milliseconds spent on the stages of the analysis, each named by its key, and in all ('total'). 'solve' grows as the cubes get smaller and with every load case. */
+            timings: {
+                mesh: number;
+                cells: number;
+                solve: number;
+                read: number;
+                total: number;
+            };
+        };
+        /** @description How the glTF shows the result: its colours and how much it exaggerates the bending. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+        StressView: {
+            /** @description The colours of the scale as hex codes, from no stress to 'mostStress', evenly apart. The colours in between are blended. */
+            colors: string[];
+            /** @description The stress the last colour stands for, in N/mm2, the same for every load case so that they can be compared: the largest stress of them all away from the held and loaded faces, or anywhere when there is none. Every stress above it has the last colour. */
+            mostStress: number;
+            /** @description How many times larger than they are the glTF's animations show the moves, so that they can be seen. */
+            exaggeration: number;
+        };
+        /** @description What the part's modes were found with and what came out. */
+        VibrationRecord: {
+            /** @description The Young's modulus used, in N/mm2. */
+            youngModulus: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The density given, in kg/m3. */
+            density: number;
+            /** @description The part's mass, in kilograms. */
+            mass: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+                /** @description The volume those cubes hold over the part's own: close to 1. */
+                volumeShare: number;
+            };
+            /** @description The modes, from the slowest up. Two that sound alike, as those of a square or a round part do, stand for any mix of the two. */
+            modes: {
+                /** @description How many times a second the part swings in this mode, in hertz. What shakes the part should stay well away from it. */
+                frequency: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest equivalent (von Mises) stress on the part's surface, in N/mm2 for each millimetre the part moves where it moves the most. How far it swings depends on what shakes it, so a mode has no stress of its own: multiply this by the move you measure or allow. At a sharp inside corner, and at the edge of a held face, it grows as the cubes get smaller. */
+                peakStress: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest stress farther than 'clearReach' from the held faces, in N/mm2 for each millimetre the part moves where it moves the most. Left out when no face is held or no place of the part is that far from them. */
+                clearStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                clearStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The share of the part's mass that swings with this mode along x, y and z of the Y-up working space, from 0 to 1. Shaking what the part is fixed to along an axis wakes the modes with a large share along it, and hardly the others. Left out when no face is held. */
+                massShares?: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description How far from the held faces 'clearStress' begins, in millimetres. Left out when no face is held. */
+            clearReach?: number;
+            /** @description The length no edge of the result's triangles is longer than, in millimetres. */
+            surfaceSize: number;
+            /** @description The triangles of the part's surface as returned. */
+            triangles: number;
+            /** @description Milliseconds spent on the stages of finding the modes, each named by its key, and in all ('total'). 'solve' grows as the cubes get smaller and with every mode. */
+            timings: {
+                mesh: number;
+                cells: number;
+                solve: number;
+                read: number;
+                total: number;
+            };
+        };
+        /** @description How the glTF shows the modes: its colours and how far it swings them. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+        VibrationView: {
+            /** @description The colours of the scale as hex codes, from a place that stands still to the one that moves the most, evenly apart. The colours in between are blended. */
+            colors: string[];
+            /** @description How far the glTF's animations move the place that moves the most, in millimetres, so that the swing can be seen. The part itself swings as far as it is shaken. */
+            amplitude: number;
+        };
+        /** @description What an operation of a job does. One that is skipped, waits or writes lines of your own has no figures of a cut, and one that found nothing to do has 0 'points'. */
+        MachiningOperationReport: {
+            /** @description The 'id' of the operation. */
+            id: string;
+            /** @enum {string} */
+            type: "rough" | "rest" | "raster" | "waterline" | "spiral" | "follow" | "drill" | "chamfer" | "engrave" | "carve" | "thread" | "tap" | "pause" | "ownLines" | "takeAway";
+            /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+            setup: string;
+            isSkipped: boolean;
+            /** @description How long it takes. */
+            seconds: number;
+            /** @description How long of that it cuts. */
+            cuttingSeconds: number;
+            /** @description How long of that it waits. */
+            waitingSeconds: number;
+            cutter?: string;
+            /** @description The numbers it was cut with. Lengths are in the unit of the report, and feeds in it a minute. */
+            settings?: {
+                feed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                entryFeed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                spindleSpeed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepOver?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepDown?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepUp?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                ridge?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                peck?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                below?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                pitch?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                threadDepth?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                coolant: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+                /** @description Whether the feed was raised, since a narrow cut makes thin chips. */
+                isFeedRaised: boolean;
+                /** @description Whether the spindle is too slow for the speed that would be right. */
+                isHeldBackBySpindle: boolean;
+                /** @description Whether the spindle cannot turn as slowly as would be right. */
+                isHurriedBySpindle: boolean;
+                gridStep: number;
+                /** @description The distance of the lines in the end. */
+                usedStepOver: number;
+                /** @description The distance of the levels in the end. */
+                usedStepDown: number;
+                /** @description How far below the part's surface it was asked to cut, as a chamfer or letters are. Only what goes deeper counts as a gouge. */
+                meantDepth: number;
+            };
+            /** @description Places that were left out. */
+            notDone?: {
+                /**
+                 * @description 'noRoomToEnter', 'tooTight', 'narrowerThanTheGrid': the cutter is too wide for the place. 'holderInTheWay', 'fixtureInTheWay': something stands there. 'cutsIn': it would cut into the part. 'offThePart': the line runs past the part. 'staysStanding': the middle of a wide outline needs a step of its own. 'notDrilled': the hole is still full. 'stockAboveTop' leaves nothing out: the material stands higher than the 'top' that was given, so the first level cuts deeper.
+                 * @enum {string}
+                 */
+                reason: "none" | "noRoomToEnter" | "holderInTheWay" | "narrowerThanTheGrid" | "tooTight" | "cutsIn" | "fixtureInTheWay" | "stockAboveTop" | "offThePart" | "staysStanding" | "notDrilled";
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The points of its path. */
+            points?: number;
+            /** @description The length of the path. */
+            length?: number;
+            /** @description The part of it that cuts. */
+            cuttingLength?: number;
+            /** @description The volume cut off. */
+            removed?: number;
+            /** @description The volume of the material that is left. */
+            left?: number;
+            /** @description How far the cutter goes at its feed without touching anything. */
+            lengthInAir?: number;
+            /** @description The greatest volume cut in a minute, and where. Null when nothing was cut. */
+            mostRemovedAMinute?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest share of the front of the cutter that was in the material, 1 for all of it, and where. */
+            mostShareOfFront?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest power at the tool, in kilowatts, and where. Null when the cutting table has no pressure for the material. */
+            mostPower?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The deepest cut over the whole width of the cutter, and where. */
+            deepestFullWidth?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The longest time in the cut without a break. */
+            longestCutSeconds?: number;
+            /** @description What the load asks to look at, one of each kind. */
+            warnings?: {
+                /**
+                 * @description 'power': more than the spindle has. 'fullWidth': too deep for a cut over the whole width. 'jump': the load rises suddenly. 'rubbing': an edge gets too little to cut. 'noBreak': too long in the cut without a break. 'noSpeed': no speed was given for the spindle. 'standing': the spindle stands still in the cut. 'plunge': a cutter that does not plunge goes straight down. 'overCollar': a saw goes in deeper than its collar allows.
+                 * @enum {string}
+                 */
+                type: "power" | "fullWidth" | "jump" | "rubbing" | "noBreak" | "noSpeed" | "standing" | "plunge" | "overCollar";
+                /** @description How many times it happens. */
+                times: number;
+                /** @description The worst of them: in kilowatts for 'power', in seconds for 'noBreak', a length for 'fullWidth', 'rubbing' and 'overCollar', and a number without a unit for the rest. */
+                value: number;
+                /** @description What it should keep to, in the unit of the 'value'. */
+                limit: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description How much of the part's surface still has more than the 'tolerance' on it. */
+            areaAboveTolerance?: number;
+            /** @description The part's surface that was looked at. */
+            surface?: number;
+            /** @description The highest places that still stand on the part. */
+            excess?: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The highest ridge between two lines of this operation. */
+            ridge?: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description Null, or the deepest place where the tool cut into the part by more than the 'tolerance'. */
+            gouge?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where the tool ran into a fixture. */
+            fixtureTouched?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description How near the neck, the shank or the holder came to the part or a fixture. Null when none came within 'holderReach'. */
+            nearestBody?: {
+                /** @description How near it came. Below 0 it is that deep inside. */
+                distance: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where a rapid move runs into the material. */
+            rapidInStock?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Where the neck, the shank or the holder run into the material. */
+            bodyInStock?: {
+                /** @enum {string} */
+                by: "neck" | "shank" | "holder";
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description Whether loose pieces were looked for. */
+            arePiecesJudged?: boolean;
+            /** @description Pieces that nothing holds any more. */
+            loosePieces?: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description The volume of pieces too small to tell one by one. */
+            crumbs?: number;
+            /** @description The thinnest wall that is left, when one is thinner than a few cells. */
+            thinnestWall?: {
+                thickness: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description With 'takeAway': the pieces a person takes off. */
+            taken?: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+        };
+        /** @description What one operation of a program does. */
+        MachiningPlayedOperationReport: {
+            /** @description Its number in the program, counting from 1: a program begins a new one with every tool change. */
+            id: string;
+            /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+            setup: string;
+            cutter: string;
+            /** @description The line of the program it begins at. */
+            line: number;
+            /** @description How long it takes. */
+            seconds: number;
+            /** @description How long of that it cuts. */
+            cuttingSeconds: number;
+            /** @description How long of that it waits. */
+            waitingSeconds: number;
+            /** @description The points of its path. */
+            points: number;
+            /** @description The length of the path. */
+            length: number;
+            /** @description The part of it that cuts. */
+            cuttingLength: number;
+            /** @description The volume cut off. */
+            removed: number;
+            /** @description The volume of the material that is left. */
+            left: number;
+            /** @description How far the cutter goes at its feed without touching anything. */
+            lengthInAir: number;
+            /** @description The greatest volume cut in a minute, and where. Null when nothing was cut. */
+            mostRemovedAMinute: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest share of the front of the cutter that was in the material, 1 for all of it, and where. */
+            mostShareOfFront: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest power at the tool, in kilowatts, and where. Null when the cutting table has no pressure for the material. */
+            mostPower: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The deepest cut over the whole width of the cutter, and where. */
+            deepestFullWidth: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The longest time in the cut without a break. */
+            longestCutSeconds: number;
+            /** @description What the load asks to look at, one of each kind. */
+            warnings: {
+                /**
+                 * @description 'power': more than the spindle has. 'fullWidth': too deep for a cut over the whole width. 'jump': the load rises suddenly. 'rubbing': an edge gets too little to cut. 'noBreak': too long in the cut without a break. 'noSpeed': no speed was given for the spindle. 'standing': the spindle stands still in the cut. 'plunge': a cutter that does not plunge goes straight down. 'overCollar': a saw goes in deeper than its collar allows.
+                 * @enum {string}
+                 */
+                type: "power" | "fullWidth" | "jump" | "rubbing" | "noBreak" | "noSpeed" | "standing" | "plunge" | "overCollar";
+                /** @description How many times it happens. */
+                times: number;
+                /** @description The worst of them: in kilowatts for 'power', in seconds for 'noBreak', a length for 'fullWidth', 'rubbing' and 'overCollar', and a number without a unit for the rest. */
+                value: number;
+                /** @description What it should keep to, in the unit of the 'value'. */
+                limit: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description How much of the part's surface still has more than the 'tolerance' on it. */
+            areaAboveTolerance: number;
+            /** @description The part's surface that was looked at. */
+            surface: number;
+            /** @description The highest places that still stand on the part. */
+            excess: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The highest ridge between two lines of this operation. */
+            ridge: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description Null, or the deepest place where the tool cut into the part by more than the 'tolerance'. */
+            gouge: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where the tool ran into a fixture. */
+            fixtureTouched: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description How near the neck, the shank or the holder came to the part or a fixture. Null when none came within 'holderReach'. */
+            nearestBody: {
+                /** @description How near it came. Below 0 it is that deep inside. */
+                distance: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where a rapid move runs into the material. */
+            rapidInStock: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Where the neck, the shank or the holder run into the material. */
+            bodyInStock: {
+                /** @enum {string} */
+                by: "neck" | "shank" | "holder";
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description Whether loose pieces were looked for. */
+            arePiecesJudged: boolean;
+            /** @description Pieces that nothing holds any more. */
+            loosePieces: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description The volume of pieces too small to tell one by one. */
+            crumbs: number;
+            /** @description The thinnest wall that is left, when one is thinner than a few cells. */
+            thinnestWall: {
+                thickness: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+        };
         /** @description The API is up, and the release it runs */
         HealthResponse: {
             /**
@@ -5651,6 +8925,20 @@ export interface components {
             finishedAt: string | null;
             /** @description ISO 8601 timestamp when task results will be automatically deleted */
             expiresAt: string;
+            /**
+             * @description Path the task was sent to. Null for a task stored before this was recorded.
+             * @example /api/v1/cad/pro/nesting/nest
+             */
+            endpoint: string | null;
+            /**
+             * @description Operation asked for, when the task is a single operation or a pipeline of one step. Null for any other task.
+             * @example occt.design.build
+             */
+            operation: string | null;
+            /** @description Names of the input files, each once, in the order they were given, without the plan file of a drawing. Empty for a task without files. */
+            fileNames: string[];
+            /** @description Whether the task is a small run made to show something while another one is set up: a preview route's, or one sent with the X-Task-Preview header */
+            isPreview: boolean;
         };
         /**
          * @description Type of work: 'cad' (single operation), 'model' (parametric model), 'convert-simple'/'convert-advanced' (file conversion), 'pipeline' (sequential chain), 'compound' (parallel batch), 'tenant' (tenant-scoped)
@@ -5676,12 +8964,57 @@ export interface components {
             ok: true;
             data: components["schemas"]["CancelResult"];
         };
-        /** @description Confirmation that a task was successfully cancelled */
+        /** @description What cancelling a task did */
         CancelResult: {
-            /** @constant */
-            cancelled: true;
-            /** @description Status before cancellation */
+            /** @description Whether this call stopped the task. False when the task had ended before it could be stopped. */
+            cancelled: boolean;
+            /** @description Status the task had when the call reached it: the one it was stopped in, or the one it had ended with */
             previousStatus: string;
+        };
+        /** @description Success envelope containing the request a task was started with */
+        TaskRequestResponse: {
+            /** @constant */
+            ok: true;
+            data: components["schemas"]["TaskRequest"];
+        };
+        /** @description The request a task was started with, as its owner sent it */
+        TaskRequest: {
+            /** @description Unique task identifier */
+            taskId: string;
+            /**
+             * @description Path the request was sent to
+             * @example /api/v1/cad/pro/nesting/nest
+             */
+            endpoint: string;
+            /**
+             * @description HTTP method the request was sent with
+             * @example POST
+             */
+            method: string;
+            /** @description Settings the request was sent with. The files it named are under files instead, except in the items of a parallel run, which name their own. */
+            body: {
+                [key: string]: unknown;
+            };
+            /** @description Files the request named, in the order it named them */
+            files: components["schemas"]["TaskInputFile"][];
+        };
+        /** @description A file a task was sent with */
+        TaskInputFile: {
+            /** @description Unique file identifier */
+            fileId: string;
+            /**
+             * @description What the file is to the task: 'step' or 'mesh' for the part, 'step-0', 'step-1' and on for the files of a nesting, 'plan' for a drawing's plan, or the role a pipeline gave it
+             * @example step
+             */
+            role: string;
+            /** @description Name the file was uploaded under */
+            filename: string;
+            /** @description Size of the file in bytes */
+            bytes: number;
+            /** @description MIME type of the file */
+            contentType: string;
+            /** @description Whether the file can still be used. A file is kept at least as long as the tasks that read it; after that, upload it again. */
+            isStored: boolean;
         };
         /** @description Result download link for standard tasks, or a compound manifest with per-sub-task download links */
         TaskOrCompoundResultResponse: components["schemas"]["TaskResultResponse"] | components["schemas"]["CompoundResultManifestResponse"];
@@ -5782,7 +9115,9 @@ export interface components {
         /** @description One bend: line, angle, radii (inner/outer/neutral and per-end for cones), and developed lengths. */
         UnfoldBendOutput: {
             faceIndex: number;
+            /** @description The face of the flat panel the bend starts at, or -1 when it starts at another bend. */
             flatA: number;
+            /** @description The face of the flat panel the bend leads to, or -1 when it leads to another bend or ends in a curled edge. */
             flatB: number;
             lineStart: [
                 number,
@@ -5799,7 +9134,7 @@ export interface components {
                 number,
                 number
             ];
-            /** @description Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a bend the layout cut, and for a 0-degree join of two coplanar panels, which draws no bend line. */
+            /** @description Where the bend's centre line starts on the returned flat pattern, in the flat's own frame: the middle of the bend zone, as long as bendLineLength. A sharp fold's is the edge its flanges share. Absent for a joint of a closed loop that the flat leaves open, and for a 0-degree join of two coplanar panels, which draws no bend line. */
             flatLineStart?: [
                 number,
                 number,
@@ -5829,8 +9164,10 @@ export interface components {
             T: number;
             K: number;
             allowance: number;
-            bendDeduction: number;
-            outsideSetback: number;
+            /** @description How much shorter the flat is than the two flanges measured to where their outer faces meet: twice the outside setback less the allowance. null at 180 degrees or more, where the outer faces never meet; the allowance still holds there. */
+            bendDeduction: number | null;
+            /** @description From the bend line to where the two flanges' outer faces meet. null at 180 degrees or more, where they never meet. */
+            outsideSetback: number | null;
             innerArcLength: number;
             outerArcLength: number;
             /**
@@ -5843,6 +9180,7 @@ export interface components {
              * @enum {string}
              */
             kind: "cyl" | "cone" | "sharp";
+            /** @description true when the bend face is not quite a cylinder or a cone, so that its strip in the flat is close but not exact. */
             layoutApprox: boolean;
         };
         /** @description A classified source face: its index and uid, its role, and label anchors. */
@@ -5867,7 +9205,7 @@ export interface components {
                 number
             ];
             /**
-             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
+             * @description How a cylindrical or conical face was taken: 'fold' (unfolded as a bend), 'cutout' (not a bend, such as the wall of a hole), 'duplicate' (in reports made before, the other side of a bend already unfolded), or '' (a bend face on the side that is not unfolded).
              * @enum {string}
              */
             bendOutcome?: "fold" | "cutout" | "duplicate" | "";
@@ -6652,6 +9990,969 @@ export interface components {
                 total: number;
             };
         };
+        /** @description What the part was optimised with and what it came to. */
+        TopologyRecordOutput: {
+            /** @description The share of the part's volume asked to stay. */
+            massShare: number;
+            /** @description The least thickness of a member asked for, in millimetres. */
+            leastMember: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The Young's modulus given, in N/mm2. */
+            youngModulus?: number;
+            /** @description The density given, in kg/m3. */
+            density?: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+            };
+            /** @description The share of the mass that stays which a full 'leastMember' of material behind every held and loaded face would take, from 0 to 1. It is worked out before the part is optimised; what the result has behind each face is under 'faces'. Near a half and above, little is left for what joins them: give a larger 'massShare', a smaller 'leastMember' or fewer faces. */
+            seatShare: number;
+            /** @description What each load case does to the optimised part, in the order of the request. */
+            cases: {
+                /** @description How stiff the optimised part is under this case beside the whole part: 1 is as stiff, 0.5 bends twice as far. Under gravity it can pass 1, since the optimised part has less weight to carry. */
+                stiffnessShare: number;
+                /** @description The largest equivalent (von Mises) stress away from the held and loaded faces, in N/mm2. It is good for comparing designs, not a proof of strength. Left out when no stress was read that far from them. */
+                peakStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description How far the optimised part moves where it moves the most, in millimetres. Only with 'youngModulus'. */
+                displacement?: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The held and the loaded faces and the material behind each, in the order of their indexes. */
+            faces: {
+                /** @description The face, by the index the request names it by. */
+                face: number;
+                /**
+                 * @description 'held' or 'loaded'.
+                 * @enum {string}
+                 */
+                role: "held" | "loaded";
+                /** @description Its area, in square millimetres. */
+                area: number;
+                /** @description The share of it with solid material a full 'leastMember' deep behind it, 1 when all of it has. A place that falls a little short does not count, so read 'leastDepth' beside it. */
+                backedShare: number;
+                /** @description The least depth of solid material behind any place of it, in millimetres. */
+                leastDepth: number;
+            }[];
+            /** @description The separate bodies of the result. More than one is a true answer when the loads do not need them joined; a load case that pulls them apart ties them together. */
+            bodies: number;
+            /** @description The closed hollows in the result, which powder or resin cannot drain from. */
+            voids: number;
+            /** @description Voxels along x, y and z of the grid the result was meshed on. */
+            grid: [
+                number,
+                number,
+                number
+            ];
+            /** @description The voxels near the result's surface, which the server's limit of voxels near the surface counts. */
+            activeVoxels: number;
+            /** @description The triangles of the part's own triangulation. */
+            partTriangles: number;
+            /** @description How many times the part was triangulated again, finer, for a sound triangulation; 0 when the first was sound. */
+            partRefinements: number;
+            /** @description The volume of the part's triangulation, in cubic millimetres. */
+            partVolume: number;
+            /** @description Vertices of the result's mesh as returned, simplified or not. */
+            vertices: number;
+            /** @description Triangles of the result's mesh as returned, simplified or not. */
+            triangles: number;
+            /** @description The volume of the result's mesh as returned, simplified or not, in cubic millimetres. */
+            volume: number;
+            /** @description The result's volume over the part's, from 0 to 1: close to 'massShare'. */
+            volumeFraction: number;
+            /** @description The smoothing: the rounds done, the steps left out and how near the vertices came to the result's surface. */
+            smoothing: {
+                /** @description The smoothing rounds done. */
+                rounds: number;
+                /** @description The smoothing steps left out to keep the mesh sound. */
+                refused: number;
+                /** @description The vertices left unsmoothed to keep the mesh sound. */
+                restored: number;
+                /** @description The faults in the mesh corrected before it was returned. */
+                folds: number;
+                /** @description How far the vertices lie from the surface meshed, before and after smoothing. */
+                deviation: {
+                    /** @description The mean distance of the vertices from the surface meshed, before smoothing, in millimetres. */
+                    meanBefore: number;
+                    /** @description The largest such distance before smoothing, in millimetres. */
+                    mostBefore: number;
+                    /** @description The mean distance of the vertices from the surface meshed, after smoothing, in millimetres. */
+                    meanAfter: number;
+                    /** @description The largest such distance after smoothing, in millimetres. */
+                    mostAfter: number;
+                };
+            };
+            /** @description Where the result ends on the part's surface. */
+            cut: {
+                /** @description The triangles that lie on the part's own surface. */
+                triangles: number;
+            };
+            /** @description How far the result's mesh was simplified: the tolerance, the triangles meshed and returned, and the volume before. */
+            simplification: {
+                /** @description The tolerance the mesh was simplified within, in millimetres; 0 when it was returned as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before the cut to the part. */
+                trianglesBefore: number;
+                /** @description The triangles as returned, after simplifying and the cut to the part. */
+                trianglesAfter: number;
+                /** @description The optimised part's volume before simplifying, in cubic millimetres; it is estimated. */
+                volumeBefore: number;
+            };
+            /** @description Milliseconds spent on the stages of optimising the part, each named by its key, and in all ('total'). 'optimize' grows as the cubes get smaller and with every load case. */
+            timings: {
+                part: number;
+                optimize: number;
+                mesh: number;
+                smooth: number;
+                cut: number;
+                simplify: number;
+                check: number;
+                total: number;
+            };
+        };
+        /** @description What the part was analysed with and what came out. */
+        StressRecordOutput: {
+            /** @description The Young's modulus used, in N/mm2. */
+            youngModulus: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The density given, in kg/m3. */
+            density?: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+                /** @description The volume those cubes hold over the part's own: close to 1. */
+                volumeShare: number;
+            };
+            /** @description What each load case does to the part, in the order of the request. */
+            cases: {
+                /** @description The largest equivalent (von Mises) stress on the part's surface, in N/mm2. At a sharp inside corner, and at the edge of a held or loaded face, it grows as the cubes get smaller: read 'clearStress' beside it. */
+                peakStress: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description How far the part moves where it moves the most, in millimetres. */
+                displacement: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest stress farther than 'clearReach' from the held and the loaded faces, in N/mm2. Left out when no place of the part is that far from them. */
+                clearStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                clearStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The force each held face carries, in the order of 'held'. */
+                reactions: {
+                    /** @description The face, by the index the request names it by. */
+                    face: number;
+                    /** @description The force the face puts on the part, [x, y, z] in newtons in the Y-up working space. Over all the held faces these forces balance the forces and pressures on the part and its weight. What a face turns the part with is not given: one that alone holds a part under a torque has a force near zero. */
+                    force: [
+                        number,
+                        number,
+                        number
+                    ];
+                }[];
+            }[];
+            /** @description How far from the held and the loaded faces 'clearStress' begins, in millimetres. */
+            clearReach: number;
+            /** @description The length no edge of the result's triangles is longer than, in millimetres. */
+            surfaceSize: number;
+            /** @description The triangles of the part's surface as returned. */
+            triangles: number;
+            /** @description Milliseconds spent on the stages of the analysis, each named by its key, and in all ('total'). 'solve' grows as the cubes get smaller and with every load case. */
+            timings: {
+                mesh: number;
+                cells: number;
+                solve: number;
+                read: number;
+                total: number;
+            };
+        };
+        /** @description How the glTF shows the result: its colours and how much it exaggerates the bending. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+        StressViewOutput: {
+            /** @description The colours of the scale as hex codes, from no stress to 'mostStress', evenly apart. The colours in between are blended. */
+            colors: string[];
+            /** @description The stress the last colour stands for, in N/mm2, the same for every load case so that they can be compared: the largest stress of them all away from the held and loaded faces, or anywhere when there is none. Every stress above it has the last colour. */
+            mostStress: number;
+            /** @description How many times larger than they are the glTF's animations show the moves, so that they can be seen. */
+            exaggeration: number;
+        };
+        /** @description What the part's modes were found with and what came out. */
+        VibrationRecordOutput: {
+            /** @description The Young's modulus used, in N/mm2. */
+            youngModulus: number;
+            /** @description The Poisson ratio used. */
+            poisson: number;
+            /** @description The density given, in kg/m3. */
+            density: number;
+            /** @description The part's mass, in kilograms. */
+            mass: number;
+            /** @description The cubes the part was solved on. */
+            cells: {
+                /** @description The size of the cubes the part was solved on, in millimetres. */
+                size: number;
+                /** @description How many of them the part takes. */
+                count: number;
+                /** @description The share of the part's volume in walls under three cubes thick, from 0 to 1. Stresses and moves are less exact there: take a smaller 'cellSize' when it is large. */
+                thinShare: number;
+                /** @description The volume those cubes hold over the part's own: close to 1. */
+                volumeShare: number;
+            };
+            /** @description The modes, from the slowest up. Two that sound alike, as those of a square or a round part do, stand for any mix of the two. */
+            modes: {
+                /** @description How many times a second the part swings in this mode, in hertz. What shakes the part should stay well away from it. */
+                frequency: number;
+                /** @description Where the part moves the most, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                displacementAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest equivalent (von Mises) stress on the part's surface, in N/mm2 for each millimetre the part moves where it moves the most. How far it swings depends on what shakes it, so a mode has no stress of its own: multiply this by the move you measure or allow. At a sharp inside corner, and at the edge of a held face, it grows as the cubes get smaller. */
+                peakStress: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                peakStressAt: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest stress farther than 'clearReach' from the held faces, in N/mm2 for each millimetre the part moves where it moves the most. Left out when no face is held or no place of the part is that far from them. */
+                clearStress?: number;
+                /** @description Where that stress is, [x, y, z] in millimetres in the Y-up working space the request's forces use. */
+                clearStressAt?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The share of the part's mass that swings with this mode along x, y and z of the Y-up working space, from 0 to 1. Shaking what the part is fixed to along an axis wakes the modes with a large share along it, and hardly the others. Left out when no face is held. */
+                massShares?: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description How far from the held faces 'clearStress' begins, in millimetres. Left out when no face is held. */
+            clearReach?: number;
+            /** @description The length no edge of the result's triangles is longer than, in millimetres. */
+            surfaceSize: number;
+            /** @description The triangles of the part's surface as returned. */
+            triangles: number;
+            /** @description Milliseconds spent on the stages of finding the modes, each named by its key, and in all ('total'). 'solve' grows as the cubes get smaller and with every mode. */
+            timings: {
+                mesh: number;
+                cells: number;
+                solve: number;
+                read: number;
+                total: number;
+            };
+        };
+        /** @description How the glTF shows the modes: its colours and how far it swings them. The glTF stands Y-up in metres, so a place in this report, in millimetres, lies at a thousandth of its numbers there. */
+        VibrationViewOutput: {
+            /** @description The colours of the scale as hex codes, from a place that stands still to the one that moves the most, evenly apart. The colours in between are blended. */
+            colors: string[];
+            /** @description How far the glTF's animations move the place that moves the most, in millimetres, so that the swing can be seen. The part itself swings as far as it is shaken. */
+            amplitude: number;
+        };
+        /** @description What an operation of a job does. One that is skipped, waits or writes lines of your own has no figures of a cut, and one that found nothing to do has 0 'points'. */
+        MachiningOperationReportOutput: {
+            /** @description The 'id' of the operation. */
+            id: string;
+            /** @enum {string} */
+            type: "rough" | "rest" | "raster" | "waterline" | "spiral" | "follow" | "drill" | "chamfer" | "engrave" | "carve" | "thread" | "tap" | "pause" | "ownLines" | "takeAway";
+            /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+            setup: string;
+            isSkipped: boolean;
+            /** @description How long it takes. */
+            seconds: number;
+            /** @description How long of that it cuts. */
+            cuttingSeconds: number;
+            /** @description How long of that it waits. */
+            waitingSeconds: number;
+            cutter?: string;
+            /** @description The numbers it was cut with. Lengths are in the unit of the report, and feeds in it a minute. */
+            settings?: {
+                feed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                entryFeed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                spindleSpeed?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepOver?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepDown?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                stepUp?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                ridge?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                peck?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                below?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                pitch?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                threadDepth?: {
+                    value: number;
+                    /**
+                     * @description Where it comes from: 'given' in the request, the cutting 'table', or the 'usual' value.
+                     * @enum {string}
+                     */
+                    source: "given" | "table" | "usual";
+                };
+                coolant: ("flood" | "mist" | "throughTool" | "air" | "extraction")[];
+                /** @description Whether the feed was raised, since a narrow cut makes thin chips. */
+                isFeedRaised: boolean;
+                /** @description Whether the spindle is too slow for the speed that would be right. */
+                isHeldBackBySpindle: boolean;
+                /** @description Whether the spindle cannot turn as slowly as would be right. */
+                isHurriedBySpindle: boolean;
+                gridStep: number;
+                /** @description The distance of the lines in the end. */
+                usedStepOver: number;
+                /** @description The distance of the levels in the end. */
+                usedStepDown: number;
+                /** @description How far below the part's surface it was asked to cut, as a chamfer or letters are. Only what goes deeper counts as a gouge. */
+                meantDepth: number;
+            };
+            /** @description Places that were left out. */
+            notDone?: {
+                /**
+                 * @description 'noRoomToEnter', 'tooTight', 'narrowerThanTheGrid': the cutter is too wide for the place. 'holderInTheWay', 'fixtureInTheWay': something stands there. 'cutsIn': it would cut into the part. 'offThePart': the line runs past the part. 'staysStanding': the middle of a wide outline needs a step of its own. 'notDrilled': the hole is still full. 'stockAboveTop' leaves nothing out: the material stands higher than the 'top' that was given, so the first level cuts deeper.
+                 * @enum {string}
+                 */
+                reason: "none" | "noRoomToEnter" | "holderInTheWay" | "narrowerThanTheGrid" | "tooTight" | "cutsIn" | "fixtureInTheWay" | "stockAboveTop" | "offThePart" | "staysStanding" | "notDrilled";
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The points of its path. */
+            points?: number;
+            /** @description The length of the path. */
+            length?: number;
+            /** @description The part of it that cuts. */
+            cuttingLength?: number;
+            /** @description The volume cut off. */
+            removed?: number;
+            /** @description The volume of the material that is left. */
+            left?: number;
+            /** @description How far the cutter goes at its feed without touching anything. */
+            lengthInAir?: number;
+            /** @description The greatest volume cut in a minute, and where. Null when nothing was cut. */
+            mostRemovedAMinute?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest share of the front of the cutter that was in the material, 1 for all of it, and where. */
+            mostShareOfFront?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest power at the tool, in kilowatts, and where. Null when the cutting table has no pressure for the material. */
+            mostPower?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The deepest cut over the whole width of the cutter, and where. */
+            deepestFullWidth?: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The longest time in the cut without a break. */
+            longestCutSeconds?: number;
+            /** @description What the load asks to look at, one of each kind. */
+            warnings?: {
+                /**
+                 * @description 'power': more than the spindle has. 'fullWidth': too deep for a cut over the whole width. 'jump': the load rises suddenly. 'rubbing': an edge gets too little to cut. 'noBreak': too long in the cut without a break. 'noSpeed': no speed was given for the spindle. 'standing': the spindle stands still in the cut. 'plunge': a cutter that does not plunge goes straight down. 'overCollar': a saw goes in deeper than its collar allows.
+                 * @enum {string}
+                 */
+                type: "power" | "fullWidth" | "jump" | "rubbing" | "noBreak" | "noSpeed" | "standing" | "plunge" | "overCollar";
+                /** @description How many times it happens. */
+                times: number;
+                /** @description The worst of them: in kilowatts for 'power', in seconds for 'noBreak', a length for 'fullWidth', 'rubbing' and 'overCollar', and a number without a unit for the rest. */
+                value: number;
+                /** @description What it should keep to, in the unit of the 'value'. */
+                limit: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description How much of the part's surface still has more than the 'tolerance' on it. */
+            areaAboveTolerance?: number;
+            /** @description The part's surface that was looked at. */
+            surface?: number;
+            /** @description The highest places that still stand on the part. */
+            excess?: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The highest ridge between two lines of this operation. */
+            ridge?: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description Null, or the deepest place where the tool cut into the part by more than the 'tolerance'. */
+            gouge?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where the tool ran into a fixture. */
+            fixtureTouched?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description How near the neck, the shank or the holder came to the part or a fixture. Null when none came within 'holderReach'. */
+            nearestBody?: {
+                /** @description How near it came. Below 0 it is that deep inside. */
+                distance: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where a rapid move runs into the material. */
+            rapidInStock?: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Where the neck, the shank or the holder run into the material. */
+            bodyInStock?: {
+                /** @enum {string} */
+                by: "neck" | "shank" | "holder";
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description Whether loose pieces were looked for. */
+            arePiecesJudged?: boolean;
+            /** @description Pieces that nothing holds any more. */
+            loosePieces?: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description The volume of pieces too small to tell one by one. */
+            crumbs?: number;
+            /** @description The thinnest wall that is left, when one is thinner than a few cells. */
+            thinnestWall?: {
+                thickness: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description With 'takeAway': the pieces a person takes off. */
+            taken?: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+        };
+        /** @description What one operation of a program does. */
+        MachiningPlayedOperationReportOutput: {
+            /** @description Its number in the program, counting from 1: a program begins a new one with every tool change. */
+            id: string;
+            /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+            setup: string;
+            cutter: string;
+            /** @description The line of the program it begins at. */
+            line: number;
+            /** @description How long it takes. */
+            seconds: number;
+            /** @description How long of that it cuts. */
+            cuttingSeconds: number;
+            /** @description How long of that it waits. */
+            waitingSeconds: number;
+            /** @description The points of its path. */
+            points: number;
+            /** @description The length of the path. */
+            length: number;
+            /** @description The part of it that cuts. */
+            cuttingLength: number;
+            /** @description The volume cut off. */
+            removed: number;
+            /** @description The volume of the material that is left. */
+            left: number;
+            /** @description How far the cutter goes at its feed without touching anything. */
+            lengthInAir: number;
+            /** @description The greatest volume cut in a minute, and where. Null when nothing was cut. */
+            mostRemovedAMinute: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest share of the front of the cutter that was in the material, 1 for all of it, and where. */
+            mostShareOfFront: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The greatest power at the tool, in kilowatts, and where. Null when the cutting table has no pressure for the material. */
+            mostPower: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The deepest cut over the whole width of the cutter, and where. */
+            deepestFullWidth: {
+                value: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description The longest time in the cut without a break. */
+            longestCutSeconds: number;
+            /** @description What the load asks to look at, one of each kind. */
+            warnings: {
+                /**
+                 * @description 'power': more than the spindle has. 'fullWidth': too deep for a cut over the whole width. 'jump': the load rises suddenly. 'rubbing': an edge gets too little to cut. 'noBreak': too long in the cut without a break. 'noSpeed': no speed was given for the spindle. 'standing': the spindle stands still in the cut. 'plunge': a cutter that does not plunge goes straight down. 'overCollar': a saw goes in deeper than its collar allows.
+                 * @enum {string}
+                 */
+                type: "power" | "fullWidth" | "jump" | "rubbing" | "noBreak" | "noSpeed" | "standing" | "plunge" | "overCollar";
+                /** @description How many times it happens. */
+                times: number;
+                /** @description The worst of them: in kilowatts for 'power', in seconds for 'noBreak', a length for 'fullWidth', 'rubbing' and 'overCollar', and a number without a unit for the rest. */
+                value: number;
+                /** @description What it should keep to, in the unit of the 'value'. */
+                limit: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description How much of the part's surface still has more than the 'tolerance' on it. */
+            areaAboveTolerance: number;
+            /** @description The part's surface that was looked at. */
+            surface: number;
+            /** @description The highest places that still stand on the part. */
+            excess: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description The highest ridge between two lines of this operation. */
+            ridge: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+            /** @description Null, or the deepest place where the tool cut into the part by more than the 'tolerance'. */
+            gouge: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where the tool ran into a fixture. */
+            fixtureTouched: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description How near the neck, the shank or the holder came to the part or a fixture. Null when none came within 'holderReach'. */
+            nearestBody: {
+                /** @description How near it came. Below 0 it is that deep inside. */
+                distance: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /**
+                 * @description Which part of the tool: its 'cutting' part, the 'neck', the 'shank' or the 'holder'.
+                 * @enum {string}
+                 */
+                by: "cutting" | "neck" | "shank" | "holder";
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Null, or the deepest place where a rapid move runs into the material. */
+            rapidInStock: {
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            } | null;
+            /** @description Where the neck, the shank or the holder run into the material. */
+            bodyInStock: {
+                /** @enum {string} */
+                by: "neck" | "shank" | "holder";
+                depth: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description Whether loose pieces were looked for. */
+            arePiecesJudged: boolean;
+            /** @description Pieces that nothing holds any more. */
+            loosePieces: {
+                volume: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The corner of its box with the least x, y and z. */
+                least: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The opposite corner. */
+                most: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The point of the operation's path it belongs to, counting from 0. */
+                point?: number;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description The volume of pieces too small to tell one by one. */
+            crumbs: number;
+            /** @description The thinnest wall that is left, when one is thinner than a few cells. */
+            thinnestWall: {
+                thickness: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            } | null;
+        };
         /** @description Sheet-metal unfold metrics for a single face (surface type, developability, area before/after). */
         UnfoldFaceReport: {
             /** @constant */
@@ -6993,6 +11294,624 @@ export interface components {
                 lattice: number;
                 simplify: number;
                 check: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of an optimised part: the part, the record of its stiffness, stresses, faces and bodies, the simplification and the timings. */
+        TopologyReport: {
+            part: {
+                /** @description The solid used, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            optimization: components["schemas"]["TopologyRecordOutput"];
+            /** @description The result's mesh as meshed and as written; the record's 'simplification' gives more. Every mesh is checked closed and free of crossing triangles before it is written. */
+            simplification: {
+                /** @description How far the written mesh may stray from the meshed one, in millimetres; 0 when it was written as meshed. */
+                tolerance: number;
+                /** @description The triangles meshed, before simplifying and before the cut to the part. */
+                trianglesBefore: number;
+                /** @description The triangles written. */
+                trianglesAfter: number;
+                /** @description The optimised part's volume before simplifying, in cubic millimetres; it is estimated. */
+                volumeBefore: number;
+                /** @description The volume of the mesh written, in cubic millimetres. */
+                volumeAfter: number;
+            };
+            /** @description Milliseconds spent reading the part ('read'), optimising and meshing it ('optimize'), simplifying its mesh ('simplify'), checking the meshes ('check'), writing the files ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                optimize: number;
+                simplify: number;
+                check: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of a stress analysis: the part, the record of its stresses, moves and reactions, how the glTF shows them, and the timings. */
+        StressReport: {
+            part: {
+                /** @description The solid used, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            analysis: components["schemas"]["StressRecordOutput"];
+            view: components["schemas"]["StressViewOutput"];
+            /** @description Milliseconds spent reading the part ('read'), analysing it ('analyze'), writing the glTF ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                analyze: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of a part's vibration modes: the part, the record of its mass and its modes, how the glTF shows them, and the timings. */
+        VibrationReport: {
+            part: {
+                /** @description The solid used, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            vibration: components["schemas"]["VibrationRecordOutput"];
+            view: components["schemas"]["VibrationViewOutput"];
+            /** @description Milliseconds spent reading the part ('read'), finding its modes ('analyze'), writing the glTF ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                analyze: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The faces of a part: the part, and each face with its index, area, middle, box and, when it is flat, the way it faces. The areas and places are read from the triangles of the glTF, so those of a round face are close and not exact. */
+        PartFacesReport: {
+            part: {
+                /** @description The solid used, counting from 0. */
+                solid: number;
+                /** @description The solids the file holds. */
+                solids: number;
+                /** @description The size of the solid's box, in millimetres, in the Y-up working space. */
+                size: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            /** @description Every face of the part, in the order of the indexes. */
+            faces: {
+                /** @description The index to name the face by, in 'held' and in a load's 'faces'. */
+                face: number;
+                /** @description The triangles the glTF draws the face with. */
+                triangles: number;
+                /** @description Its area, in square millimetres. */
+                area: number;
+                /** @description The middle of its area, [x, y, z] in millimetres in the Y-up working space the request's forces use. That of a round face can lie off the face, as the middle of a hole's wall lies on the hole's axis. Left out, as 'min' and 'max' are, for a face too small to draw. */
+                center?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The least x, y and z of its box, in the same space. */
+                min?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The largest x, y and z of its box, in the same space. */
+                max?: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The way it faces, out of the part, as [x, y, z] of length 1 in the same space. Only a flat face has one. */
+                normal?: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description Milliseconds spent reading the part ('read'), finding and measuring its faces ('find'), writing the glTF ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                find: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of a job: how long it takes, what every operation cuts and leaves, and everything that may go wrong. */
+        MachiningPlanReport: {
+            /**
+             * @description The unit of every length, place, area and volume of the report.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description Whether it was a quick look, with a coarser tolerance and coarser cells. */
+            isDraft: boolean;
+            /** @description The tolerance worked with. */
+            tolerance: number;
+            /** @description The size of the cells worked with. */
+            voxel: number;
+            /** @description How long the whole job takes on the machine, as far as it is known. */
+            seconds: number;
+            /** @description Null, or the operation that could not be done, and why. What was done before it is there. */
+            stopped: {
+                /** @description The 'id' of the operation. */
+                operation: string;
+                message: string;
+            } | null;
+            /** @description Everything that may go wrong or was left undone, in one list. An empty list means that nothing of this was found in what was checked; 'machine.notChecked' tells what was not. */
+            troubles: {
+                /**
+                 * @description What it is. The rest of the report tells where and how much.
+                 * @enum {string}
+                 */
+                type: "stopped" | "refused" | "gouge" | "fixtureTouched" | "bodyTouched" | "rapidInStock" | "bodyInStock" | "loosePieces" | "notDone" | "noMoves" | "roundingAboveTolerance" | "programNotWritten" | "partOutsideStock" | "fixtureInPart" | "fixtureInStock" | "clampHoldsNothing" | "outOfTravel" | "longerThanTravel" | "feedOfAxis" | "speedOverSpindle" | "speedUnderSpindle" | "powerOverSpindle" | "toolWorn" | "notInRack" | "standing" | "overCollar";
+                /** @description Whether it may break a tool or the machine, spoil the part, or cannot run on this machine. One error holds the programs back. */
+                isError: boolean;
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup?: string;
+                /** @description The 'id' of the operation. */
+                operation?: string;
+            }[];
+            /** @description What is wrong before the first cut of a setup. */
+            start: {
+                /**
+                 * @description 'partOutsideStock': the part stands out of the material it is to be cut from. 'fixtureInPart', 'fixtureInStock': a fixture runs through the part or the material. 'clampHoldsNothing': a fixture with 'holds' touches no material.
+                 * @enum {string}
+                 */
+                type: "partOutsideStock" | "fixtureInPart" | "fixtureInStock" | "clampHoldsNothing";
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup: string;
+                /** @description Which fixture of the setup, counting from 0. */
+                fixture?: number;
+                /** @description How far it is in there. */
+                depth?: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            /** @description What each operation does, in their order, from the one the job begins with. */
+            operations: components["schemas"]["MachiningOperationReportOutput"][];
+            /** @description The tools and how long each cuts. */
+            cutters: {
+                name: string;
+                number: number;
+                /** @description How long it cuts in this job, in minutes. */
+                minutesInCut: number;
+                /** @description How long it may cut, in minutes. */
+                life?: number;
+                /** @description The row of the cutting table its speeds and feeds come from. They are a starting point and not a promise. */
+                tableRow: {
+                    material: string;
+                    toolMaterial: string;
+                    /** @description Whether it is a row of the request's own 'materials'. */
+                    isGiven: boolean;
+                    note: string;
+                    sources: {
+                        name: string;
+                        url: string;
+                    }[];
+                } | null;
+                /** @description Why there is none. */
+                whyNoRow?: string;
+            }[];
+            setups: {
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                id: string;
+                seconds: number;
+                toolChanges: number;
+                /** @description Where its zero is, in the axes of the part's file. */
+                zero: [
+                    number,
+                    number,
+                    number
+                ];
+                /** @description The cutters it needs, in the order they are used. */
+                cutters: string[];
+                /** @description Where the machine waits. */
+                stops: {
+                    /** @description The 'id' of the operation. */
+                    operation: string;
+                    second: number;
+                    /** @description Whether it goes on by itself. */
+                    isTimed: boolean;
+                    message: string;
+                }[];
+            }[];
+            /** @description The job against the limits of the machine. */
+            machine: {
+                findings: {
+                    /**
+                     * @description 'outOfTravel': a move leaves the travel. 'longerThanTravel': the job is longer than an axis. 'feedOfAxis': an axis cannot go so fast and goes slower. 'speedOverSpindle', 'speedUnderSpindle': the spindle cannot turn so fast or so slowly. 'powerOverSpindle': the cut takes more power than it has. 'toolWorn': a tool cuts longer than it may. 'notInRack': a tool is not in the rack.
+                     * @enum {string}
+                     */
+                    type: "outOfTravel" | "longerThanTravel" | "feedOfAxis" | "speedOverSpindle" | "speedUnderSpindle" | "powerOverSpindle" | "toolWorn" | "notInRack";
+                    /** @description The 'id' of the operation. */
+                    operation: string;
+                    /** @enum {string} */
+                    axis?: "x" | "y" | "z";
+                    value: number;
+                    limit: number;
+                }[];
+                /** @description What was not checked, since the request does not say it. */
+                notChecked: ("travel" | "place" | "rapidFeed" | "feed" | "acceleration" | "spindleSpeed" | "spindlePower" | "rack" | "holder" | "fixtures" | "approach")[];
+            };
+            /** @description What happens between the moves, by the clock of the job. */
+            events: {
+                /** @enum {string} */
+                type: "toolChange" | "spindle" | "coolant" | "stop" | "message" | "ownLines" | "takeAway" | "setup" | "gap";
+                /** @description The 'id' of the operation. */
+                operation?: string;
+                /** @description The second it begins. */
+                from: number;
+                /** @description The second it ends. */
+                to: number;
+                /** @description With a tool change: the cutter that comes, null when it is not known. */
+                cutter?: string | null;
+                /** @description With 'spindle': in turns a minute, 0 when it stops. */
+                spindleSpeed?: number;
+                text?: string;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description The program of each setup. */
+            programs: {
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup: string;
+                lines: number;
+                bytes: number;
+                /** @description Why the program was not handed out. */
+                whyNot?: string;
+            }[];
+            /** @description Null when no 'advice' was asked for, or what stays uncut and why. */
+            advice: {
+                /** @description Whether all of the surface was looked at. */
+                isWhole: boolean;
+                /** @description The area of the part's surface. */
+                surface: number;
+                cutters: {
+                    /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                    setup: string;
+                    cutter: string;
+                    /** @description The area it reaches. */
+                    reaches: number;
+                    /** @description The area that only this one reaches. */
+                    aloneReaches: number;
+                }[];
+                /** @description The surface that no cutter of the job reaches. */
+                outOfReach: {
+                    /**
+                     * @description 'facesAway' from the spindle; 'covered' by the part above; 'fixtureInTheWay'; 'cutterTooWide'; 'holderInTheWay'; or 'reached', so that another operation would do.
+                     * @enum {string}
+                     */
+                    reason: "facesAway" | "covered" | "fixtureInTheWay" | "cutterTooWide" | "holderInTheWay" | "reached";
+                    area: number;
+                    /** @description Where, as [x, y, z] in the axes of the part's file. */
+                    at: [
+                        number,
+                        number,
+                        number
+                    ];
+                    /** @description The diameter of a cutter that would reach half of it. */
+                    diameterForHalf?: number;
+                    /** @description The diameter of a cutter that would reach most of it. */
+                    diameterForMost?: number;
+                }[];
+                /** @description The highest places that are left, and why. */
+                leftover: {
+                    height: number;
+                    /** @description Where, as [x, y, z] in the axes of the part's file. */
+                    at: [
+                        number,
+                        number,
+                        number
+                    ];
+                    /**
+                     * @description 'facesAway' from the spindle; 'covered' by the part above; 'fixtureInTheWay'; 'cutterTooWide'; 'holderInTheWay'; or 'reached', so that another operation would do.
+                     * @enum {string}
+                     */
+                    reason: "facesAway" | "covered" | "fixtureInTheWay" | "cutterTooWide" | "holderInTheWay" | "reached";
+                    /** @description The diameter of a cutter that would reach there. */
+                    diameter?: number;
+                }[];
+            } | null;
+            /** @description Null when no recording was asked for. */
+            recording: {
+                /** @description The size of the cells it is drawn with. */
+                cell: number;
+                frames: number;
+                /** @description The triangles of all frames together. */
+                triangles: number;
+                /** @description Why there is none. The rest of the job is not touched by that. */
+                whyNot?: string;
+            } | null;
+            /** @description The operations named in 'changes' that the job does not have. */
+            changesWithoutOperation: string[];
+            /** @description Which result file belongs to what. */
+            files: {
+                /** @description The program of each setup. Empty when none was asked for, for a draft, and when they are held back. */
+                programs: {
+                    /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                    setup: string;
+                    /** @description The format to download it by. */
+                    format: string;
+                }[];
+                /** @description The material after each operation named in 'stocksAfter'. One before which nothing was cut yet has none. */
+                stocks: {
+                    /** @description The 'id' of the operation. */
+                    operation: string;
+                    /** @description The format to download it by. */
+                    format: string;
+                }[];
+            };
+            /** @description The files that were asked for and are not there, each by its format with the reason: a program held back, a stock before the first cut, a picture too large to write. Empty when all of them are there. */
+            outputsLeftOut: {
+                [key: string]: string;
+            };
+            /** @description Milliseconds the server spent reading the files ('read'), on the job ('work'), writing the results ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                work: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description The report of a simulated program: how long it takes, what it cuts and leaves, and everything that may go wrong. */
+        MachiningSimulationReport: {
+            /**
+             * @description The unit of every length, place, area and volume of the report.
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description Whether it was a quick look, with a coarser tolerance and coarser cells. */
+            isDraft: boolean;
+            /** @description The tolerance worked with. */
+            tolerance: number;
+            /** @description The size of the cells worked with. */
+            voxel: number;
+            /** @description How long the whole job takes on the machine, as far as it is known. */
+            seconds: number;
+            program: {
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup: string;
+                lines: number;
+                /** @description What a reader of the program should know. */
+                remarks: {
+                    /**
+                     * @description 'machinePlace': the tool goes to a place only the machine knows, which is not simulated. 'lengthTaken': the length of a tool was taken as right. 'toolUnnamed': moves come before any tool is named. 'optionalRun': lines marked with '/' were run. 'wordPassed': a word was passed over. 'rapidRoute': a rapid move runs with a bend, and where that is was guessed. 'lengthMove': the tool length changes without a height, and controls differ on whether the tool moves. 'changeAfterMove': a tool change stands on a line with a move and was made after it. 'turnFeed': a feed counts along x, y and z only, while an axis turns as well. 'ownAxes': the text has axes of its own, and the path is told in them. 'runsAgain': the program would start again. 'noEnd': no word ends it. 'ownLines': lines of a person's own, which were kept and not run.
+                     * @enum {string}
+                     */
+                    type: "machinePlace" | "lengthTaken" | "toolUnnamed" | "optionalRun" | "wordPassed" | "rapidRoute" | "lengthMove" | "changeAfterMove" | "turnFeed" | "ownAxes" | "runsAgain" | "noEnd" | "ownLines";
+                    /** @description The first line it is so. */
+                    line: number;
+                    times: number;
+                }[];
+                /** @description Words that have no effect on the simulation. */
+                passedOver: {
+                    word: string;
+                    line: number;
+                    times: number;
+                }[];
+                /** @description Null, or why the program could not be read, and where. Nothing was simulated then. */
+                refused: {
+                    message: string;
+                    code?: string;
+                    line?: number;
+                    column?: number;
+                    word?: string;
+                    /** @description The number of a tool that is not among the 'cutters'. */
+                    toolNumber?: number;
+                } | null;
+            };
+            /** @description Null, or why the simulation was not done to its end. There are no 'operations' then. */
+            stopped: string | null;
+            /** @description Everything that may go wrong or was left undone, in one list. An empty list means that nothing of this was found in what was checked; 'machine.notChecked' tells what was not. */
+            troubles: {
+                /**
+                 * @description What it is. The rest of the report tells where and how much.
+                 * @enum {string}
+                 */
+                type: "stopped" | "refused" | "gouge" | "fixtureTouched" | "bodyTouched" | "rapidInStock" | "bodyInStock" | "loosePieces" | "notDone" | "noMoves" | "roundingAboveTolerance" | "programNotWritten" | "partOutsideStock" | "fixtureInPart" | "fixtureInStock" | "clampHoldsNothing" | "outOfTravel" | "longerThanTravel" | "feedOfAxis" | "speedOverSpindle" | "speedUnderSpindle" | "powerOverSpindle" | "toolWorn" | "notInRack" | "standing" | "overCollar";
+                /** @description Whether it may break a tool or the machine, spoil the part, or cannot run on this machine. One error holds the programs back. */
+                isError: boolean;
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup?: string;
+                /** @description The 'id' of the operation. */
+                operation?: string;
+            }[];
+            /** @description What is wrong before the first cut of a setup. */
+            start: {
+                /**
+                 * @description 'partOutsideStock': the part stands out of the material it is to be cut from. 'fixtureInPart', 'fixtureInStock': a fixture runs through the part or the material. 'clampHoldsNothing': a fixture with 'holds' touches no material.
+                 * @enum {string}
+                 */
+                type: "partOutsideStock" | "fixtureInPart" | "fixtureInStock" | "clampHoldsNothing";
+                /** @description The 'id' of the setup, or 'setup' when the request has only one. */
+                setup: string;
+                /** @description Which fixture of the setup, counting from 0. */
+                fixture?: number;
+                /** @description How far it is in there. */
+                depth?: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            }[];
+            operations: components["schemas"]["MachiningPlayedOperationReportOutput"][];
+            /** @description The tools and how long each cuts. */
+            cutters: {
+                name: string;
+                number: number;
+                /** @description How long it cuts in this job, in minutes. */
+                minutesInCut: number;
+                /** @description How long it may cut, in minutes. */
+                life?: number;
+                /** @description The row of the cutting table its speeds and feeds come from. They are a starting point and not a promise. */
+                tableRow: {
+                    material: string;
+                    toolMaterial: string;
+                    /** @description Whether it is a row of the request's own 'materials'. */
+                    isGiven: boolean;
+                    note: string;
+                    sources: {
+                        name: string;
+                        url: string;
+                    }[];
+                } | null;
+                /** @description Why there is none. */
+                whyNoRow?: string;
+            }[];
+            /** @description The program against the limits of the machine. Null when it could not be read. */
+            machine: {
+                findings: {
+                    /**
+                     * @description 'outOfTravel': a move leaves the travel. 'longerThanTravel': the job is longer than an axis. 'feedOfAxis': an axis cannot go so fast and goes slower. 'speedOverSpindle', 'speedUnderSpindle': the spindle cannot turn so fast or so slowly. 'powerOverSpindle': the cut takes more power than it has. 'toolWorn': a tool cuts longer than it may. 'notInRack': a tool is not in the rack.
+                     * @enum {string}
+                     */
+                    type: "outOfTravel" | "longerThanTravel" | "feedOfAxis" | "speedOverSpindle" | "speedUnderSpindle" | "powerOverSpindle" | "toolWorn" | "notInRack";
+                    /** @description The 'id' of the operation. */
+                    operation: string;
+                    /** @enum {string} */
+                    axis?: "x" | "y" | "z";
+                    value: number;
+                    limit: number;
+                }[];
+                /** @description What was not checked, since the request does not say it. */
+                notChecked: ("travel" | "place" | "rapidFeed" | "feed" | "acceleration" | "spindleSpeed" | "spindlePower" | "rack" | "holder" | "fixtures" | "approach")[];
+            } | null;
+            /** @description What happens between the moves, by the clock of the job. */
+            events: {
+                /** @enum {string} */
+                type: "toolChange" | "spindle" | "coolant" | "stop" | "message" | "ownLines" | "takeAway" | "setup" | "gap";
+                /** @description The 'id' of the operation. */
+                operation?: string;
+                /** @description The second it begins. */
+                from: number;
+                /** @description The second it ends. */
+                to: number;
+                /** @description With a tool change: the cutter that comes, null when it is not known. */
+                cutter?: string | null;
+                /** @description With 'spindle': in turns a minute, 0 when it stops. */
+                spindleSpeed?: number;
+                text?: string;
+                /** @description The line of the program, when it was read from one. */
+                line?: number;
+            }[];
+            /** @description Null when none was asked for, or how the material that is left (the second) differs from the saved one (the first). */
+            comparison: ({
+                /** @description The volume that only the first stock has. */
+                onlyInFirst: number;
+                /** @description The volume that only the second one has. */
+                onlyInSecond: number;
+                /** @description Where the second has the most less than the first. */
+                mostLess: {
+                    /** @description How high. */
+                    height: number;
+                    /** @description Where, as [x, y, z] in the axes of the part's file. */
+                    at: [
+                        number,
+                        number,
+                        number
+                    ];
+                };
+                /** @description Where the second has the most more. */
+                mostMore: {
+                    /** @description How high. */
+                    height: number;
+                    /** @description Where, as [x, y, z] in the axes of the part's file. */
+                    at: [
+                        number,
+                        number,
+                        number
+                    ];
+                };
+            } | {
+                whyNot: string;
+            }) | null;
+            /** @description Null when no recording was asked for. */
+            recording: {
+                /** @description The size of the cells it is drawn with. */
+                cell: number;
+                frames: number;
+                /** @description The triangles of all frames together. */
+                triangles: number;
+                /** @description Why there is none. The rest of the job is not touched by that. */
+                whyNot?: string;
+            } | null;
+            /** @description The files that were asked for and are not there, each by its format with the reason: a program held back, a stock before the first cut, a picture too large to write. Empty when all of them are there. */
+            outputsLeftOut: {
+                [key: string]: string;
+            };
+            /** @description Milliseconds the server spent reading the files ('read'), on the job ('work'), writing the results ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                work: number;
+                write: number;
+                total: number;
+            };
+        };
+        /** @description How two saved stocks differ. */
+        StockComparisonReport: {
+            /** @enum {string} */
+            unit: "mm" | "cm" | "m" | "in" | "ft";
+            /** @description The size of the cells they were compared in. Next to a sharp edge a height is only as good as that. */
+            voxel: number;
+            /** @description The volume that only the first stock has. */
+            onlyInFirst: number;
+            /** @description The volume that only the second one has. */
+            onlyInSecond: number;
+            /** @description Where the second has the most less than the first. */
+            mostLess: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            /** @description Where the second has the most more. */
+            mostMore: {
+                /** @description How high. */
+                height: number;
+                /** @description Where, as [x, y, z] in the axes of the part's file. */
+                at: [
+                    number,
+                    number,
+                    number
+                ];
+            };
+            /** @description Milliseconds the server spent reading the files ('read'), on the job ('work'), writing the results ('write'), and in all ('total'). */
+            timings: {
+                read: number;
+                work: number;
                 write: number;
                 total: number;
             };

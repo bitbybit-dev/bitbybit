@@ -1,4 +1,4 @@
-import type { ExecuteBody, PipelineBody, CompoundExecuteBody, TaskCreatedResult, CompoundTaskCreatedResult, TaskDownload } from "../types/index.js";
+import type { ExecuteBody, PipelineBody, CompoundExecuteBody, TaskCreatedResult, CompoundTaskCreatedResult, FinishedTask } from "../types/index.js";
 import type { TypedPipelineBody } from "../types/pipeline-operations.js";
 import type { PollOptions } from "../polling.js";
 import { pollTask } from "../polling.js";
@@ -31,7 +31,7 @@ export class CadEndpoint {
     async executeAndPoll(
         body: ExecuteBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.execute(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);
@@ -44,7 +44,7 @@ export class CadEndpoint {
     async pipelineAndPoll(
         body: PipelineBody | TypedPipelineBody,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const created = await this.pipeline(body);
         const task = await pollTask(this.fetch, created.taskId, opts);
         const downloads = await fetchDownloads(this.fetch, task.taskId);

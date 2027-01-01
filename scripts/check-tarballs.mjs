@@ -150,9 +150,9 @@ for (const { dir, fromDist } of [...distProjects, ...rootProjects]) {
     if (existsSync(join(dir, "NOTICE")) && !shipped.includes("NOTICE")) {
         fail(`${manifest.name} has a NOTICE its tarball lacks - the third-party terms it names must ship with the package`);
     }
-    const leaked = shipped.filter((f) => f.endsWith(".tsbuildinfo") || f.endsWith(".npmignore") || f.startsWith("coverage/") || f.startsWith("babel.config"));
+    const leaked = shipped.filter((f) => f.endsWith(".tsbuildinfo") || f.endsWith(".npmignore") || f.startsWith("coverage/") || f.startsWith("babel.config") || /\.test\.[cm]?[jt]sx?$|(^|\/)__(test|fixtures)__\//.test(f));
     if (leaked.length) {
-        fail(`${manifest.name} ships build-only files: ${leaked.join(", ")}`);
+        fail(`${manifest.name} ships files only its build or its tests need: ${leaked.join(", ")}`);
     }
     checkSourceMapsResolve(manifest.name, publishDir, shipped);
     checkNoSecrets(manifest.name, publishDir, shipped);

@@ -89,6 +89,14 @@ describe("validateRequestBody", () => {
         expect(() => validateRequestBody("DragonCupBody", body)).not.toThrow();
     });
 
+    it("passes for a DragonCupBody whose scales point the other way", () => {
+        // Arrange
+        const body = { params: { skinCellOuterHeight: -1, skinCellInnerHeight: -0.3, skinCellTopHeight: -0.3 }, outputs: { formats: ["gltf"] } };
+
+        // Act & Assert
+        expect(() => validateRequestBody("DragonCupBody", body)).not.toThrow();
+    });
+
     it("rejects FileUploadBody missing required contentType and bytes", () => {
         // Arrange
         const body = { filename: "test.step" };

@@ -49,8 +49,19 @@ console.log("GLB download:", glb?.downloadUrl);
 | `client.convert` | STEP → glTF conversion (simple + advanced) |
 | `client.tasks` | Poll, list, cancel, retry, and download results |
 | `client.files` | Upload and manage files for conversion |
+| `client.request` | Everything else the API does: stress, vibration, optimisation, milling, lattices, unfolding, nesting, drawings |
 
 All high-level methods (`models.run`, `cad.executeAndPoll`, `convert.stepToGltfAndPoll`) handle polling automatically and return all download URLs (including metadata) in a single `downloads` array.
+
+With `client.request` you name the route; the types of what goes in and comes back are in the package. This finds how a part vibrates:
+
+```ts
+import { unwrap, type TaskCreatedResult, type VibrationBody } from "@bitbybit-dev/cad-cloud-sdk";
+
+const body: VibrationBody = { stepFileId, held: [0], youngModulus: 210000, density: 7850 };
+const { taskId } = await unwrap<TaskCreatedResult>(await client.request("POST", "/api/v1/cad/pro/analysis/vibration", body));
+const { downloads } = await client.tasks.pollAndDownload(taskId);
+```
 
 ## Error handling
 

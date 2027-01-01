@@ -5,10 +5,11 @@ import type {
     ModelSubmission,
     BatchModelSubmission,
     ModelParamMap,
-    OutputOptions,
     TaskCreatedResult,
     CompoundTaskCreatedResult,
     CompoundTaskDetail,
+    FinishedBatch,
+    FinishedTask,
     SubTaskSummary,
     TaskDownload,
 } from "../types/index.js";
@@ -60,10 +61,10 @@ export class ModelsEndpoint {
     async run<K extends string>(
         modelName: K,
         body: K extends keyof ModelParamMap
-            ? { params?: ModelParamMap[K]; outputs: OutputOptions }
+            ? ModelSubmission<ModelParamMap[K]>
             : ModelSubmission,
         opts?: PollOptions,
-    ): Promise<{ taskId: string; downloads: TaskDownload[] }> {
+    ): Promise<FinishedTask> {
         const res = await this.fetch("POST", `/api/v1/models/${encodeURIComponent(modelName)}`, body);
         const created = await unwrap<TaskCreatedResult>(res);
         const task = await pollTask(this.fetch, created.taskId, opts);
@@ -100,10 +101,7 @@ export class ModelsEndpoint {
             ? BatchModelSubmission<ModelParamMap[K]>
             : BatchModelSubmission,
         opts?: PollOptions,
-    ): Promise<{
-        taskId: string;
-        subTasks: readonly { taskId: string; index: number; downloads: TaskDownload[] }[];
-    }> {
+    ): Promise<FinishedBatch> {
         const res = await this.fetch(
             "POST",
             `/api/v1/models/${encodeURIComponent(modelName)}/batch`,

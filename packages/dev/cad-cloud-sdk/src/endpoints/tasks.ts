@@ -1,11 +1,14 @@
 import type {
+    CancelResult,
     TaskDetail,
     TaskList,
     TaskListQuery,
+    TaskRequest,
     TaskResultDownload,
     TaskCreatedResult,
     ResultFormat,
     CompoundResultManifest,
+    DownloadedTask,
     TaskDownload,
     TaskResultsDownload,
 } from "../types/index.js";
@@ -23,6 +26,14 @@ export class TasksEndpoint {
         return unwrap(await this.fetch("GET", `/api/v1/tasks/${encodeURIComponent(taskId)}`));
     }
 
+    /**
+     * Get what a task was sent with: its path, its settings and the files it named, each saying whether it is still stored.
+     * Only the key that sent the task can read it, for as long as the task is kept.
+     */
+    async getRequest(taskId: string): Promise<TaskRequest> {
+        return unwrap(await this.fetch("GET", `/api/v1/tasks/${encodeURIComponent(taskId)}/request`));
+    }
+
     /** List tasks with optional filters. */
     async list(query?: TaskListQuery): Promise<TaskList> {
         const params = new URLSearchParams();
@@ -37,6 +48,9 @@ export class TasksEndpoint {
         }
         if (query?.kind) {
             params.set("kind", query.kind);
+        }
+        if (query?.isPreview != null) {
+            params.set("isPreview", String(query.isPreview));
         }
         const qs = params.toString();
         return unwrap(await this.fetch("GET", `/api/v1/tasks${qs ? `?${qs}` : ""}`));
@@ -67,8 +81,11 @@ export class TasksEndpoint {
         );
     }
 
-    /** Cancel a running or queued task. */
-    async cancel(taskId: string): Promise<{ cancelled: boolean }> {
+    /**
+     * Stop a waiting, queued or running task. A task that has already ended stays as it is:
+     * `cancelled` is then false and `previousStatus` is the status it ended with.
+     */
+    async cancel(taskId: string): Promise<CancelResult> {
         return unwrap(await this.fetch("DELETE", `/api/v1/tasks/${encodeURIComponent(taskId)}`));
     }
 
@@ -93,7 +110,7 @@ export class TasksEndpoint {
     async pollAndDownload(
         taskId: string,
         opts?: PollOptions,
-    ): Promise<{ task: TaskDetail; downloads: TaskDownload[] }> {
+    ): Promise<DownloadedTask> {
         const task = await pollTask(this.fetch, taskId, opts);
         const downloads = await this.getResults(task.taskId);
         return { task, downloads };

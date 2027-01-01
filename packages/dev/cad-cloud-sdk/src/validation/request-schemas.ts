@@ -360,12 +360,12 @@ export const schemaBundle = {
         },
         "skinCellOuterHeight": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": -5,
           "maximum": 5
         },
         "skinCellInnerHeight": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": -5,
           "maximum": 5
         },
         "skinCellBottomHeight": {
@@ -375,7 +375,7 @@ export const schemaBundle = {
         },
         "skinCellTopHeight": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": -5,
           "maximum": 5
         },
         "thickness": {
@@ -1801,6 +1801,4043 @@ export const schemaBundle = {
         "in"
       ]
     },
+    "MachiningCarve": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "carve"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningLine"
+          }
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stepOver": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "wallAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 179
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningChamfer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "chamfer"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningLine"
+          }
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "on",
+            "left",
+            "right"
+          ]
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "width"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningChange": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "skip": {
+          "type": "boolean"
+        },
+        "feedShare": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+        },
+        "speedShare": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "operation"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningCutter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99999
+        },
+        "tip": {
+          "$ref": "#/$defs/MachiningTip"
+        },
+        "cuttingLength": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "neck": {
+          "type": "object",
+          "properties": {
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "diameter",
+            "length"
+          ],
+          "additionalProperties": false
+        },
+        "shank": {
+          "type": "object",
+          "properties": {
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "length": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "diameter",
+            "length"
+          ],
+          "additionalProperties": false
+        },
+        "holder": {
+          "minItems": 1,
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "diameter": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000
+              },
+              "length": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 10000
+              }
+            },
+            "required": [
+              "diameter",
+              "length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "flutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "plunges": {
+          "type": "boolean"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "life": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "name",
+        "tip"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningDialect": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": [
+            "linuxCnc",
+            "fanucLike"
+          ]
+        },
+        "wholeNumbers": {
+          "type": "string",
+          "enum": [
+            "units",
+            "steps"
+          ]
+        },
+        "steps": {
+          "type": "object",
+          "properties": {
+            "mm": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                },
+                "feed": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                },
+                "turnFeed": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                }
+              },
+              "additionalProperties": false
+            },
+            "in": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                },
+                "feed": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                },
+                "turnFeed": {
+                  "type": "number",
+                  "minimum": 0.000001,
+                  "maximum": 10
+                }
+              },
+              "additionalProperties": false
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0.000001,
+              "maximum": 10
+            }
+          },
+          "additionalProperties": false
+        },
+        "peckClearance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "coolant": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[ -~]+$"
+              },
+              "off": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^[ -~]+$"
+              }
+            },
+            "required": [
+              "on",
+              "off"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "decimals": {
+          "type": "object",
+          "properties": {
+            "mm": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "feed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                }
+              },
+              "additionalProperties": false
+            },
+            "in": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "feed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "keepsPoint": {
+          "type": "boolean"
+        },
+        "straightRapids": {
+          "type": "boolean"
+        },
+        "lineStep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "lineEnd": {
+          "type": "string",
+          "enum": [
+            "lf",
+            "crLf"
+          ]
+        },
+        "start": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[ -~]+$"
+          }
+        },
+        "beforeChange": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[ -~]+$"
+          }
+        },
+        "end": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[ -~]+$"
+          }
+        },
+        "rigidTapping": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[ -~]+$"
+        }
+      },
+      "required": [
+        "language"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningDrill": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "drill"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "holes": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningHole"
+          }
+        },
+        "peck": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "chipBreak": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "dwell": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "holes"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningEngrave": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "engrave"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningLine"
+          }
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "lines",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningFixture": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "holds": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MachiningFollow": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "follow"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningLine"
+          }
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "on",
+            "left",
+            "right"
+          ]
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "followLoad": {
+          "type": "boolean"
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "leave": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "tabs": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "places": {
+              "minItems": 1,
+              "maxItems": 1000,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          },
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningFrame": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "normal": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "direction": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "origin",
+        "normal",
+        "direction"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningHole": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "at",
+        "top",
+        "bottom"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningLine": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "minItems": 2,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000
+              },
+              {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "closed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "points"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningMachine": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "threeAxis"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in",
+            "ft"
+          ]
+        },
+        "travel": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "y": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "z": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "acceleration": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rapidFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "straightRapids": {
+          "type": "boolean"
+        },
+        "rounding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "spindle": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000
+                },
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 1000000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "power": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 1000
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3600
+            }
+          },
+          "additionalProperties": false
+        },
+        "rack": {
+          "type": "object",
+          "properties": {
+            "tools": {
+              "minItems": 1,
+              "maxItems": 1000,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99999
+              }
+            },
+            "changeSeconds": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 3600
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningMaterial": {
+      "type": "object",
+      "properties": {
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "alsoCalled": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "tool": {
+          "type": "string",
+          "enum": [
+            "endMill",
+            "drill",
+            "saw",
+            "tap"
+          ]
+        },
+        "toolMaterial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cuttingSpeed": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 20000
+            },
+            {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 10000
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 20000
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          ]
+        },
+        "feedPerTooth": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.00001,
+              "maximum": 100
+            },
+            {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 10000
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.00001,
+                    "maximum": 100
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          ]
+        },
+        "leastFeedPerTooth": {
+          "type": "number",
+          "minimum": 0.00001,
+          "maximum": 100
+        },
+        "mostRaise": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "slotDepth": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+        },
+        "sideWidth": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 1
+        },
+        "sideDepth": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+        },
+        "pressure": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.01,
+              "maximum": 100000
+            },
+            {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0.00001,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 100000
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          ]
+        },
+        "mostSeconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1000000
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "sources": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "for": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "cuttingSpeed",
+                    "feedPerTooth",
+                    "leastFeedPerTooth",
+                    "mostRaise",
+                    "slotDepth",
+                    "sideWidth",
+                    "sideDepth",
+                    "pressure",
+                    "mostSeconds",
+                    "coolant"
+                  ]
+                }
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "material",
+        "cuttingSpeed"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningOperation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MachiningRough"
+        },
+        {
+          "$ref": "#/$defs/MachiningRest"
+        },
+        {
+          "$ref": "#/$defs/MachiningRaster"
+        },
+        {
+          "$ref": "#/$defs/MachiningWaterline"
+        },
+        {
+          "$ref": "#/$defs/MachiningSpiral"
+        },
+        {
+          "$ref": "#/$defs/MachiningFollow"
+        },
+        {
+          "$ref": "#/$defs/MachiningDrill"
+        },
+        {
+          "$ref": "#/$defs/MachiningChamfer"
+        },
+        {
+          "$ref": "#/$defs/MachiningEngrave"
+        },
+        {
+          "$ref": "#/$defs/MachiningCarve"
+        },
+        {
+          "$ref": "#/$defs/MachiningThread"
+        },
+        {
+          "$ref": "#/$defs/MachiningTap"
+        },
+        {
+          "$ref": "#/$defs/MachiningPause"
+        },
+        {
+          "$ref": "#/$defs/MachiningOwnLines"
+        },
+        {
+          "$ref": "#/$defs/MachiningTakeAway"
+        }
+      ],
+      "type": "object",
+      "discriminator": {
+        "propertyName": "type",
+        "mapping": {
+          "rough": "#/$defs/MachiningRough",
+          "rest": "#/$defs/MachiningRest",
+          "raster": "#/$defs/MachiningRaster",
+          "waterline": "#/$defs/MachiningWaterline",
+          "spiral": "#/$defs/MachiningSpiral",
+          "follow": "#/$defs/MachiningFollow",
+          "drill": "#/$defs/MachiningDrill",
+          "chamfer": "#/$defs/MachiningChamfer",
+          "engrave": "#/$defs/MachiningEngrave",
+          "carve": "#/$defs/MachiningCarve",
+          "thread": "#/$defs/MachiningThread",
+          "tap": "#/$defs/MachiningTap",
+          "pause": "#/$defs/MachiningPause",
+          "ownLines": "#/$defs/MachiningOwnLines",
+          "takeAway": "#/$defs/MachiningTakeAway"
+        }
+      }
+    },
+    "MachiningOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "glb",
+              "stock"
+            ]
+          }
+        },
+        "surfaceVoxels": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            4,
+            8
+          ]
+        },
+        "recording": {
+          "$ref": "#/$defs/MachiningRecording"
+        },
+        "stocksAfter": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MachiningOwnLines": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "ownLines"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[\\t -$&-~]*$"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningOwnProgram": {
+      "type": "object",
+      "properties": {
+        "dialect": {
+          "$ref": "#/$defs/MachiningDialect"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "in"
+          ]
+        },
+        "origin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "rounding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "setup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "dialect"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningPart": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "additionalProperties": false
+    },
+    "MachiningPause": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "pause"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 86400
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningPlanBody": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in",
+            "ft"
+          ]
+        },
+        "tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "voxel": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "part": {
+          "$ref": "#/$defs/MachiningPart"
+        },
+        "stock": {
+          "$ref": "#/$defs/MachiningStock"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "materials": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningMaterial"
+          }
+        },
+        "cutters": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningCutter"
+          }
+        },
+        "machine": {
+          "$ref": "#/$defs/MachiningMachine"
+        },
+        "frame": {
+          "$ref": "#/$defs/MachiningFrame"
+        },
+        "place": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fixtures": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningFixture"
+          }
+        },
+        "operations": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningOperation"
+          }
+        },
+        "setups": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningSetup"
+          }
+        },
+        "changes": {
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningChange"
+          }
+        },
+        "holderReach": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "advice": {
+          "type": "boolean"
+        },
+        "program": {
+          "$ref": "#/$defs/MachiningProgram"
+        },
+        "outputs": {
+          "$ref": "#/$defs/MachiningOutputOptions"
+        }
+      },
+      "required": [
+        "unit",
+        "part",
+        "stock",
+        "cutters"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningProgram": {
+      "type": "object",
+      "properties": {
+        "dialect": {
+          "$ref": "#/$defs/MachiningDialect"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "in"
+          ]
+        },
+        "origin": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "rounding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999
+        },
+        "evenWithErrors": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dialect"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningRaster": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "raster"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "stepOver": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ridge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "direction": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "mostSlope": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 90
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningRecording": {
+      "type": "object",
+      "properties": {
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "triangles": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 1000000
+        },
+        "deviations": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MachiningRest": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rest"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "stepOver": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "steady": {
+          "type": "boolean"
+        },
+        "stepUp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "followLoad": {
+          "type": "boolean"
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        },
+        "leastDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningRough": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rough"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "stepOver": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "steady": {
+          "type": "boolean"
+        },
+        "stepUp": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "followLoad": {
+          "type": "boolean"
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        },
+        "leastDepth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningSetup": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "frame": {
+          "$ref": "#/$defs/MachiningFrame"
+        },
+        "place": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fixtures": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningFixture"
+          }
+        },
+        "operations": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningOperation"
+          }
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningSimulateBody": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in",
+            "ft"
+          ]
+        },
+        "tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "voxel": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "draft": {
+          "type": "boolean"
+        },
+        "part": {
+          "$ref": "#/$defs/MachiningPart"
+        },
+        "stock": {
+          "$ref": "#/$defs/MachiningStock"
+        },
+        "material": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "materials": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningMaterial"
+          }
+        },
+        "cutters": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningCutter"
+          }
+        },
+        "machine": {
+          "$ref": "#/$defs/MachiningMachine"
+        },
+        "frame": {
+          "$ref": "#/$defs/MachiningFrame"
+        },
+        "place": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            {
+              "type": "number",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fixtures": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningFixture"
+          }
+        },
+        "operations": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningOperation"
+          }
+        },
+        "setups": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningSetup"
+          }
+        },
+        "changes": {
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningChange"
+          }
+        },
+        "holderReach": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "programFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "program": {
+          "$ref": "#/$defs/MachiningOwnProgram"
+        },
+        "compareWithStockFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outputs": {
+          "$ref": "#/$defs/MachiningSimulationOutputOptions"
+        }
+      },
+      "required": [
+        "unit",
+        "part",
+        "stock",
+        "cutters",
+        "programFileId",
+        "program"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningSimulationOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "glb",
+              "stock"
+            ]
+          }
+        },
+        "surfaceVoxels": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            4,
+            8
+          ]
+        },
+        "recording": {
+          "$ref": "#/$defs/MachiningRecording"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MachiningSpiral": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "spiral"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ridge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningStock": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "box"
+            },
+            "margin": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "least": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "most": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "cylinder"
+            },
+            "origin": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "axis": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "origin",
+            "axis",
+            "diameter",
+            "height"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "file"
+            },
+            "stepFileId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "meshFileId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fileUnit": {
+              "$ref": "#/$defs/LengthUnit"
+            },
+            "solid": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "around"
+            },
+            "allowance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "allowance"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "saved"
+            },
+            "stockFileId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "stockFileId"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "type": "object"
+    },
+    "MachiningTakeAway": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "takeAway"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "places": {
+          "minItems": 1,
+          "maxItems": 1000,
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000
+              },
+              {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000
+              },
+              {
+                "type": "number",
+                "minimum": -10000,
+                "maximum": 10000
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningTap": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "tap"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "holes": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningHole"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "holes"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningThread": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "thread"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "holes": {
+          "minItems": 1,
+          "maxItems": 10000,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MachiningHole"
+          }
+        },
+        "diameter": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "pitch": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "threadDepth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "passes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "hand": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left"
+          ]
+        },
+        "outside": {
+          "type": "boolean"
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional",
+            "either"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter",
+        "holes",
+        "diameter"
+      ],
+      "additionalProperties": false
+    },
+    "MachiningTip": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "flat"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "ball"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "bullNose"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "cornerRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "cornerRadius"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "taper"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "tipDiameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 179
+            },
+            "cornerRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "tipDiameter",
+            "angle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "vBit"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 179
+            },
+            "tipDiameter": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "angle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "drill"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "tipAngle": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 179
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "tipAngle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "lollipop"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "neckDiameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "neckDiameter"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "saw"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "thickness": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "collar": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "thickness"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "profile"
+            },
+            "start": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                },
+                {
+                  "type": "number",
+                  "minimum": -10000,
+                  "maximum": 10000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "sides": {
+              "minItems": 1,
+              "maxItems": 256,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 10000
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "radius": {
+                    "type": "number",
+                    "minimum": -10000,
+                    "maximum": 10000
+                  }
+                },
+                "required": [
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "sides"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "threadMill"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "neckDiameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "pitch": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "angle": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 179
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "neckDiameter",
+            "pitch"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "tap"
+            },
+            "diameter": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "pitch": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000
+            },
+            "leadThreads": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "type",
+            "diameter",
+            "pitch"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "type": "object"
+    },
+    "MachiningWaterline": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "waterline"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cutter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "entryFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "linkFeed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "spindleSpeed": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "turns": {
+          "type": "string",
+          "enum": [
+            "clockwise",
+            "counterClockwise"
+          ]
+        },
+        "coolant": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "flood",
+              "mist",
+              "throughTool",
+              "air",
+              "extraction"
+            ]
+          }
+        },
+        "allowance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "holderRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fixtureRoom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "clearance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000
+        },
+        "gridStep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "rest": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            },
+            "seconds": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 86400
+            }
+          },
+          "required": [
+            "every",
+            "seconds"
+          ],
+          "additionalProperties": false
+        },
+        "feed": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000
+        },
+        "stepDown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "ridge": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "leastSlope": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 90
+        },
+        "top": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "way": {
+          "type": "string",
+          "enum": [
+            "climb",
+            "conventional"
+          ]
+        },
+        "entryAngle": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 90
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "cutter"
+      ],
+      "additionalProperties": false
+    },
     "MapStep": {
       "type": "object",
       "properties": {
@@ -2388,6 +6425,140 @@ export const schemaBundle = {
       ],
       "additionalProperties": false
     },
+    "PartFacesBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "faceAngle": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 90
+        }
+      },
+      "additionalProperties": false
+    },
+    "PartLoad": {
+      "type": "object",
+      "properties": {
+        "faces": {
+          "minItems": 1,
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "force": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000000000,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000000,
+              "maximum": 1000000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000000,
+              "maximum": 1000000000000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "pressure": {
+          "type": "number",
+          "minimum": -1000000000000,
+          "maximum": 1000000000000
+        },
+        "torque": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            },
+            {
+              "type": "number",
+              "minimum": -1000000000,
+              "maximum": 1000000000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "faces"
+      ],
+      "additionalProperties": false
+    },
+    "PartLoadCase": {
+      "type": "object",
+      "properties": {
+        "loads": {
+          "minItems": 1,
+          "maxItems": 64,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PartLoad"
+          }
+        },
+        "gravity": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            },
+            {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "additionalProperties": false
+    },
     "PhoneNestBody": {
       "type": "object",
       "properties": {
@@ -2600,6 +6771,10 @@ export const schemaBundle = {
           "type": "string",
           "minLength": 1
         },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
         "fileUnit": {
           "$ref": "#/$defs/LengthUnit"
         },
@@ -2756,9 +6931,6 @@ export const schemaBundle = {
           "$ref": "#/$defs/PlateauFoamOutputOptions"
         }
       },
-      "required": [
-        "stepFileId"
-      ],
       "additionalProperties": false
     },
     "PlateauFoamEscapeHole": {
@@ -2878,6 +7050,10 @@ export const schemaBundle = {
           "type": "string",
           "minLength": 1
         },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
         "fileUnit": {
           "$ref": "#/$defs/LengthUnit"
         },
@@ -3034,9 +7210,6 @@ export const schemaBundle = {
           "$ref": "#/$defs/PlateauFoamOutputOptions"
         }
       },
-      "required": [
-        "stepFileId"
-      ],
       "additionalProperties": false
     },
     "PlateauFoamSeeds": {
@@ -3120,6 +7293,10 @@ export const schemaBundle = {
       "type": "object",
       "properties": {
         "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
           "type": "string",
           "minLength": 1
         },
@@ -3223,7 +7400,6 @@ export const schemaBundle = {
         }
       },
       "required": [
-        "stepFileId",
         "spacing"
       ],
       "additionalProperties": false
@@ -3343,10 +7519,233 @@ export const schemaBundle = {
       ],
       "additionalProperties": false
     },
+    "StockCompareBody": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in",
+            "ft"
+          ]
+        },
+        "firstStockFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secondStockFileId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "unit",
+        "firstStockFileId",
+        "secondStockFileId"
+      ],
+      "additionalProperties": false
+    },
+    "StressBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "faceAngle": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "held": {
+          "minItems": 1,
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "poisson": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.45
+        },
+        "density": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "cases": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PartLoadCase"
+          }
+        },
+        "youngModulus": {
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000000
+        },
+        "cellSize": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "surfaceSize": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "held",
+        "cases",
+        "youngModulus"
+      ],
+      "additionalProperties": false
+    },
+    "TopologyBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "faceAngle": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "held": {
+          "minItems": 1,
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "poisson": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.45
+        },
+        "density": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "cases": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PartLoadCase"
+          }
+        },
+        "massShare": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 0.95
+        },
+        "leastMember": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "youngModulus": {
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000000
+        },
+        "cellSize": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "smoothRounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "simplifyTolerance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outputs": {
+          "$ref": "#/$defs/TopologyOutputOptions"
+        }
+      },
+      "required": [
+        "held",
+        "cases",
+        "massShare",
+        "leastMember"
+      ],
+      "additionalProperties": false
+    },
+    "TopologyOutputOptions": {
+      "type": "object",
+      "properties": {
+        "formats": {
+          "minItems": 1,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "stl",
+              "3mf"
+            ]
+          }
+        }
+      },
+      "required": [
+        "formats"
+      ],
+      "additionalProperties": false
+    },
     "TpmsBody": {
       "type": "object",
       "properties": {
         "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
           "type": "string",
           "minLength": 1
         },
@@ -3505,7 +7904,6 @@ export const schemaBundle = {
         }
       },
       "required": [
-        "stepFileId",
         "cellSize"
       ],
       "additionalProperties": false
@@ -3804,6 +8202,77 @@ export const schemaBundle = {
       },
       "required": [
         "stepFileId"
+      ],
+      "additionalProperties": false
+    },
+    "VibrationBody": {
+      "type": "object",
+      "properties": {
+        "stepFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meshFileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fileUnit": {
+          "$ref": "#/$defs/LengthUnit"
+        },
+        "solid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "faceAngle": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "held": {
+          "minItems": 1,
+          "maxItems": 2000,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "poisson": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.45
+        },
+        "density": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "youngModulus": {
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 1000000000000000
+        },
+        "modeCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "cellSize": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        },
+        "surfaceSize": {
+          "type": "number",
+          "minimum": 1e-7,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "density",
+        "youngModulus"
       ],
       "additionalProperties": false
     }
