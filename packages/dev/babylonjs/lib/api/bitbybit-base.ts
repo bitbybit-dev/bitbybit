@@ -10,6 +10,7 @@ import { createSharedServices } from "@bitbybit-dev/core/lib/api/shared-services
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { Inputs } from "@bitbybit-dev/base";
 import { Draw } from "./bitbybit/draw";
+import { BabylonSceneControls } from "./bitbybit/scene-controls";
 import { Context } from "./context";
 import type { JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
@@ -57,6 +58,11 @@ export class BitByBitBase {
     public transforms: Transforms;
     public polyline: Polyline;
     public draw: Draw;
+    /**
+     * Controls that live in the scene, on the model they change.
+     * @beta Settings may still change, and more kinds of controls will follow.
+     */
+    public sceneControls: BabylonSceneControls;
     /**
      * NURBS curves and surfaces.
      *
@@ -129,6 +135,7 @@ export class BitByBitBase {
             this.tag,
             this.context,
             shared.look);
+        this.sceneControls = new BabylonSceneControls(this.context);
     }
 
     /**
@@ -150,7 +157,7 @@ export class BitByBitBase {
      * bitbybit.init(scene, occtWorker);
      * ```
      */
-    init(scene: BABYLON.Scene, occt?: Worker, jscad?: Worker, manifold?: Worker, havokPlugin?: BABYLON.HavokPlugin) {
+    init(scene: BABYLON.Scene, occt?: Worker, jscad?: Worker, manifold?: Worker, havokPlugin?: BABYLON.HavokPlugin): void {
         this.context.scene = scene;
         this.hostRightHanded = scene.useRightHandedSystem;
         if (havokPlugin) {

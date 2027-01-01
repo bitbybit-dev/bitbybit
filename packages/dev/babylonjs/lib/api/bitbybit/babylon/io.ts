@@ -8,6 +8,17 @@ import { glbWithRootScale } from "@bitbybit-dev/base/lib/api/services/helpers/fi
 import type * as Resolved from "../../resolved-inputs";
 import { stlFileOf, stlMeshInSceneAxes } from "./io-stl";
 import { isBackFace } from "../../back-faces";
+import { isDrawnByControls } from "../../scene-controls/scene-objects";
+
+const BABYLON_EXTENSION = ".babylon";
+
+interface GltfMetadata {
+    extras?: unknown;
+}
+
+interface NodeMetadata {
+    gltf?: GltfMetadata;
+}
 
 function receiveShadowsWhereSupported(mesh: BABYLON.AbstractMesh): void {
     try {
@@ -200,8 +211,8 @@ export class BabylonIO {
         }
 
         let filename = resolved.fileName;
-        if (filename.toLowerCase().lastIndexOf(".babylon") !== filename.length - 8 || filename.length < 9) {
-            filename += ".babylon";
+        if (filename.length <= BABYLON_EXTENSION.length || !filename.toLowerCase().endsWith(BABYLON_EXTENSION)) {
+            filename += BABYLON_EXTENSION;
         }
 
         const blob = new Blob([strScene], { type: "octet/stream" });
@@ -290,13 +301,13 @@ export class BabylonIO {
 
     private glbExportOptions(discardSkyboxAndGrid: boolean, compressWithDraco: boolean, nodes?: BABYLON.Node[]): SERIALIZERS.IExportOptions {
         const options: SERIALIZERS.IExportOptions = {
-            metadataSelector: (metadata: { gltf?: { extras?: unknown } } | undefined) => metadata?.gltf?.extras,
+            metadataSelector: (metadata: NodeMetadata | undefined) => metadata?.gltf?.extras,
             meshCompressionMethod: compressWithDraco ? "Draco" : "None",
         };
         const isSceneFurniture = (node: BABYLON.Node): boolean => node.name === "bitbybit-hdrSkyBox" || node.name.includes("bitbybit-ground");
         const included = nodes === undefined ? undefined : this.withAncestors(nodes);
         options.shouldExportNode = (node: BABYLON.Node) =>
-            (included === undefined || included.has(node)) && !(discardSkyboxAndGrid && isSceneFurniture(node)) && !isBackFace(node);
+            (included === undefined || included.has(node)) && !(discardSkyboxAndGrid && isSceneFurniture(node)) && !isBackFace(node) && !isDrawnByControls(node);
         return options;
     }
 

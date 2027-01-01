@@ -13834,6 +13834,674 @@ declare namespace Resolved {
 // @public
 export function samePlacements(first: ReadonlyMap<string, readonly PartPlacement[]>, second: ReadonlyMap<string, readonly PartPlacement[]>): boolean;
 
+// @beta
+export interface SceneAccentPair {
+    onDark: string;
+    onLight: string;
+}
+
+// @beta
+export interface SceneArrowOptions {
+    color?: string | undefined;
+    format?: ((length: number) => string) | undefined;
+    id?: string | undefined;
+    kind: "arrow";
+    name?: string | undefined;
+    place: SceneArrowPlace | (() => SceneArrowPlace);
+    readOnly?: boolean | undefined;
+    resting?: SceneControlRest | undefined;
+    update?: SceneControlUpdate | undefined;
+    values: readonly [first: string, second: string, third: string];
+}
+
+// @beta
+export interface SceneArrowPlace {
+    directions?: readonly [first: Base_2.Vector3, second: Base_2.Vector3, third: Base_2.Vector3] | undefined;
+    facing?: Base_2.Vector3 | undefined;
+    from: Base_2.Point3;
+    scale?: number | undefined;
+    towards?: readonly Base_2.Vector3[] | undefined;
+}
+
+// @beta
+export interface SceneCameraPlace {
+    eye: Base_2.Point3;
+    target: Base_2.Point3;
+}
+
+// @beta
+export interface SceneCameraPose {
+    eye: Base_2.Point3;
+    forward: Base_2.Vector3;
+    height: number;
+    middle: Base_2.Point2;
+    near: number;
+    parallel: boolean;
+    right: Base_2.Vector3;
+    span: number;
+    target: Base_2.Point3;
+    up: Base_2.Vector3;
+    width: number;
+}
+
+// @beta
+export type SceneCardsLayout = "row" | "fan" | "ring";
+
+// @beta
+export interface SceneCardsOptions {
+    id?: string | undefined;
+    kind: "cards";
+    layout?: SceneCardsLayout | undefined;
+    place?: Base_2.Point3 | (() => Base_2.Point3) | undefined;
+    value: string;
+}
+
+// @beta
+export type SceneChoiceLayout = "ring" | "row";
+
+// @beta
+export interface SceneChoiceOptions {
+    id?: string | undefined;
+    kind: "choice";
+    layout?: SceneChoiceLayout | undefined;
+    place?: Base_2.Point3 | (() => Base_2.Point3) | undefined;
+    value: string;
+}
+
+// @beta
+export type SceneControlEvent = {
+    type: "wake";
+    id: string | undefined;
+} | {
+    type: "move";
+    id: string;
+    changes: SceneValueChanges;
+} | {
+    type: "open";
+    part: string;
+} | {
+    type: "close";
+    part: string;
+} | {
+    type: "set";
+    name: string;
+};
+
+// @beta
+export type SceneControlLook = "hairline" | "line" | "beam" | "beads";
+
+// @beta
+export interface SceneControlMark {
+    note?: string | undefined;
+    value: number;
+}
+
+// @beta
+export type SceneControlOptions = SceneRailOptions | SceneDialOptions | SceneRepeatOptions | SceneDividerOptions | ScenePadOptions | SceneArrowOptions | SceneShapeOptions | SceneMoverOptions | SceneGizmoOptions | ScenePlaneOptions | SceneChoiceOptions | SceneCardsOptions;
+
+// @beta
+export type SceneControlRest = "mark" | "dimension";
+
+// @beta
+export class SceneControls {
+    constructor(host: SceneControlsHost, options: SceneControlsOptions);
+    add(control: SceneControlOptions): this;
+    addPart(part: ScenePartOptions): this;
+    celebrate(): void;
+    close(): boolean;
+    dispose(): void;
+    highlight(id: string | undefined): void;
+    listen(listener: (event: SceneControlEvent) => void): () => void;
+    open(id: string): boolean;
+    get openPart(): string | undefined;
+    get progress(): SceneControlsProgress;
+    remove(id: string): void;
+    removePart(id: string): void;
+    setBackdrop(backdrop: "auto" | "dark" | "light"): void;
+    setSound(on: boolean): void;
+    setStyle(style: SceneControlLook | Partial<SceneControlStyle>): void;
+    setVisible(visible: boolean): void;
+    get sound(): boolean;
+    stands(id: string): boolean;
+    get style(): Readonly<SceneControlStyle>;
+    get takesEscape(): boolean;
+    takesKey(event: KeyboardEvent): boolean;
+    get takesPointer(): boolean;
+    type(id: string): boolean;
+    get visible(): boolean;
+}
+
+// @beta
+export interface SceneControlsHost {
+    backdrop(): string | undefined;
+    bounds(meshes: readonly SceneNode[]): Base_2.BoundingBox | undefined;
+    camera(): SceneCameraPose | undefined;
+    readonly colorSpace: "linear" | "srgb";
+    createImage(): SceneImage;
+    createStrokes(layer: SceneStrokeLayer): SceneStrokeMesh;
+    dispose(): void;
+    readonly element: HTMLElement;
+    highlight(part: string, meshes: readonly SceneNode[], highlight: SceneHighlight): void;
+    meshes(): readonly SceneNode[];
+    mixesLight(): boolean;
+    moveCamera(place: SceneCameraPlace): void;
+    onFrame(draw: (seconds: number) => void): () => void;
+    pick(ray: SceneRay, wanted: (mesh: SceneNode) => boolean): SceneHit | undefined;
+}
+
+// @beta
+export interface SceneControlsOptions {
+    backdrop?: "auto" | "dark" | "light" | undefined;
+    language?: string | undefined;
+    reducedMotion?: boolean | undefined;
+    requestRender?: (() => void) | undefined;
+    shownWhile?: (() => boolean) | undefined;
+    sound?: boolean | undefined;
+    style?: SceneControlLook | Partial<SceneControlStyle> | undefined;
+    values: SceneValuesPort;
+    words?: Partial<SceneControlWords> | undefined;
+}
+
+// @beta
+export interface SceneControlsProgress {
+    found: readonly string[];
+    parts: readonly string[];
+    sets: readonly SceneSetProgress[];
+}
+
+// @beta
+export interface SceneControlStyle {
+    accent: string | SceneAccentPair;
+    corners: number;
+    font: string;
+    glow: number;
+    look: SceneControlLook;
+    playfulness: number;
+    resting: SceneControlRest;
+    sound: SceneSoundName | SceneSoundSet;
+    thickness: number;
+    volume: number;
+}
+
+// @beta
+export type SceneControlUpdate = "live" | "pause" | "release" | "auto";
+
+// @beta
+export interface SceneControlWords {
+    fine: string;
+    max: string;
+    min: string;
+    remove: string;
+}
+
+// @beta
+export interface SceneDialOptions extends SceneTrackShared {
+    kind: "dial";
+    place: SceneDialPlace | (() => SceneDialPlace);
+}
+
+// @beta
+export interface SceneDialPlace {
+    axis: Base_2.Vector3;
+    center: Base_2.Point3;
+    facing?: Base_2.Vector3 | undefined;
+    inPixels?: boolean | undefined;
+    radius: number;
+    scale?: number | undefined;
+    zero: Base_2.Vector3;
+}
+
+// @beta
+export interface SceneDividerOptions {
+    format?: ((size: number) => string) | undefined;
+    id?: string | undefined;
+    kind: "divider";
+    place: SceneFrontPlace | (() => SceneFrontPlace);
+    update?: SceneControlUpdate | undefined;
+    value: string;
+}
+
+// @beta
+export interface SceneFrontPlace {
+    across: Base_2.Vector3;
+    direction: Base_2.Vector3;
+    facing?: Base_2.Vector3 | undefined;
+    from: Base_2.Point3;
+    length: number;
+    width: number;
+}
+
+// @beta
+export type SceneGizmoGripKind = "arrows" | "rings" | "knob";
+
+// @beta
+export interface SceneGizmoOptions {
+    axes?: "own" | "scene" | undefined;
+    grips?: readonly SceneGizmoGripKind[] | undefined;
+    id?: string | undefined;
+    kind: "gizmo";
+    moveStep?: number | undefined;
+    place?: SceneGizmoPlace | (() => SceneGizmoPlace) | undefined;
+    size?: number | undefined;
+    turnStep?: number | undefined;
+    update?: SceneControlUpdate | undefined;
+    values: SceneGizmoValues;
+}
+
+// @beta
+export interface SceneGizmoPlace {
+    from?: Base_2.Point3 | undefined;
+    offset?: Base_2.Vector3 | undefined;
+    scale?: number | undefined;
+}
+
+// @beta
+export interface SceneGizmoValues {
+    position?: string | undefined;
+    turn?: string | undefined;
+}
+
+// @beta
+export interface SceneHighlight {
+    color: string;
+    rim: boolean;
+    strength: number;
+    width: number;
+}
+
+// @beta
+export interface SceneHit {
+    mesh: SceneNode;
+    point: Base_2.Point3;
+}
+
+// @beta
+export interface SceneImage {
+    dispose(): void;
+    hide(): void;
+    paint(width: number, height: number, draw: (canvas: CanvasRenderingContext2D) => void): void;
+    place(place: SceneImagePlace): void;
+}
+
+// @beta
+export interface SceneImagePlace {
+    across: Base_2.Vector3;
+    alpha: number;
+    center: Base_2.Point3;
+    order: number;
+    up: Base_2.Vector3;
+}
+
+// @beta
+export interface SceneMoverOptions {
+    id: string;
+    kind: "mover";
+    place: SceneMoverPlace | (() => SceneMoverPlace);
+    update?: SceneControlUpdate | undefined;
+    values: SceneMoverValues;
+}
+
+// @beta
+export interface SceneMoverPlace {
+    across: Base_2.Vector3;
+    along: Base_2.Vector3;
+    from: Base_2.Point3;
+    radius: number;
+    scale?: number | readonly [along: number, across: number, up: number] | undefined;
+    turnAxis?: Base_2.Vector3 | undefined;
+    up: Base_2.Vector3;
+}
+
+// @beta
+export interface SceneMoverValues {
+    across?: string | undefined;
+    along?: string | undefined;
+    turn?: string | undefined;
+    up?: string | undefined;
+}
+
+// @beta
+export interface SceneNode {
+    readonly name: string;
+    readonly parent: SceneNode | null;
+}
+
+// @beta
+export interface ScenePadMark {
+    note?: string | undefined;
+    value: readonly [first: number, second: number];
+}
+
+// @beta
+export interface ScenePadOptions {
+    id?: string | undefined;
+    kind: "pad";
+    marks?: readonly ScenePadMark[] | undefined;
+    outline?: ((first: number, second: number) => readonly (readonly Base_2.Point3[])[]) | undefined;
+    place: ScenePadPlace | (() => ScenePadPlace);
+    resting?: SceneControlRest | undefined;
+    update?: SceneControlUpdate | undefined;
+    values: readonly [first: string, second: string];
+}
+
+// @beta
+export type ScenePadPlace = ScenePadPlane | ScenePadSurface;
+
+// @beta
+export interface ScenePadPlane {
+    directions: readonly [first: Base_2.Vector3, second: Base_2.Vector3];
+    facing?: Base_2.Vector3 | undefined;
+    from: Base_2.Point3;
+    scale?: number | readonly [first: number, second: number] | undefined;
+}
+
+// @beta
+export interface ScenePadSurface {
+    at: (first: number, second: number) => Base_2.Point3;
+    closed?: readonly [first: boolean, second: boolean] | undefined;
+    facing?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export interface ScenePartOptions {
+    anchor?: Base_2.Point3 | (() => Base_2.Point3 | undefined) | undefined;
+    focus?: boolean | undefined;
+    id: string;
+    marker?: boolean | undefined;
+    meshes: readonly (string | SceneNode)[] | ((node: SceneNode) => boolean);
+    note?: (() => string) | undefined;
+    opens?: readonly string[] | undefined;
+    title?: string | (() => string | undefined) | undefined;
+    view?: SceneCameraPlace | (() => SceneCameraPlace | undefined) | undefined;
+}
+
+// @beta
+export interface ScenePitch {
+    pitch: number;
+    rise?: number | undefined;
+    scale?: boolean | undefined;
+}
+
+// @beta
+export interface ScenePlaneOptions {
+    id: string;
+    kind: "plane";
+    label?: string | undefined;
+    marks?: readonly SceneControlMark[] | (() => readonly SceneControlMark[]) | undefined;
+    place: ScenePlanePlace | (() => ScenePlanePlace);
+    update?: SceneControlUpdate | undefined;
+    values: ScenePlaneValues;
+}
+
+// @beta
+export interface ScenePlanePlace {
+    frame: Base_2.Frame;
+    scale?: number | undefined;
+    size: number | readonly [width: number, height: number];
+}
+
+// @beta
+export interface ScenePlaneValues {
+    flipped?: string | undefined;
+    offset?: string | undefined;
+    tilt?: string | undefined;
+    turn?: string | undefined;
+}
+
+// @beta
+export interface SceneRailCurve {
+    at: (value: number) => Base_2.Point3;
+    closed?: boolean | undefined;
+    facing?: Base_2.Vector3 | undefined;
+    ticks?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export interface SceneRailMeasure {
+    centered?: boolean | undefined;
+    direction: Base_2.Vector3;
+    facing?: Base_2.Vector3 | undefined;
+    from: Base_2.Point3;
+    scale?: number | undefined;
+    ticks?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export interface SceneRailOptions extends SceneTrackShared {
+    kind: "rail";
+    place: SceneRailPlace | (() => SceneRailPlace);
+}
+
+// @beta
+export interface SceneRailPath {
+    closed?: boolean | undefined;
+    facing?: Base_2.Vector3 | undefined;
+    points: readonly Base_2.Point3[];
+    scale?: number | undefined;
+    stretched?: boolean | undefined;
+    ticks?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export type SceneRailPlace = SceneRailMeasure | SceneRailSpan | SceneRailPath | SceneRailCurve;
+
+// @beta
+export interface SceneRailSpan {
+    end: Base_2.Point3;
+    facing?: Base_2.Vector3 | undefined;
+    start: Base_2.Point3;
+    ticks?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export interface SceneRay {
+    direction: Base_2.Vector3;
+    origin: Base_2.Point3;
+}
+
+// @beta
+export interface SceneRepeatOptions extends Omit<SceneTrackShared, "outline"> {
+    kind: "repeat";
+    module?: ((index: number) => readonly (readonly Base_2.Point3[])[]) | undefined;
+    place: SceneRepeatPlace | (() => SceneRepeatPlace);
+}
+
+// @beta
+export interface SceneRepeatPlace {
+    direction: Base_2.Vector3;
+    facing?: Base_2.Vector3 | undefined;
+    from: Base_2.Point3;
+    size: number;
+    ticks?: Base_2.Vector3 | undefined;
+}
+
+// @beta
+export interface SceneSetProgress {
+    have: number;
+    name: string;
+    of: number;
+}
+
+// @beta
+export type SceneShapeJoin = "none" | "open" | "closed";
+
+// @beta
+export interface SceneShapeOptions {
+    id?: string | undefined;
+    joined?: SceneShapeJoin | undefined;
+    kind: "shape";
+    lines?: ((first: readonly number[], second: readonly number[]) => readonly (readonly Base_2.Point3[])[]) | undefined;
+    place: SceneShapePlace | (() => SceneShapePlace);
+    update?: SceneControlUpdate | undefined;
+    values: readonly [list: string] | readonly [first: string, second: string];
+}
+
+// @beta
+export type SceneShapePlace = SceneShapeRails | ScenePadPlane;
+
+// @beta
+export interface SceneShapeRails {
+    directions: readonly Base_2.Vector3[];
+    facing?: Base_2.Vector3 | undefined;
+    points: readonly Base_2.Point3[];
+    scale?: number | undefined;
+}
+
+// @beta
+export interface SceneSoundHum {
+    cutoff: number;
+    gain: number;
+    octaves: number;
+    overtone: number;
+    pitch: number;
+    rest: number;
+    wave: OscillatorType;
+}
+
+// @beta
+export type SceneSoundLayer = (SceneSoundShared & ScenePitch & {
+    kind: "tone";
+    wave?: OscillatorType | undefined;
+    to?: number | undefined;
+    attack?: number | undefined;
+    cutoff?: number | undefined;
+}) | (SceneSoundShared & ScenePitch & {
+    kind: "bell";
+    ratio: number;
+    depth: number;
+    attack?: number | undefined;
+}) | (SceneSoundShared & ScenePitch & {
+    kind: "air";
+    to?: number | undefined;
+    focus?: number | undefined;
+    peak?: number | undefined;
+}) | (SceneSoundShared & {
+    kind: "pad";
+    notes: readonly number[];
+    from: number;
+    to: number;
+    attack: number;
+});
+
+// @beta
+export type SceneSoundMoment = "step" | "mark" | "hover" | "wake" | "open" | "refuse" | "deal" | "throw" | "snap" | "set";
+
+// @beta
+export type SceneSoundName = "drift" | "servo" | "felt" | "chirp";
+
+// @beta
+export interface SceneSoundSet {
+    hum?: SceneSoundHum | undefined;
+    level: number;
+    sounds: Partial<Record<SceneSoundMoment, readonly SceneSoundLayer[]>>;
+}
+
+// @beta
+export interface SceneSoundShared {
+    delay?: number | undefined;
+    gain: number;
+    room?: number | undefined;
+    time: number;
+}
+
+// @beta
+export interface SceneStrokeBuffers {
+    readonly colors: Float32Array<ArrayBuffer>;
+    readonly indexCount: number;
+    readonly indices: Uint32Array<ArrayBuffer>;
+    readonly positions: Float32Array<ArrayBuffer>;
+    readonly vertexCount: number;
+}
+
+// @beta
+export type SceneStrokeLayer = "surface" | "front" | "overlay";
+
+// @beta
+export interface SceneStrokeMesh {
+    dispose(): void;
+    show(strokes: SceneStrokeBuffers): void;
+}
+
+// @beta
+export interface SceneTrackShared {
+    format?: ((value: number) => string) | undefined;
+    id?: string | undefined;
+    marks?: readonly SceneControlMark[] | (() => readonly SceneControlMark[]) | undefined;
+    note?: ((from: number, to: number) => string) | undefined;
+    outline?: ((value: number) => readonly (readonly Base_2.Point3[])[]) | undefined;
+    plain?: boolean | undefined;
+    resting?: SceneControlRest | undefined;
+    update?: SceneControlUpdate | undefined;
+    value: string;
+}
+
+// @beta
+export type SceneValue = number | string | boolean | readonly number[];
+
+// @beta
+export interface SceneValueChange {
+    changes: SceneValueChanges;
+    final: boolean;
+    values: Readonly<Record<string, SceneValue>>;
+}
+
+// @beta
+export type SceneValueChanges = Readonly<Record<string, SceneValue>>;
+
+// @beta
+export interface SceneValueInfo {
+    disabled?: boolean | undefined;
+    gap?: number | undefined;
+    hint?: string | undefined;
+    max?: number | undefined;
+    min?: number | undefined;
+    most?: number | undefined;
+    name?: string | undefined;
+    options?: readonly SceneValueOption[] | undefined;
+    step?: number | undefined;
+    typedStep?: number | undefined;
+    unit?: string | undefined;
+    value: SceneValue;
+}
+
+// @beta
+export type SceneValueInfos = Readonly<Record<string, SceneValueInfo>>;
+
+// @beta
+export interface SceneValueOption {
+    color?: string | undefined;
+    disabled?: boolean | undefined;
+    hint?: string | undefined;
+    image?: string | undefined;
+    note?: string | undefined;
+    set?: string | undefined;
+    title: string;
+    value: number | string | boolean;
+}
+
+// @beta
+export class SceneValues implements SceneValuesPort {
+    constructor(values: SceneValueInfos, onChange?: ((change: SceneValueChange) => void | Promise<void>) | undefined);
+    all(): Record<string, SceneValue>;
+    cancel(changes: SceneValueChanges): void | Promise<void>;
+    commit(changes: SceneValueChanges): void | Promise<void>;
+    describe(key: string): SceneValueInfo | undefined;
+    get(key: string): SceneValue | undefined;
+    limit(key: string, change: Partial<SceneValueInfo>): void;
+    preview(changes: SceneValueChanges): void | Promise<void>;
+    set(key: string, value: SceneValue, final?: boolean): void;
+    subscribe(changed: () => void): () => void;
+}
+
+// @beta
+export interface SceneValuesPort {
+    cancel(changes: SceneValueChanges): void | Promise<void>;
+    commit(changes: SceneValueChanges): void | Promise<void>;
+    describe(key: string): SceneValueInfo | undefined;
+    preview(changes: SceneValueChanges): void | Promise<void>;
+    subscribe(changed: () => void): () => void;
+}
+
 // @public
 export interface ShapeWithAppearance {
     appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;

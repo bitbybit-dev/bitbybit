@@ -42,3 +42,4 @@ export * from "./init-kernels";
 export * as Inputs from "./inputs";
 export * as Resolved from "./resolved-inputs";
 export { Base } from "./inputs/base-inputs";
+export * from "./scene-controls";

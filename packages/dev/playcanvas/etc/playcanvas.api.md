@@ -371,6 +371,8 @@ export class BitByBitBase {
     //
     // (undocumented)
     recipes: Recipes_3;
+    // @beta
+    sceneControls: PlayCanvasSceneControls;
     setConventions(level: number): Promise<BitbybitSettings>;
     // Warning: (ae-forgotten-export) The symbol "BitbybitSettings" needs to be exported by the entry point index.d.ts
     setSettings(settings: BitbybitSettings): Promise<BitbybitSettings>;
@@ -3173,6 +3175,9 @@ declare namespace Inputs {
         Text_2 as Text,
         Transforms,
         Vector,
+        PlayCanvasOrbit,
+        PlayCanvasSceneControlsOptions,
+        PlayCanvasSceneValuesOptions,
         PlayCanvasCamera_2 as PlayCanvasCamera,
         PlayCanvasOrbitCameraInstance,
         PlayCanvasInputHandler,
@@ -12220,6 +12225,11 @@ interface PlayCanvasInputHandler {
     destroy(): void;
 }
 
+// @beta
+interface PlayCanvasOrbit {
+    focusPoint: pc_2.Vec3;
+}
+
 // @public
 export class PlayCanvasOrbitCamera {
     constructor(context: Context);
@@ -12312,6 +12322,32 @@ namespace PlayCanvasScene {
 namespace PlayCanvasScene_2 {
     // (undocumented)
     type InitPlayCanvasDto = WithDefaults<Inputs_4.PlayCanvasScene.InitPlayCanvasDto, "sceneSize" | "backgroundColor" | "enableShadows" | "enableGround" | "groundCenter" | "groundScaleFactor" | "groundColor" | "groundOpacity" | "ambientLightColor" | "ambientLightIntensity" | "directionalLightColor" | "directionalLightIntensity" | "shadowMapSize" | "enableOrbitCamera">;
+}
+
+// @beta
+export class PlayCanvasSceneControls {
+    constructor(context: Context);
+    // Warning: (ae-forgotten-export) The symbol "SceneControls" needs to be exported by the entry point index.d.ts
+    create(inputs: Inputs_4.PlayCanvasSceneControlsOptions): SceneControls;
+    // Warning: (ae-forgotten-export) The symbol "SceneValues" needs to be exported by the entry point index.d.ts
+    createValues(inputs: Inputs_4.PlayCanvasSceneValuesOptions): SceneValues;
+}
+
+// Warning: (ae-forgotten-export) The symbol "SceneControlsOptions" needs to be exported by the entry point index.d.ts
+//
+// @beta
+interface PlayCanvasSceneControlsOptions extends SceneControlsOptions {
+    camera: pc_2.Entity;
+    canvas?: HTMLElement | undefined;
+    orbit?: PlayCanvasOrbit | Pick<PlayCanvasOrbitCameraController, "orbitCamera"> | null | undefined;
+}
+
+// @beta
+interface PlayCanvasSceneValuesOptions {
+    // Warning: (ae-forgotten-export) The symbol "SceneValueChange" needs to be exported by the entry point index.d.ts
+    onChange?: ((change: SceneValueChange) => void | Promise<void>) | undefined;
+    // Warning: (ae-forgotten-export) The symbol "SceneValueInfos" needs to be exported by the entry point index.d.ts
+    values: SceneValueInfos;
 }
 
 // @public

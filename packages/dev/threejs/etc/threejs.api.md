@@ -370,6 +370,8 @@ export class BitByBitBase {
     //
     // (undocumented)
     recipes: Recipes_3;
+    // @beta
+    sceneControls: ThreeJSSceneControls;
     setConventions(level: number): Promise<BitbybitSettings>;
     // Warning: (ae-forgotten-export) The symbol "BitbybitSettings" needs to be exported by the entry point index.d.ts
     setSettings(settings: BitbybitSettings): Promise<BitbybitSettings>;
@@ -566,10 +568,7 @@ export function createOcctWorkerFromCDN(cdnUrl?: string, loadFonts?: string[], a
 // Warning: (ae-forgotten-export) The symbol "Inputs_4" needs to be exported by the entry point index.d.ts
 //
 // @public
-export function createOrbitCamera(inputs: Inputs_4.ThreeJSCamera.OrbitCameraDto & {
-    scene: THREEJS.Scene;
-    domElement?: HTMLElement;
-}): OrbitCameraController;
+export function createOrbitCamera(inputs: Inputs_4.ThreeJSCamera.OrbitCameraDto & Pick<Context, "scene">): OrbitCameraController;
 
 // @public
 export function createWorkersFromCDN(options: WorkerOptions_2): WorkerInstances;
@@ -3186,6 +3185,9 @@ declare namespace Inputs {
         Text_2 as Text,
         Transforms,
         Vector,
+        ThreeJSOrbit,
+        ThreeJSSceneControlsOptions,
+        ThreeJSSceneValuesOptions,
         Draw_2 as Draw,
         Base_3 as Base,
         OrbitCameraInstance,
@@ -13038,6 +13040,12 @@ namespace ThreeJSCamera_3 {
     type SetPitchLimitsDto = WithDefaults<Inputs_4.ThreeJSCamera.SetPitchLimitsDto, "min" | "max">;
 }
 
+// @beta
+interface ThreeJSOrbit {
+    readonly target: THREEJS.Vector3;
+    update(): unknown;
+}
+
 // @public
 export class ThreeJSOrbitCamera {
     constructor(context: Context);
@@ -13082,6 +13090,32 @@ namespace ThreeJSScene {
 namespace ThreeJSScene_2 {
     // (undocumented)
     type InitThreeJSDto = WithDefaults<Inputs_4.ThreeJSScene.InitThreeJSDto, "sceneSize" | "backgroundColor" | "enableShadows" | "enableGround" | "groundCenter" | "groundScaleFactor" | "groundColor" | "groundOpacity" | "hemisphereLightSkyColor" | "hemisphereLightGroundColor" | "hemisphereLightIntensity" | "directionalLightColor" | "directionalLightIntensity" | "shadowMapSize" | "enableOrbitCamera">;
+}
+
+// @beta
+export class ThreeJSSceneControls {
+    constructor(context: Context);
+    // Warning: (ae-forgotten-export) The symbol "SceneControls" needs to be exported by the entry point index.d.ts
+    create(inputs: Inputs_4.ThreeJSSceneControlsOptions): SceneControls;
+    // Warning: (ae-forgotten-export) The symbol "SceneValues" needs to be exported by the entry point index.d.ts
+    createValues(inputs: Inputs_4.ThreeJSSceneValuesOptions): SceneValues;
+}
+
+// Warning: (ae-forgotten-export) The symbol "SceneControlsOptions" needs to be exported by the entry point index.d.ts
+//
+// @beta
+interface ThreeJSSceneControlsOptions extends SceneControlsOptions {
+    camera: THREEJS.PerspectiveCamera | THREEJS.OrthographicCamera;
+    canvas: HTMLElement;
+    orbit?: ThreeJSOrbit | OrbitCameraController | null | undefined;
+}
+
+// @beta
+interface ThreeJSSceneValuesOptions {
+    // Warning: (ae-forgotten-export) The symbol "SceneValueChange" needs to be exported by the entry point index.d.ts
+    onChange?: ((change: SceneValueChange) => void | Promise<void>) | undefined;
+    // Warning: (ae-forgotten-export) The symbol "SceneValueInfos" needs to be exported by the entry point index.d.ts
+    values: SceneValueInfos;
 }
 
 // @public

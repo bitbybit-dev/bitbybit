@@ -15,6 +15,7 @@ import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import * as vrb from "verb-nurbs-web";
 import { DrawHelper } from "./draw-helper";
 import { ThreeJS } from "./bitbybit/threejs";
+import { ThreeJSSceneControls } from "./bitbybit/scene-controls";
 import type * as THREEJS from "three";
 
 /**
@@ -56,6 +57,11 @@ export class BitByBitBase {
     public transforms: Transforms;
     public polyline: Polyline;
     public draw: Draw;
+    /**
+     * Controls that live in the scene, on the model they change.
+     * @beta Settings may still change, and more kinds of controls will follow.
+     */
+    public sceneControls: ThreeJSSceneControls;
     /**
      * NURBS curves and surfaces.
      *
@@ -123,6 +129,7 @@ export class BitByBitBase {
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.three = new ThreeJS(this.context, drawHelper);
         this.draw = new Draw(drawHelper, this.context, this.tag, shared.look);
+        this.sceneControls = new ThreeJSSceneControls(this.context);
     }
 
     /**
@@ -143,7 +150,7 @@ export class BitByBitBase {
      * bitbybit.init(scene, occtWorker);
      * ```
      */
-    init(scene: THREEJS.Scene, occt?: Worker, jscad?: Worker, manifold?: Worker) {
+    init(scene: THREEJS.Scene, occt?: Worker, jscad?: Worker, manifold?: Worker): void {
         const verb = { geom: vrb.geom, core: vrb.core };
         this.context.scene = scene;
         this.context.verb = verb;

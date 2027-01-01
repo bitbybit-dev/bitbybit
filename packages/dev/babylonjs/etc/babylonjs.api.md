@@ -2390,18 +2390,8 @@ export class BabylonScene {
     activateCamera(inputs: Inputs_4.BabylonScene.ActiveCameraDto): void;
     adjustActiveArcRotateCamera(inputs: Inputs_4.BabylonScene.CameraConfigurationDto): void;
     backgroundColour(inputs: Inputs_4.BabylonScene.SceneBackgroundColourDto): void;
-    canvasBackgroundImage(inputs: Inputs_4.BabylonScene.SceneCanvasBackgroundImageDto): {
-        backgroundImage: string;
-        backgroundRepeat: string;
-        backgroundSize: string;
-        backgroundPosition: string;
-        backgroundAttachment: string;
-        backgroundOrigin: string;
-        backgroundClip: string;
-    };
-    canvasCSSBackgroundImage(inputs: Inputs_4.BabylonScene.SceneCanvasCSSBackgroundImageDto): {
-        backgroundImage: string;
-    };
+    canvasBackgroundImage(inputs: Inputs_4.BabylonScene.SceneCanvasBackgroundImageDto): Inputs_4.BabylonScene.CanvasBackgroundStyle;
+    canvasCSSBackgroundImage(inputs: Inputs_4.BabylonScene.SceneCanvasCSSBackgroundImageDto): Inputs_4.BabylonScene.BackgroundImageStyle;
     clearAllDrawn(): void;
     drawDirectionalLight(inputs: Inputs_4.BabylonScene.DirectionalLightDto): BABYLON_2.DirectionalLight;
     drawDirectionalLightNoReturn(inputs: Inputs_4.BabylonScene.DirectionalLightDto): void;
@@ -2415,26 +2405,14 @@ export class BabylonScene {
     getActiveCamera(): BABYLON_2.Camera;
     getScene(): BABYLON_2.Scene;
     getShadowGenerators(): BABYLON_2.ShadowGenerator[];
-    multiColorLinearGradientBackground(inputs: Inputs_4.BabylonScene.SceneMultiColorLinearGradientDto): {
-        backgroundImage: string;
-    } | {
-        error: string;
-    };
-    multiColorRadialGradientBackground(inputs: Inputs_4.BabylonScene.SceneMultiColorRadialGradientDto): {
-        backgroundImage: string;
-    } | {
-        error: string;
-    };
+    multiColorLinearGradientBackground(inputs: Inputs_4.BabylonScene.SceneMultiColorLinearGradientDto): Inputs_4.BabylonScene.BackgroundImageStyle | Inputs_4.BabylonScene.BackgroundError;
+    multiColorRadialGradientBackground(inputs: Inputs_4.BabylonScene.SceneMultiColorRadialGradientDto): Inputs_4.BabylonScene.BackgroundImageStyle | Inputs_4.BabylonScene.BackgroundError;
     onPointerDown(inputs: Inputs_4.BabylonScene.PointerDto): void;
     onPointerMove(inputs: Inputs_4.BabylonScene.PointerDto): void;
     onPointerUp(inputs: Inputs_4.BabylonScene.PointerDto): void;
     setAndAttachScene(inputs: Inputs_4.BabylonScene.SceneDto): BABYLON_2.Scene;
-    twoColorLinearGradientBackground(inputs: Inputs_4.BabylonScene.SceneTwoColorLinearGradientDto): {
-        backgroundImage: string;
-    };
-    twoColorRadialGradientBackground(inputs: Inputs_4.BabylonScene.SceneTwoColorRadialGradientDto): {
-        backgroundImage: string;
-    };
+    twoColorLinearGradientBackground(inputs: Inputs_4.BabylonScene.SceneTwoColorLinearGradientDto): Inputs_4.BabylonScene.BackgroundImageStyle;
+    twoColorRadialGradientBackground(inputs: Inputs_4.BabylonScene.SceneTwoColorRadialGradientDto): Inputs_4.BabylonScene.BackgroundImageStyle;
     useRightHandedSystem(inputs: Inputs_4.BabylonScene.UseRightHandedSystemDto): void;
 }
 
@@ -2443,6 +2421,12 @@ namespace BabylonScene_2 {
     class ActiveCameraDto {
         constructor(camera?: BABYLON_2.Camera);
         camera: BABYLON_2.Camera;
+    }
+    interface BackgroundError {
+        error: string;
+    }
+    interface BackgroundImageStyle {
+        backgroundImage: string;
     }
     class CameraConfigurationDto {
         constructor(position?: Base_3.Point3, lookAt?: Base_3.Point3, lowerRadiusLimit?: number, upperRadiusLimit?: number, lowerAlphaLimit?: number, upperAlphaLimit?: number, lowerBetaLimit?: number, upperBetaLimit?: number, angularSensibilityX?: number, angularSensibilityY?: number, maxZ?: number, panningSensibility?: number, wheelPrecision?: number, minZ?: number);
@@ -2460,6 +2444,14 @@ namespace BabylonScene_2 {
         upperBetaLimit?: number | undefined;
         upperRadiusLimit?: number | undefined;
         wheelPrecision?: number | undefined;
+    }
+    interface CanvasBackgroundStyle extends BackgroundImageStyle {
+        backgroundAttachment: string;
+        backgroundClip: string;
+        backgroundOrigin: string;
+        backgroundPosition: string;
+        backgroundRepeat: string;
+        backgroundSize: string;
     }
     class DirectionalLightDto {
         constructor(direction?: Base_3.Vector3, intensity?: number, diffuse?: Base_3.Color, specular?: Base_3.Color, shadowGeneratorMapSize?: number, enableShadows?: boolean, shadowDarkness?: number, shadowUsePercentageCloserFiltering?: boolean, shadowContactHardeningLightSizeUVRatio?: number, shadowBias?: number, shadowNormalBias?: number, shadowMaxZ?: number, shadowMinZ?: number, shadowRefreshRate?: number);
@@ -2635,6 +2627,31 @@ namespace BabylonScene_3 {
     type SkyboxSharedDto = WithDefaults<Inputs_4.BabylonScene.SkyboxSharedDto, "size" | "blur" | "environmentIntensity" | "hideSkybox" | "enableGroundProjection" | "projectedGroundRadius" | "projectedGroundHeight">;
     // (undocumented)
     type UseRightHandedSystemDto = WithDefaults<Inputs_4.BabylonScene.UseRightHandedSystemDto, "use">;
+}
+
+// @beta
+export class BabylonSceneControls {
+    constructor(context: Context);
+    // Warning: (ae-forgotten-export) The symbol "SceneControls" needs to be exported by the entry point index.d.ts
+    create(inputs: Inputs_4.BabylonSceneControlsOptions): SceneControls;
+    // Warning: (ae-forgotten-export) The symbol "SceneValues" needs to be exported by the entry point index.d.ts
+    createValues(inputs: Inputs_4.BabylonSceneValuesOptions): SceneValues;
+}
+
+// Warning: (ae-forgotten-export) The symbol "SceneControlsOptions" needs to be exported by the entry point index.d.ts
+//
+// @beta
+interface BabylonSceneControlsOptions extends SceneControlsOptions {
+    camera?: BABYLON_2.Camera | undefined;
+    canvas?: HTMLElement | undefined;
+}
+
+// @beta
+interface BabylonSceneValuesOptions {
+    // Warning: (ae-forgotten-export) The symbol "SceneValueChange" needs to be exported by the entry point index.d.ts
+    onChange?: ((change: SceneValueChange) => void | Promise<void>) | undefined;
+    // Warning: (ae-forgotten-export) The symbol "SceneValueInfos" needs to be exported by the entry point index.d.ts
+    values: SceneValueInfos;
 }
 
 // @public
@@ -3268,6 +3285,8 @@ export class BitByBitBase {
     //
     // (undocumented)
     recipes: Recipes_3;
+    // @beta
+    sceneControls: BabylonSceneControls;
     setConventions(level: number): Promise<BitbybitSettings>;
     // Warning: (ae-forgotten-export) The symbol "BitbybitSettings" needs to be exported by the entry point index.d.ts
     setSettings(settings: BitbybitSettings): Promise<BitbybitSettings>;
@@ -6155,6 +6174,8 @@ declare namespace Inputs {
         Text_2 as Text,
         Transforms,
         Vector,
+        BabylonSceneControlsOptions,
+        BabylonSceneValuesOptions,
         BabylonCamera_2 as BabylonCamera,
         BabylonIO_2 as BabylonIO,
         BabylonGltf_2 as BabylonGltf,

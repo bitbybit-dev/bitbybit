@@ -1,3 +1,4 @@
+export * from "./threejs-scene-controls-inputs";
 export * from "./draw-inputs";
 export * from "./base-inputs";
 export * from "./threejs-camera-inputs";

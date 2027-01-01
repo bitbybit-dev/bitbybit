@@ -15,6 +15,7 @@ import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import * as vrb from "verb-nurbs-web";
 import { DrawHelper } from "./draw-helper";
 import { PlayCanvas } from "./bitbybit/playcanvas";
+import { PlayCanvasSceneControls } from "./bitbybit/scene-controls";
 import type * as pc from "playcanvas";
 
 /**
@@ -57,6 +58,11 @@ export class BitByBitBase {
     public transforms: Transforms;
     public polyline: Polyline;
     public draw: Draw;
+    /**
+     * Controls that live in the scene, on the model they change.
+     * @beta Settings may still change, and more kinds of controls will follow.
+     */
+    public sceneControls: PlayCanvasSceneControls;
     /**
      * NURBS curves and surfaces.
      *
@@ -124,6 +130,7 @@ export class BitByBitBase {
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.playcanvas = new PlayCanvas(this.context, drawHelper);
         this.draw = new Draw(drawHelper, this.context, this.tag, shared.look);
+        this.sceneControls = new PlayCanvasSceneControls(this.context);
     }
 
     /**
@@ -145,7 +152,7 @@ export class BitByBitBase {
      * bitbybit.init(app, app.root, occtWorker);
      * ```
      */
-    init(app: pc.AppBase, scene: pc.Entity, occt?: Worker, jscad?: Worker, manifold?: Worker) {
+    init(app: pc.AppBase, scene: pc.Entity, occt?: Worker, jscad?: Worker, manifold?: Worker): void {
         const verb = { geom: vrb.geom, core: vrb.core };
         this.context.app = app;
         this.context.scene = scene;

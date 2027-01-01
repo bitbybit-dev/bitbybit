@@ -734,6 +734,71 @@ describe("ThreeJSOrbitCamera input handling", () => {
             expect(controller.orbitCamera.distance).toBeGreaterThan(10);
         });
 
+        it.each([
+            ["a slider", "<input type=\"range\">", "input"],
+            ["a list", "<select><option>Oak</option></select>", "select"],
+            ["a text field", "<textarea></textarea>", "textarea"],
+            ["text that can be edited", "<p contenteditable><b>Oak</b></p>", "b"],
+        ])("should leave the arrow keys to %s of the page", (_, markup, selector) => {
+            // Arrange
+            const page = document.createElement("div");
+            page.innerHTML = markup;
+            document.body.append(page);
+            const before = [controller.orbitCamera.yaw, controller.orbitCamera.pitch, controller.orbitCamera.distance];
+
+            // Act
+            for (const key of ["ArrowLeft", "ArrowUp"]) {
+                page.querySelector(selector)!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, composed: true }));
+            }
+            page.remove();
+
+            // Assert
+            expect([controller.orbitCamera.yaw, controller.orbitCamera.pitch, controller.orbitCamera.distance]).toEqual(before);
+        });
+
+        it.each([
+            ["a button of the page", "<button>Oak</button>", "button"],
+            ["text that can no longer be edited", "<p contenteditable=\"false\"><b>Oak</b></p>", "b"],
+        ])("should turn when the key was pressed on %s", (_, markup, selector) => {
+            // Arrange
+            const page = document.createElement("div");
+            page.innerHTML = markup;
+            document.body.append(page);
+
+            // Act
+            page.querySelector(selector)!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+            page.remove();
+
+            // Assert
+            expect(controller.orbitCamera.yaw).toBe(2);
+        });
+
+        it("should leave the arrow keys to a field in the shadow of the page", () => {
+            // Arrange
+            const page = document.body.appendChild(document.createElement("div"));
+            const field = page.attachShadow({ mode: "open" }).appendChild(document.createElement("input"));
+
+            // Act
+            field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true }));
+            page.remove();
+
+            // Assert
+            expect(controller.orbitCamera.yaw).toBe(0);
+        });
+
+        it("should leave an arrow key that the page has used alone", () => {
+            // Arrange
+            const widget = document.body.appendChild(document.createElement("div"));
+            widget.addEventListener("keydown", (event) => { event.preventDefault(); });
+
+            // Act
+            widget.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+            widget.remove();
+
+            // Assert
+            expect(controller.orbitCamera.yaw).toBe(0);
+        });
+
         it("should ignore a key it does not drive anything with", () => {
             // Act
             press("Escape");

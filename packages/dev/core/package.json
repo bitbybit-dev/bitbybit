@@ -114,6 +114,11 @@
             "types": "./dist/lib/api/resolved-inputs/index.d.ts",
             "default": "./dist/lib/api/resolved-inputs/index.js"
         },
+        "./lib/api/scene-controls": {
+            "@bitbybit-dev/source": "./lib/api/scene-controls/index.ts",
+            "types": "./dist/lib/api/scene-controls/index.d.ts",
+            "default": "./dist/lib/api/scene-controls/index.js"
+        },
         "./lib/models": {
             "@bitbybit-dev/source": "./lib/models/index.ts",
             "types": "./dist/lib/models/index.d.ts",

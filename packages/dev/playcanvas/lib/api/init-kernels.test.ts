@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 vi.mock("playcanvas", async () => {
     const { createSceneHelperMock } = await vi.importActual<typeof import("./__mocks__/playcanvas.mock")>("./__mocks__/playcanvas.mock");
-    return createSceneHelperMock();
+    return { ...await vi.importActual<typeof import("playcanvas")>("playcanvas"), ...createSceneHelperMock() };
 });
 
 import * as pc from "playcanvas";

@@ -1,3 +1,4 @@
+export * from "./babylon-scene-controls-inputs";
 export * from "./babylon-camera-inputs";
 export * from "./babylon-io-inputs";
 export * from "./babylon-gltf-inputs";

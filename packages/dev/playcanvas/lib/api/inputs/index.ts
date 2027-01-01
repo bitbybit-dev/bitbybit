@@ -1,3 +1,4 @@
+export * from "./playcanvas-scene-controls-inputs";
 export * from "./playcanvas-camera-inputs";
 export * from "./playcanvas-scene-helper-inputs";
 export * from "./draw-inputs";

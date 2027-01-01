@@ -1,0 +1,10 @@
+export const FULL_TURN_DEGREES = 360;
+export const HALF_TURN_DEGREES = 180;
+export const UPRIGHT_DEGREES = 90;
+export const STEEPEST_PITCH = 89.9;
+export const WHEEL_SHARE = 0.1;
+export const PINCH_SHARE = 0.1;
+export const MOUSE_PAN_SHARE = 0.001;
+export const TOUCH_PAN_SHARE = 0.002;
+export const LEAST_INERTIA = 0.1;
+export const NEW_CAMERA = { fieldOfView: 50, near: 0.1, far: 10000 } as const;

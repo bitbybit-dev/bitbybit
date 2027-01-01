@@ -1,0 +1,7 @@
+export const PAUSE_MILLISECONDS = 180;
+export const LIVE_MOST_MILLISECONDS = 90;
+export const PAUSE_MOST_MILLISECONDS = 900;
+export const LATE_MILLISECONDS = 120;
+export const HOLD_MILLISECONDS = 250;
+export const MEASURE_SHARE = 0.5;
+export const LONGEST_WAIT_MILLISECONDS = 5000;

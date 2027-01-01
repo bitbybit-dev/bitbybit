@@ -1,0 +1,9 @@
+export const LIGHT_HEIGHT_PER_SIZE = 0.75;
+export const LIGHT_OFFSET_PER_SIZE = 0.5;
+export const LIGHT_DIRECTION = [45, 30, 0] as const;
+export const SHADOW_BIAS_PER_SIZE = 0.005;
+export const SHADOW_NORMAL_BIAS_PER_SIZE = 0.01;
+export const SHADOW_REACH_PER_SIZE = 3;
+export const NEAREST_CAMERA_PER_SIZE = 0.05;
+export const FARTHEST_CAMERA_PER_SIZE = 10;
+export const VIEW_DEPTH_PER_SIZE = 50;

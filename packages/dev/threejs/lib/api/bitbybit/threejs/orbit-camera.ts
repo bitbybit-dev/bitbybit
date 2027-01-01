@@ -5,9 +5,17 @@ import type { OrbitCameraInstance, InputHandler, OrbitCameraController } from ".
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
 import { degreesOf, interpolated, radiansOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
+import { FULL_TURN_DEGREES, HALF_TURN_DEGREES, LEAST_INERTIA, MOUSE_PAN_SHARE, NEW_CAMERA, PINCH_SHARE, STEEPEST_PITCH, TOUCH_PAN_SHARE, UPRIGHT_DEGREES, WHEEL_SHARE } from "./orbit-camera.constants";
+import type { OrbitSensitivity, ScreenPlace } from "./orbit-camera-types";
 
 export type { OrbitCameraInstance, InputHandler, OrbitCameraController };
 
+const FIELDS_THAT_USE_KEYS = "input, select, textarea, [contenteditable]:not([contenteditable='false'])";
+
+const isForField = (event: KeyboardEvent): boolean => {
+    const [target] = event.composedPath();
+    return target instanceof Element && target.closest(FIELDS_THAT_USE_KEYS) !== null;
+};
 
 interface OrbitCameraState {
     _modelsAabb: THREEJS.Box3;
@@ -74,10 +82,10 @@ export class ThreeJSOrbitCamera {
             : 1;
 
         const camera = new THREEJS.PerspectiveCamera(
-            50,
+            NEW_CAMERA.fieldOfView,
             aspectRatio,
-            0.1,
-            10000
+            NEW_CAMERA.near,
+            NEW_CAMERA.far
         );
 
         const orbitCamera = this.createOrbitCameraInstance(camera, {
@@ -117,7 +125,7 @@ export class ThreeJSOrbitCamera {
 
         const keyboardInput = this.createKeyboardInput(orbitCamera);
 
-        const updateFn = (dt: number) => {
+        const updateFn = (dt: number): void => {
             orbitCamera.update(dt);
         };
 
@@ -298,7 +306,7 @@ export class ThreeJSOrbitCamera {
         const distanceBetween = new THREEJS.Vector3();
 
         const updatePosition = (): void => {
-            const phi = radiansOf(90 - state._pitch);
+            const phi = radiansOf(UPRIGHT_DEGREES - state._pitch);
             const theta = radiansOf(state._yaw);
 
             const sinPhi = Math.sin(phi);
@@ -354,8 +362,8 @@ export class ThreeJSOrbitCamera {
                 return state._targetPitch;
             },
             set pitch(value: number) {
-                const safeMin = Math.max(this.pitchAngleMin, -89.9);
-                const safeMax = Math.min(this.pitchAngleMax, 89.9);
+                const safeMin = Math.max(this.pitchAngleMin, -STEEPEST_PITCH);
+                const safeMax = Math.min(this.pitchAngleMax, STEEPEST_PITCH);
                 state._targetPitch = Math.max(safeMin, Math.min(safeMax, value));
             },
 
@@ -365,11 +373,11 @@ export class ThreeJSOrbitCamera {
             set yaw(value: number) {
                 state._targetYaw = value;
                 const diff = state._targetYaw - state._yaw;
-                const remainder = diff % 360;
-                if (remainder > 180) {
-                    state._yaw += 360;
-                } else if (remainder < -180) {
-                    state._yaw -= 360;
+                const remainder = diff % FULL_TURN_DEGREES;
+                if (remainder > HALF_TURN_DEGREES) {
+                    state._yaw += FULL_TURN_DEGREES;
+                } else if (remainder < -HALF_TURN_DEGREES) {
+                    state._yaw -= FULL_TURN_DEGREES;
                 }
             },
 
@@ -439,7 +447,7 @@ export class ThreeJSOrbitCamera {
 
             update(dt: number): void {
                 const t = config.enableDamping 
-                    ? (config.dampingFactor === 0 ? 1 : Math.min(dt / (config.inertiaFactor || 0.1), 1))
+                    ? (config.dampingFactor === 0 ? 1 : Math.min(dt / (config.inertiaFactor || LEAST_INERTIA), 1))
                     : 1;
                 
                 state._distance = interpolated(state._distance, state._targetDistance, t);
@@ -460,7 +468,7 @@ export class ThreeJSOrbitCamera {
         camera: THREEJS.PerspectiveCamera,
         orbitCamera: OrbitCameraInstance,
         domElement: HTMLElement,
-        options: { orbitSensitivity: number; distanceSensitivity: number; panSensitivity: number }
+        options: OrbitSensitivity
     ): InputHandler | null {
         let lookButtonDown = false;
         let panButtonDown = false;
@@ -474,7 +482,7 @@ export class ThreeJSOrbitCamera {
             const up = new THREEJS.Vector3();
             camera.matrix.extractBasis(right, up, new THREEJS.Vector3());
 
-            const panScale = orbitCamera.distance * 0.001 * options.panSensitivity;
+            const panScale = orbitCamera.distance * MOUSE_PAN_SHARE * options.panSensitivity;
 
             panVector.set(0, 0, 0);
             panVector.addScaledVector(right, -deltaX * panScale);
@@ -528,7 +536,7 @@ export class ThreeJSOrbitCamera {
         const onMouseWheel = (event: WheelEvent): void => {
             event.preventDefault();
             const delta = event.deltaY > 0 ? 1 : -1;
-            orbitCamera.distance += delta * options.distanceSensitivity * orbitCamera.distance * 0.1;
+            orbitCamera.distance += delta * options.distanceSensitivity * orbitCamera.distance * WHEEL_SHARE;
         };
 
         const onMouseOut = (): void => {
@@ -563,7 +571,7 @@ export class ThreeJSOrbitCamera {
         camera: THREEJS.PerspectiveCamera,
         orbitCamera: OrbitCameraInstance,
         domElement: HTMLElement,
-        options: { orbitSensitivity: number; distanceSensitivity: number; panSensitivity: number }
+        options: OrbitSensitivity
     ): InputHandler | null {
         let lastTouchX = 0;
         let lastTouchY = 0;
@@ -577,7 +585,7 @@ export class ThreeJSOrbitCamera {
             return Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
         };
 
-        const getPinchMidpoint = (touch1: Touch, touch2: Touch): { x: number; y: number } => {
+        const getPinchMidpoint = (touch1: Touch, touch2: Touch): ScreenPlace => {
             return {
                 x: (touch1.clientX + touch2.clientX) / 2,
                 y: (touch1.clientY + touch2.clientY) / 2
@@ -589,7 +597,7 @@ export class ThreeJSOrbitCamera {
             const up = new THREEJS.Vector3();
             camera.matrix.extractBasis(right, up, new THREEJS.Vector3());
 
-            const panScale = orbitCamera.distance * 0.002 * options.panSensitivity;
+            const panScale = orbitCamera.distance * TOUCH_PAN_SHARE * options.panSensitivity;
 
             panVector.set(0, 0, 0);
             panVector.addScaledVector(right, -deltaX * panScale);
@@ -642,7 +650,7 @@ export class ThreeJSOrbitCamera {
             } else if (touches.length === 2) {
                 const currentPinchDistance = getPinchDistance(touches[0]!, touches[1]!);
                 const pinchDelta = currentPinchDistance - lastPinchDistance;
-                orbitCamera.distance -= pinchDelta * options.distanceSensitivity * 0.1 * (orbitCamera.distance * 0.1);
+                orbitCamera.distance -= pinchDelta * options.distanceSensitivity * PINCH_SHARE * (orbitCamera.distance * PINCH_SHARE);
                 lastPinchDistance = currentPinchDistance;
 
                 const mid = getPinchMidpoint(touches[0]!, touches[1]!);
@@ -673,6 +681,9 @@ export class ThreeJSOrbitCamera {
         orbitCamera: OrbitCameraInstance
     ): InputHandler | null {
         const onKeyDown = (event: KeyboardEvent): void => {
+            if (event.defaultPrevented || isForField(event)) {
+                return;
+            }
             switch (event.key) {
                 case "ArrowLeft":
                     orbitCamera.yaw -= 2;
@@ -719,7 +730,7 @@ export class ThreeJSOrbitCamera {
  * @param inputs Configuration options including scene and domElement
  * @returns Orbit camera controller instance
  */
-export function createOrbitCamera(inputs: Inputs.ThreeJSCamera.OrbitCameraDto & { scene: THREEJS.Scene; domElement?: HTMLElement }): OrbitCameraController {
+export function createOrbitCamera(inputs: Inputs.ThreeJSCamera.OrbitCameraDto & Pick<Context, "scene">): OrbitCameraController {
     const minimalContext = {
         scene: inputs.scene
     } as Context;

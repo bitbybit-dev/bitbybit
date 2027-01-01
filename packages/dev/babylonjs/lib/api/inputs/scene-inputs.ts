@@ -9,6 +9,41 @@ import { Base } from "./base-inputs";
 export namespace BabylonScene {
 
     /**
+     * What the background methods of `babylon.scene` give back: the CSS they put behind the scene.
+     */
+    export interface BackgroundImageStyle {
+        /** The gradient or the image, as CSS writes it */
+        backgroundImage: string;
+    }
+
+    /**
+     * What `babylon.scene.canvasBackgroundImage` gives back: the CSS of the image behind the scene.
+     */
+    export interface CanvasBackgroundStyle extends BackgroundImageStyle {
+        /** How the image repeats */
+        backgroundRepeat: string;
+        /** How the image is scaled */
+        backgroundSize: string;
+        /** Where the image sits */
+        backgroundPosition: string;
+        /** Whether the image scrolls with the page */
+        backgroundAttachment: string;
+        /** The box the image starts from */
+        backgroundOrigin: string;
+        /** The box the image is cut to */
+        backgroundClip: string;
+    }
+
+    /**
+     * What a gradient through several colors gives back instead when `colors` and `stops` differ in
+     * length.
+     */
+    export interface BackgroundError {
+        /** What is wrong, in words */
+        error: string;
+    }
+
+    /**
      * Feeds `babylon.scene.backgroundColour` with the one plain color to fill the background with.
      */
     export class SceneBackgroundColourDto {

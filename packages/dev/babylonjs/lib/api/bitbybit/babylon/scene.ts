@@ -5,6 +5,8 @@ import type * as GUI from "@babylonjs/gui";
 import * as Inputs from "../../inputs";
 import { GlobalCDNProvider, Inputs as BaseInputs, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { endControlsIn } from "../../scene-controls/living-controls";
+import { FRESH_CAMERA, SKYBOX_TEXTURE_SIZE } from "./scene.constants";
 
 const ENVIRONMENT_FOLDERS: Readonly<Partial<Record<Inputs.Base.skyboxEnum, string>>> = {
     [Inputs.Base.skyboxEnum.studio]: "studio-small-09",
@@ -393,6 +395,7 @@ export class BabylonScene {
     clearAllDrawn(): void {
         const scene = this.context.scene;
         if (scene) {
+            endControlsIn(scene);
             const texturesOfTheDrawing = this.texturesOfTheDrawing(scene);
             if (scene.environmentTexture) {
                 scene.environmentTexture.dispose();
@@ -432,10 +435,10 @@ export class BabylonScene {
 
             if (scene.activeCamera && scene.activeCamera.name !== "Camera") {
                 this.disposeNodes(scene.cameras);
-                const camera = new BABYLON.ArcRotateCamera("Camera", 0, 10, 10, new BABYLON.Vector3(0, 0, 0), scene);
+                const camera = new BABYLON.ArcRotateCamera("Camera", 0, FRESH_CAMERA.beta, FRESH_CAMERA.radius, new BABYLON.Vector3(0, 0, 0), scene);
                 camera.lowerRadiusLimit = 0;
                 scene.setActiveCameraByName(camera.name);
-                camera.setPosition(new BABYLON.Vector3(0, 10, 20));
+                camera.setPosition(new BABYLON.Vector3(...FRESH_CAMERA.position));
                 const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
                 camera.attachControl(canvas, true);
                 camera.minZ = 0;
@@ -505,7 +508,7 @@ export class BabylonScene {
         if (resolved.textureUrl) {
             let texture: BABYLON.CubeTexture | BABYLON.HDRCubeTexture;
             const textureUrl = resolved.textureUrl;
-            const textureSize = resolved.textureSize || 512;
+            const textureSize = resolved.textureSize || SKYBOX_TEXTURE_SIZE;
 
             const urlPath = textureUrl.split("?")[0]!.toLowerCase();
 
@@ -634,7 +637,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.enablePhysics({ vector: [0, -9.81, 0] });
      * ```
      */
-    enablePhysics(inputs: Inputs.BabylonScene.EnablePhysicsDto) {
+    enablePhysics(inputs: Inputs.BabylonScene.EnablePhysicsDto): void {
         const resolved = resolveDto(Inputs.BabylonScene.EnablePhysicsDto, inputs) as Resolved.BabylonScene.EnablePhysicsDto;
         this.context.scene.enablePhysics(new BABYLON.Vector3(resolved.vector[0], resolved.vector[1], resolved.vector[2]), this.context.havokPlugin);
     }
@@ -651,7 +654,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.canvasCSSBackgroundImage({ cssBackgroundImage: "linear-gradient(to top, #1a1c1f 0%, #93aacd 100%)" });
      * ```
      */
-    canvasCSSBackgroundImage(inputs: Inputs.BabylonScene.SceneCanvasCSSBackgroundImageDto): { backgroundImage: string } {
+    canvasCSSBackgroundImage(inputs: Inputs.BabylonScene.SceneCanvasCSSBackgroundImageDto): Inputs.BabylonScene.BackgroundImageStyle {
         const resolved = resolveDto(Inputs.BabylonScene.SceneCanvasCSSBackgroundImageDto, inputs) as Resolved.BabylonScene.SceneCanvasCSSBackgroundImageDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();
@@ -674,7 +677,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.twoColorLinearGradientBackground({ colorFrom: "#1a1c1f", colorTo: "#93aacd", direction: Bit.Inputs.Base.gradientDirectionEnum.toBottom, stopFrom: 0, stopTo: 100 });
      * ```
      */
-    twoColorLinearGradientBackground(inputs: Inputs.BabylonScene.SceneTwoColorLinearGradientDto): { backgroundImage: string } {
+    twoColorLinearGradientBackground(inputs: Inputs.BabylonScene.SceneTwoColorLinearGradientDto): Inputs.BabylonScene.BackgroundImageStyle {
         const resolved = resolveDto(Inputs.BabylonScene.SceneTwoColorLinearGradientDto, inputs) as Resolved.BabylonScene.SceneTwoColorLinearGradientDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();
@@ -698,7 +701,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.twoColorRadialGradientBackground({ colorFrom: "#1a1c1f", colorTo: "#93aacd", position: Bit.Inputs.Base.gradientPositionEnum.center, stopFrom: 0, stopTo: 100, shape: Bit.Inputs.Base.gradientShapeEnum.circle });
      * ```
      */
-    twoColorRadialGradientBackground(inputs: Inputs.BabylonScene.SceneTwoColorRadialGradientDto): { backgroundImage: string } {
+    twoColorRadialGradientBackground(inputs: Inputs.BabylonScene.SceneTwoColorRadialGradientDto): Inputs.BabylonScene.BackgroundImageStyle {
         const resolved = resolveDto(Inputs.BabylonScene.SceneTwoColorRadialGradientDto, inputs) as Resolved.BabylonScene.SceneTwoColorRadialGradientDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();
@@ -723,7 +726,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.multiColorLinearGradientBackground({ colors: ["#1a1c1f", "#4a5a7a", "#93aacd"], stops: [0, 50, 100], direction: Bit.Inputs.Base.gradientDirectionEnum.toTop });
      * ```
      */
-    multiColorLinearGradientBackground(inputs: Inputs.BabylonScene.SceneMultiColorLinearGradientDto): { backgroundImage: string } | { error: string } {
+    multiColorLinearGradientBackground(inputs: Inputs.BabylonScene.SceneMultiColorLinearGradientDto): Inputs.BabylonScene.BackgroundImageStyle | Inputs.BabylonScene.BackgroundError {
         const resolved = resolveDto(Inputs.BabylonScene.SceneMultiColorLinearGradientDto, inputs) as Resolved.BabylonScene.SceneMultiColorLinearGradientDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();
@@ -754,7 +757,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.multiColorRadialGradientBackground({ colors: ["#1a1c1f", "#93aacd"], stops: [0, 100], position: Bit.Inputs.Base.gradientPositionEnum.center, shape: Bit.Inputs.Base.gradientShapeEnum.circle });
      * ```
      */
-    multiColorRadialGradientBackground(inputs: Inputs.BabylonScene.SceneMultiColorRadialGradientDto): { backgroundImage: string } | { error: string } {
+    multiColorRadialGradientBackground(inputs: Inputs.BabylonScene.SceneMultiColorRadialGradientDto): Inputs.BabylonScene.BackgroundImageStyle | Inputs.BabylonScene.BackgroundError {
         const resolved = resolveDto(Inputs.BabylonScene.SceneMultiColorRadialGradientDto, inputs) as Resolved.BabylonScene.SceneMultiColorRadialGradientDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();
@@ -784,15 +787,7 @@ export class BabylonScene {
      * bitbybit.babylon.scene.canvasBackgroundImage({ imageUrl: "https://example.com/backdrop.jpg", repeat: Bit.Inputs.Base.backgroundRepeatEnum.noRepeat, size: Bit.Inputs.Base.backgroundSizeEnum.cover, position: Bit.Inputs.Base.gradientPositionEnum.center, attachment: Bit.Inputs.Base.backgroundAttachmentEnum.scroll, origin: Bit.Inputs.Base.backgroundOriginClipEnum.paddingBox, clip: Bit.Inputs.Base.backgroundOriginClipEnum.borderBox });
      * ```
      */
-    canvasBackgroundImage(inputs: Inputs.BabylonScene.SceneCanvasBackgroundImageDto): {
-        backgroundImage: string;
-        backgroundRepeat: string;
-        backgroundSize: string;
-        backgroundPosition: string;
-        backgroundAttachment: string;
-        backgroundOrigin: string;
-        backgroundClip: string;
-    } {
+    canvasBackgroundImage(inputs: Inputs.BabylonScene.SceneCanvasBackgroundImageDto): Inputs.BabylonScene.CanvasBackgroundStyle {
         const resolved = resolveDto(Inputs.BabylonScene.SceneCanvasBackgroundImageDto, inputs) as Resolved.BabylonScene.SceneCanvasBackgroundImageDto;
         this.context.scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
         const canvas = this.context.scene.getEngine().getRenderingCanvas();

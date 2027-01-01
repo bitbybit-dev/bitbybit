@@ -1,0 +1,17 @@
+export const POSITION_SIZE = 3;
+export const SEGMENT_SIZE = 2 * POSITION_SIZE;
+export const TRIANGLE_CORNERS = 3;
+export const MATRIX_SIZE = 16;
+export const RGB_SIZE = 3;
+export const RGBA_SIZE = 4;
+export const ALPHA_AT = 3;
+export const CHANNEL_MAX = 255;
+export const HEXADECIMAL = 16;
+export const OPAQUE_HEX_LENGTH = 7;
+export const SHORT_HEX_LENGTH = 4;
+export const HEX_CHANNEL_STARTS = [0, 2, 4] as const;
+export const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
+export const LIGHT_LUMINANCE = 0.5;
+export const RAMP_MIDDLE = 0.5;
+export const SHORTEST_ARROW_RUN = 1e-10;
+export const NEARLY_UPRIGHT = 0.9;
