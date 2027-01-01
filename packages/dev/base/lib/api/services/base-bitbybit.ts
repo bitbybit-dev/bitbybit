@@ -1,4 +1,5 @@
 import { Color } from "./color";
+import { Constraints } from "./constraints";
 import { Dates } from "./dates";
 import { Engineering } from "./engineering";
 import { Frame } from "./frame";
@@ -45,6 +46,11 @@ export class BaseBitByBit {
     readonly recipes: Recipes;
     readonly nurbs: Nurbs;
     readonly subd: Subd;
+    /**
+     * Geometry held by constraints: parts that keep the sizes and relations they are given.
+     * @beta
+     */
+    readonly constraints: Constraints;
     private checked: BitbybitSettings = Object.freeze({});
 
     /**
@@ -83,5 +89,6 @@ export class BaseBitByBit {
         this.recipes = new Recipes(() => this.settings);
         this.nurbs = new Nurbs();
         this.subd = new Subd();
+        this.constraints = new Constraints();
     }
 }

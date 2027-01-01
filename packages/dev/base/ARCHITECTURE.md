@@ -159,6 +159,7 @@ package that needs it on a hot path, in one folder per domain:
 | `subd/` | the subdivision core behind `bitbybit.subd`: `cage` and `ids` (the input guards, and the ids points and faces are named by), `topology` (faces, edges and the faces around each point, from plain index arrays, with the manifold and orientation checks), `rules` and `subdivide` (Catmull-Clark levels with creases and held corners, directly or composed as sparse rows), `limit` (limit positions and the limit mesh), `compile` (a cage's limit mesh compiled once and evaluated again as its points move), `address` (points and frames at a face and two parameters), `info` and `create` (what a cage is made of, and the primitives); and the choosing and editing behind `subd.select` and `subd.edit`: `selection` (faces, points and edges by direction, box, tag, loop, ring and growth), `guards` (the cage inputs of an edit: ids, edges, tags and boxes), `draft` (an edit's working copy and the checks every edited cage passes), `regions` (chosen faces grouped by shared edges, and the points copied along their outlines), `extrude`, `edge-extrude` (strips grown from boundary edges), `loops`, `cuts` (points put on edges, and faces cut between their points), `dissolve` (edges taken out and their faces joined), `bridging`, `welding` (welding, merging, collapsing and deleting), `symmetry`, `marks` (creases, held points and tags), `moves` and `subdivided-cage` |
 | `curves/` | `nurbs` (B-spline curve and surface evaluation in the point lists the IFC builder carries), `nurbs-forms` (knot insertion, clamping and Bezier pieces in the drawing model's point lists), `bezier-pieces` (rational Bezier evaluation, cubic fitting and sampling within a tolerance), `conic-arcs` (circle and ellipse arcs: points, exact bounds, sampling, rational quadratic form, bulges) and `surface-triangulation` (adaptive meshing of a curved face) |
 | `solve/` | what stands behind `math.closestValues`, `math.singularValues` and the constraints (see "Solving for values") |
+| `sketch/` | flat sketches held by constraints, behind `bitbybit.constraints.sketch` (see "Sketches") |
 | `color/` | the sRGB conversions |
 | `text/` | the single-line stroke font: its glyphs, the Latin letters it composes from a base letter and a mark, and the advances and ink reach a line of text is measured by, behind `text.vectorChar`, `text.vectorText` and the drawing texts |
 | `files/` | the zip and gzip readers, the stored zip writer, crc32, the XML reader (`xml`, and `xml-element` for `text.readXml`), the mesh files (glb, STL, Collada and OBJ, told apart by their content), and the drawing writers: `drawing/` (the model both read, and a dimension's picture), `dxf/` and `svg/`, which also holds the one SVG path data reader |
@@ -305,6 +306,30 @@ must not be lost is listed as a limit.
 `explainRules` says what the rules leave open: how many ways to move are `free`, which rules only repeat others, each
 with those it follows from, and which contradict each other and by how much. It is exact about the place it is asked
 for. For a rare group of contradictions it names one rule too many or leaves one out.
+
+### Sketches
+
+`bitbybit.constraints.sketch` holds flat sketches as plain data: points with an id, lines, circles and arcs between
+them, and constraints that name what they are about. It is for everyone who draws in a plane, whichever kernel makes
+the solid afterwards.
+
+- **The unit does not matter.** A sketch in microns and one in kilometers get the same answer and the same report.
+- **An answer keeps the look of the drawing.** A distance or a tangency has mirrored answers, and the side that was
+  drawn is the one that is kept wherever it can hold.
+- **An angle turns counterclockwise** from the first line to the second, or about the second of three points from the
+  first to the third, so a corner that turns right takes a negative one.
+- **A distance to a circle or an arc is one to its edge,** on the side where the two parts come closest, or on the
+  other side for a part named in `far`; the center is a point with a name of its own. An arc counts as the circle it is
+  part of.
+- **A line keeps a length, a circle a radius and an arc its round shape.** An answer without them is no answer, and the
+  message says which part would lose it. An arc never passes through a straight line to bend the other way.
+- **A part that is `pulled` follows the hand** as far as the constraints let it, and the others give way. A pull never
+  breaks a constraint.
+- **A constraint of two parts,** such as `fixed` or `midpoint`, is only named as repeated when both parts are.
+- **A sketch lies nowhere until it is drawn.** `toPolylines` lays it in a frame, on the ground when none is given, as
+  `mesh.extrude` lays an outline, so the two fit together.
+- **`constraints` is the place for more.** Points, lines and planes in space would be another member beside `sketch`.
+- **`sketch-cases.golden.json` is the contract in data:** sketches with the answer each must give.
 
 ## Editing subdivision cages
 

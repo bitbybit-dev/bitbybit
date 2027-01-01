@@ -123,6 +123,11 @@
             "types": "./dist/lib/api/services/index.d.ts",
             "default": "./dist/lib/api/services/index.js"
         },
+        "./lib/api/services/constraints": {
+            "@bitbybit-dev/source": "./lib/api/services/constraints/index.ts",
+            "types": "./dist/lib/api/services/constraints/index.d.ts",
+            "default": "./dist/lib/api/services/constraints/index.js"
+        },
         "./lib/api/services/engineering": {
             "@bitbybit-dev/source": "./lib/api/services/engineering/index.ts",
             "types": "./dist/lib/api/services/engineering/index.d.ts",

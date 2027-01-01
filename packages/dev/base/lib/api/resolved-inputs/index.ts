@@ -28,6 +28,17 @@ export namespace Color {
 }
 
 /**
+ * The Constraints inputs DTOs as their defaults leave them: every property with a default is present,
+ * the way `resolveDto` hands a DTO to the code that reads it.
+ */
+export namespace Constraints {
+    export type ConstrainedSketchDto = Inputs.Constraints.ConstrainedSketchDto;
+    export type MeasureSketchDto = WithDefaults<Inputs.Constraints.MeasureSketchDto, "type">;
+    export type SketchPolylinesDto = WithDefaults<Inputs.Constraints.SketchPolylinesDto, "segments">;
+    export type SolveSketchDto = Inputs.Constraints.SolveSketchDto;
+}
+
+/**
  * The Dates inputs DTOs as their defaults leave them: every property with a default is present,
  * the way `resolveDto` hands a DTO to the code that reads it.
  */

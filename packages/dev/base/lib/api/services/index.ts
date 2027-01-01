@@ -17,4 +17,5 @@ export * from "./engineering";
 export * from "./recipes";
 export * from "./nurbs";
 export * from "./subd";
+export * from "./constraints";
 export * from "./base-bitbybit";

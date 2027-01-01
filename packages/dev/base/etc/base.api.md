@@ -671,6 +671,8 @@ export class BaseBitByBit {
     constructor();
     // (undocumented)
     readonly color: Color;
+    // @beta
+    readonly constraints: Constraints;
     // (undocumented)
     readonly dates: Dates;
     // Warning: (ae-incompatible-release-tags) The symbol "engineering" is marked as @public, but its signature references "Engineering" which is marked as @beta
@@ -997,6 +999,165 @@ export const constraintKinds: {
     optional: (constraint: PropertyConstraint) => PropertyConstraint;
     between: (constraint: PropertyConstraint, bounds: NumberBounds) => PropertyConstraint;
 };
+
+// @beta
+export class Constraints {
+    constructor();
+    // (undocumented)
+    readonly sketch: ConstraintsSketch;
+}
+
+// @beta
+namespace Constraints_2 {
+    interface ConstrainedSketch {
+        arcs?: SketchArc[] | undefined;
+        circles?: SketchCircle[] | undefined;
+        constraints?: SketchConstraint[] | undefined;
+        lines?: SketchLine[] | undefined;
+        points: SketchPoint[];
+    }
+    class ConstrainedSketchDto {
+        constructor(sketch?: ConstrainedSketch);
+        sketch: ConstrainedSketch;
+    }
+    interface MeasuredSize {
+        constraint: string;
+        value: number;
+    }
+    class MeasureSketchDto {
+        constructor(sketch?: ConstrainedSketch, type?: sketchDimensionTypeEnum, of?: string[], far?: string[]);
+        far?: string[] | undefined;
+        of: string[];
+        sketch: ConstrainedSketch;
+        type?: sketchDimensionTypeEnum | undefined;
+    }
+    interface MissedConstraint {
+        by: number;
+        constraint: string;
+    }
+    interface RepeatedConstraint {
+        by: string[];
+        constraint: string;
+    }
+    interface SketchArc {
+        center: string;
+        clockwise?: boolean | undefined;
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchCircle {
+        center: string;
+        id: string;
+        radius: number;
+    }
+    type SketchConstraint = SketchRelation | SketchDimension | SketchFixing | SketchSymmetry;
+    interface SketchDimension {
+        far?: string[] | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchDimensionTypeEnum}`;
+        value?: number | undefined;
+    }
+    enum sketchDimensionTypeEnum {
+        angle = "angle",
+        diameter = "diameter",
+        distance = "distance",
+        distanceX = "distanceX",
+        distanceY = "distanceY",
+        length = "length",
+        radius = "radius"
+    }
+    interface SketchFixing {
+        at?: Base.Point2 | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "fixed";
+    }
+    interface SketchIssue {
+        message: string;
+        path: string;
+    }
+    interface SketchLine {
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchPoint {
+        at: Base.Point2;
+        id: string;
+    }
+    class SketchPolylinesDto {
+        constructor(sketch?: ConstrainedSketch, frame?: Base.Frame, segments?: number);
+        frame?: Base.Frame | undefined;
+        segments?: number | undefined;
+        sketch: ConstrainedSketch;
+    }
+    interface SketchRelation {
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchRelationTypeEnum}`;
+    }
+    enum sketchRelationTypeEnum {
+        coincident = "coincident",
+        collinear = "collinear",
+        concentric = "concentric",
+        equal = "equal",
+        horizontal = "horizontal",
+        midpoint = "midpoint",
+        on = "on",
+        parallel = "parallel",
+        perpendicular = "perpendicular",
+        tangent = "tangent",
+        vertical = "vertical"
+    }
+    interface SketchSolution {
+        conflicts: string[][];
+        free: number;
+        loose: string[];
+        measured: MeasuredSize[];
+        message: string;
+        missed: MissedConstraint[];
+        repeated: RepeatedConstraint[];
+        sketch: ConstrainedSketch;
+        solved: boolean;
+    }
+    interface SketchSymmetry {
+        about: string;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "symmetric";
+    }
+    class SolveSketchDto {
+        constructor(sketch?: ConstrainedSketch, pulled?: string[]);
+        pulled?: string[] | undefined;
+        sketch: ConstrainedSketch;
+    }
+}
+
+// @public
+namespace Constraints_3 {
+    // (undocumented)
+    type ConstrainedSketchDto = Inputs_2.Constraints.ConstrainedSketchDto;
+    // (undocumented)
+    type MeasureSketchDto = WithDefaults<Inputs_2.Constraints.MeasureSketchDto, "type">;
+    // (undocumented)
+    type SketchPolylinesDto = WithDefaults<Inputs_2.Constraints.SketchPolylinesDto, "segments">;
+    // (undocumented)
+    type SolveSketchDto = Inputs_2.Constraints.SolveSketchDto;
+}
+
+// @beta
+export class ConstraintsSketch {
+    check(inputs: Inputs_2.Constraints.ConstrainedSketchDto): Inputs_2.Constraints.SketchIssue[];
+    measure(inputs: Inputs_2.Constraints.MeasureSketchDto): number;
+    solve(inputs: Inputs_2.Constraints.SolveSketchDto): Inputs_2.Constraints.SketchSolution;
+    toPolylines(inputs: Inputs_2.Constraints.SketchPolylinesDto): Inputs_2.Base.Polyline3[];
+}
 
 // @public
 export interface ConventionChange {
@@ -2814,7 +2975,8 @@ declare namespace Inputs {
         Engineering_2 as Engineering,
         Recipes_2 as Recipes,
         Nurbs_2 as Nurbs,
-        Subd_2 as Subd
+        Subd_2 as Subd,
+        Constraints_2 as Constraints
     }
 }
 
@@ -5583,6 +5745,7 @@ export const reportUncaught: (error: unknown) => void;
 declare namespace Resolved {
     export {
         Color_3 as Color,
+        Constraints_3 as Constraints,
         Dates_3 as Dates,
         Engineering_3 as Engineering,
         Frame_3 as Frame,

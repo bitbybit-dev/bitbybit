@@ -17,3 +17,4 @@ export * from "./engineering-inputs";
 export * from "./recipes-inputs";
 export * from "./nurbs-inputs";
 export * from "./subd-inputs";
+export * from "./constraints-inputs";

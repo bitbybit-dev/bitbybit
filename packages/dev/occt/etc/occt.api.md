@@ -2119,6 +2119,150 @@ namespace Color_2 {
     type RGBObjectMaxDto = WithDefaults<Inputs_3.Color.RGBObjectMaxDto, "min" | "max">;
 }
 
+// @beta
+namespace Constraints {
+    interface ConstrainedSketch {
+        arcs?: SketchArc[] | undefined;
+        circles?: SketchCircle[] | undefined;
+        constraints?: SketchConstraint[] | undefined;
+        lines?: SketchLine[] | undefined;
+        points: SketchPoint[];
+    }
+    class ConstrainedSketchDto {
+        constructor(sketch?: ConstrainedSketch);
+        sketch: ConstrainedSketch;
+    }
+    interface MeasuredSize {
+        constraint: string;
+        value: number;
+    }
+    class MeasureSketchDto {
+        constructor(sketch?: ConstrainedSketch, type?: sketchDimensionTypeEnum, of?: string[], far?: string[]);
+        far?: string[] | undefined;
+        of: string[];
+        sketch: ConstrainedSketch;
+        type?: sketchDimensionTypeEnum | undefined;
+    }
+    interface MissedConstraint {
+        by: number;
+        constraint: string;
+    }
+    interface RepeatedConstraint {
+        by: string[];
+        constraint: string;
+    }
+    interface SketchArc {
+        center: string;
+        clockwise?: boolean | undefined;
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchCircle {
+        center: string;
+        id: string;
+        radius: number;
+    }
+    type SketchConstraint = SketchRelation | SketchDimension | SketchFixing | SketchSymmetry;
+    interface SketchDimension {
+        far?: string[] | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchDimensionTypeEnum}`;
+        value?: number | undefined;
+    }
+    enum sketchDimensionTypeEnum {
+        angle = "angle",
+        diameter = "diameter",
+        distance = "distance",
+        distanceX = "distanceX",
+        distanceY = "distanceY",
+        length = "length",
+        radius = "radius"
+    }
+    interface SketchFixing {
+        at?: Base.Point2 | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "fixed";
+    }
+    interface SketchIssue {
+        message: string;
+        path: string;
+    }
+    interface SketchLine {
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchPoint {
+        at: Base.Point2;
+        id: string;
+    }
+    class SketchPolylinesDto {
+        constructor(sketch?: ConstrainedSketch, frame?: Base.Frame, segments?: number);
+        frame?: Base.Frame | undefined;
+        segments?: number | undefined;
+        sketch: ConstrainedSketch;
+    }
+    interface SketchRelation {
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchRelationTypeEnum}`;
+    }
+    enum sketchRelationTypeEnum {
+        coincident = "coincident",
+        collinear = "collinear",
+        concentric = "concentric",
+        equal = "equal",
+        horizontal = "horizontal",
+        midpoint = "midpoint",
+        on = "on",
+        parallel = "parallel",
+        perpendicular = "perpendicular",
+        tangent = "tangent",
+        vertical = "vertical"
+    }
+    interface SketchSolution {
+        conflicts: string[][];
+        free: number;
+        loose: string[];
+        measured: MeasuredSize[];
+        message: string;
+        missed: MissedConstraint[];
+        repeated: RepeatedConstraint[];
+        sketch: ConstrainedSketch;
+        solved: boolean;
+    }
+    interface SketchSymmetry {
+        about: string;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "symmetric";
+    }
+    class SolveSketchDto {
+        constructor(sketch?: ConstrainedSketch, pulled?: string[]);
+        pulled?: string[] | undefined;
+        sketch: ConstrainedSketch;
+    }
+}
+
+// @public
+namespace Constraints_2 {
+    // (undocumented)
+    type ConstrainedSketchDto = Inputs_3.Constraints.ConstrainedSketchDto;
+    // (undocumented)
+    type MeasureSketchDto = WithDefaults<Inputs_3.Constraints.MeasureSketchDto, "type">;
+    // (undocumented)
+    type SketchPolylinesDto = WithDefaults<Inputs_3.Constraints.SketchPolylinesDto, "segments">;
+    // (undocumented)
+    type SolveSketchDto = Inputs_3.Constraints.SolveSketchDto;
+}
+
 // @public (undocumented)
 export type CoordResult = {
     X: number,
@@ -9247,7 +9391,8 @@ declare namespace Inputs {
         Engineering,
         Recipes,
         Nurbs,
-        Subd
+        Subd,
+        Constraints
     }
 }
 
@@ -19113,6 +19258,7 @@ declare namespace Resolved {
     export {
         OCCT_3 as OCCT,
         Color_2 as Color,
+        Constraints_2 as Constraints,
         Dates_2 as Dates,
         Engineering_2 as Engineering,
         Frame_2 as Frame,

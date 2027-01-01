@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BaseBitByBit } from "./base-bitbybit";
 import { Color } from "./color";
+import { Constraints } from "./constraints";
 import { Dates } from "./dates";
 import { Engineering } from "./engineering";
 import { Frame } from "./frame";
@@ -31,11 +32,11 @@ describe("BaseBitByBit", () => {
         expect([
             base.geometryHelper, base.math, base.vector, base.transforms, base.lists, base.point, base.line, base.polyline, base.mesh,
             base.textService, base.io, base.frame, base.color, base.logic, base.dates, base.engineering, base.recipes, base.nurbs,
-            base.subd,
+            base.subd, base.constraints,
         ].map(service => service.constructor)).toEqual([
             GeometryHelper, MathBitByBit, Vector, Transforms, Lists, Point, Line, Polyline, MeshBitByBit,
             TextBitByBit, IoBitByBit, Frame, Color, Logic, Dates, Engineering, Recipes, Nurbs,
-            Subd,
+            Subd, Constraints,
         ]);
     });
 

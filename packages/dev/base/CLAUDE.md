@@ -6,11 +6,19 @@ packages that cannot import each other can share code. Shared package convention
 
 **What belongs in base.** Base is the 3D maths core every other package shares, and it takes code on
 three conditions together: the code is stateless arithmetic on plain numbers and tuples (no B-rep
-topology, no kernel objects, no iterative solving beyond small closed forms such as a 3x3 eigen solve); it is
-shared 3D vocabulary rather than a feature (vectors, matrices, frames, polygons, triangle meshes,
-curve and surface evaluation, NURBS curves and surfaces and subdivision cages as values, path framing); and two packages
+topology, no kernel objects, no iterative solving beyond small closed forms such as a 3x3 eigen solve, with
+one exception below); it is shared 3D vocabulary rather than a feature (vectors, matrices, frames, polygons, triangle meshes,
+curve and surface evaluation, NURBS curves and surfaces, subdivision cages and constrained flat sketches as values, path framing); and two packages
 need it, or the one that does may not depend on a kernel (`ifc` sits on base alone). Modelling stays out - booleans, offsets, fillets,
-NURBS fitting or intersection, B-rep topology are the kernels' work. Base also hosts two bodies of
+NURBS fitting or intersection, B-rep topology are the kernels' work. **The one iterative solver is
+`math.closestValues`** (`helpers/solve`): it finds the values that satisfy a set of rules and lie nearest to
+where they are, which mechanisms, constrained sketches and linked assemblies all ask, in packages that
+cannot import each other. Anything else that needs such an answer calls it; a second solver does not go in
+beside it, and what the values mean stays with the caller: links and joints are `@bitbybit-dev/simulation`'s.
+Rules by the hundred that share values go through `settleRules` and `explainRules` in the same folder, as the constraints
+on flat sketches do (`bitbybit.constraints.sketch`, `services/helpers/sketch/`).
+**The one thing with state is `lib/api/live`,** the values that change over time (`ARCHITECTURE.md`, "Live
+values"); a clock, a sensor or a robot anywhere extends `LiveValue` and starts no store of its own. Base also hosts two bodies of
 kernel-agnostic knowledge beside the maths core, the engineering tables and the recipe format;
 `ARCHITECTURE.md` ("What could leave base") names them as the parts that could become packages of
 their own, which their service-only surface keeps cheap. NURBS curves and surfaces as values are
@@ -26,10 +34,10 @@ topology (shells, wires, shared edges with curves on surfaces) stays in the kern
 import from the few places that need it, grouped by domain - `geometry/` (vectors, scalars, matrices,
 frame axes, arcs, polygons, paths, triangulation, sparse rows, compressed lists, input checks), `mesh/`, `nurbs/` (the NURBS core behind
 `bitbybit.nurbs`, one theme per file), `subd/` (the cage connectivity, subdivision rules and limit
-masks behind `bitbybit.subd`), `curves/` (NURBS evaluation and curve forms in the point lists
-the IFC builder and the drawing model carry, run on `nurbs/`; adaptive surface meshing), `color/`,
-`text/` (the stroke font: glyphs, composed accents, advances and ink; text drawn into an image; the wording of
-counts) and `files/` (zip, gzip, inflate, deflate, crc32, base64, glb, stl, png, the TrueType font reader, and the
+masks behind `bitbybit.subd`), `sketch/` (the constraints behind `bitbybit.constraints.sketch`), `curves/` (NURBS evaluation and curve forms in the point lists
+the IFC builder and the drawing model carry, run on `nurbs/`; adaptive surface meshing), `solve/` (the
+solver), `color/`, `text/` (the stroke font: glyphs, composed accents, advances and ink; text drawn into an
+image) and `files/` (zip, gzip, inflate, deflate, crc32, base64, xml, glb, stl, collada, obj, png, the TrueType font reader, and the
 drawing model with its DXF and SVG writers and readers, whose public classes are the `io` service). A helper never sits loose beside
 them. The helper itself is not public API, the service method that wraps it is: base is the toolbox
 people building 3D apps reach for, so a generic helper is exposed (DTO, JSDoc, example) and a service
@@ -68,12 +76,16 @@ in a side list the grid path consults, so neither path can miss a duplicate the 
 `removeConsecutiveDuplicates` remains the cheaper call when only neighbours matter.
 
 **`lib/api/kernel-calls/` is public on purpose**, unlike `helpers/`: it is how a call reaches a kernel,
-and the kernels, the workers and the code that dispatches to a kernel from outside all share it.
+and the kernels, the workers and the code that dispatches to a kernel from outside all share it, down to
+the wording of a refusal (`counted`, `plural`, `englishList`) and the guards on unknown input.
 `resolveDto` and `resolveInputs` lay a caller's inputs over a DTO's defaults and return a new plain
 object, never the caller's and never a class instance - a walk over the inputs treats a class instance
 as opaque. A property left out, set to undefined, or set to null where the DTO has a default gets the
 default; null on a property with no default stays null. An empty text on a property with no default is
-left out, since an empty text there means "not set"; one in place of a default stays.
+left out, since an empty text there means "not set"; one in place of a default stays. A default that is
+a length in a `unit` the caller changed is converted into it. `gen:inputs` writes which properties are
+lengths, from their `@lengthIn` tags, as `declareLengths` at the end of the assembled inputs; `lengthsOf`
+reads it back and `sizesInUnit` brings a whole DTO into another unit.
 `withDefaults` does the same for a kernel
 used in the same thread, wrapping only the objects on the way to a registered operation.
 `callByPath`, `rehydrateReferences` and `describeKernelFailure`

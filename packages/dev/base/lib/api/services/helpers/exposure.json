@@ -2789,5 +2789,117 @@
         "isBentOnlyDown": {
             "internal": "how the rules of constraints.sketch.solve bend across what they hold"
         }
+    },
+    "sketch/check-sketch.ts": {
+        "refuseWrongPulls": {
+            "internal": "the input guard of what constraints.sketch.solve is told is pulled"
+        },
+        "refuseWrongSketch": {
+            "internal": "the input guard of constraints.sketch.solve, the throwing form of constraints.sketch.check"
+        },
+        "refuseWrongSize": {
+            "internal": "the input guard of what constraints.sketch.measure is asked to measure"
+        },
+        "sketchIssues": {
+            "exposedAs": "constraints.sketch.check"
+        }
+    },
+    "sketch/flat-sketch.ts": {
+        "flatSketch": {
+            "internal": "a sketch as numbers and rules, the first step of constraints.sketch.solve"
+        },
+        "lengthAsked": {
+            "internal": "the length a constraint asks for, whatever its kind, for where constraints.sketch.solve begins"
+        },
+        "roomOf": {
+            "internal": "the middle and the size of what is drawn, for the numbers constraints.sketch.solve works in"
+        }
+    },
+    "sketch/gathered-start.ts": {
+        "gatheredStart": {
+            "internal": "where constraints.sketch.solve begins with what is drawn much larger than asked"
+        }
+    },
+    "sketch/measured-sizes.ts": {
+        "measuredSizes": {
+            "internal": "the sizes constraints.sketch.solve reads instead of holding, through what constraints.sketch.measure calls"
+        },
+        "sizeIn": {
+            "exposedAs": "constraints.sketch.measure"
+        }
+    },
+    "sketch/round-parts.ts": {
+        "isToFarSide": {
+            "internal": "whether a distance goes to the far edge of a circle, for the edges constraints.sketch.solve and constraints.sketch.measure go by"
+        },
+        "isInside": {
+            "internal": "which of two circles lies inside the other, for the edges constraints.sketch.solve and constraints.sketch.measure go by"
+        },
+        "innerFirst": {
+            "internal": "which of two circles lies inside the other, for the edges constraints.sketch.solve and constraints.sketch.measure go by"
+        },
+        "edgeGap": {
+            "internal": "how far the edges of two circles are apart, as constraints.sketch.measure tells it"
+        },
+        "angleFrom": {
+            "internal": "the direction from a center to a point in radians, for constraints.sketch.toPolylines"
+        },
+        "sweepBetween": {
+            "internal": "how far an arc goes round in radians, for constraints.sketch.measure and constraints.sketch.toPolylines"
+        }
+    },
+    "sketch/rule-kinds.ts": {
+        "asFarRound": {
+            "internal": "how far round an arc of constraints.sketch.solve has come, which its length counts on from"
+        },
+        "ruleMiss": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "valuesOfRule": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "shorterOfTurn": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "sketch/rule-links.ts": {
+        "ruleLink": {
+            "internal": "the rules of constraints.sketch.solve that tie two values at a fixed difference"
+        }
+    },
+    "sketch/sketch-polylines.ts": {
+        "sketchPolylines": {
+            "exposedAs": "constraints.sketch.toPolylines"
+        }
+    },
+    "sketch/sketch-wording.ts": {
+        "solutionMessage": {
+            "internal": "the sentence constraints.sketch.solve answers with"
+        },
+        "quoted": {
+            "internal": "how the sentences of constraints.sketch.solve and constraints.sketch.check name parts and constraints"
+        },
+        "listed": {
+            "internal": "how the sentences of constraints.sketch.solve and constraints.sketch.check name parts and constraints"
+        }
+    },
+    "sketch/solve-sketch.ts": {
+        "rulesOfSketch": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "solvedSketch": {
+            "exposedAs": "constraints.sketch.solve"
+        }
+    },
+    "sketch/turned-in-steps.ts": {
+        "bentInSteps": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "sweptTo": {
+            "internal": "how far round the arcs of constraints.sketch.solve have come, which their lengths count on from"
+        },
+        "turnedInSteps": {
+            "internal": "part of constraints.sketch.solve"
+        }
     }
 }
