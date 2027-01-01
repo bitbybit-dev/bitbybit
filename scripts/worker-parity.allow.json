@@ -17,7 +17,6 @@
     "signature": {
       "fillets.fillet2d": "kernel narrows the result to face | wire; the worker exposes the general shape pointer",
       "fillets.fillet2dShapes": "kernel narrows the result to face[] | wire[]; the worker exposes shape pointers",
-      "operations.loft": "kernel also accepts edges; the worker exposes the wire input the editor offers",
       "operations.loftAdvanced": "kernel also accepts edges; the worker exposes the wire input the editor offers",
       "operations.closestPointsBetweenTwoShapes": "kernel returns a two-point tuple; the worker exposes it as a point list",
       "operations.offset3DWire": "kernel returns the loose edges when no wire can be built; the worker exposes the wire",

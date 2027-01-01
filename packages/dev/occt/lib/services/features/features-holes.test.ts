@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from "vitest";
 import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
-import { readKernelException } from "../../kernel-exception";
 import * as Inputs from "../../api/inputs";
 import { InputError } from "@bitbybit-dev/base";
 
@@ -19,15 +18,6 @@ describe("OCCT hole features", () => {
     const onTop = (x: number, z: number): Inputs.Base.Frame => ({ origin: [x, 10, z], normal: [0, 1, 0], direction: [1, 0, 0] });
     const onSide: Inputs.Base.Frame = { origin: [0, 5, 10], normal: [-1, 0, 0], direction: [0, 1, 0] };
     const volumeOf = (shape: TopoDS_Shape): number => occt.shapes.solid.getSolids({ shape }).reduce((sum, solid) => sum + occt.shapes.solid.getSolidVolume({ shape: solid }), 0);
-    const kernelMessage = (action: () => unknown): string => {
-        try {
-            action();
-        } catch (error) {
-            const read = readKernelException(kernel, error);
-            return read instanceof Error ? read.message : String(read);
-        }
-        return "nothing thrown";
-    };
     const thrownBy = (action: () => unknown): InputError => {
         try {
             action();
@@ -154,19 +144,19 @@ describe("OCCT hole features", () => {
             expect(volumeOf(byDefault)).toBeCloseTo(4000 - Math.PI * 1 * 0.5 - Math.PI * 0.25 * 9.5, 6);
         });
 
-        it("should refuse a counterbore of depth 0 and pass on the kernel's refusal of a narrow or a deep one", () => {
+        it("should refuse a counterbore of depth 0, one no wider than the hole and one as deep as it", () => {
             // Arrange
             const frames = [onTop(10, 10)];
 
             // Act
             const flat = thrownBy(() => occt.features.counterboredHoles({ shape: plate(), frames, counterboreDepth: 0 }));
-            const narrow = kernelMessage(() => occt.features.counterboredHoles({ shape: plate(), frames, diameter: 4, counterboreDiameter: 3 }));
-            const deep = kernelMessage(() => occt.features.counterboredHoles({ shape: plate(), frames, diameter: 4, depth: 5, counterboreDiameter: 8, counterboreDepth: 5 }));
+            const narrow = thrownBy(() => occt.features.counterboredHoles({ shape: plate(), frames, diameter: 4, counterboreDiameter: 3 }));
+            const deep = thrownBy(() => occt.features.counterboredHoles({ shape: plate(), frames, diameter: 4, depth: 5, counterboreDiameter: 8, counterboreDepth: 5 }));
 
             // Assert
             expect(flat.message).toBe("`counterboreDepth` must be a finite number above 0; it is 0.");
-            expect(narrow).toBe("Standard_DomainError: DrillHoles: a counterbore is wider than the hole and deeper than 0");
-            expect(deep).toBe("Standard_DomainError: DrillHoles: the counterbore or countersink reaches as deep as the hole");
+            expect(narrow).toEqual(new InputError("`counterboreDiameter` is 3, no wider than the hole of diameter 4: make it wider, or drill plain holes.", "counterboreDiameter"));
+            expect(deep).toEqual(new InputError("`depth` is 5, and the counterbore alone goes 5 deep: make the hole deeper than its mouth.", "depth"));
         });
     });
 
@@ -184,17 +174,17 @@ describe("OCCT hole features", () => {
             expect(volumeOf(byDefault)).toBeCloseTo(4000 - 8 * Math.PI / 3, 6);
         });
 
-        it("should refuse a countersink angle of 180 degrees and pass on the kernel's refusal of a narrow countersink", () => {
+        it("should refuse a countersink angle of 180 degrees and a countersink no wider than the hole", () => {
             // Arrange
             const frames = [onTop(10, 10)];
 
             // Act
             const open = thrownBy(() => occt.features.countersunkHoles({ shape: plate(), frames, countersinkAngle: 180 }));
-            const narrow = kernelMessage(() => occt.features.countersunkHoles({ shape: plate(), frames, diameter: 4, countersinkDiameter: 3 }));
+            const narrow = thrownBy(() => occt.features.countersunkHoles({ shape: plate(), frames, diameter: 4, countersinkDiameter: 3 }));
 
             // Assert
             expect(open.message).toBe("`countersinkAngle` must be a finite number above 0 and below 180; it is 180.");
-            expect(narrow).toBe("Standard_DomainError: DrillHoles: a countersink is wider than the hole, its angle between 0 and pi");
+            expect(narrow).toEqual(new InputError("`countersinkDiameter` is 3, no wider than the hole of diameter 4: make it wider, or drill plain holes.", "countersinkDiameter"));
         });
     });
 });

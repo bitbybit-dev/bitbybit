@@ -462,6 +462,9 @@ importers:
       '@bitbybit-dev/base':
         specifier: 1.8.3
         version: link:../base
+      '@bitbybit-dev/simulation':
+        specifier: 1.8.3
+        version: link:../simulation
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 7.59.1

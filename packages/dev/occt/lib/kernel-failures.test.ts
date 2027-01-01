@@ -542,12 +542,14 @@ describe("OCCT operations the kernel cannot complete", () => {
     });
 
     describe("pipes", () => {
+        const bend = (): TopoDS_Wire => s.shapes.wire.createWireFromEdge({ shape: s.shapes.edge.arcThroughThreePoints({ start: [0, 0, 0], middle: [3, 7, 0], end: [10, 10, 0] }) });
+
         it("names the failure when the kernel does not finish a pipe along a path", () => {
             // Arrange
             reportNotDone("BRepOffsetAPI_MakePipeShell");
 
             // Act
-            const failure = failureOf(() => s.operations.pipe({ shape: path(), shapes: [s.shapes.wire.createCircleWire({ radius: 1, center: [0, 0, 0], direction: [0, 1, 0] })] }));
+            const failure = failureOf(() => s.operations.pipe({ shape: bend(), shapes: [s.shapes.wire.createCircleWire({ radius: 1, center: [0, 0, 0], direction: [0, 1, 0] })] }));
 
             // Assert
             expect(failure).toMatchObject(named("occt.pipe.failed"));
@@ -558,7 +560,7 @@ describe("OCCT operations the kernel cannot complete", () => {
             reportNotDone("BRepOffsetAPI_MakePipe");
 
             // Act
-            const failure = failureOf(() => s.operations.pipePolylineWireNGon({ shape: path(), radius: 1, nrCorners: 6, makeSolid: true }));
+            const failure = failureOf(() => s.operations.pipePolylineWireNGon({ shape: bend(), radius: 1, nrCorners: 6, makeSolid: true }));
 
             // Assert
             expect(failure).toMatchObject(named("occt.pipe.failed"));
@@ -575,6 +577,20 @@ describe("OCCT operations the kernel cannot complete", () => {
 
             // Assert
             expect(failure).toMatchObject(named("occt.pipe.failed"));
+        });
+
+        it("names the failure when a tube's path has a straight piece too short for its corners", () => {
+            // Arrange
+            const shape = s.shapes.wire.createPolylineWire({ points: [[0, 0, 0], [10, 0, 0], [10, 1, 0], [0, 1, 0]] });
+
+            // Act
+            const failures = [
+                failureOf(() => s.operations.pipeWireCylindrical({ shape, radius: 1, makeSolid: true })),
+                failureOf(() => s.operations.pipeWireCylindricalWithHistory({ shape, radius: 1, makeSolid: true })),
+            ];
+
+            // Assert
+            expect(failures).toEqual([expect.objectContaining(named("occt.pipe.pieceTooShort")), expect.objectContaining(named("occt.pipe.pieceTooShort"))]);
         });
 
         it("names the corners a bend radius does not fit in pipeWireCylindricalWithHistory", () => {

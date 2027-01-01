@@ -38,6 +38,8 @@ let stepWords: Int32Array | undefined;
 
 type Held = { call: DataInput; postMessage: PostMessage };
 
+type ControlledModule = BitbybitOcctModule & { bitbybitControl?: Int32Array };
+
 let held: Held[] | undefined = [];
 
 function progressWordsOf(occ: BitbybitOcctModule): Int32Array | undefined {
@@ -50,7 +52,7 @@ function progressWordsOf(occ: BitbybitOcctModule): Int32Array | undefined {
         return kernelWords;
     }
     const hostWords = new Int32Array(new SharedArrayBuffer(PROGRESS_WORD_COUNT * Int32Array.BYTES_PER_ELEMENT));
-    (occ as BitbybitOcctModule & { bitbybitControl?: Int32Array }).bitbybitControl = hostWords;
+    (occ as ControlledModule).bitbybitControl = hostWords;
     return hostWords;
 }
 
@@ -63,6 +65,20 @@ class CallStopped extends Error { }
 const pendingDependencies: Record<string, unknown> = {};
 
 /**
+ * The method to call and its inputs.
+ */
+export type DataAction = {
+    /**
+     * The dotted path of the method, such as `shapes.solid.createBox`.
+     */
+    functionName: string;
+    /**
+     * The method's inputs.
+     */
+    inputs: Record<string, unknown>;
+};
+
+/**
  * Input structure for worker messages.
  */
 export type DataInput = {
@@ -70,10 +86,7 @@ export type DataInput = {
      * Action data containing the function to call and its inputs.
      * The inputs are hashed for caching purposes.
      */
-    action: {
-        functionName: string;
-        inputs: Record<string, unknown>;
-    };
+    action: DataAction;
 
     /**
      * Unique identifier used to match responses with their corresponding requests.
@@ -386,7 +399,7 @@ export const onMessageInput = (
         } else {
             postMessage({ uid: d.uid, result });
         }
-        cacheHelper.countAnswer(carried);
+        cacheHelper.answers.count(carried);
         cacheHelper.documents.settleCall();
     } catch (e) {
         if (!(e instanceof Error && e.name === WEBASSEMBLY_TRAP)) {

@@ -1,4 +1,5 @@
 import type * as Inputs from "../../api/inputs";
+import { pointAt, XYZ } from "./kernel-arrays";
 import type { AnalysisOf, DecodedMeshOf, FaceLayout, FaceSpan } from "./mesh-arrays-types";
 import { unwrappedFacesOf } from "./mesh-unwraps";
 import type { UnwrappedNodes } from "./mesh-unwraps-types";
@@ -50,10 +51,15 @@ type DecodedFace = Omit<Inputs.OCCT.DecomposedFaceDto, "centerPoint" | "centerNo
 
 type FaceFacts = Pick<DecodedFace, "faceIndex" | "numberOfTriangles" | "centerPoint" | "centerNormal" | "area" | "centerOfMass" | "surfaceType" | "tolerance" | "adjacentFaces" | "faceUid">;
 
-const XYZ = 3;
 const UV = 2;
+const TRIANGLE_CORNERS = 3;
+const HEXADECIMAL = 16;
+const HAS_UVS_AT = 3;
 const CENTRE_POINT_AT = 1;
 const CENTRE_NORMAL_AT = 4;
+const TOLERANCE_AT = 4;
+const FACE_UID_AT = 5;
+const EDGE_UID_AT = 4;
 
 export const FACE_RECORD = 4;
 export const FACE_CENTRE_RECORD = 7;
@@ -78,14 +84,10 @@ function numbers(source: Float64Array | Int32Array, start: number, end: number):
     return result;
 }
 
-function point(source: Float64Array, at: number): Inputs.Base.Point3 {
-    return [source[at]!, source[at + 1]!, source[at + 2]!];
-}
-
 function points(source: Float64Array, first: number, count: number): Inputs.Base.Point3[] {
     const result = new Array<Inputs.Base.Point3>(count);
     for (let i = 0; i < count; i++) {
-        result[i] = point(source, XYZ * (first + i));
+        result[i] = pointAt(source, XYZ * (first + i));
     }
     return result;
 }
@@ -144,7 +146,7 @@ function checkContents(arrays: MeshArrays, contents: MeshContents): void {
         expectLength("edgeIncidence", required("edgeIncidence", arrays.edgeIncidence).length, sumOfCounts(edgeTypes, EDGE_TYPE_RECORD, 2));
     }
     if (contents.analysis) {
-        expectLength("analysis", required("analysis", arrays.analysis).length, arrays.positions.length / 3);
+        expectLength("analysis", required("analysis", arrays.analysis).length, arrays.positions.length / XYZ);
     }
     for (const unwrapped of arrays.unwraps ?? []) {
         if (unwrapped.faces.length > 0) {
@@ -154,7 +156,7 @@ function checkContents(arrays: MeshArrays, contents: MeshContents): void {
 }
 
 function hex(value: number): string {
-    return value.toString(16).padStart(2, "0");
+    return value.toString(HEXADECIMAL).padStart(2, "0");
 }
 
 function colorGroups(arrays: MeshArrays): Inputs.OCCT.FaceColorGroups {
@@ -165,7 +167,7 @@ function colorGroups(arrays: MeshArrays): Inputs.OCCT.FaceColorGroups {
         if (colors[record] !== 1) {
             continue;
         }
-        const color = `#${hex(colors[record + 1]!)}${hex(colors[record + 2]!)}${hex(colors[record + 3]!)}${hex(colors[record + 4]!)}`;
+        const color = `#${Array.from(colors.subarray(record + 1, record + FACE_COLOR_RECORD), hex).join("")}`;
         const faces = byColor.get(color);
         if (faces) {
             faces.push(arrays.faces[f * FACE_RECORD]!);
@@ -183,27 +185,27 @@ function colorGroups(arrays: MeshArrays): Inputs.OCCT.FaceColorGroups {
 function checkLengths(arrays: MeshArrays): void {
     expectWholeRecords("faces", arrays.faces.length, FACE_RECORD);
     expectWholeRecords("edges", arrays.edges.length, EDGE_RECORD);
-    expectWholeRecords("vertices", arrays.vertices.length, 3);
+    expectWholeRecords("vertices", arrays.vertices.length, XYZ);
     const faceCount = arrays.faces.length / FACE_RECORD;
     let nodes = 0;
     let uvNodes = 0;
     let triangles = 0;
     for (let record = 0; record < arrays.faces.length; record += FACE_RECORD) {
         nodes += arrays.faces[record + 1]!;
-        uvNodes += arrays.faces[record + 3] === 1 ? arrays.faces[record + 1]! : 0;
+        uvNodes += arrays.faces[record + HAS_UVS_AT] === 1 ? arrays.faces[record + 1]! : 0;
         triangles += arrays.faces[record + 2]!;
     }
     let samples = 0;
     for (let record = 0; record < arrays.edges.length; record += EDGE_RECORD) {
         samples += arrays.edges[record + 1]!;
     }
-    expectLength("positions", arrays.positions.length, 3 * nodes);
-    expectLength("normals", arrays.normals.length, 3 * nodes);
-    expectLength("uvs", arrays.uvs.length, 2 * uvNodes);
-    expectLength("triangles", arrays.triangles.length, 3 * triangles);
+    expectLength("positions", arrays.positions.length, XYZ * nodes);
+    expectLength("normals", arrays.normals.length, XYZ * nodes);
+    expectLength("uvs", arrays.uvs.length, UV * uvNodes);
+    expectLength("triangles", arrays.triangles.length, TRIANGLE_CORNERS * triangles);
     expectLength("faceCentres", arrays.faceCentres.length, FACE_CENTRE_RECORD * faceCount);
-    expectLength("edgePoints", arrays.edgePoints.length, 3 * samples);
-    expectLength("edgeMiddles", arrays.edgeMiddles.length, 3 * (arrays.edges.length / EDGE_RECORD));
+    expectLength("edgePoints", arrays.edgePoints.length, XYZ * samples);
+    expectLength("edgeMiddles", arrays.edgeMiddles.length, XYZ * (arrays.edges.length / EDGE_RECORD));
 }
 
 function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshContents, layout: FaceLayout<G, A>): DecodedMeshOf<G & FaceFacts & AnalysisOf<A>, A> {
@@ -217,15 +219,15 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
     let adjacent = 0;
     for (let f = 0; f * FACE_RECORD < arrays.faces.length; f++) {
         const record = f * FACE_RECORD;
-        const span: FaceSpan = { node, nodes: arrays.faces[record + 1]!, uvNode, hasUvs: arrays.faces[record + 3] === 1, triangle, triangles: arrays.faces[record + 2]! };
+        const span: FaceSpan = { node, nodes: arrays.faces[record + 1]!, uvNode, hasUvs: arrays.faces[record + HAS_UVS_AT] === 1, triangle, triangles: arrays.faces[record + 2]! };
         const centre = f * FACE_CENTRE_RECORD;
         const hasCentre = arrays.faceCentres[centre] === 1;
         const face: G & FaceFacts & AnalysisOf<A> = {
             faceIndex: arrays.faces[record]!,
             ...layout.geometry(span),
             numberOfTriangles: span.triangles,
-            centerPoint: hasCentre ? point(arrays.faceCentres, centre + CENTRE_POINT_AT) : null,
-            centerNormal: hasCentre ? point(arrays.faceCentres, centre + CENTRE_NORMAL_AT) : null,
+            centerPoint: hasCentre ? pointAt(arrays.faceCentres, centre + CENTRE_POINT_AT) : null,
+            centerNormal: hasCentre ? pointAt(arrays.faceCentres, centre + CENTRE_NORMAL_AT) : null,
         };
         if (contents.metadata) {
             const metadata = arrays.faceMetadata!;
@@ -233,11 +235,11 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
             const at = f * FACE_METADATA_RECORD;
             const count = types[f * FACE_TYPE_RECORD + 1]!;
             face.area = metadata[at]!;
-            face.centerOfMass = point(metadata, at + 1);
+            face.centerOfMass = pointAt(metadata, at + 1);
             face.surfaceType = typeName(SURFACE_TYPE_NAMES, types[f * FACE_TYPE_RECORD]!, "surface");
-            face.tolerance = metadata[at + 4]!;
+            face.tolerance = metadata[at + TOLERANCE_AT]!;
             face.adjacentFaces = numbers(arrays.faceAdjacency!, adjacent, adjacent + count);
-            face.faceUid = metadata[at + 5]!;
+            face.faceUid = metadata[at + FACE_UID_AT]!;
             adjacent += count;
         }
         if (contents.analysis) {
@@ -257,7 +259,7 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
         const samples = arrays.edges[e * EDGE_RECORD + 1]!;
         const edge: Inputs.OCCT.DecomposedEdgeDto = {
             edgeIndex: arrays.edges[e * EDGE_RECORD]!,
-            middlePoint: point(arrays.edgeMiddles, XYZ * e),
+            middlePoint: pointAt(arrays.edgeMiddles, XYZ * e),
             vertexCoord: points(arrays.edgePoints, sample, samples),
         };
         if (contents.metadata) {
@@ -266,11 +268,11 @@ function decodeWith<G extends object, A>(arrays: MeshArrays, contents: MeshConte
             const at = e * EDGE_METADATA_RECORD;
             const count = types[e * EDGE_TYPE_RECORD + 2]!;
             edge.length = metadata[at]!;
-            edge.centerOfMass = point(metadata, at + 1);
+            edge.centerOfMass = pointAt(metadata, at + 1);
             edge.curveType = typeName(CURVE_TYPE_NAMES, types[e * EDGE_TYPE_RECORD]!, "curve");
             edge.degenerated = types[e * EDGE_TYPE_RECORD + 1] === 1;
             edge.incidentFaces = numbers(arrays.edgeIncidence!, incident, incident + count);
-            edge.edgeUid = metadata[at + 4]!;
+            edge.edgeUid = metadata[at + EDGE_UID_AT]!;
             incident += count;
         }
         edgeList.push(edge);
@@ -301,7 +303,7 @@ export function decodeMeshArrays(arrays: MeshArrays, contents: MeshContents = { 
             vertexCoordVec: points(arrays.positions, span.node, span.nodes),
             uvs: span.hasUvs ? numbers(arrays.uvs, UV * span.uvNode, UV * (span.uvNode + span.nodes)) : [],
             normalCoord: numbers(arrays.normals, XYZ * span.node, XYZ * (span.node + span.nodes)),
-            triIndexes: numbers(arrays.triangles, XYZ * span.triangle, XYZ * (span.triangle + span.triangles)),
+            triIndexes: numbers(arrays.triangles, TRIANGLE_CORNERS * span.triangle, TRIANGLE_CORNERS * (span.triangle + span.triangles)),
         }),
         analysis: span => numbers(arrays.analysis!, span.node, span.node + span.nodes),
         unwrapped: coordinates => span => numbers(coordinates, UV * span.node, UV * (span.node + span.nodes)),
@@ -325,7 +327,7 @@ export function decodeMeshBuffers(arrays: MeshArrays, contents: MeshContents = {
             vertexCoord: positions.subarray(XYZ * span.node, XYZ * (span.node + span.nodes)),
             uvs: span.hasUvs ? uvs.subarray(UV * span.uvNode, UV * (span.uvNode + span.nodes)) : uvs.subarray(0, 0),
             normalCoord: normals.subarray(XYZ * span.node, XYZ * (span.node + span.nodes)),
-            triIndexes: triangles.subarray(XYZ * span.triangle, XYZ * (span.triangle + span.triangles)),
+            triIndexes: triangles.subarray(TRIANGLE_CORNERS * span.triangle, TRIANGLE_CORNERS * (span.triangle + span.triangles)),
         }),
         analysis: span => analysis!.subarray(span.node, span.node + span.nodes),
         unwrapped: coordinates => {
@@ -405,15 +407,15 @@ export function meshBuffersFromLists(mesh: Inputs.OCCT.DecomposedMeshDto): Input
  */
 export function decodePolylines(coordinates: Float64Array, counts: Int32Array, swapYZ: boolean): Inputs.Base.Point3[][] {
     const total = counts.reduce((sum, count) => sum + count, 0);
-    if (coordinates.length !== 3 * total) {
-        throw new Error(`the kernel's iso curves disagree with their counts: the points hold ${coordinates.length} numbers where ${3 * total} were described`);
+    if (coordinates.length !== XYZ * total) {
+        throw new Error(`the kernel's iso curves disagree with their counts: the points hold ${coordinates.length} numbers where ${XYZ * total} were described`);
     }
     const polylines = new Array<Inputs.Base.Point3[]>(counts.length);
     let at = 0;
     for (let i = 0; i < counts.length; i++) {
         const polyline = new Array<Inputs.Base.Point3>(counts[i]!);
-        for (let p = 0; p < polyline.length; p++, at += 3) {
-            polyline[p] = swapYZ ? [coordinates[at]!, coordinates[at + 2]!, coordinates[at + 1]!] : point(coordinates, at);
+        for (let p = 0; p < polyline.length; p++, at += XYZ) {
+            polyline[p] = swapYZ ? [coordinates[at]!, coordinates[at + 2]!, coordinates[at + 1]!] : pointAt(coordinates, at);
         }
         polylines[i] = polyline;
     }

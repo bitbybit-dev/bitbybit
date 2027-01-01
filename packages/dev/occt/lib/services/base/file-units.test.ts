@@ -54,6 +54,35 @@ describe("file units", () => {
         expect(units).toEqual([undefined, undefined, undefined, undefined, undefined]);
     });
 
+    it("should be read soon from a STEP file that opens its unit context over and over, or names one long unit in many places", () => {
+        // Arrange
+        const neverClosed = `#1=${"GLOBAL_UNIT_ASSIGNED_CONTEXT((".repeat(12_000)};`;
+        const longUnit = `#1=(${" ".repeat(600_000)}LENGTH_UNIT() SI_UNIT(.MILLI.,.METRE.));`;
+        const manyPlaces = `${longUnit}#2=GLOBAL_UNIT_ASSIGNED_CONTEXT((${"#1,".repeat(40_000)}#1));`;
+        const manyContexts = `${longUnit}${Array.from({ length: 20_000 }, (_, at) => `#${at + 2}=GLOBAL_UNIT_ASSIGNED_CONTEXT((#1));`).join("")}`;
+        const start = performance.now();
+
+        // Act
+        const units = [neverClosed, manyPlaces, manyContexts].map(stepLengthUnit);
+
+        // Assert
+        expect(units).toEqual([undefined, undefined, "mm"]);
+        expect(performance.now() - start).toBeLessThan(3000);
+    });
+
+    it("should be read soon from an IGES file whose global section goes on and never ends", () => {
+        // Arrange
+        const endless = igesOf([...globalWith("2", "2HMM"), ..."1".repeat(1_500_000)], "");
+        const start = performance.now();
+
+        // Act
+        const unit = igesLengthUnit(endless);
+
+        // Assert
+        expect(unit).toBe("mm");
+        expect(performance.now() - start).toBeLessThan(3000);
+    });
+
     it("should read the unit flag of an IGES global section, past a delimiter inside a Hollerith string", () => {
         // Act
         const units = [["1", "4HINCH"], ["2", "2HMM"], ["10", "2HCM"], ["6", "1HM"], ["3", "4HINCH"], ["3", "2HMM"]].map(([flag, name]) => igesLengthUnit(igesOf(globalWith(flag!, name!))));

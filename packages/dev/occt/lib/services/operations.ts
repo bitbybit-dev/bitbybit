@@ -1,4 +1,4 @@
-import type { BitbybitOcctModule, BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipe, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid, BRepOffsetAPI_ThruSections, BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol, TopoDS_Compound, TopoDS_Edge, TopoDS_Face, TopoDS_Shape, TopoDS_Wire } from "../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type { BitbybitOcctModule, BRepOffsetAPI_MakeOffsetShape, BRepOffsetAPI_MakePipeShell, BRepOffsetAPI_MakeThickSolid, BRepOffsetAPI_ThruSections, BRepPrimAPI_MakePrism, BRepPrimAPI_MakeRevol, TopoDS_Compound, TopoDS_Edge, TopoDS_Face, TopoDS_Shape, TopoDS_Wire } from "../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type { OccHelper } from "../occ-helper";
 import * as Inputs from "../api/inputs";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
@@ -6,10 +6,15 @@ import type * as Resolved from "../api/resolved-inputs";
 import type * as Models from "../api/models";
 import { numbersOfFrames } from "./base/frames";
 import { viewOntoGround } from "./base/file-axes";
+import { extrudedUntilShape } from "./base/extrude-until-shape";
+import { sweptFilled, untold } from "./base/filled-profiles";
+import type { SweepLoops, Swept } from "./base/filled-profiles-types";
+import { someFilled } from "./base/profile-reading";
 import { eachShape, keptBehind, sliceAlongFrames, splitAlongFrame } from "./base/frame-cuts";
 import { withHistories, withHistory } from "./base/history";
+import type { HistoryOf } from "./base/swept-pipes-types";
 import { released, releasedOnError } from "./base/release";
-import { checkedChoice, checkedFlag, checkedFrame, checkedFrames, checkedNumber, checkedNumberList, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedChoice, checkedFlag, checkedFrame, checkedFrames, checkedNumber, checkedNumberList, checkedUnitDirection, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape, checkedShapes } from "./base/input-checks";
 import { hatchedSectionOf } from "./base/hatched-sections";
 import { withKernelErrorsRead, withKernelRefusals } from "./base/kernel-refusals";
@@ -42,13 +47,12 @@ export class OCCTOperations {
     }
 
     /**
-     * Builds a surface through a series of wires, like skin stretched over ribs: each wire is one
-     * section and the surface passes through them in list order.
+     * Builds a surface through wires, edges or faces in list order, like skin stretched over ribs.
      *
-     * Edges are accepted as single-edge wires. With `makeSolid` true and closed sections the result
-     * is capped into a solid; otherwise it is a shell. Sections match up best with equal edge
-     * counts.
-     * @param inputs - The section wires or edges, in order, and whether to make a solid
+     * With `makeSolid` true, closed sections are capped into a solid; otherwise the result is a
+     * shell. Wires of equal edge counts join corner to corner as drawn. Flat faces are lined up and
+     * keep their holes, paired by where they lie.
+     * @param inputs - The section wires, edges or faces, in order, and whether to make a solid
      * @returns The lofted shell or solid
      * @group lofts
      * @shortname loft
@@ -60,16 +64,16 @@ export class OCCTOperations {
      * const vase = await bitbybit.occt.operations.loft({ shapes: [bottom, upper], makeSolid: true });
      * ```
      */
-    loft(inputs: Inputs.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>): TopoDS_Shape {
-        const resolved = resolveDto(Inputs.OCCT.LoftDto, inputs) as Resolved.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>;
-        return this.och.operationsService.loft(resolved);
+    loft(inputs: Inputs.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>): TopoDS_Shape {
+        const resolved = resolveDto(Inputs.OCCT.LoftDto, inputs) as Resolved.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>;
+        return someFilled(this.och, resolved.shapes) ? this.loftWithHistory(resolved).shape : this.och.operationsService.loft(resolved);
     }
 
     /**
      * Lofts as `loft` does, and reports one history per section: `facesFromEdges` holds the skin
      * along each section edge, the first section's `firstFaces` and the last's `lastFaces` the caps
      * of a solid.
-     * @param inputs - The section wires or edges and whether to make a solid
+     * @param inputs - The section wires, edges or faces and whether to make a solid
      * @returns The lofted shell or solid and one history per section
      * @group lofts
      * @shortname loft with history
@@ -80,10 +84,11 @@ export class OCCTOperations {
      * const bottomCap = histories[0].firstFaces;
      * ```
      */
-    loftWithHistory(inputs: Inputs.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
-        const resolved = resolveDto(Inputs.OCCT.LoftDto, inputs) as Resolved.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>;
-        checkedShapes(resolved.shapes);
-        return withHistories((maker: BRepOffsetAPI_ThruSections, result: TopoDS_Shape, sections: TopoDS_Wire[]) => this.och.occ.HistoryOfLoft(maker, sections, result), read => this.och.operationsService.loft(resolved, read), resolved.shapes);
+    loftWithHistory(inputs: Inputs.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+        const resolved = resolveDto(Inputs.OCCT.LoftDto, inputs) as Resolved.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>;
+        return someFilled(this.och, resolved.shapes)
+            ? sweptFilled(this.och, resolved.shapes, { sweep: shapes => this.lofted({ shapes, makeSolid: resolved.makeSolid }, true), cutsHoles: resolved.makeSolid, pairing: "byPlace" })
+            : this.lofted(resolved, false);
     }
 
     /**
@@ -520,6 +525,36 @@ export class OCCTOperations {
     }
 
     /**
+     * Sweeps a flat profile straight to a face or a body, its end cut to the slope or curve it meets.
+     *
+     * A face goes on past its edges; a body stops the profile where its faces cover all of it. What is
+     * not stopped all over is refused, unless `skipUnstopped` is set. Experimental: what it accepts may
+     * still change.
+     * @param inputs - The profile, the face or body to end at, the way to go, and whether to leave out what is not stopped all over
+     * @returns The extruded solid, or a compound when there are several
+     * @group extrusions
+     * @shortname extrude until
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const roof = await bitbybit.occt.shapes.solid.createBox({ width: 20, length: 20, height: 2, center: [0, 15, 0] });
+     * const tilted = await bitbybit.occt.transforms.rotate({ shape: roof, axis: [1, 0, 0], angle: 20 });
+     * const foot = await bitbybit.occt.shapes.face.createCircleFace({ radius: 2, center: [0, 0, 0], direction: [0, 1, 0] });
+     * const column = await bitbybit.occt.operations.extrudeUntil({ shape: foot, until: tilted });
+     * ```
+     */
+    extrudeUntil(inputs: Inputs.OCCT.ExtrudeUntilDto<TopoDS_Shape>): TopoDS_Shape {
+        const resolved = resolveDto(Inputs.OCCT.ExtrudeUntilDto, inputs) as Resolved.OCCT.ExtrudeUntilDto<TopoDS_Shape>;
+        return extrudedUntilShape(this.och, {
+            shape: checkedShape(resolved.shape),
+            until: checkedShape(resolved.until, "until"),
+            direction: resolved.direction === undefined ? undefined : checkedUnitDirection(resolved.direction, "direction"),
+            skipUnstopped: checkedFlag(resolved.skipUnstopped, "skipUnstopped"),
+        });
+    }
+
+    /**
      * Cuts a shape into pieces with other shapes, the way a knife splits a loaf, without removing
      * any material.
      *
@@ -657,8 +692,9 @@ export class OCCTOperations {
     /**
      * Sweeps one or more profile shapes along a path wire and closes the result into a solid.
      *
-     * The profiles should be placed on the path; with several profiles the sweep blends from one to
-     * the next along the way. An edge profile is swept as a one-edge wire.
+     * Place the profiles on the path; the sweep blends from one to the next. A flat face keeps its
+     * holes, so a ring becomes a tube; several faces pair theirs in list order. Sharp corners are
+     * mitred, in a blend too.
      * @param inputs - The path wire and the profile shapes placed on it
      * @returns The swept solid
      * @group pipeing
@@ -670,7 +706,10 @@ export class OCCTOperations {
      * ```
      */
     pipe(inputs: Inputs.OCCT.ShapeShapesDto<TopoDS_Wire, TopoDS_Shape>): TopoDS_Shape {
-        return this.och.operationsService.pipe(inputs);
+        checkedShape(inputs.shape);
+        return someFilled(this.och, inputs.shapes)
+            ? this.facesPiped(inputs, shapes => untold(this.och, this.och.operationsService.pipe({ shape: inputs.shape, shapes }, undefined, inputs.shapes), shapes)).shape
+            : this.och.operationsService.pipe(inputs);
     }
 
     /**
@@ -689,16 +728,18 @@ export class OCCTOperations {
      * ```
      */
     pipeWithHistory(inputs: Inputs.OCCT.ShapeShapesDto<TopoDS_Wire, TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
-        checkedShapes(inputs.shapes);
-        return withHistories((maker: BRepOffsetAPI_MakePipeShell, result: TopoDS_Shape) => inputs.shapes.map(profile => this.och.occ.HistoryOfPipeShell(maker, profile, result)), read => this.och.operationsService.pipe(inputs, read), [inputs.shape, ...inputs.shapes]);
+        checkedShape(inputs.shape);
+        return someFilled(this.och, inputs.shapes)
+            ? this.facesPiped(inputs, shapes => this.piped({ shape: inputs.shape, shapes }, inputs.shapes))
+            : this.piped(inputs);
     }
 
     /**
      * Sweeps a regular polygon along a wire, giving a bar with `nrCorners` flat sides, from 3 to 1000.
      *
-     * The polygon of `radius` starts perpendicular to the wire. `makeSolid` gives a solid instead of
-     * a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An invalid
-     * bar is refused; on a nearly straight path, use the discrete trihedron.
+     * The polygon starts across the wire; sharp corners are mitred. `makeSolid` gives a solid instead
+     * of a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An
+     * invalid bar is refused; if nearly straight, try the discrete trihedron.
      * @param inputs - The path wire, the polygon radius and corner count, and the sweep options
      * @returns The swept solid or shell
      * @group pipeing
@@ -739,7 +780,7 @@ export class OCCTOperations {
     pipePolylineWireNGonWithHistory(inputs: Inputs.OCCT.PipePolygonWireNGonDto<TopoDS_Wire>): Models.OCCT.ShapeWithHistory<TopoDS_Shape> {
         const resolved = resolveDto(Inputs.OCCT.PipePolygonWireNGonDto, inputs) as Resolved.OCCT.PipePolygonWireNGonDto<TopoDS_Wire>;
         checkedShape(resolved.shape);
-        return withHistory((maker: BRepOffsetAPI_MakePipe, result: TopoDS_Shape) => this.och.occ.HistoryOfPipe(maker, resolved.shape, result), read => this.och.operationsService.pipePolylineWireNGon(resolved, read), [resolved.shape]);
+        return withHistory((historyOf: HistoryOf) => historyOf(resolved.shape), read => this.och.operationsService.pipePolylineWireNGon(resolved, read), [resolved.shape]);
     }
 
     /**
@@ -769,9 +810,9 @@ export class OCCTOperations {
     /**
      * Sweeps a circle along a wire, giving a round tube of the given radius that follows the path.
      *
-     * `makeSolid` gives a solid instead of a shell. Along smoothly joined lines and arcs the tube is
-     * exact; `bendRadius` bends a polyline's corners into such arcs first. Elsewhere `trihedronEnum`
-     * and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
+     * `makeSolid` gives a solid instead of a shell. Along lines and arcs the tube is exact, with sharp
+     * corners mitred; `bendRadius` bends the corners into arcs first. Elsewhere
+     * `trihedronEnum` and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
      * @param inputs - The path wire, the radius and the sweep options
      * @returns The tube as a solid or shell
      * @group pipeing
@@ -848,9 +889,9 @@ export class OCCTOperations {
     /**
      * Sweeps a profile along a spine while scaling it, such as a tube that widens toward one end.
      *
-     * `params` are places along the spine from 0 to 1, each scaled by the entry of `scales` at the
-     * same position; between them the scale changes smoothly. Place the profile across the start of
-     * the spine; `makeSolid` needs it closed.
+     * `params` are places along the spine from 0 to 1, each scaled by its entry in `scales`. Place the
+     * profile across the start of the spine; `makeSolid` needs it closed. Round the spine's sharp
+     * corners: the pipe thins past them.
      * @param inputs - The spine, the profile, the places and their scales, and whether to make a solid
      * @returns The swept solid or shell
      * @group pipeing
@@ -1468,6 +1509,22 @@ export class OCCTOperations {
             hiddenOutline: this.ontoGround(drawing.hiddenOutline),
             hiddenSmooth: this.ontoGround(drawing.hiddenSmooth),
         };
+    }
+
+    private lofted(inputs: Resolved.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>, linesUp: boolean): Swept {
+        return withHistories((maker: BRepOffsetAPI_ThruSections, result: TopoDS_Shape, sections: TopoDS_Wire[]) => this.och.occ.HistoryOfLoft(maker, sections, result), read => this.och.operationsService.loft(inputs, read, linesUp), inputs.shapes);
+    }
+
+    private piped({ shape, shapes }: Inputs.OCCT.ShapeShapesDto<TopoDS_Wire, TopoDS_Shape>, placings?: readonly TopoDS_Shape[]): Swept {
+        return withHistories(
+            (historyOf: HistoryOf) => shapes.map(historyOf),
+            read => this.och.operationsService.pipe({ shape, shapes }, read, placings),
+            [shape, ...shapes],
+        );
+    }
+
+    private facesPiped({ shapes }: Inputs.OCCT.ShapeShapesDto<TopoDS_Wire, TopoDS_Shape>, sweep: SweepLoops): Swept {
+        return sweptFilled(this.och, shapes, { sweep, cutsHoles: true, pairing: "inOrder" });
     }
 
     private viewDrawn<T>(inputs: Resolved.OCCT.HiddenLinesDto<TopoDS_Shape>, draw: (shape: TopoDS_Shape, view: number[], focus: number, precision: number) => T): T {

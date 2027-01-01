@@ -4,24 +4,13 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
+import { vectorAt } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { checkedShape } from "../base/input-checks";
+import { SURFACE_TYPES } from "../base/surface-types";
 import { OCCTAnalysisCurves } from "./curves";
 import { OCCTAnalysisSurfaces } from "./surfaces";
 import { OCCTAnalysisMeasure } from "./measure";
 import { OCCTAnalysisClashes } from "./clashes";
-
-const SURFACE_TYPES_BY_KERNEL_VALUE: readonly Inputs.OCCT.surfaceTypeEnum[] = [
-    Inputs.OCCT.surfaceTypeEnum.plane,
-    Inputs.OCCT.surfaceTypeEnum.cylinder,
-    Inputs.OCCT.surfaceTypeEnum.cone,
-    Inputs.OCCT.surfaceTypeEnum.sphere,
-    Inputs.OCCT.surfaceTypeEnum.torus,
-    Inputs.OCCT.surfaceTypeEnum.bezier,
-    Inputs.OCCT.surfaceTypeEnum.bspline,
-    Inputs.OCCT.surfaceTypeEnum.revolution,
-    Inputs.OCCT.surfaceTypeEnum.extrusion,
-    Inputs.OCCT.surfaceTypeEnum.offset,
-];
 
 const CURVE_TYPES_BY_KERNEL_VALUE: readonly Inputs.OCCT.curveTypeEnum[] = [
     Inputs.OCCT.curveTypeEnum.line,
@@ -33,9 +22,6 @@ const CURVE_TYPES_BY_KERNEL_VALUE: readonly Inputs.OCCT.curveTypeEnum[] = [
     Inputs.OCCT.curveTypeEnum.bspline,
     Inputs.OCCT.curveTypeEnum.offset,
 ];
-
-const tripleAt = (values: Float64Array, index: number): [number, number, number] =>
-    [values[3 * index]!, values[3 * index + 1]!, values[3 * index + 2]!];
 
 /**
  * Questions asked of OpenCascade shapes, answered with points, numbers and index lists rather than
@@ -82,19 +68,19 @@ export class OCCTAnalysis {
         const read = this.occ.ShapeSignatures(checkedShape(resolved.shape));
         const faces = Array.from(read.faceTypes, (type, index): Models.OCCT.FaceSignature => ({
             index,
-            type: SURFACE_TYPES_BY_KERNEL_VALUE[type] ?? Inputs.OCCT.surfaceTypeEnum.other,
+            type: SURFACE_TYPES[type] ?? Inputs.OCCT.surfaceTypeEnum.other,
             area: read.faceAreas[index]!,
-            centre: tripleAt(read.faceCentres, index),
-            normal: tripleAt(read.faceNormals, index),
-            box: { min: tripleAt(read.faceBoxes, 2 * index), max: tripleAt(read.faceBoxes, 2 * index + 1) },
+            centre: vectorAt(read.faceCentres, index),
+            normal: vectorAt(read.faceNormals, index),
+            box: { min: vectorAt(read.faceBoxes, 2 * index), max: vectorAt(read.faceBoxes, 2 * index + 1) },
         }));
         const edges = Array.from(read.edgeTypes, (type, index): Models.OCCT.EdgeSignature => ({
             index,
             type: CURVE_TYPES_BY_KERNEL_VALUE[type] ?? Inputs.OCCT.curveTypeEnum.other,
             isDegenerate: type === -1,
             length: read.edgeLengths[index]!,
-            midpoint: tripleAt(read.edgeMidpoints, index),
-            tangent: tripleAt(read.edgeTangents, index),
+            midpoint: vectorAt(read.edgeMidpoints, index),
+            tangent: vectorAt(read.edgeTangents, index),
         }));
         return { faces, edges };
     }

@@ -582,7 +582,7 @@ describe("the call shape every OCCT operation goes through", () => {
 
             // Assert
             const hashes = [...(pieces.result as { hash: number }[]), (twice.result as { first: { hash: number } }).first].map(reference => reference.hash);
-            expect(hashes.map(hash => cacheHelper.answersOf(hash))).toEqual([2, 2, 1]);
+            expect(hashes.map(hash => cacheHelper.answers.of(hash))).toEqual([2, 2, 1]);
         });
 
         it("should not count an answer that could not be posted, so the shapes it carried count only the answers that reached the caller", () => {
@@ -599,7 +599,7 @@ describe("the call shape every OCCT operation goes through", () => {
 
             // Assert
             expect(kernelCalls).toHaveLength(1);
-            expect((pieces.result as { hash: number }[]).map(reference => cacheHelper.answersOf(reference.hash))).toEqual([1, 1]);
+            expect((pieces.result as { hash: number }[]).map(reference => cacheHelper.answers.of(reference.hash))).toEqual([1, 1]);
         });
 
         it("should answer a cached 0 as 0 without running the kernel again", () => {

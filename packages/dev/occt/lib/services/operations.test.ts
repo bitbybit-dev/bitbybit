@@ -2267,17 +2267,17 @@ describe("OCCT operations unit tests", () => {
         });
 
         describe("pipePolylineWireNGon", () => {
-            const path = (): TopoDS_Wire => wire.createLineWire({ start: [0, 0, 0], end: [0, 10, 0] });
+            const straight = (): TopoDS_Wire => wire.createLineWire({ start: [0, 0, 0], end: [0, 10, 0] });
+            const bent = (): TopoDS_Wire => wire.createWireFromEdge({ shape: edge.arcThroughThreePoints({ start: [0, 0, 0], middle: [3, 7, 0], end: [10, 10, 0] }) });
             const barParts = (): Returning[] => [
-                vi.spyOn(occHelper.shapeGettersService, "getEdge"),
                 vi.spyOn(occHelper.wiresService, "createNGonWire"),
                 vi.spyOn(occHelper.wiresService, "reversedWire"),
                 vi.spyOn(occHelper.facesService, "createFaceFromWire"),
             ];
-            const bar = (makeSolid: boolean): Resolved.OCCT.PipePolygonWireNGonDto<TopoDS_Wire> =>
-                ({ shape: path(), radius: 0.5, nrCorners: 6, makeSolid, forceApproxC1: false, trihedronEnum: Inputs.OCCT.geomFillTrihedronEnum.isCorrectedFrenet });
+            const bar = (makeSolid: boolean, shape = bent()): Resolved.OCCT.PipePolygonWireNGonDto<TopoDS_Wire> =>
+                ({ shape, radius: 0.5, nrCorners: 6, makeSolid, forceApproxC1: false, trihedronEnum: Inputs.OCCT.geomFillTrihedronEnum.isCorrectedFrenet });
 
-            it.each([[true, 4], [false, 3]])("should release the edge, the n-gon, its reversal, its face and the maker once the bar is built (solid %s)", (makeSolid, parts) => {
+            it.each([[true, 3], [false, 2]])("should release the n-gon, its reversal, its face and the maker once a bar along a bend is built (solid %s)", (makeSolid, parts) => {
                 // Arrange
                 const made = barParts();
                 const inputs = bar(makeSolid);
@@ -2306,8 +2306,24 @@ describe("OCCT operations unit tests", () => {
 
                 // Assert
                 expect(run.thrown).toBe(failingRead);
-                expect([returnedBy(...made).length, run.made.length]).toEqual([4, 2]);
+                expect([returnedBy(...made).length, run.made.length]).toEqual([3, 2]);
                 expect(alive([...returnedBy(...made), ...run.made])).toEqual([]);
+            });
+
+            it("should release everything it made, and pass the error on, when reading the history of a bar along straight pieces fails", () => {
+                // Arrange
+                const made = barParts();
+                const mitred = vi.spyOn(occt, "PipeMitred");
+
+                // Act
+                const thrown = thrownBy(() => occHelper.operationsService.pipePolylineWireNGon(bar(true, straight()), readThatFails));
+
+                // Assert
+                const swept = mitred.mock.results.map(({ value }) => (value as { shape: TopoDS_Shape }).shape);
+                mitred.mockRestore();
+                expect(thrown).toBe(failingRead);
+                expect([returnedBy(...made).length, swept.length]).toEqual([3, 1]);
+                expect(alive([...returnedBy(...made), ...swept])).toEqual([]);
             });
         });
     });
@@ -2375,6 +2391,14 @@ describe("OCCT operations unit tests", () => {
 
                 // Assert
                 expect(refused).toEqual(expect.objectContaining({ name: "InputError", property: "shape", message: "`shape` is a solid, and a pipe follows a wire." }));
+            });
+
+            it(`should refuse ${method} with no profile as an input error naming the list`, () => {
+                // Act
+                const refused = refusalOf(() => sweep(upright(), []));
+
+                // Assert
+                expect(refused).toEqual(expect.objectContaining({ name: "InputError", property: "shapes", message: "`shapes` is empty, so there is nothing to sweep along `shape`." }));
             });
 
             it(`should sweep with ${method} along a wire handed as a plain shape as it sweeps along the wire`, () => {

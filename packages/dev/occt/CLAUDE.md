@@ -29,9 +29,9 @@ on disk. Publishing a kernel uploads it as a release asset of the bitbybit-asset
 fills in the manifest's url; until then the entry has none, and a fetch anywhere but the building
 machine stops and names the file.
 
-Its only internal dependency is `@bitbybit-dev/base`, so it is built second, right after `base`.
-`@bitbybit-dev/occt-worker` wraps it for off-main-thread use and is what applications normally
-consume. A new feature family goes under `parts`, `fabrication` or `patterns`, never a new top-level branch (ARCHITECTURE.md, "Where a feature family goes").
+It depends on `@bitbybit-dev/base` and, for the joints of designs, on `@bitbybit-dev/simulation`: import
+its `mechanisms` by path, so of the robots and tools the worker carries only the input classes. `@bitbybit-dev/occt-worker` wraps it for
+off-main-thread use and is what applications normally consume. A new feature family goes under `parts`, `fabrication` or `patterns`, never a new top-level branch (ARCHITECTURE.md, "Where a feature family goes").
 
 Suites here are kernel-heavy: keep the `NODE_OPTIONS` the scripts already set, or failures look
 like test bugs rather than an exhausted heap.
@@ -63,10 +63,10 @@ bytes a call it may grow by in any window, and a listed case whose worst window 
 that no longer grows, or that no case is named after fails it too. `heap/heap-verdict.ts` holds the
 rule and its message, and `heap/heap-verdict.test.ts`, which `npm run heap` runs first, pins both. A
 kernel without that counter (the multithreaded one answers -1) is measured by its heap size, which
-only a large leak moves, so it never calls a listed case stale. Two design sessions build a
-document with edits and free only what each build returns, as a caller does: 50 edits that reuse the
-design cache, and 120 that each make new outcomes, more than the cache holds, so its trimming runs; both
-must come back to their starting heap once the caches are released. It runs outside `npm test`
+only a large leak moves, so it never calls a listed case stale. Three design sessions free only what
+a caller does: 50 edits of a document that reuse the design cache, 120 that each make new outcomes, more
+than it holds, so its trimming runs, and 40 imports of parts with histories; each must come back to its
+starting heap once the caches are released. It runs outside `npm test`
 (`heap/vitest.config.ts`). `HEAP_KERNEL=<folder>`, `HEAP_CALLS`, `HEAP_THRESHOLD`, `HEAP_CASES=<part of a
 name>`, `HEAP_OUT` and `HEAP_REPORT_ONLY=1` work as the bench's variables do. `kernel-heap.test.ts` and
 `kernel-exceptions.test.ts` pin the leaks it found, each in a few lines.
@@ -144,16 +144,17 @@ An invalid result
 of a plausible volume inside that box still comes back without an error, since callers such as the design shell
 repair or judge it themselves, and `shapeFix.isValid` finds it. The kernel catches
 two such kinds itself: a boolean of solids whose result is not valid, or whose volume no such boolean
-can have, is rebuilt from OCCT's split cells and refused as `occt.boolean.inconsistent` when that fails
+can have, is built another way and refused as `occt.boolean.inconsistent` when that fails
 too; and a round pipe whose path bends tighter than its radius is refused as `occt.pipe.tooTight`
 (along lines and arcs that pipe is exact, cylinders and tori). A boolean the kernel keeps although
-it is not valid, because no rebuild was valid either, comes back with its shape and the alert
-`BitbybitBool_AlertInvalidResultKept`: the booleans service tags that shape (`isKeptNotValid`), and a
-design build says so on the feature's report line, from the cache too. `pipe` (and the thread
-cutter's sweep) refuses a solid that came out inside out as `occt.pipe.insideOut`: OCCT places a
-profile lying off the path at the far end when the path comes back to the profile's plane, and only
-the volume's sign tells, since the solid is valid. A profile standing along its path (its plane holding the path's direction where it
-sits) caps into a solid of volume 0, which `pipe` refuses as `occt.pipe.alongPath`.
+it is not valid, because no rebuild was valid either, comes back with its shape and an
+alert: the booleans service tags that shape (`isKeptNotValid`), and a
+design build says so on the feature's report line, from the cache too. `pipe` (and the thread cutter's sweep) refuses a solid
+that came out inside out as `occt.pipe.insideOut`, and a profile standing along its path, which sweeps no volume, as
+`occt.pipe.alongPath`. A pipe keeps its full thickness around corners; only `pipeWithScaling` still thins past one. How a
+path is swept is chosen in `pipe-corners.ts`. An outline that bounds no face comes back as walls. What cannot be swept
+soundly is refused: `occt.pipe.pieceTooShort` where a piece is too short for its corners, `occt.pipe.tinyCorners` where
+short pieces turn slightly, `occt.pipe.brokenCorner` otherwise. Lofted faces keep their holes, paired by place.
 
 Two behaviours are stable and surprising, so assume the opposite at your peril:
 
@@ -197,4 +198,3 @@ backslashes); names travel escaped on the way back.
 `[0-9 + - * / . ( ) space]` and only then handed to a small arithmetic parser; anything else is treated
 as plain text. `eval` and `Function` are deliberately absent from this path, because these expressions
 arrive in user-authored scripts.
-

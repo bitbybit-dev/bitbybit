@@ -10,6 +10,7 @@ import type { TransformsService } from "./transforms.service";
 import type { ConverterService } from "./converter.service";
 import type { EnumService } from "./enum.service";
 import { TextWiresDataDto, ObjectDefinition } from "../../api/models/bucket";
+import type * as Models from "../../api/models";
 import type { OperationsService } from "./operations.service";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
@@ -22,8 +23,18 @@ import { kernelObjects, release, released, releasedOnError } from "./release";
 import { length3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { readKernelException } from "../../kernel-exception";
 import { withKernelErrorsRead } from "./kernel-refusals";
+import { KERNEL_MAX_SPLINE_DEGREE } from "./dxf-loader.constants";
+import { HALF_HEART, SKIRT_TUCK_SHARE } from "./wire-outlines.constants";
+import type { ParameterRange, SplitLocation } from "./wires-types";
 
 const SAME_POINT_TOLERANCE = 1e-5;
+const REPEATED_POINT_TOLERANCE = 1e-7;
+const INTERPOLATION_TOLERANCE = 1e-7;
+const CUBIC = 3;
+const LEAST_FITTED_DEGREE = 3;
+const MOST_FITTED_DEGREE = 8;
+const FITTED_TOLERANCE = 1e-3;
+const MIDDLE = 0.5;
 
 export class WiresService {
 
@@ -98,7 +109,7 @@ export class WiresService {
         }
     }
 
-    createChristmasTreeWire(inputs: Resolved.OCCT.ChristmasTreeDto) {
+    createChristmasTreeWire(inputs: Resolved.OCCT.ChristmasTreeDto): TopoDS_Wire {
         const pointsAlong = (end: number): Base.Point3[] => {
             const frame = this.createLineWire({ start: [end, 0, 0], end: [0, inputs.height, 0] });
             return released([frame], () => this.divideWireByEqualDistanceToPoints({
@@ -124,7 +135,7 @@ export class WiresService {
             if (index === 0) {
                 halfShapeTreePts.push(ptOnOuter);
             } else if (index !== 0 && index < pointsOnOuter.length - 1) {
-                halfShapeTreePts.push([pt[0], ptOnOuter[1] + ((inputs.height / inputs.nrSkirts) * 0.1), pt[2]]);
+                halfShapeTreePts.push([pt[0], ptOnOuter[1] + ((inputs.height / inputs.nrSkirts) * SKIRT_TUCK_SHARE), pt[2]]);
                 halfShapeTreePts.push(ptOnOuter);
             } else {
                 halfShapeTreePts.push(pt);
@@ -143,29 +154,21 @@ export class WiresService {
         return this.createPolylineWire({ points: this.transformsService.placePoints(outline, inputs.rotation, inputs.direction, inputs.origin) });
     }
 
-    createStarWire(inputs: Resolved.OCCT.StarDto) {
+    createStarWire(inputs: Resolved.OCCT.StarDto): TopoDS_Wire {
         const lines = this.shapesHelperService.starLines(inputs.innerRadius, inputs.outerRadius, inputs.numRays, inputs.half, inputs.offsetOuterEdges);
         return this.wireAlongLines(lines, !inputs.half, inputs.direction, inputs.center, "star");
     }
 
-    createParallelogramWire(inputs: Resolved.OCCT.ParallelogramDto) {
+    createParallelogramWire(inputs: Resolved.OCCT.ParallelogramDto): TopoDS_Wire {
         const lines = this.shapesHelperService.parallelogram(inputs.width, inputs.height, inputs.angle, inputs.aroundCenter);
         return this.wireAlongLines(lines, true, inputs.direction, inputs.center, "parallelogram");
     }
 
-    createHeartWire(inputs: Resolved.OCCT.Heart2DDto) {
+    createHeartWire(inputs: Resolved.OCCT.Heart2DDto): TopoDS_Shape {
         const sizeOfBox = inputs.sizeApprox;
         const halfSize = sizeOfBox / 2;
 
-        const points1: Inputs.Base.Point3[] = [
-            [0, 0, halfSize * 0.7],
-            [halfSize / 6, 0, halfSize * 0.9],
-            [halfSize / 2, 0, halfSize],
-            [halfSize * 0.75, 0, halfSize * 0.9],
-            [halfSize, 0, halfSize / 4],
-            [halfSize / 2, 0, -halfSize / 2],
-            [0, 0, -halfSize],
-        ];
+        const points1 = HALF_HEART.map(([x, z]): Inputs.Base.Point3 => [halfSize * x, 0, halfSize * z]);
 
         const points2: Inputs.Base.Point3[] = points1.map(p => [-p[0], p[1], p[2]]);
 
@@ -188,12 +191,12 @@ export class WiresService {
         return aligned;
     }
 
-    createNGonWire(inputs: Resolved.OCCT.NGonWireDto) {
+    createNGonWire(inputs: Resolved.OCCT.NGonWireDto): TopoDS_Wire {
         const lines = this.shapesHelperService.ngon(inputs.nrCorners, inputs.radius, [0, 0]);
         return this.wireAlongLines(lines, true, inputs.direction, inputs.center, "polygon");
     }
 
-    createLPolygonWire(inputs: Resolved.OCCT.LPolygonDto) {
+    createLPolygonWire(inputs: Resolved.OCCT.LPolygonDto): TopoDS_Wire {
         let points: Base.Point3[];
         switch (inputs.align) {
         case Inputs.OCCT.directionEnum.outside:
@@ -211,7 +214,7 @@ export class WiresService {
         return this.createPolygonWire({ points: this.transformsService.placePoints(points, inputs.rotation, inputs.direction, inputs.center) });
     }
 
-    createIBeamProfileWire(inputs: Resolved.OCCT.IBeamProfileDto) {
+    createIBeamProfileWire(inputs: Resolved.OCCT.IBeamProfileDto): TopoDS_Wire {
         const points = this.shapesHelperService.beamIProfile(
             inputs.width,
             inputs.height,
@@ -222,7 +225,7 @@ export class WiresService {
         return this.createPolygonWire({ points: this.transformsService.placePoints(points, inputs.rotation, inputs.direction, inputs.center) });
     }
 
-    createHBeamProfileWire(inputs: Resolved.OCCT.HBeamProfileDto) {
+    createHBeamProfileWire(inputs: Resolved.OCCT.HBeamProfileDto): TopoDS_Wire {
         const points = this.shapesHelperService.beamHProfile(
             inputs.width,
             inputs.height,
@@ -233,7 +236,7 @@ export class WiresService {
         return this.createPolygonWire({ points: this.transformsService.placePoints(points, inputs.rotation, inputs.direction, inputs.center) });
     }
 
-    createTBeamProfileWire(inputs: Resolved.OCCT.TBeamProfileDto) {
+    createTBeamProfileWire(inputs: Resolved.OCCT.TBeamProfileDto): TopoDS_Wire {
         const points = this.shapesHelperService.beamTProfile(
             inputs.width,
             inputs.height,
@@ -244,7 +247,7 @@ export class WiresService {
         return this.createPolygonWire({ points: this.transformsService.placePoints(points, inputs.rotation, inputs.direction, inputs.center) });
     }
 
-    createUBeamProfileWire(inputs: Resolved.OCCT.UBeamProfileDto) {
+    createUBeamProfileWire(inputs: Resolved.OCCT.UBeamProfileDto): TopoDS_Wire {
         const points = this.shapesHelperService.beamUProfile(
             inputs.width,
             inputs.height,
@@ -294,7 +297,7 @@ export class WiresService {
     }
 
     private samePoint(first: Inputs.Base.Point3, second: Inputs.Base.Point3): boolean {
-        return length3(subtract3(first, second)) <= 1e-7;
+        return length3(subtract3(first, second)) <= REPEATED_POINT_TOLERANCE;
     }
 
     private checkedControlPoints(points: unknown, controlPoints: number): void {
@@ -540,7 +543,7 @@ export class WiresService {
                 return [];
             }
 
-            const splitLocations: { edgeIndex: number; parameter: number }[] = [];
+            const splitLocations: SplitLocation[] = [];
 
             const firstEdge = edges[0]!;
             splitLocations.push({ edgeIndex: 0, parameter: this.edgeParameterRange(firstEdge).first });
@@ -650,7 +653,7 @@ export class WiresService {
         }
     }
 
-    createWireFromTwoCirclesTan(inputs: Resolved.OCCT.WireFromTwoCirclesTanDto<TopoDS_Wire>) {
+    createWireFromTwoCirclesTan(inputs: Resolved.OCCT.WireFromTwoCirclesTanDto<TopoDS_Wire>): TopoDS_Wire {
         const circleEdge1 = this.shapeGettersService.getEdges({ shape: inputs.circle1 });
         const circleEdge2 = this.shapeGettersService.getEdges({ shape: inputs.circle2 });
         const walked = [...circleEdge1, ...circleEdge2].filter(edge => edge !== inputs.circle1 && edge !== inputs.circle2);
@@ -678,7 +681,7 @@ export class WiresService {
     }
 
 
-    createZigZagBetweenTwoWires(inputs: Resolved.OCCT.ZigZagBetweenTwoWiresDto<TopoDS_Wire>) {
+    createZigZagBetweenTwoWires(inputs: Resolved.OCCT.ZigZagBetweenTwoWiresDto<TopoDS_Wire>): TopoDS_Wire {
         const wire1 = inputs.wire1;
         const wire2 = inputs.wire2;
 
@@ -794,7 +797,7 @@ export class WiresService {
     private createWireFromPointsByType(points: Base.Point3[], wireType?: Inputs.OCCT.wireFromPointsTypeEnum, closed?: boolean, tolerance?: number): TopoDS_Wire {
         const isClosed = closed ?? false;
         if (wireType === Inputs.OCCT.wireFromPointsTypeEnum.interpolated) {
-            return this.interpolatePoints({ points, periodic: isClosed, tolerance: tolerance ?? 1e-7 });
+            return this.interpolatePoints({ points, periodic: isClosed, tolerance: tolerance ?? INTERPOLATION_TOLERANCE });
         }
         return isClosed ? this.createPolygonWire({ points }) : this.createPolylineWire({ points });
     }
@@ -896,7 +899,7 @@ export class WiresService {
                 coords.push_back(pt[1]);
                 coords.push_back(pt[2]);
             });
-            const edge = withKernelErrorsRead(this.occ, () => this.occ.MakeApproxBSplineEdge(coords, 3, 8, 1.0e-3));
+            const edge = withKernelErrorsRead(this.occ, () => this.occ.MakeApproxBSplineEdge(coords, LEAST_FITTED_DEGREE, MOST_FITTED_DEGREE, FITTED_TOLERANCE));
             try {
                 const wireMaker = new this.occ.BRepBuilderAPI_MakeWire(edge);
                 try {
@@ -916,7 +919,7 @@ export class WiresService {
         const periodic = inputs.periodic === true;
         const totalControlPoints = inputs.points.length + (inputs.closed && !periodic ? 1 : 0);
         this.checkedControlPoints(inputs.points, totalControlPoints);
-        const useBoundedDegree = inputs.degree !== undefined || totalControlPoints - 1 > 25;
+        const useBoundedDegree = inputs.degree !== undefined || totalControlPoints - 1 > KERNEL_MAX_SPLINE_DEGREE;
 
         const coords = new this.occ.VectorDouble();
         for (const pt of inputs.points) {
@@ -932,7 +935,7 @@ export class WiresService {
 
         let wire: TopoDS_Wire | undefined;
         if (periodic) {
-            const degree = inputs.degree ?? Math.min(3, inputs.points.length - 1);
+            const degree = inputs.degree ?? Math.min(CUBIC, inputs.points.length - 1);
             const edge = this.occ.MakeBSplineEdgeFromPolesPeriodic(coords, degree);
             if (!edge.IsNull()) {
                 const wireMaker = new this.occ.BRepBuilderAPI_MakeWire(edge);
@@ -941,7 +944,7 @@ export class WiresService {
             }
             edge.delete();
         } else if (useBoundedDegree) {
-            const degree = inputs.degree ?? Math.min(25, totalControlPoints - 1);
+            const degree = inputs.degree ?? Math.min(KERNEL_MAX_SPLINE_DEGREE, totalControlPoints - 1);
             const edge = this.occ.MakeBSplineEdgeFromPoles(coords, degree);
             if (!edge.IsNull()) {
                 const wireMaker = new this.occ.BRepBuilderAPI_MakeWire(edge);
@@ -993,7 +996,7 @@ export class WiresService {
 
         let wire: TopoDS_Wire | undefined;
         if (periodic) {
-            const degree = inputs.degree ?? Math.min(3, inputs.points.length - 1);
+            const degree = inputs.degree ?? Math.min(CUBIC, inputs.points.length - 1);
             const edge = this.occ.MakeWeightedBSplineEdgeFromPolesPeriodic(coords, weights, degree);
             if (!edge.IsNull()) {
                 const wireMaker = new this.occ.BRepBuilderAPI_MakeWire(edge);
@@ -1037,7 +1040,7 @@ export class WiresService {
     }
 
     midPointOnWire(inputs: Inputs.OCCT.ShapeDto<TopoDS_Wire>): Base.Point3 {
-        return this.geomService.pointsAtNormalizedParameters(inputs.shape, [0.5])[0]!;
+        return this.geomService.pointsAtNormalizedParameters(inputs.shape, [MIDDLE])[0]!;
     }
 
     endPointOnWire(inputs: Inputs.OCCT.ShapeDto<TopoDS_Wire>): Base.Point3 {
@@ -1076,7 +1079,7 @@ export class WiresService {
         const wires: TopoDS_Wire[] = [];
         const compounds: TopoDS_Compound[] = [];
         return releasedOnError(compounds, () => released(wires, () => {
-            const characterCompounds: { id: string, shape: TopoDS_Compound }[] = [];
+            const characterCompounds: Models.OCCT.ShapeWithId<TopoDS_Compound>[] = [];
 
             lines.forEach((line) => {
                 line.chars.forEach((char, index) => {
@@ -1125,7 +1128,7 @@ export class WiresService {
         return end ?? parameter;
     }
 
-    private edgeParameterRange(edge: TopoDS_Edge): { first: number, last: number } {
+    private edgeParameterRange(edge: TopoDS_Edge): ParameterRange {
         const result = this.occ.BRep_Tool_GetEdgeParameters(edge);
         return result.IsValid ? { first: result.First, last: result.Last } : { first: 0, last: 0 };
     }

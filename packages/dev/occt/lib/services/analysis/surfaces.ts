@@ -7,6 +7,7 @@ import { InputError, resolveDto } from "@bitbybit-dev/base";
 import { checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape } from "../base/input-checks";
 import { checkedUVPairs, uvFractionsOn } from "../base/surface-analysis";
+import { isOfType, SURFACE_TYPES } from "../base/surface-types";
 
 const SURFACE_TYPES_BY_KERNEL_NAME: ReadonlyMap<string, Inputs.OCCT.surfaceTypeEnum> = new Map([
     ["plane", Inputs.OCCT.surfaceTypeEnum.plane],
@@ -20,20 +21,6 @@ const SURFACE_TYPES_BY_KERNEL_NAME: ReadonlyMap<string, Inputs.OCCT.surfaceTypeE
     ["extrusion", Inputs.OCCT.surfaceTypeEnum.extrusion],
     ["offset", Inputs.OCCT.surfaceTypeEnum.offset],
 ]);
-
-const SURFACE_TYPES_BY_KERNEL_ORDER: readonly Inputs.OCCT.surfaceTypeEnum[] = [
-    Inputs.OCCT.surfaceTypeEnum.plane,
-    Inputs.OCCT.surfaceTypeEnum.cylinder,
-    Inputs.OCCT.surfaceTypeEnum.cone,
-    Inputs.OCCT.surfaceTypeEnum.sphere,
-    Inputs.OCCT.surfaceTypeEnum.torus,
-    Inputs.OCCT.surfaceTypeEnum.bezier,
-    Inputs.OCCT.surfaceTypeEnum.bspline,
-    Inputs.OCCT.surfaceTypeEnum.revolution,
-    Inputs.OCCT.surfaceTypeEnum.extrusion,
-    Inputs.OCCT.surfaceTypeEnum.offset,
-    Inputs.OCCT.surfaceTypeEnum.other,
-];
 
 /**
  * Questions asked of faces, answered with points and numbers: the closest point with its (u, v), the
@@ -143,7 +130,7 @@ export class OCCTAnalysisSurfaces {
         try {
             const name = this.occ.GetFaceSurfaceType(face);
             if (name === "trimmed") {
-                return SURFACE_TYPES_BY_KERNEL_ORDER.find((_, order) => this.occ.SelectFacesOfType(face, [], [order]).length > 0) ?? Inputs.OCCT.surfaceTypeEnum.other;
+                return SURFACE_TYPES.find(type => isOfType(this.occ, face, type)) ?? Inputs.OCCT.surfaceTypeEnum.other;
             }
             return SURFACE_TYPES_BY_KERNEL_NAME.get(name) ?? Inputs.OCCT.surfaceTypeEnum.other;
         } finally {

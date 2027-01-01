@@ -1178,6 +1178,7 @@ export interface BRepOffsetAPI_MakePipeShell extends ClassHandle {
   SetMode(_0: boolean): void;
   SetModeDir(_0: gp_Dir): void;
   Add(_0: TopoDS_Shape, _1: boolean, _2: boolean): void;
+  AddPlacedAs(_0: TopoDS_Shape, _1: TopoDS_Shape, _2: boolean, _3: boolean): void;
   Shape(): TopoDS_Shape;
   IsDone(): boolean;
   Build(): void;
@@ -1185,6 +1186,7 @@ export interface BRepOffsetAPI_MakePipeShell extends ClassHandle {
   FirstShape(): TopoDS_Shape;
   LastShape(): TopoDS_Shape;
   SetModeWithAuxSpine(_0: TopoDS_Wire, _1: boolean, _2: BRepFill_TypeOfContact): void;
+  SetTransitionMode(_0: BRepBuilderAPI_TransitionMode): void;
 }
 
 export interface BRepOffsetAPI_MakeOffsetShape extends ClassHandle {
@@ -1661,6 +1663,11 @@ export interface BRepFill_TypeOfContactValue<T extends number> {
   value: T;
 }
 export type BRepFill_TypeOfContact = BRepFill_TypeOfContactValue<number>|BRepFill_TypeOfContactValue<number>|BRepFill_TypeOfContactValue<number>;
+
+export interface BRepBuilderAPI_TransitionModeValue<T extends number> {
+  value: T;
+}
+export type BRepBuilderAPI_TransitionMode = BRepBuilderAPI_TransitionModeValue<number>|BRepBuilderAPI_TransitionModeValue<number>|BRepBuilderAPI_TransitionModeValue<number>;
 
 export interface GeomAbs_CurveTypeValue<T extends number> {
   value: T;
@@ -2407,6 +2414,9 @@ interface EmbindModule {
   BooleanCut(_0: TopoDS_Shape[], _1: TopoDS_Shape[], _2: boolean, _3: number, _4: BitbybitBool_Strategy): { shape: TopoDS_Shape | null; errorAlerts: string };
   BooleanCommon(_0: TopoDS_Shape[], _1: TopoDS_Shape[], _2: boolean, _3: number): { shape: TopoDS_Shape | null; errorAlerts: string };
   FilletWireCorners(_0: TopoDS_Wire, _1: ArrayLike<number>): { wire: TopoDS_Wire | null; failedCorners: Int32Array };
+  PipeMitred(_0: TopoDS_Wire, _1: TopoDS_Shape, _2: TopoDS_Shape, _3: boolean, _4: boolean): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+  PipeJointed(_0: TopoDS_Wire, _1: TopoDS_Wire, _2: TopoDS_Shape, _3: boolean): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+  PipeBlended(_0: TopoDS_Wire, _1: TopoDS_Wire[], _2: TopoDS_Shape[]): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
   ShapesFromDrawing(_0: ArrayLike<number>, _1: number): { shapes: TopoDS_Compound; leftOut: Int32Array };
   ThickenPlanarShell(_0: TopoDS_Shape, _1: ArrayLike<number>, _2: EmbindString): { shape: TopoDS_Shape; record: string };
   gp_Pnt_GetCoord(_0: gp_Pnt): CoordResult;
@@ -2631,6 +2641,7 @@ interface EmbindModule {
   GeomAbs_Shape: {C0: GeomAbs_ShapeValue<number>, G1: GeomAbs_ShapeValue<number>, C1: GeomAbs_ShapeValue<number>, G2: GeomAbs_ShapeValue<number>, C2: GeomAbs_ShapeValue<number>, C3: GeomAbs_ShapeValue<number>, CN: GeomAbs_ShapeValue<number>};
   GeomAbs_JoinType: {Arc: GeomAbs_JoinTypeValue<number>, Tangent: GeomAbs_JoinTypeValue<number>, Intersection: GeomAbs_JoinTypeValue<number>};
   BRepFill_TypeOfContact: {NoContact: BRepFill_TypeOfContactValue<number>, Contact: BRepFill_TypeOfContactValue<number>, ContactOnBorder: BRepFill_TypeOfContactValue<number>};
+  BRepBuilderAPI_TransitionMode: {Transformed: BRepBuilderAPI_TransitionModeValue<number>, RightCorner: BRepBuilderAPI_TransitionModeValue<number>, RoundCorner: BRepBuilderAPI_TransitionModeValue<number>};
   GetEdgeCurveType(_0: TopoDS_Edge): GeomAbs_CurveType;
   GeomAbs_CurveType: {Line: GeomAbs_CurveTypeValue<number>, Circle: GeomAbs_CurveTypeValue<number>, Ellipse: GeomAbs_CurveTypeValue<number>, Hyperbola: GeomAbs_CurveTypeValue<number>, Parabola: GeomAbs_CurveTypeValue<number>, BezierCurve: GeomAbs_CurveTypeValue<number>, BSplineCurve: GeomAbs_CurveTypeValue<number>, OffsetCurve: GeomAbs_CurveTypeValue<number>, OtherCurve: GeomAbs_CurveTypeValue<number>};
   GeomAbs_SurfaceType: {Plane: GeomAbs_SurfaceTypeValue<number>, Cylinder: GeomAbs_SurfaceTypeValue<number>, Cone: GeomAbs_SurfaceTypeValue<number>, Sphere: GeomAbs_SurfaceTypeValue<number>, Torus: GeomAbs_SurfaceTypeValue<number>, BezierSurface: GeomAbs_SurfaceTypeValue<number>, BSplineSurface: GeomAbs_SurfaceTypeValue<number>, SurfaceOfRevolution: GeomAbs_SurfaceTypeValue<number>, SurfaceOfExtrusion: GeomAbs_SurfaceTypeValue<number>, OffsetSurface: GeomAbs_SurfaceTypeValue<number>, OtherSurface: GeomAbs_SurfaceTypeValue<number>};

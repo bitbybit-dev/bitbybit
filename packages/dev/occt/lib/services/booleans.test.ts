@@ -123,6 +123,21 @@ describe("OCCT booleans unit tests", () => {
         expect([result.ShapeType(), occt.SolidsOf(result, false).length]).toEqual([occt.TopAbs_ShapeEnum.COMPOUND, 2]);
     });
 
+    it("should join two half rings turned opposite ways into one ring with a wall for each side", () => {
+        // Arrange
+        const section = wire.createSquareWire({ size: 2, center: [5, 0, 0], direction: [0, 0, 1] });
+        const outline = occt.MakeFaceFromWireOnlyPlane(section, true);
+        const halves = [1, -1].map(way => operations.revolve({ shape: outline, angle: 180, direction: [0, way, 0], copy: true }));
+
+        // Act
+        const ring = booleans.union({ shapes: halves, keepEdges: false });
+
+        // Assert
+        expect(occt.CountSubShapes(ring, occt.TopAbs_ShapeEnum.FACE, false)).toBe(4);
+        expect(occt.ShapeIsValid(ring)).toBe(true);
+        expect(solid.getSolidVolume({ shape: ring })).toBeCloseTo(40 * Math.PI, 6);
+    });
+
     it("should compute mesh mesh intersection wires of two intersecting boxes", () => {
         const box1 = solid.createBox({ width: 2, height: 2, length: 2, center: [0, 0, 0] });
         const box2 = solid.createBox({ width: 2, height: 2, length: 2, center: [1, 1, 1] });

@@ -1,5 +1,6 @@
 import { callByPath } from "@bitbybit-dev/base";
 import type { CacheHelper } from "./cache-helper";
+import type { CachedHandle } from "./kernel-object-types";
 import { isShapeReference, isEntityReference, isDocumentReference, createShapeReference, createEntityReference, createDocumentReference } from "./constants";
 
 const REFERENCE_NAMES = { shape: "Shape", document: "Document", entity: "Entity" } as const;
@@ -138,7 +139,7 @@ export class ResultSerializer {
         }
 
         if (this.cacheHelper.isShape(value) && !Array.isArray(value)) {
-            return this.shapeReference((value as { hash: number | string }).hash, carried);
+            return this.shapeReference((value as CachedHandle).hash, carried);
         }
 
         if (this.cacheHelper.isDocumentHandle(value) && !Array.isArray(value)) {
@@ -146,7 +147,7 @@ export class ResultSerializer {
         }
 
         if (this.cacheHelper.isEntityHandle(value) && !Array.isArray(value)) {
-            return createEntityReference((value as { hash: number | string }).hash);
+            return createEntityReference((value as CachedHandle).hash);
         }
 
         if (Array.isArray(value)) {
@@ -177,7 +178,7 @@ export class ResultSerializer {
     private serializeObjectDefinition(objDef: ObjectDefinitionLike, carried: Set<string | number> | undefined): ObjectDefinitionLike {
         return {
             ...objDef,
-            compound: this.shapeReference((objDef.compound as { hash: number | string }).hash, carried),
+            compound: this.shapeReference((objDef.compound as CachedHandle).hash, carried),
             shapes: objDef.shapes.map(s => ({
                 id: s.id,
                 shape: this.shapeReference(s.shape.hash, carried),
@@ -186,14 +187,15 @@ export class ResultSerializer {
     }
 }
 
-interface CachedHandle {
-    hash: number | string;
+interface CachedPart {
+    id: string | number;
+    shape: CachedHandle;
 }
 
 interface ObjectDefinitionLike {
     compound: unknown;
     data: unknown;
-    shapes: Array<{ id: string | number; shape: { hash: number | string } }>;
+    shapes: CachedPart[];
 }
 
 /**

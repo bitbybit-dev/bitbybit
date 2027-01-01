@@ -9,13 +9,16 @@ import { SMALLEST_MESH_DEFLECTION, bytesOfFile, checkedDocument, objNameOf } fro
 import { glbWithRootScale } from "@bitbybit-dev/base/lib/api/services/helpers/files/glb";
 import { withKernelErrorsRead } from "../base/kernel-refusals";
 import { DocumentPmiWriter } from "./pmi";
-import type { KernelLabelInfo } from "./manager-types";
+import type { KernelLabelInfo, KernelPart, KernelPartUpdate } from "./manager-types";
 
 type GltfExportCall = (...args: unknown[]) => Uint8Array | undefined;
 
 export type { Handle_TDocStd_Document };
 
-const GLB_MAGIC: readonly number[] = [0x67, 0x6c, 0x54, 0x46];
+const GLB_MAGIC = new TextEncoder().encode("glTF");
+const GLTF_ARGUMENTS_WITHOUT_UP = 7;
+const DRACO_GLTF_ARGUMENTS_WITHOUT_UP = 15;
+const PLACED_TOLERANCE = 1e-12;
 const LENGTH_UNITS: readonly unknown[] = Object.values(Inputs.Base.unitOfLengthEnum);
 
 const checkedNames = (names: unknown, labels: number): string[] => {
@@ -258,7 +261,7 @@ export class OCCTAssemblyManager {
         }
         
         const shapes: TopoDS_Shape[] = [];
-        const partsJson: (Omit<Models.OCCT.AssemblyPartDef<TopoDS_Shape>, "shape"> & { shapeIndex: number })[] = [];
+        const partsJson: KernelPart[] = [];
         
         for (const part of structure.parts) {
             partsJson.push({
@@ -277,10 +280,10 @@ export class OCCTAssemblyManager {
             shapes.push(part.shape);
         }
         
-        const partUpdatesJson: { label: string; shapeIndex?: number | undefined; name?: string | undefined; colorRgba?: Inputs.Base.ColorRGBA | undefined }[] = [];
+        const partUpdatesJson: KernelPartUpdate[] = [];
         if (structure.partUpdates) {
             for (const update of structure.partUpdates) {
-                const updateJson: { label: string; shapeIndex?: number | undefined; name?: string | undefined; colorRgba?: Inputs.Base.ColorRGBA | undefined } = {
+                const updateJson: KernelPartUpdate = {
                     label: update.label
                 };
                 if (update.shape) {
@@ -354,7 +357,7 @@ export class OCCTAssemblyManager {
         const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
         const placed = (node: Models.OCCT.AssemblyNodeDef): boolean => {
             if (node.matrix !== undefined && node.matrix !== null) {
-                return this.och.transformsService.foldToRowMajor12(node.matrix).some((value, index) => Math.abs(value - identity[index]!) > 1e-12);
+                return this.och.transformsService.foldToRowMajor12(node.matrix).some((value, index) => Math.abs(value - identity[index]!) > PLACED_TOLERANCE);
             }
             return (node.translation?.some(value => value !== 0) ?? false) || (node.rotation?.some(value => value !== 0) ?? false) || (node.scale !== undefined && node.scale !== 1);
         };
@@ -803,7 +806,7 @@ export class OCCTAssemblyManager {
             resolved.controlSurfaceDeflection,
             resolved.mergeFaces,
             resolved.forceUVExport,
-            ...this.upFor(exportCall, 7, resolved.up)
+            ...this.upFor(exportCall, GLTF_ARGUMENTS_WITHOUT_UP, resolved.up)
         );
         
         if (!result) {
@@ -852,7 +855,7 @@ export class OCCTAssemblyManager {
             resolved.dracoQuantizeColorBits,
             resolved.dracoQuantizeGenericBits,
             resolved.dracoUnifiedQuantization,
-            ...this.upFor(exportCall, 15, resolved.up)
+            ...this.upFor(exportCall, DRACO_GLTF_ARGUMENTS_WITHOUT_UP, resolved.up)
         );
 
         if (!result) {

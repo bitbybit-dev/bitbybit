@@ -11,6 +11,8 @@ import { checkedShapeCount, tangentEdges } from "../base/curve-analysis";
 import { withKernelErrorsRead } from "../base/kernel-refusals";
 import { releasedOnError } from "../base/release";
 
+const CIRCLE_TANGENCIES = 3;
+
 const checkedEdge = (occ: BitbybitOcctModule, shape: unknown, property: string): TopoDS_Shape => {
     const edge = checkedShape(shape, property);
     if (edge.ShapeType() !== occ.TopAbs_ShapeEnum.EDGE) {
@@ -1369,7 +1371,7 @@ export class OCCTEdge {
      */
     circlesTangentToThree(inputs: Inputs.OCCT.CirclesTangentToThreeDto<TopoDS_Edge | TopoDS_Vertex>): TopoDS_Edge[] {
         const resolved = resolveDto(Inputs.OCCT.CirclesTangentToThreeDto, inputs) as Resolved.OCCT.CirclesTangentToThreeDto<TopoDS_Edge | TopoDS_Vertex>;
-        const shapes = checkedShapeCount(checkedShapes(resolved.shapes), 3, "shapes", "edges or vertices");
+        const shapes = checkedShapeCount(checkedShapes(resolved.shapes), CIRCLE_TANGENCIES, "shapes", "edges or vertices");
         const frame = checkedFrame(resolved.frame, "frame");
         const tolerance = checkedWithin(resolved.tolerance, "tolerance", { above: 0 });
         const onArgumentsOnly = checkedFlag(resolved.onArgumentsOnly, "onArgumentsOnly");

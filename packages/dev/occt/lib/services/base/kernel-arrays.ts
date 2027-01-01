@@ -1,5 +1,8 @@
 import type { Base } from "../../api/inputs";
 
+export const XYZ = 3;
+const MASS_RECORD = 1 + XYZ;
+
 /** The length, area or volume of one shape, and the centre it is taken about. */
 export interface MassAndCentre {
     mass: number;
@@ -14,11 +17,15 @@ export function coordinatesOf(points: Base.Point3[]): number[] {
     return points.flat();
 }
 
+export function pointAt(values: ArrayLike<number>, at: number): Base.Point3 {
+    return [values[at]!, values[at + 1]!, values[at + 2]!];
+}
+
 /** The points of a list the kernel hands back as x, y and z one after the other. */
 export function pointsFromCoordinates(coordinates: ArrayLike<number>): Base.Point3[] {
     const points: Base.Point3[] = [];
-    for (let index = 0; index < coordinates.length; index += 3) {
-        points.push([coordinates[index]!, coordinates[index + 1]!, coordinates[index + 2]!]);
+    for (let index = 0; index < coordinates.length; index += XYZ) {
+        points.push(pointAt(coordinates, index));
     }
     return points;
 }
@@ -29,8 +36,8 @@ export function pointsFromCoordinates(coordinates: ArrayLike<number>): Base.Poin
  */
 export function massesAndCentres(values: ArrayLike<number>): MassAndCentre[] {
     const result: MassAndCentre[] = [];
-    for (let index = 0; index < values.length; index += 4) {
-        result.push({ mass: values[index]!, centre: [values[index + 1]!, values[index + 2]!, values[index + 3]!] });
+    for (let index = 0; index < values.length; index += MASS_RECORD) {
+        result.push({ mass: values[index]!, centre: pointAt(values, index + 1) });
     }
     return result;
 }

@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
+import { LiveResult, LiveVariable } from "@bitbybit-dev/base";
 import { createHash } from "node:crypto";
 import type { BitbybitOcctModule, TopoDS_Shape } from "@bitbybit-dev/occt/bitbybit-dev-occt/bitbybit-dev-occt";
 import initOpenCascade from "@bitbybit-dev/occt/bitbybit-dev-occt/bitbybit-dev-occt";
@@ -99,6 +100,10 @@ class WorkerBeforeUnsharedDeletes extends KernelWorker {
         }
     }
 }
+
+const HEIGHTS = [2, 3, 4, 5, 6, 7, 8, 9];
+
+const SHARED_LAST_AND_MADE_BEFORE_THE_EPOCH_WAS_KNOWN = 4;
 
 const LUG_BOX = { width: 4, length: 4, height: 4, center: [0, 0, 12] };
 
@@ -429,5 +434,37 @@ describe("the worker's kernel objects and heap across many calls", () => {
         // Assert
         const handedOut = [...new Set(shapePointersIn(worker.answered).map(pointer => pointer.hash))];
         expect([statuses, handedOut.length, handedOut.filter(hash => cacheHelper.checkCache(hash) === null)]).toEqual([["ok", "ok", "ok"], SHAPES_THE_LUGGED_PLATE_ROUNDS_HAND_OUT, []]);
+    });
+
+    it("should keep only the shape a live value holds now, and every shape somebody else was handed", async () => {
+        // Arrange
+        const manager = new OCCTWorkerManager();
+        manager.setOccWorker(new KernelWorker());
+        const boxOf = (height: number): Promise<WorkerReference> => manager.genericCallToWorkerPromise("shapes.solid.createBox", { width: 1, length: 1, height, center: [0, 0, 0] });
+        const height = new LiveVariable(1);
+        let mark = 0;
+        const box = new LiveResult(() => {
+            mark = manager.answered.mark();
+            return boxOf(height.value);
+        }, made => manager.answered.hold(made, mark));
+        const volume = new LiveResult(() => manager.genericCallToWorkerPromise<number>("shapes.solid.getSolidVolume", { shape: box.value }));
+        await box.firstAnswer();
+        const shared = await boxOf(HEIGHTS.at(-2)!);
+
+        // Act
+        const volumes: number[] = [];
+        for (const next of HEIGHTS) {
+            height.value = next;
+            await box.firstAnswer();
+            await vi.waitFor(() => { expect(Math.round(volume.value)).toBe(next); });
+            volumes.push(Math.round(volume.value));
+        }
+        const last = box.value;
+
+        // Assert
+        const shapes = Object.keys(cacheHelper.argCache).filter(hash => cacheHelper.isShape(cacheHelper.argCache[hash]));
+        expect(volumes).toEqual(HEIGHTS);
+        expect(shapes).toEqual(expect.arrayContaining([String(shared.hash), String(last.hash)]));
+        expect(shapes.length).toBeLessThanOrEqual(SHARED_LAST_AND_MADE_BEFORE_THE_EPOCH_WAS_KNOWN);
     });
 });

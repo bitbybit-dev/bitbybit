@@ -2,10 +2,14 @@ import { InputError } from "@bitbybit-dev/base";
 import type { BitbybitOcctModule, TopoDS_Edge, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type { OccHelper } from "../../occ-helper";
 
+interface TangentContact {
+    isOnArgument: boolean;
+}
+
 /** A solution of a tangency problem as the kernel gives it: its edge and where it meets each argument. */
 export interface TangentSolution {
     edge: TopoDS_Edge;
-    contacts: { isOnArgument: boolean }[];
+    contacts: TangentContact[];
 }
 
 /** A list of shapes, refused unless it holds exactly `count`. */

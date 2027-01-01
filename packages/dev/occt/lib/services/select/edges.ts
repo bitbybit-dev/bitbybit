@@ -4,6 +4,7 @@ import type { MathBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { HALF_TURN_DEGREES, QUARTER_TURN_DEGREES } from "../base/angles.constants";
 import { checkedShape, indexesWithin, withIndexesInRange } from "../base/input-checks";
 import { released } from "../base/release";
 import { nearestOf } from "./nearest";
@@ -73,7 +74,7 @@ export class OCCTSelectEdges {
         const resolved = resolveDto(Inputs.OCCT.SelectByDirectionDto, inputs) as Resolved.OCCT.SelectByDirectionDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape);
         const direction = checkedDirection(resolved.direction, "direction");
-        const angle = checkedNumber(resolved.angle, "angle", 0, 180);
+        const angle = checkedNumber(resolved.angle, "angle", 0, HALF_TURN_DEGREES);
         return Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectEdgesAlong(shape, among, direction, this.math.degToRad({ number: angle }))));
     }
 
@@ -285,7 +286,7 @@ export class OCCTSelectEdges {
         const resolved = resolveDto(Inputs.OCCT.SelectTangentChainDto, inputs) as Resolved.OCCT.SelectTangentChainDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape);
         const seeds = checkedIndexes(resolved.indexes, "indexes");
-        const angle = checkedNumber(resolved.angle, "angle", 0, 180);
+        const angle = checkedNumber(resolved.angle, "angle", 0, HALF_TURN_DEGREES);
         return Array.from(withIndexesInRange(this.occ, "edges", { indexes: seeds }, () => this.occ.SelectEdgesTangentChain(shape, seeds, this.math.degToRad({ number: angle }))));
     }
 
@@ -305,7 +306,7 @@ export class OCCTSelectEdges {
     convex(inputs: Inputs.OCCT.SelectConvexityDto<TopoDS_Shape>): number[] {
         const resolved = resolveDto(Inputs.OCCT.SelectConvexityDto, inputs) as Resolved.OCCT.SelectConvexityDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape);
-        const tangentAngle = checkedNumber(resolved.tangentAngle, "tangentAngle", 0, 90);
+        const tangentAngle = checkedNumber(resolved.tangentAngle, "tangentAngle", 0, QUARTER_TURN_DEGREES);
         return Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectEdgesConvex(shape, among, this.math.degToRad({ number: tangentAngle }))));
     }
 
@@ -325,7 +326,7 @@ export class OCCTSelectEdges {
     concave(inputs: Inputs.OCCT.SelectConvexityDto<TopoDS_Shape>): number[] {
         const resolved = resolveDto(Inputs.OCCT.SelectConvexityDto, inputs) as Resolved.OCCT.SelectConvexityDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape);
-        const tangentAngle = checkedNumber(resolved.tangentAngle, "tangentAngle", 0, 90);
+        const tangentAngle = checkedNumber(resolved.tangentAngle, "tangentAngle", 0, QUARTER_TURN_DEGREES);
         return Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectEdgesConcave(shape, among, this.math.degToRad({ number: tangentAngle }))));
     }
 

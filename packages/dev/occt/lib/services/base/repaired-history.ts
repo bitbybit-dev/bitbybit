@@ -29,7 +29,7 @@ const faceMapOf = (raw: readonly (string | undefined)[], repaired: readonly (str
     return found.length === raw.length && raw.length === repaired.length && new Set(found).size === found.length ? found : undefined;
 };
 
-const remapped = (list: Int32Array, to: readonly number[]): Int32Array => Int32Array.from(list, index => to[index]!).sort();
+const remapped = (list: Int32Array, to: readonly (number | undefined)[]): Int32Array => Int32Array.from([...list].flatMap(index => to[index] ?? [])).sort();
 
 /**
  * The maps from the faces and edges of the copy of what a fillet or chamfer made to those of the
@@ -52,6 +52,20 @@ export function repairedIndexes(occ: BitbybitOcctModule, made: TopoDS_Shape, rep
         const repairedFaces = occ.FacesOf(repaired, false).map(own);
         const faces = faceMapOf(signaturesOf(occ, rawFaces, edgeIndexes, own), signaturesOf(occ, repairedFaces, edgeIndexes, own));
         return faces === undefined ? undefined : { faces, edges };
+    } finally {
+        releaseAll();
+    }
+}
+
+export function keptIndexes(occ: BitbybitOcctModule, made: TopoDS_Shape, kept: TopoDS_Shape): RepairedIndexes {
+    const { own, releaseAll } = kernelObjects();
+    try {
+        const keptFaces = new SameShapes(occ, occ.FacesOf(kept, false).map(own));
+        const keptEdges = new SameShapes(occ, occ.EdgesOf(kept, true).map(own));
+        return {
+            faces: occ.FacesOf(made, false).map(face => keptFaces.indexOf(own(face))),
+            edges: occ.EdgesOf(made, true).map(edge => keptEdges.indexOf(own(edge))),
+        };
     } finally {
         releaseAll();
     }

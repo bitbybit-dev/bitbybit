@@ -4,6 +4,8 @@ import type { BitbybitOcctModule, TopoDS_Face, TopoDS_Shape } from "../../../bit
 import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 
+const PERIOD_SLACK = 1e-9;
+
 /** What the kernel's measurements name a sub-shape by, as the public kind of shape. */
 export function supportType(name: string): Inputs.OCCT.shapeTypeEnum {
     switch (name) {
@@ -77,7 +79,7 @@ export function uvFractions(occ: BitbybitOcctModule, face: TopoDS_Face, bounds: 
     const fraction = (value: number, min: number, max: number, period: number): number => {
         let inRange = value;
         if (period > 0) {
-            const slack = 1e-9 * Math.max(1, period);
+            const slack = PERIOD_SLACK * Math.max(1, period);
             if (inRange < min - slack) {
                 inRange += Math.ceil((min - slack - inRange) / period) * period;
             }
@@ -131,6 +133,6 @@ export function fractionsOnSupport(occ: BitbybitOcctModule, shape: TopoDS_Shape,
 }
 
 /** A clash as the kernel reports it, copied into the public model. */
-export function clashOf(found: { indexA: number; indexB: number; distance: number; volume: number; pointA: Inputs.Base.Point3; pointB: Inputs.Base.Point3 }): Models.OCCT.Clash {
+export function clashOf(found: Models.OCCT.Clash): Models.OCCT.Clash {
     return { indexA: found.indexA, indexB: found.indexB, distance: found.distance, volume: found.volume, pointA: found.pointA, pointB: found.pointB };
 }

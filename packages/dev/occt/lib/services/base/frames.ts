@@ -4,6 +4,11 @@ import * as Inputs from "../../api/inputs";
 import { withKernelRefusals } from "./kernel-refusals";
 import { checkedChoice, checkedDirection, checkedNumber } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape } from "./input-checks";
+import { pointAt, XYZ } from "./kernel-arrays";
+
+const NORMAL_AT = XYZ;
+const DIRECTION_AT = 2 * XYZ;
+const FRAME_RECORD = DIRECTION_AT + XYZ;
 
 const CURVE_FRAME_KINDS: readonly Inputs.OCCT.curveFrameEnum[] = [
     Inputs.OCCT.curveFrameEnum.frenet,
@@ -17,12 +22,8 @@ export const WORLD_FRAME: Inputs.Base.Frame = { origin: [0, 0, 0], normal: [0, 0
 /** The frames in the kernel's numbers, nine to a frame: origin, normal, direction. */
 export function framesFromNumbers(numbers: ArrayLike<number>): Inputs.Base.Frame[] {
     const frames: Inputs.Base.Frame[] = [];
-    for (let at = 0; at + 8 < numbers.length; at += 9) {
-        frames.push({
-            origin: [numbers[at]!, numbers[at + 1]!, numbers[at + 2]!],
-            normal: [numbers[at + 3]!, numbers[at + 4]!, numbers[at + 5]!],
-            direction: [numbers[at + 6]!, numbers[at + 7]!, numbers[at + 8]!],
-        });
+    for (let at = 0; at + FRAME_RECORD <= numbers.length; at += FRAME_RECORD) {
+        frames.push({ origin: pointAt(numbers, at), normal: pointAt(numbers, at + NORMAL_AT), direction: pointAt(numbers, at + DIRECTION_AT) });
     }
     return frames;
 }

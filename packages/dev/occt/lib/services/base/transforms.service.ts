@@ -8,16 +8,21 @@ import type * as Resolved from "../../api/resolved-inputs";
 import { InputError } from "@bitbybit-dev/base";
 import { checkedDirection, checkedNumberList, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape, checkedShapes } from "./input-checks";
+import { pointAt } from "./kernel-arrays";
 import { kernelObjects, release, released, releasedOnError } from "./release";
 import { readKernelException } from "../../kernel-exception";
 import { trapOr } from "../../kernel-traps";
-import { movedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
-import { dot3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
-import { IDENTITY_MATRIX } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices.constants";
+import { followedBy, movedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
+import { quaternionOfAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/quaternions";
+import { dot3, scale3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
+import { IDENTITY_MATRIX, LINEAR_COLUMN_STARTS, MATRIX_COLUMN } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices.constants";
 import { withKernelErrorsRead, withKernelRefusals } from "./kernel-refusals";
 
 const smallestScale = 1e-100;
 const QUATERNION_PARTS = 4;
+const SIMILAR_SHARE = 1e-12;
+const LINEAR_ROWS = [0, 1, 2] as const;
+const MATRIX_COLUMNS = Array.from({ length: MATRIX_COLUMN }, (_, column) => column);
 const NO_INVERSE = /gp_GTrsf\.Inverted: the determinant is 0 or not a finite number/;
 
 export class TransformsService {
@@ -142,7 +147,7 @@ export class TransformsService {
             const move = own(new this.occ.gp_Trsf());
             move.SetTranslation(own(new this.occ.gp_Vec(center[0], center[1], center[2])));
             const placement = own(move.Multiplied(own(alignment.Multiplied(turn))));
-            const m = this.trsfToMatrix(placement);
+            const m = this.matrixOfPlacement(placement);
             return points.map(point => movedPoint(m, point));
         } finally {
             releaseAll();
@@ -219,7 +224,7 @@ export class TransformsService {
     getShapeTransform(inputs: Inputs.OCCT.ShapeTransformQueryDto<TopoDS_Shape>): Inputs.OCCT.ShapeTransformInfo {
         const location = inputs.shape.Location();
         const trsf = location.Transformation();
-        const matrix = this.trsfToMatrix(trsf);
+        const matrix = this.matrixOfPlacement(trsf);
         const scale = trsf.ScaleFactor();
         const translation: Inputs.Base.Point3 = [matrix[12], matrix[13], matrix[14]];
         const quaternion = this.quaternionFromMatrix(matrix, scale);
@@ -274,7 +279,7 @@ export class TransformsService {
                 ? new InputError("`transformation` has no inverse: its determinant is 0 or not a finite number.", "transformation")
                 : undefined);
             try {
-                return this.gtrsfToMatrix(inverted);
+                return this.matrixOfPlacement(inverted);
             } finally {
                 inverted.delete();
             }
@@ -368,15 +373,15 @@ export class TransformsService {
             return withKernelErrorsRead(this.occ, () => {
                 const transformation = own(new this.occ.gp_Trsf());
                 place(transformation, own);
-                return this.trsfToMatrix(transformation);
+                return this.matrixOfPlacement(transformation);
             });
         } finally {
             releaseAll();
         }
     }
 
-    private eulerXyzToTrsf(rotation: Inputs.Base.Vector3) {
-        const make = (axis: Inputs.Base.Vector3, angleDeg: number) => {
+    private eulerXyzToTrsf(rotation: Inputs.Base.Vector3): gp_Trsf {
+        const make = (axis: Inputs.Base.Vector3, angleDeg: number): gp_Trsf => {
             const t = new this.occ.gp_Trsf();
             const ax1 = this.entitiesService.gpAx1([0, 0, 0], axis);
             t.SetRotation(ax1, this.base.math.degToRad({ number: angleDeg }));
@@ -395,22 +400,12 @@ export class TransformsService {
         return rxyz;
     }
 
-    private trsfToMatrix(trsf: gp_Trsf): Inputs.Base.TransformMatrix {
-        return [
-            trsf.Value(1, 1), trsf.Value(2, 1), trsf.Value(3, 1), 0,
-            trsf.Value(1, 2), trsf.Value(2, 2), trsf.Value(3, 2), 0,
-            trsf.Value(1, 3), trsf.Value(2, 3), trsf.Value(3, 3), 0,
-            trsf.Value(1, 4), trsf.Value(2, 4), trsf.Value(3, 4), 1,
-        ];
-    }
-
-    private gtrsfToMatrix(gtrsf: gp_GTrsf): Inputs.Base.TransformMatrix {
-        return [
-            gtrsf.Value(1, 1), gtrsf.Value(2, 1), gtrsf.Value(3, 1), 0,
-            gtrsf.Value(1, 2), gtrsf.Value(2, 2), gtrsf.Value(3, 2), 0,
-            gtrsf.Value(1, 3), gtrsf.Value(2, 3), gtrsf.Value(3, 3), 0,
-            gtrsf.Value(1, 4), gtrsf.Value(2, 4), gtrsf.Value(3, 4), 1,
-        ];
+    private matrixOfPlacement(placement: gp_Trsf | gp_GTrsf): Inputs.Base.TransformMatrix {
+        const matrix = this.identityTransform();
+        LINEAR_ROWS.forEach(row => MATRIX_COLUMNS.forEach(column => {
+            matrix[column * MATRIX_COLUMN + row] = placement.Value(row + 1, column + 1);
+        }));
+        return matrix;
     }
 
     private setValuesOf(t: gp_Trsf, m: Inputs.Base.TransformMatrix): void {
@@ -467,7 +462,7 @@ export class TransformsService {
         if (!(length >= smallestScale * smallestScale) || !Number.isFinite(length)) {
             return false;
         }
-        const tolerance = 1e-12 * length;
+        const tolerance = SIMILAR_SHARE * length;
         return Math.abs(dot3(columns[1]!, columns[1]!) - length) <= tolerance
             && Math.abs(dot3(columns[2]!, columns[2]!) - length) <= tolerance
             && Math.abs(dot3(columns[0]!, columns[1]!)) <= tolerance
@@ -475,12 +470,9 @@ export class TransformsService {
             && Math.abs(dot3(columns[1]!, columns[2]!)) <= tolerance;
     }
 
-    private matrixToGTrsf(m: Inputs.Base.TransformMatrix) {
+    private matrixToGTrsf(m: Inputs.Base.TransformMatrix): gp_GTrsf {
         const g = new this.occ.gp_GTrsf();
-        g.SetValue(1, 1, m[0]); g.SetValue(2, 1, m[1]); g.SetValue(3, 1, m[2]);
-        g.SetValue(1, 2, m[4]); g.SetValue(2, 2, m[5]); g.SetValue(3, 2, m[6]);
-        g.SetValue(1, 3, m[8]); g.SetValue(2, 3, m[9]); g.SetValue(3, 3, m[10]);
-        g.SetValue(1, 4, m[12]); g.SetValue(2, 4, m[13]); g.SetValue(3, 4, m[14]);
+        LINEAR_ROWS.forEach(row => MATRIX_COLUMNS.forEach(column => g.SetValue(row + 1, column + 1, m[column * MATRIX_COLUMN + row]!)));
         return g;
     }
 
@@ -491,60 +483,14 @@ export class TransformsService {
         if (list.length === 0) {
             return this.identityTransform();
         }
-        let acc = list[0]!;
-        for (let i = 1; i < list.length; i++) {
-            acc = this.multiplyMatricesColumnMajor(list[i]!, acc);
-        }
-        return acc;
-    }
-
-    private multiplyMatricesColumnMajor(a: Inputs.Base.TransformMatrix, b: Inputs.Base.TransformMatrix): Inputs.Base.TransformMatrix {
-        const result: Inputs.Base.TransformMatrix = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        for (let col = 0; col < 4; col++) {
-            for (let row = 0; row < 4; row++) {
-                let sum = 0;
-                for (let k = 0; k < 4; k++) {
-                    sum += a[k * 4 + row]! * b[col * 4 + k]!;
-                }
-                result[col * 4 + row] = sum;
-            }
-        }
-        return result;
+        return list.reduce((total, next) => followedBy(total, next));
     }
 
     private quaternionFromMatrix(m: Inputs.Base.TransformMatrix, scale: number): [number, number, number, number] {
         const s = scale === 0 ? 1 : scale;
-        const r00 = m[0] / s, r10 = m[1] / s, r20 = m[2] / s;
-        const r01 = m[4] / s, r11 = m[5] / s, r21 = m[6] / s;
-        const r02 = m[8] / s, r12 = m[9] / s, r22 = m[10] / s;
-        const trace = r00 + r11 + r22;
-        let qx: number, qy: number, qz: number, qw: number;
-        if (trace > 0) {
-            const f = 0.5 / Math.sqrt(trace + 1.0);
-            qw = 0.25 / f;
-            qx = (r21 - r12) * f;
-            qy = (r02 - r20) * f;
-            qz = (r10 - r01) * f;
-        } else if (r00 > r11 && r00 > r22) {
-            const f = 2.0 * Math.sqrt(1.0 + r00 - r11 - r22);
-            qw = (r21 - r12) / f;
-            qx = 0.25 * f;
-            qy = (r01 + r10) / f;
-            qz = (r02 + r20) / f;
-        } else if (r11 > r22) {
-            const f = 2.0 * Math.sqrt(1.0 + r11 - r00 - r22);
-            qw = (r02 - r20) / f;
-            qx = (r01 + r10) / f;
-            qy = 0.25 * f;
-            qz = (r12 + r21) / f;
-        } else {
-            const f = 2.0 * Math.sqrt(1.0 + r22 - r00 - r11);
-            qw = (r10 - r01) / f;
-            qx = (r02 + r20) / f;
-            qy = (r12 + r21) / f;
-            qz = 0.25 * f;
-        }
-        return [qx, qy, qz, qw];
+        const [xAt, yAt, zAt] = LINEAR_COLUMN_STARTS;
+        const axisAt = (at: number): Inputs.Base.Vector3 => scale3(pointAt(m, at), 1 / s);
+        return quaternionOfAxes({ x: axisAt(xAt), y: axisAt(yAt), z: axisAt(zAt) });
     }
 
 }

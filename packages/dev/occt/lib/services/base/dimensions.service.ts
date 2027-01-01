@@ -7,6 +7,8 @@ import type { BaseBitByBit } from "@bitbybit-dev/base";
 import type { EdgesService } from "./edges.service";
 import type { EntitiesService } from "./entities.service";
 import type * as Resolved from "../../api/resolved-inputs";
+import { QUARTER_TURN_DEGREES } from "./angles.constants";
+import type { Arrow } from "./dimensions-types";
 import { kernelObjects } from "./release";
 import { InputError } from "@bitbybit-dev/base";
 import type { ObjectDefinition, TextWiresDataDto } from "../../api/models/bucket";
@@ -93,14 +95,7 @@ export class DimensionsService {
         return result + " " + labelSuffix;
     }
 
-    private createArrow(inputs: {
-        tipPoint: Inputs.Base.Point3,
-        direction: Inputs.Base.Vector3,
-        normal: Inputs.Base.Vector3,
-        size: number,
-        angle: number,
-        flipped: boolean
-    }): TopoDS_Compound {
+    private createArrow(inputs: Arrow): TopoDS_Compound {
         const shapesToDelete: TopoDS_Shape[] = [];
         
         const dir = this.base.vector.normalized({ vector: inputs.direction });
@@ -246,7 +241,7 @@ export class DimensionsService {
 
             let currentShape = own(this.transformsService.rotate({
                 shape: txt.compound,
-                angle: -90 + (inputs.labelRotation || 0),
+                angle: (inputs.labelRotation || 0) - QUARTER_TURN_DEGREES,
                 axis: [0, 1, 0],
             }));
 
@@ -573,7 +568,7 @@ export class DimensionsService {
             }
             let currentShape = own(this.transformsService.rotate({
                 shape: text.compound,
-                angle: -90 + (inputs.labelRotation || 0),
+                angle: (inputs.labelRotation || 0) - QUARTER_TURN_DEGREES,
                 axis: [0, 1, 0],
             }));
 

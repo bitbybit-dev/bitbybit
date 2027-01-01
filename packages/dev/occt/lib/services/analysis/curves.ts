@@ -5,6 +5,7 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedDirection, checkedNumber, checkedNumberList, checkedPoints, checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { HALF_TURN_DEGREES } from "../base/angles.constants";
 import { checkedShape } from "../base/input-checks";
 import { pointsFromCoordinates } from "../base/kernel-arrays";
 import { edgeNumbering } from "../base/curve-analysis";
@@ -181,7 +182,7 @@ export class OCCTAnalysisCurves {
     kinks(inputs: Inputs.OCCT.CurveKinksDto<TopoDS_Wire | TopoDS_Edge>): Models.OCCT.CurveKink[] {
         const resolved = resolveDto(Inputs.OCCT.CurveKinksDto, inputs) as Resolved.OCCT.CurveKinksDto<TopoDS_Wire | TopoDS_Edge>;
         const curve = checkedShape(resolved.shape);
-        const angle = checkedNumber(resolved.angle, "angle", 0, 180);
+        const angle = checkedNumber(resolved.angle, "angle", 0, HALF_TURN_DEGREES);
         const found = this.occ.KinksOfCurve(curve, this.och.base.math.degToRad({ number: angle }));
         const edgeIndexOf = edgeNumbering(this.occ, curve);
         return found.map(kink => ({ point: kink.point, edgeIndex: edgeIndexOf(kink.edge), angle: this.och.base.math.radToDeg({ number: kink.angle }) }));

@@ -64,7 +64,7 @@ and nothing else.
   passed to every later build, so it stays until the last. On a failure both are deleted before it
   is thrown on; nothing the caller supplied in `outcomes` is. Through the worker's cache an identical
   call elsewhere is answered with the same shape, before the build or between its rounds, so the
-  worker counts the answers that carry each shape (`CacheHelper.countAnswer`, once the answer is
+  worker counts the answers that carry each shape (`CacheHelper.answers`, once the answer is
   posted) and the loop deletes through `deleteUnsharedShapes`, which frees a shape only when every
   answer that carried it was the loop's own; a shared one stays until `deleteShape`, `cleanAllCache`
   or the threshold frees it. Keys are deterministic, so a count belongs to the key, not to the shape

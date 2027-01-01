@@ -1,6 +1,5 @@
 import type * as Inputs from "../../api/inputs";
 import { linearDeterminant, movedPoint, movedPositions, turnedVector } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
-import { TURNED_TO_Z_UP } from "./file-axes";
 
 type Point = Inputs.Base.Point3;
 type Matrix = Inputs.Base.TransformMatrix;
@@ -12,10 +11,6 @@ const windingReversed = (indexes: ArrayLike<number>): number[] => Array.from(ind
     const turned = at % TRIANGLE_CORNERS === 0 ? at : first + TRIANGLE_CORNERS - at % TRIANGLE_CORNERS;
     return indexes[turned]!;
 });
-
-export function meshTurnedToZUp(mesh: Inputs.OCCT.DecomposedMeshDto): Inputs.OCCT.DecomposedMeshDto {
-    return meshTurnedBy(mesh, TURNED_TO_Z_UP);
-}
 
 export function meshTurnedBy(mesh: Inputs.OCCT.DecomposedMeshDto, matrix: Matrix): Inputs.OCCT.DecomposedMeshDto {
     if (!Array.isArray(mesh.faceList) || !Array.isArray(mesh.edgeList) || !Array.isArray(mesh.pointsList)) {

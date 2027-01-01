@@ -1180,6 +1180,15 @@ export interface BRepBuilderAPI_Transform extends ClassHandle {
 }
 
 // @public (undocumented)
+export type BRepBuilderAPI_TransitionMode = BRepBuilderAPI_TransitionModeValue<number>|BRepBuilderAPI_TransitionModeValue<number>|BRepBuilderAPI_TransitionModeValue<number>;
+
+// @public (undocumented)
+export interface BRepBuilderAPI_TransitionModeValue<T extends number> {
+    // (undocumented)
+    value: T;
+}
+
+// @public (undocumented)
 export type BRepBuilderAPI_WireError = BRepBuilderAPI_WireErrorValue<number>|BRepBuilderAPI_WireErrorValue<number>|BRepBuilderAPI_WireErrorValue<number>|BRepBuilderAPI_WireErrorValue<number>;
 
 // @public (undocumented)
@@ -1730,6 +1739,8 @@ export interface BRepOffsetAPI_MakePipeShell extends ClassHandle {
     // (undocumented)
     Add(_0: TopoDS_Shape, _1: boolean, _2: boolean): void;
     // (undocumented)
+    AddPlacedAs(_0: TopoDS_Shape, _1: TopoDS_Shape, _2: boolean, _3: boolean): void;
+    // (undocumented)
     Build(): void;
     // (undocumented)
     FirstShape(): TopoDS_Shape;
@@ -1745,6 +1756,8 @@ export interface BRepOffsetAPI_MakePipeShell extends ClassHandle {
     SetModeDir(_0: gp_Dir): void;
     // (undocumented)
     SetModeWithAuxSpine(_0: TopoDS_Wire, _1: boolean, _2: BRepFill_TypeOfContact): void;
+    // (undocumented)
+    SetTransitionMode(_0: BRepBuilderAPI_TransitionMode): void;
     // (undocumented)
     Shape(): TopoDS_Shape;
 }
@@ -5352,6 +5365,8 @@ export interface EmbindModule {
         new(_0: TopoDS_Shape, _1: gp_Trsf, _2: boolean): BRepBuilderAPI_Transform;
     };
     // (undocumented)
+    BRepBuilderAPI_TransitionMode: {Transformed: BRepBuilderAPI_TransitionModeValue<number>, RightCorner: BRepBuilderAPI_TransitionModeValue<number>, RoundCorner: BRepBuilderAPI_TransitionModeValue<number>};
+    // (undocumented)
     BRepBuilderAPI_WireError: {WireDone: BRepBuilderAPI_WireErrorValue<number>, EmptyWire: BRepBuilderAPI_WireErrorValue<number>, DisconnectedWire: BRepBuilderAPI_WireErrorValue<number>, NonManifoldWire: BRepBuilderAPI_WireErrorValue<number>};
     // (undocumented)
     BRepClass_FaceClassifier: {
@@ -6381,9 +6396,15 @@ export interface EmbindModule {
     // (undocumented)
     ParseStepAssemblyToJsonFromMemory(_0: EmbindString): string;
     // (undocumented)
+    PipeBlended(_0: TopoDS_Wire, _1: TopoDS_Wire[], _2: TopoDS_Shape[]): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
     PipeCircular(_0: TopoDS_Shape, _1: number, _2: boolean, _3: GeomFill_Trihedron, _4: boolean, _5: number): TopoDS_Shape;
     // (undocumented)
     PipeCircularWithHistory(_0: TopoDS_Shape, _1: number, _2: boolean, _3: GeomFill_Trihedron, _4: boolean, _5: number): { shape: TopoDS_Shape; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    PipeJointed(_0: TopoDS_Wire, _1: TopoDS_Wire, _2: TopoDS_Shape, _3: boolean): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
+    // (undocumented)
+    PipeMitred(_0: TopoDS_Wire, _1: TopoDS_Shape, _2: TopoDS_Shape, _3: boolean, _4: boolean): { outcome: 'made' | 'notFollowed' | 'legTooShort'; shape: TopoDS_Shape | null; histories: { faces: Int32Array[]; edges: Int32Array[]; facesFromFaces: Int32Array[]; edgesFromFaces: Int32Array[]; facesFromEdges: Int32Array[]; facesFromVertices: Int32Array[]; edgesFromVertices: Int32Array[]; firstFaces: Int32Array; lastFaces: Int32Array }[] };
     // (undocumented)
     PipeWithScaling(_0: TopoDS_Shape, _1: TopoDS_Shape, _2: ArrayLike<number>, _3: ArrayLike<number>, _4: boolean): TopoDS_Shape;
     // (undocumented)
@@ -12303,12 +12324,12 @@ namespace OCCT_2 {
         planarOnly = "planarOnly"
     }
     class CounterboredHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number, startsAtFrame?: boolean);
         counterboreDepth?: number | undefined;
         counterboreDiameter?: number | undefined;
     }
     class CountersunkHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number, startsAtFrame?: boolean);
         countersinkAngle?: number | undefined;
         countersinkDiameter?: number | undefined;
     }
@@ -12978,6 +12999,14 @@ namespace OCCT_2 {
         direction?: Base.Vector3 | undefined;
         shapes: T[];
     }
+    // @beta
+    class ExtrudeUntilDto<T> {
+        constructor(shape?: T, until?: T, direction?: Base.Vector3, skipUnstopped?: boolean);
+        direction?: Base.Vector3 | undefined;
+        shape: T;
+        skipUnstopped?: boolean | undefined;
+        until: T;
+    }
     class FaceBoundedByWiresOnFaceDto<T, U> {
         constructor(wires?: T[], face?: U);
         face: U;
@@ -13606,11 +13635,12 @@ namespace OCCT_2 {
         tidy?: boolean | undefined;
     }
     class HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, startsAtFrame?: boolean);
         depth?: number | undefined;
         diameter?: number | undefined;
         frames: Base.Frame[];
         shape: T;
+        startsAtFrame?: boolean | undefined;
         tipAngle?: number | undefined;
     }
     class IBeamProfileDto {
@@ -15770,6 +15800,12 @@ namespace OCCT_2 {
         shape: T;
         steps?: number[] | undefined;
     }
+    // @beta
+    class SolidMassDto<T> {
+        constructor(shape?: T, density?: number);
+        density?: number | undefined;
+        shape: T;
+    }
     class SphereDto {
         constructor(radius?: number, center?: Base.Point3);
         center?: Base.Point3 | undefined;
@@ -16726,9 +16762,9 @@ namespace OCCT_3 {
     // (undocumented)
     type ConvertStepToGltfWithDracoDto = WithDefaults<Inputs_2.OCCT.ConvertStepToGltfWithDracoDto, "meshPrecision" | "meshAngle" | "meshRelative" | "internalVerticesMode" | "controlSurfaceDeflection" | "useDraco" | "dracoCompressionLevel" | "dracoQuantizePositionBits" | "dracoQuantizeNormalBits" | "dracoQuantizeTexcoordBits" | "dracoQuantizeColorBits" | "dracoQuantizeGenericBits" | "dracoUnifiedQuantization">;
     // (undocumented)
-    type CounterboredHolesDto<T> = WithDefaults<Inputs_2.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "counterboreDiameter" | "counterboreDepth">;
+    type CounterboredHolesDto<T> = WithDefaults<Inputs_2.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "counterboreDiameter" | "counterboreDepth">;
     // (undocumented)
-    type CountersunkHolesDto<T> = WithDefaults<Inputs_2.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "countersinkDiameter" | "countersinkAngle">;
+    type CountersunkHolesDto<T> = WithDefaults<Inputs_2.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "countersinkDiameter" | "countersinkAngle">;
     // (undocumented)
     type CreateAssemblyNodeDto = WithDefaults<Inputs_2.OCCT.CreateAssemblyNodeDto, "colorRgba">;
     // (undocumented)
@@ -16890,6 +16926,8 @@ namespace OCCT_3 {
     // (undocumented)
     type ExtrudeShapesDto<T> = WithDefaults<Inputs_2.OCCT.ExtrudeShapesDto<T>, "direction">;
     // (undocumented)
+    type ExtrudeUntilDto<T> = WithDefaults<Inputs_2.OCCT.ExtrudeUntilDto<T>, "skipUnstopped">;
+    // (undocumented)
     type FaceBoundedByWiresOnFaceDto<T, U> = Inputs_2.OCCT.FaceBoundedByWiresOnFaceDto<T, U>;
     // (undocumented)
     type FaceFromMultipleCircleTanWireCollectionsDto<T> = WithDefaults<Inputs_2.OCCT.FaceFromMultipleCircleTanWireCollectionsDto<T>, "combination" | "unify" | "tolerance">;
@@ -17022,7 +17060,7 @@ namespace OCCT_3 {
     // (undocumented)
     type HiddenLinesDto<T> = WithDefaults<Inputs_2.OCCT.HiddenLinesDto<T>, "exact" | "smoothEdges" | "hiddenEdges" | "focus" | "precision" | "tidy">;
     // (undocumented)
-    type HolesDto<T> = WithDefaults<Inputs_2.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle">;
+    type HolesDto<T> = WithDefaults<Inputs_2.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame">;
     // (undocumented)
     type IBeamProfileDto = WithDefaults<Inputs_2.OCCT.IBeamProfileDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction">;
     // (undocumented)
@@ -17520,6 +17558,8 @@ namespace OCCT_3 {
     // (undocumented)
     type SliceInStepPatternDto<T> = WithDefaults<Inputs_2.OCCT.SliceInStepPatternDto<T>, "steps" | "direction">;
     // (undocumented)
+    type SolidMassDto<T> = WithDefaults<Inputs_2.OCCT.SolidMassDto<T>, "density">;
+    // (undocumented)
     type SphereDto = WithDefaults<Inputs_2.OCCT.SphereDto, "radius" | "center">;
     // (undocumented)
     type SplitByFrameDto<T> = Inputs_2.OCCT.SplitByFrameDto<T>;
@@ -17975,6 +18015,10 @@ export type OcctFailureDetails = {
     "occt.pipe.bendDoesNotFit": CornerFailureDetails;
     "occt.pipe.insideOut": undefined;
     "occt.pipe.alongPath": undefined;
+    "occt.pipe.brokenCorner": undefined;
+    "occt.pipe.pieceTooShort": undefined;
+    "occt.pipe.tinyCorners": undefined;
+    "occt.pipe.historyUnnumbered": undefined;
     "occt.design.crashed": DesignCrashDetails;
     "occt.recipe.failed": RecipeFailureDetails;
 };
@@ -18091,15 +18135,17 @@ export class OCCTOperations {
     distancesToShapeFromPoints(inputs: Inputs_2.OCCT.ClosestPointsOnShapeFromPointsDto<TopoDS_Shape>): number[];
     extrude(inputs: Inputs_2.OCCT.ExtrudeDto<TopoDS_Shape>): TopoDS_Shape;
     extrudeShapes(inputs: Inputs_2.OCCT.ExtrudeShapesDto<TopoDS_Shape>): TopoDS_Shape[];
+    // @beta
+    extrudeUntil(inputs: Inputs_2.OCCT.ExtrudeUntilDto<TopoDS_Shape>): TopoDS_Shape;
     extrudeWithHistory(inputs: Inputs_2.OCCT.ExtrudeDto<TopoDS_Shape>): Models_2.OCCT.ShapeWithHistory<TopoDS_Shape>;
     // @beta
     hatchedSectionByFrame(inputs: Inputs_2.OCCT.HatchedSectionByFrameDto<TopoDS_Shape>): Models_2.OCCT.HatchedSection<TopoDS_Shape>;
     hiddenLines(inputs: Inputs_2.OCCT.HiddenLinesDto<TopoDS_Shape>): Models_2.OCCT.HiddenLinesResult<TopoDS_Compound>;
     hiddenLinesByKind(inputs: Inputs_2.OCCT.HiddenLinesDto<TopoDS_Shape>): Models_2.OCCT.HiddenLinesByKindResult<TopoDS_Compound>;
-    loft(inputs: Inputs_2.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>): TopoDS_Shape;
+    loft(inputs: Inputs_2.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>): TopoDS_Shape;
     loftAdvanced(inputs: Inputs_2.OCCT.LoftAdvancedDto<TopoDS_Wire | TopoDS_Edge>): TopoDS_Shape;
     loftAdvancedWithHistory(inputs: Inputs_2.OCCT.LoftAdvancedDto<TopoDS_Wire | TopoDS_Edge>): Models_2.OCCT.ShapeWithHistories<TopoDS_Shape>;
-    loftWithHistory(inputs: Inputs_2.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge>): Models_2.OCCT.ShapeWithHistories<TopoDS_Shape>;
+    loftWithHistory(inputs: Inputs_2.OCCT.LoftDto<TopoDS_Wire | TopoDS_Edge | TopoDS_Face>): Models_2.OCCT.ShapeWithHistories<TopoDS_Shape>;
     makeThickSolidByJoin(inputs: Inputs_2.OCCT.ThickSolidByJoinDto<TopoDS_Shape>): TopoDS_Shape;
     makeThickSolidByJoinWithHistory(inputs: Inputs_2.OCCT.ThickSolidByJoinDto<TopoDS_Shape>): Models_2.OCCT.ShapeWithHistory<TopoDS_Shape>;
     makeThickSolidSimple(inputs: Inputs_2.OCCT.ThisckSolidSimpleDto<TopoDS_Shape>): TopoDS_Shape;

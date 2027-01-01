@@ -11,7 +11,7 @@ export class LoftDto<T> {
         if (makeSolid !== undefined) { this.makeSolid = makeSolid; }
     }
     /**
-     * The section wires, or edges, in the order the surface passes through them.
+     * The section wires, edges or faces, in the order the surface passes through them.
      * @default undefined
      */
     shapes!: T[];
@@ -265,7 +265,8 @@ export class ShapeShapesDto<T, U> {
      */
     shape!: T;
     /**
-     * The other shapes: the profiles placed on the path, or the edges and wires to add.
+     * The other shapes: the profiles placed on the path (wires, edges or faces), or the edges and
+     * wires to add.
      * @default undefined
      */
     shapes!: U[];
@@ -462,6 +463,45 @@ export class ExtrudeShapesDto<T> {
      * @default [0, 1, 0]
      */
     direction?: Base.Vector3 | undefined = [0, 1, 0];
+}
+
+/**
+ * A flat profile and the face or body that ends it for `operations.extrudeUntil`, with the way to go
+ * and what becomes of a part of the profile that is not stopped all over.
+ * @beta
+ */
+export class ExtrudeUntilDto<T> {
+    constructor(shape?: T, until?: T, direction?: Base.Vector3, skipUnstopped?: boolean) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (until !== undefined) { this.until = until; }
+        if (direction !== undefined) { this.direction = direction; }
+        if (skipUnstopped !== undefined) { this.skipUnstopped = skipUnstopped; }
+    }
+    /**
+     * The profile to sweep: a flat face, or a shape holding faces in one plane. A wire has to be made a
+     * face first.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * What ends the extrusion: a face, which goes on past its edges as far as its surface does, or a
+     * body, passed where it covers only part of the profile.
+     * @default undefined
+     */
+    until!: T;
+    /**
+     * The way to go, of any length. Left out, the extrusion goes square to the profile, to the side
+     * where `until` lies; needed when it lies on both sides.
+     * @default undefined
+     * @optional true
+     */
+    direction?: Base.Vector3 | undefined;
+    /**
+     * When true, a part of the profile that is not stopped all over is left out, not refused; where
+     * `until` runs through the profile, the side it stops is kept.
+     * @default false
+     */
+    skipUnstopped?: boolean | undefined = false;
 }
 
 /**

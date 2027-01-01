@@ -1,4 +1,4 @@
-import type { GccAna_Circ2d2TanRad, GccAna_Lin2d2Tan, GccEnt_QualifiedCirc, Geom2d_Curve, Geom_Surface, BitbybitOcctModule, Handle_Geom2d_Curve, Handle_Geom_Curve, TopoDS_Edge, TopoDS_Shape, TopoDS_Wire, gp_Circ, gp_Circ2d } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type { Geom2d_Curve, Geom_Surface, BitbybitOcctModule, Handle_Geom2d_Curve, Handle_Geom_Curve, TopoDS_Edge, TopoDS_Shape, TopoDS_Wire, gp_Circ, gp_Circ2d } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import * as Inputs from "../../api/inputs";
 import type { Base } from "../../api/inputs";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
@@ -12,9 +12,12 @@ import type { TransformsService } from "./transforms.service";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedDirection, checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape, checkedShapes } from "./input-checks";
-import { kernelObjects, madeFromEach, release, released, releasedOnError } from "./release";
+import { kernelObjects, madeFromEach, released, releasedOnError } from "./release";
 import { readKernelException } from "../../kernel-exception";
 import { withKernelErrorsRead, withKernelRefusals } from "./kernel-refusals";
+import type { UVBounds } from "./surface-analysis";
+import { tangentCirclesOnTwoCircles, tangentCirclesThroughPoint, tangentLinesFromPoint, tangentLinesFromTwoPoints, tangentLinesOnTwoCircles } from "./tangent-constraints";
+import type { TangentServices } from "./tangent-constraints-types";
 import { distance3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 
 const SAME_POINT_TOLERANCE = 1e-7;
@@ -132,7 +135,7 @@ export class EdgesService {
         return arc;
     }
 
-    arcFromCircleAndTwoAngles(inputs: Resolved.OCCT.ArcEdgeCircleTwoAnglesDto<TopoDS_Edge>) {
+    arcFromCircleAndTwoAngles(inputs: Resolved.OCCT.ArcEdgeCircleTwoAnglesDto<TopoDS_Edge>): TopoDS_Edge {
         const circle = this.getGpCircleFromEdge({ shape: inputs.circle }, "circle");
         const radAlpha1 = this.base.math.degToRad({ number: inputs.alphaAngle1 });
         const radAlpha2 = this.base.math.degToRad({ number: inputs.alphaAngle2 });
@@ -146,7 +149,7 @@ export class EdgesService {
         return released([circle, point], () => withKernelErrorsRead(this.occ, () => this.occ.MakeArcOnCircleByAngle(circle, point, radAlpha, inputs.sense)));
     }
 
-    lineEdge(inputs: Resolved.OCCT.LineDto) {
+    lineEdge(inputs: Resolved.OCCT.LineDto): TopoDS_Edge {
         const gpPnt1 = this.entitiesService.gpPnt(inputs.start);
         const gpPnt2 = this.entitiesService.gpPnt(inputs.end);
         try {
@@ -157,7 +160,7 @@ export class EdgesService {
         }
     }
 
-    getEdgeLength(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>) {
+    getEdgeLength(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>): number {
         return this.occ.GetEdgeLength(inputs.shape);
     }
 
@@ -293,353 +296,27 @@ export class EdgesService {
     }
 
     constraintTanLinesFromTwoPtsToCircle(inputs: Resolved.OCCT.ConstraintTanLinesFromTwoPtsToCircleDto<TopoDS_Edge>): TopoDS_Shape[] {
-        const cirDir = this.getCircularEdgePlaneDirection({ shape: inputs.circle }, "circle");
-        const cirPos = this.getCircularEdgeCenterPoint({ shape: inputs.circle }, "circle");
-        const { own, releaseAll } = kernelObjects();
-        const made: TopoDS_Shape[] = [];
-        try {
-            const circleInPlane = own(this.intoCirclePlane(inputs.circle, cirDir, cirPos));
-            const pt1Aligned = this.pointInCirclePlane(inputs.point1, cirDir, cirPos);
-            const pt2Aligned = this.pointInCirclePlane(inputs.point2, cirDir, cirPos);
-            const qCircle = own(this.qualifiedCircle(circleInPlane, "circle"));
-            const solutions1 = this.tangentLinesFrom(qCircle, pt1Aligned, inputs.tolerance, cirDir, cirPos);
-            made.push(...solutions1);
-            const solutions2 = this.tangentLinesFrom(qCircle, pt2Aligned, inputs.tolerance, cirDir, cirPos);
-            made.push(...solutions2);
-
-            let resultingSol: TopoDS_Shape[];
-            if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                resultingSol = [this.tangentOnSide(solutions1, 1, "point1"), this.tangentOnSide(solutions2, 0, "point2")];
-            } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2) {
-                resultingSol = [this.tangentOnSide(solutions1, 0, "point1"), this.tangentOnSide(solutions2, 1, "point2")];
-            } else {
-                resultingSol = [...solutions1, ...solutions2];
-            }
-            made.filter(solution => !resultingSol.includes(solution)).forEach(release);
-
-            if (resultingSol.length === 2 && inputs.circleRemainder !== Inputs.OCCT.circleInclusionEnum.none) {
-                let startPoint: Base.Point3 | undefined;
-                let endPoint: Base.Point3 | undefined;
-                if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2) {
-                    if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide1) {
-                        startPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                        endPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    } else if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide2) {
-                        startPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                        endPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    }
-                } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                    if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide1) {
-                        startPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                        endPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    } else if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide2) {
-                        startPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                        endPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    }
-                }
-
-                if (!startPoint || !endPoint) {
-                    throw this.unresolvedRemainder(solutions1.length === 0 ? "point1" : solutions2.length === 0 ? "point2" : undefined);
-                }
-                const edge = this.arcFromCircleAndTwoPoints({ circle: inputs.circle, start: startPoint, end: endPoint, sense: true });
-                resultingSol.splice(1, 0, edge);
-            }
-
-            return resultingSol;
-        } catch (error) {
-            made.forEach(release);
-            throw readKernelException(this.occ, error);
-        } finally {
-            releaseAll();
-        }
-    }
-
-    private unresolvedRemainder(inside: string | undefined): Error {
-        return inside === undefined
-            ? new Error("Circle remainder could not be resolved for the given position result")
-            : new InputError(`\`${inside}\` lies inside the circle, so no tangent line from it exists to end the arc \`circleRemainder\` keeps.`, inside);
+        return tangentLinesFromTwoPoints(this.tangentServices(), inputs);
     }
 
     constraintTanLinesFromPtToCircle(inputs: Resolved.OCCT.ConstraintTanLinesFromPtToCircleDto<TopoDS_Edge>): TopoDS_Shape[] {
-        const cirDir = this.getCircularEdgePlaneDirection({ shape: inputs.circle }, "circle");
-        const cirPos = this.getCircularEdgeCenterPoint({ shape: inputs.circle }, "circle");
-        const { own, releaseAll } = kernelObjects();
-        const made: TopoDS_Shape[] = [];
-        try {
-            const circleInPlane = own(this.intoCirclePlane(inputs.circle, cirDir, cirPos));
-            const ptAligned = this.pointInCirclePlane(inputs.point, cirDir, cirPos);
-            const qCircle = own(this.qualifiedCircle(circleInPlane, "circle"));
-            const solutions = this.tangentLinesFrom(qCircle, ptAligned, inputs.tolerance, cirDir, cirPos);
-            made.push(...solutions);
-
-            let resultingSol: TopoDS_Shape[];
-            if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                resultingSol = [this.tangentOnSide(solutions, 0, "point")];
-            } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2) {
-                resultingSol = [this.tangentOnSide(solutions, 1, "point")];
-            } else {
-                resultingSol = [...solutions];
-            }
-            made.filter(solution => !resultingSol.includes(solution)).forEach(release);
-
-            if (resultingSol.length === 2 && inputs.circleRemainder !== Inputs.OCCT.circleInclusionEnum.none) {
-                let startPoint: Base.Point3 | undefined;
-                let endPoint: Base.Point3 | undefined;
-                if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide1) {
-                    startPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    endPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                } else if (inputs.circleRemainder === Inputs.OCCT.circleInclusionEnum.keepSide2) {
-                    startPoint = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    endPoint = this.startPointOnEdge({ shape: resultingSol[1]! });
-                }
-                if (!startPoint || !endPoint) {
-                    throw new Error("Circle remainder could not be resolved for the given position result");
-                }
-                const edge = this.arcFromCircleAndTwoPoints({ circle: inputs.circle, start: startPoint, end: endPoint, sense: true });
-                resultingSol.splice(1, 0, edge);
-            }
-
-            return resultingSol;
-        } catch (error) {
-            made.forEach(release);
-            throw readKernelException(this.occ, error);
-        } finally {
-            releaseAll();
-        }
-    }
-
-    private intoCirclePlane(shape: TopoDS_Shape, cirDir: Base.Vector3, cirPos: Base.Point3): TopoDS_Shape {
-        return this.transformsService.align({ shape, fromOrigin: cirPos, fromDirection: cirDir, toOrigin: [0, 0, 0], toDirection: [0, 0, 1] });
-    }
-
-    private outOfCirclePlane(shape: TopoDS_Shape, cirDir: Base.Vector3, cirPos: Base.Point3): TopoDS_Shape {
-        return this.transformsService.align({ shape, fromOrigin: [0, 0, 0], fromDirection: [0, 0, 1], toOrigin: cirPos, toDirection: cirDir });
-    }
-
-    private pointInCirclePlane(point: Base.Point3, cirDir: Base.Vector3, cirPos: Base.Point3): Base.Point3 {
-        const vertex = this.entitiesService.makeVertex(point);
-        const aligned = released([vertex], () => this.intoCirclePlane(vertex, cirDir, cirPos));
-        return released([aligned], () => this.converterService.vertexToPoint({ shape: aligned }));
-    }
-
-    private qualifiedCircle(circleInPlane: TopoDS_Shape, property: string): GccEnt_QualifiedCirc {
-        const circle = this.getGpCircle2dFromEdge({ shape: circleInPlane }, property);
-        return released([circle], () => new this.occ.GccEnt_QualifiedCirc(circle, this.enumService.getGccEntPositionFromEnum(Inputs.OCCT.gccEntPositionEnum.unqualified)));
-    }
-
-    private tangentLinesFrom(qCircle: GccEnt_QualifiedCirc, ptAligned: Base.Point3, tolerance: number, cirDir: Base.Vector3, cirPos: Base.Point3): TopoDS_Shape[] {
-        const { own, releaseAll } = kernelObjects();
-        const solutions: TopoDS_Shape[] = [];
-        try {
-            const pt2d = own(this.entitiesService.gpPnt2d([ptAligned[0], ptAligned[1]]));
-            const lin = own(this.occ.GccAna_Lin2d2Tan_fromQualifiedCircAndPoint(qCircle, pt2d, tolerance));
-            for (let i = 1; i <= lin.NbSolutions(); i++) {
-                const sol = own(lin.ThisSolution(i));
-                const location = own(sol.Location());
-                const edgeLine = own(this.lineEdge({ start: [location.X(), location.Y(), 0], end: ptAligned }));
-                solutions.push(this.outOfCirclePlane(edgeLine, cirDir, cirPos));
-            }
-            return solutions;
-        } catch (error) {
-            solutions.forEach(release);
-            throw error;
-        } finally {
-            releaseAll();
-        }
-    }
-
-    private tangentOnSide(solutions: readonly TopoDS_Shape[], index: number, property: string): TopoDS_Shape {
-        const solution = solutions[index];
-        if (solution === undefined) {
-            throw new InputError(`\`${property}\` lies inside the circle, so no tangent line from it exists on the side \`positionResult\` keeps.`, property);
-        }
-        return solution;
+        return tangentLinesFromPoint(this.tangentServices(), inputs);
     }
 
     constraintTanLinesOnTwoCircles(inputs: Resolved.OCCT.ConstraintTanLinesOnTwoCirclesDto<TopoDS_Edge>): TopoDS_Shape[] {
-        const cirDir = this.getCircularEdgePlaneDirection({ shape: inputs.circle1 }, "circle1");
-        const cirPos = this.getCircularEdgeCenterPoint({ shape: inputs.circle1 }, "circle1");
-        const { own, releaseAll } = kernelObjects();
-        const made: TopoDS_Shape[] = [];
-        try {
-            const qCircle1 = own(this.qualifiedCircle(own(this.intoCirclePlane(inputs.circle1, cirDir, cirPos)), "circle1"));
-            const qCircle2 = own(this.qualifiedCircle(own(this.intoCirclePlane(inputs.circle2, cirDir, cirPos)), "circle2"));
-            const startPoints = this.tangentLinePoints(own(this.occ.GccAna_Lin2d2Tan_fromTwoQualifiedCirc(qCircle1, qCircle2, inputs.tolerance)));
-            const endPoints = this.pairedTangentLinePoints(this.tangentLinePoints(own(this.occ.GccAna_Lin2d2Tan_fromTwoQualifiedCirc(qCircle2, qCircle1, inputs.tolerance))));
-            startPoints.forEach((startPoint, index) => {
-                const endPoint = endPoints[index]!;
-                if (distance3(startPoint, endPoint) <= SAME_POINT_TOLERANCE) {
-                    throw new InputError("`circle2` touches `circle1` from inside, so the lines tangent to both have no length.", "circle2");
-                }
-                const edgeLine = own(this.lineEdge({ start: startPoint, end: endPoint }));
-                made.push(this.outOfCirclePlane(edgeLine, cirDir, cirPos));
-            });
-            return this.tangentLinesWithRemainders(inputs, [...made], made);
-        } catch (error) {
-            made.forEach(release);
-            throw readKernelException(this.occ, error);
-        } finally {
-            releaseAll();
-        }
-    }
-
-    private tangentLinePoints(lines: GccAna_Lin2d2Tan): Base.Point3[] {
-        const { own, releaseAll } = kernelObjects();
-        try {
-            return Array.from({ length: lines.NbSolutions() }, (_, index): Base.Point3 => {
-                const location = own(own(lines.ThisSolution(index + 1)).Location());
-                return [location.X(), location.Y(), 0];
-            });
-        } finally {
-            releaseAll();
-        }
-    }
-
-    private pairedTangentLinePoints(points: Base.Point3[]): Base.Point3[] {
-        if (points.length === 4) {
-            return [points[2]!, points[1]!, points[0]!, points[3]!];
-        }
-        if (points.length === 2) {
-            return [points[1]!, points[0]!];
-        }
-        return [];
-    }
-
-    private tangentLinesWithRemainders(inputs: Resolved.OCCT.ConstraintTanLinesOnTwoCirclesDto<TopoDS_Edge>, solutions: TopoDS_Shape[], made: TopoDS_Shape[]): TopoDS_Shape[] {
-        let resultingSol: TopoDS_Shape[];
-
-        if (inputs.positionResult === Inputs.OCCT.positionResultEnum.all) {
-            resultingSol = [...solutions];
-        } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1 && solutions.length === 4) {
-            resultingSol = [solutions[1]!, solutions[3]!];
-        } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 && solutions.length === 4) {
-            resultingSol = [solutions[0]!, solutions[2]!];
-        } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1 && solutions.length === 2) {
-            resultingSol = [];
-        } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 && solutions.length === 2) {
-            resultingSol = [solutions[0]!, solutions[1]!];
-        } else {
-            resultingSol = [...solutions];
-        }
-        solutions.filter(solution => !resultingSol.includes(solution)).forEach(release);
-
-        if (resultingSol.length === 2 && inputs.circleRemainders !== Inputs.OCCT.twoCircleInclusionEnum.none) {
-            let startPoint1: Base.Point3 | undefined;
-            let startPoint2: Base.Point3 | undefined;
-            let endPoint1: Base.Point3 | undefined;
-            let endPoint2: Base.Point3 | undefined;
-            if (inputs.circleRemainders === Inputs.OCCT.twoCircleInclusionEnum.outside) {
-                if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 || inputs.positionResult === Inputs.OCCT.positionResultEnum.all) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                }
-                endPoint1 = this.endPointOnEdge({ shape: resultingSol[0]! });
-                endPoint2 = this.endPointOnEdge({ shape: resultingSol[1]! });
-            } else if (inputs.circleRemainders === Inputs.OCCT.twoCircleInclusionEnum.inside) {
-                if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 || inputs.positionResult === Inputs.OCCT.positionResultEnum.all) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                }
-                endPoint1 = this.endPointOnEdge({ shape: resultingSol[1]! });
-                endPoint2 = this.endPointOnEdge({ shape: resultingSol[0]! });
-            } else if (inputs.circleRemainders === Inputs.OCCT.twoCircleInclusionEnum.insideOutside) {
-
-                if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 || inputs.positionResult === Inputs.OCCT.positionResultEnum.all) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                }
-                endPoint1 = this.endPointOnEdge({ shape: resultingSol[0]! });
-                endPoint2 = this.endPointOnEdge({ shape: resultingSol[1]! });
-            } else if (inputs.circleRemainders === Inputs.OCCT.twoCircleInclusionEnum.outsideInside) {
-
-                if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide2 || inputs.positionResult === Inputs.OCCT.positionResultEnum.all) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                } else if (inputs.positionResult === Inputs.OCCT.positionResultEnum.keepSide1) {
-                    startPoint1 = this.startPointOnEdge({ shape: resultingSol[0]! });
-                    startPoint2 = this.startPointOnEdge({ shape: resultingSol[1]! });
-                }
-                endPoint1 = this.endPointOnEdge({ shape: resultingSol[1]! });
-                endPoint2 = this.endPointOnEdge({ shape: resultingSol[0]! });
-            }
-
-            if (!startPoint1 || !startPoint2 || !endPoint1 || !endPoint2) {
-                throw new Error("Circle remainders could not be resolved for the given position result");
-            }
-            const edge1 = this.arcFromCircleAndTwoPoints({ circle: inputs.circle1, start: startPoint1, end: startPoint2, sense: true });
-            made.push(edge1);
-            const edge2 = this.arcFromCircleAndTwoPoints({ circle: inputs.circle2, start: endPoint1, end: endPoint2, sense: true });
-            made.push(edge2);
-
-            resultingSol.unshift(edge1);
-            resultingSol.push(edge2);
-        }
-
-        return resultingSol;
+        return tangentLinesOnTwoCircles(this.tangentServices(), inputs);
     }
 
     constraintTanCirclesOnCircleAndPnt(inputs: Resolved.OCCT.ConstraintTanCirclesOnCircleAndPntDto<TopoDS_Edge>): TopoDS_Shape[] {
-        const cirDir = this.getCircularEdgePlaneDirection({ shape: inputs.circle }, "circle");
-        const cirPos = this.getCircularEdgeCenterPoint({ shape: inputs.circle }, "circle");
-        const { own, releaseAll } = kernelObjects();
-        try {
-            const circleAligned = own(this.intoCirclePlane(inputs.circle, cirDir, cirPos));
-            const ptAligned = this.pointInCirclePlane(inputs.point, cirDir, cirPos);
-            const pt2d = own(this.entitiesService.gpPnt2d([ptAligned[0], ptAligned[1]]));
-            const qCircle = own(this.qualifiedCircle(circleAligned, "circle"));
-            const tangentCircles = own(this.occ.GccAna_Circ2d2TanRad_fromQualifiedCircAndPoint(qCircle, pt2d, inputs.radius, inputs.tolerance));
-            return this.tangentCirclesOutOfPlane(tangentCircles, cirDir, cirPos);
-        } catch (error) {
-            throw readKernelException(this.occ, error);
-        } finally {
-            releaseAll();
-        }
+        return tangentCirclesThroughPoint(this.tangentServices(), inputs);
     }
 
     constraintTanCirclesOnTwoCircles(inputs: Resolved.OCCT.ConstraintTanCirclesOnTwoCirclesDto<TopoDS_Edge>): TopoDS_Shape[] {
-        const cirDir = this.getCircularEdgePlaneDirection({ shape: inputs.circle1 }, "circle1");
-        const cirPos = this.getCircularEdgeCenterPoint({ shape: inputs.circle1 }, "circle1");
-        const { own, releaseAll } = kernelObjects();
-        try {
-            const circle1Aligned = own(this.intoCirclePlane(inputs.circle1, cirDir, cirPos));
-            const circle2Aligned = own(this.intoCirclePlane(inputs.circle2, cirDir, cirPos));
-            const qCircle1 = own(this.qualifiedCircle(circle1Aligned, "circle1"));
-            const qCircle2 = own(this.qualifiedCircle(circle2Aligned, "circle2"));
-            const tangentCircles = own(this.occ.GccAna_Circ2d2TanRad_fromTwoQualifiedCirc(qCircle1, qCircle2, inputs.radius, inputs.tolerance));
-            return this.tangentCirclesOutOfPlane(tangentCircles, cirDir, cirPos);
-        } catch (error) {
-            throw readKernelException(this.occ, error);
-        } finally {
-            releaseAll();
-        }
+        return tangentCirclesOnTwoCircles(this.tangentServices(), inputs);
     }
 
-    private tangentCirclesOutOfPlane(circles: GccAna_Circ2d2TanRad, cirDir: Base.Vector3, cirPos: Base.Point3): TopoDS_Shape[] {
-        const { own, releaseAll } = kernelObjects();
-        const solutions: TopoDS_Shape[] = [];
-        try {
-            for (let i = 1; i <= circles.NbSolutions(); i++) {
-                const sol = own(circles.ThisSolution(i));
-                const location = own(sol.Location());
-                const circle = own(this.entitiesService.createCircle(sol.Radius(), [location.X(), location.Y(), 0], [0, 0, 1], Inputs.OCCT.typeSpecificityEnum.edge));
-                solutions.push(this.outOfCirclePlane(circle, cirDir, cirPos));
-            }
-            return solutions;
-        } catch (error) {
-            solutions.forEach(release);
-            throw error;
-        } finally {
-            releaseAll();
-        }
+    private tangentServices(): TangentServices {
+        return { occ: this.occ, enumService: this.enumService, entitiesService: this.entitiesService, converterService: this.converterService, transformsService: this.transformsService, edgesService: this };
     }
 
     divideEdgeByParamsToPoints(inputs: Resolved.OCCT.DivideDto<TopoDS_Edge>): Inputs.Base.Point3[] {
@@ -670,7 +347,7 @@ export class EdgesService {
         return pt;
     }
 
-    arcFromCircleAndTwoPoints(inputs: Resolved.OCCT.ArcEdgeCircleTwoPointsDto<TopoDS_Edge>) {
+    arcFromCircleAndTwoPoints(inputs: Resolved.OCCT.ArcEdgeCircleTwoPointsDto<TopoDS_Edge>): TopoDS_Edge {
         const circle = this.getGpCircleFromEdge({ shape: inputs.circle }, "circle");
         const gpPnt1 = this.entitiesService.gpPnt(inputs.start);
         const gpPnt2 = this.entitiesService.gpPnt(inputs.end);
@@ -761,7 +438,7 @@ export class EdgesService {
         }
     }
 
-    getEdgeBounds(edge: TopoDS_Edge): { uMin: number, uMax: number } {
+    getEdgeBounds(edge: TopoDS_Edge): Pick<UVBounds, "uMin" | "uMax"> {
         const result = this.occ.BRep_Tool_GetEdgeParameters(edge);
         if (result.IsValid) {
             return { uMin: result.First, uMax: result.Last };
@@ -770,11 +447,11 @@ export class EdgesService {
     }
 
 
-    isEdgeCircular(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>) {
+    isEdgeCircular(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>): boolean {
         return this.occ.IsEdgeCircular(inputs.shape);
     }
 
-    isEdgeLinear(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>) {
+    isEdgeLinear(inputs: Inputs.OCCT.ShapeDto<TopoDS_Edge>): boolean {
         return this.occ.IsEdgeLinear(inputs.shape);
     }
 

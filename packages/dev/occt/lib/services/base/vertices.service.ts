@@ -6,7 +6,10 @@ import type { ShapeGettersService } from "./shape-getters";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedPoints } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShapes } from "./input-checks";
+import { pointAt, XYZ } from "./kernel-arrays";
 import { released, releasedOnError } from "./release";
+
+const CROSSING_RECORD = 1 + XYZ;
 
 export class VerticesService {
 
@@ -87,11 +90,12 @@ export class VerticesService {
         const [dx, dy, dz] = inputs.direction;
         const found = this.occ.ShapeCrossingsAlong(inputs.shape, starts, dx, dy, dz);
         starts.delete();
-        const crossings: Inputs.Base.Point3[][] = inputs.points.map(() => []);
-        for (let i = 0; i < found.size(); i += 4) {
-            crossings[found.get(i)!]!.push([found.get(i + 1)!, found.get(i + 2)!, found.get(i + 3)!]);
-        }
+        const values = [...found];
         found.delete();
+        const crossings: Inputs.Base.Point3[][] = inputs.points.map(() => []);
+        for (let i = 0; i < values.length; i += CROSSING_RECORD) {
+            crossings[values[i]!]!.push(pointAt(values, i + 1));
+        }
         return crossings.flatMap(hits => this.keptCrossings(hits, inputs.projectionType));
     }
 

@@ -287,40 +287,40 @@ describe("the reserved command handlers", () => {
         it("should delete a shape only when the answers counted for it are every answer that carried it, and answer with the epoch", () => {
             // Arrange
             ["shape-1", "shape-2", "shape-3"].forEach(hash => cacheHelper.addToCache(hash, { hash }));
-            cacheHelper.countAnswer(["shape-1", "shape-2"]);
-            cacheHelper.countAnswer(["shape-2"]);
+            cacheHelper.answers.count(["shape-1", "shape-2"]);
+            cacheHelper.answers.count(["shape-2"]);
 
             // Act
-            const result = run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: cacheHelper.epoch, shapes: ["shape-1", "shape-2", "shape-3"].map(answeredOnce) });
+            const result = run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: cacheHelper.answers.epoch, shapes: ["shape-1", "shape-2", "shape-3"].map(answeredOnce) });
 
             // Assert
             expect(["shape-1", "shape-2", "shape-3"].map(hash => cacheHelper.checkCache(hash))).toEqual([null, { hash: "shape-2" }, { hash: "shape-3" }]);
-            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.epoch } });
+            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.answers.epoch } });
         });
 
         it("should delete nothing in an epoch that has ended, as the cache was cleared since and what a key holds now is another caller's, and answer with the current epoch", () => {
             // Arrange
-            const ended = cacheHelper.epoch;
+            const ended = cacheHelper.answers.epoch;
             run(ReservedFunctions.CLEAN_ALL_CACHE, {});
             cacheHelper.addToCache("shape-1", { hash: "shape-1" });
-            cacheHelper.countAnswer(["shape-1"]);
+            cacheHelper.answers.count(["shape-1"]);
 
             // Act
             const result = run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: ended, shapes: [answeredOnce("shape-1")] });
 
             // Assert
             expect(cacheHelper.checkCache("shape-1")).toEqual({ hash: "shape-1" });
-            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.epoch } });
-            expect(cacheHelper.epoch).not.toBe(ended);
+            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.answers.epoch } });
+            expect(cacheHelper.answers.epoch).not.toBe(ended);
         });
 
         it("should delete nothing in an epoch the threshold reset has ended", () => {
             // Arrange
-            const ended = cacheHelper.epoch;
+            const ended = cacheHelper.answers.epoch;
             cacheHelper.usedHashes = hashesPastTheThreshold();
             run(ReservedFunctions.STARTED_THE_RUN, {});
             cacheHelper.addToCache("shape-1", { hash: "shape-1" });
-            cacheHelper.countAnswer(["shape-1"]);
+            cacheHelper.answers.count(["shape-1"]);
 
             // Act
             run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: ended, shapes: [answeredOnce("shape-1")] });
@@ -332,14 +332,14 @@ describe("the reserved command handlers", () => {
         it.each([ReservedFunctions.DELETE_SHAPE, ReservedFunctions.DELETE_SHAPES, ReservedFunctions.DELETE_UNSHARED_SHAPES])("should keep the shape a key holds again after %s deleted the one before, whose answers still count", (deletion) => {
             // Arrange
             cacheHelper.addToCache("shape-1", { hash: "shape-1" });
-            cacheHelper.countAnswer(["shape-1"]);
-            const deleted = { shape: answeredOnce("shape-1"), shapes: [answeredOnce("shape-1")], epoch: cacheHelper.epoch };
+            cacheHelper.answers.count(["shape-1"]);
+            const deleted = { shape: answeredOnce("shape-1"), shapes: [answeredOnce("shape-1")], epoch: cacheHelper.answers.epoch };
             run(deletion, deleted);
             cacheHelper.addToCache("shape-1", { hash: "shape-1", made: "again" });
-            cacheHelper.countAnswer(["shape-1"]);
+            cacheHelper.answers.count(["shape-1"]);
 
             // Act
-            run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: cacheHelper.epoch, shapes: [answeredOnce("shape-1")] });
+            run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { epoch: cacheHelper.answers.epoch, shapes: [answeredOnce("shape-1")] });
 
             // Assert
             expect(cacheHelper.checkCache("shape-1")).toEqual({ hash: "shape-1", made: "again" });
@@ -348,14 +348,14 @@ describe("the reserved command handlers", () => {
         it("should delete nothing when asked without an epoch, and answer with the one a later call names", () => {
             // Arrange
             cacheHelper.addToCache("shape-1", { hash: "shape-1" });
-            cacheHelper.countAnswer(["shape-1"]);
+            cacheHelper.answers.count(["shape-1"]);
 
             // Act
             const result = run(ReservedFunctions.DELETE_UNSHARED_SHAPES, { shapes: [answeredOnce("shape-1")] });
 
             // Assert
             expect(cacheHelper.checkCache("shape-1")).toEqual({ hash: "shape-1" });
-            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.epoch } });
+            expect(result).toStrictEqual({ handled: true, result: { epoch: cacheHelper.answers.epoch } });
         });
 
         it("should refuse shapes that are not a list", () => {

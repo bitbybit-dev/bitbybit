@@ -11,12 +11,14 @@ import type * as Resolved from "../../api/resolved-inputs";
 import { coordinatesOf, massesAndCentres } from "./kernel-arrays";
 import { checkedDirection } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShapes } from "./input-checks";
+import { isPointKept } from "./point-states";
 import { length3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { InputError } from "@bitbybit-dev/base";
 import { released, releasedOnError } from "./release";
 import { withKernelErrorsRead } from "./kernel-refusals";
 
 const SAME_POINT_TOLERANCE = 1e-7;
+const FULL_TURN_SLACK = 1e-7;
 
 export class SolidsService {
 
@@ -124,7 +126,7 @@ export class SolidsService {
         const angle = this.base.math.degToRad({ number: inputs.angle });
         try {
             return withKernelErrorsRead(this.occ, () => {
-                const makeTorus = angle >= 2 * Math.PI - 1e-7
+                const makeTorus = angle >= 2 * Math.PI - FULL_TURN_SLACK
                     ? new this.occ.BRepPrimAPI_MakeTorus(ax, inputs.majorRadius, inputs.minorRadius)
                     : new this.occ.BRepPrimAPI_MakeTorus(ax, inputs.majorRadius, inputs.minorRadius, 0, 2 * Math.PI, angle);
                 return released([makeTorus], () => makeTorus.Shape());
@@ -136,9 +138,7 @@ export class SolidsService {
 
     filterSolidPoints(inputs: Resolved.OCCT.FilterSolidPointsDto<TopoDS_Face>): Base.Point3[] {
         const states = this.occ.ClassifyPointsInSolid(inputs.shape, coordinatesOf(inputs.points), inputs.tolerance);
-        const kept = (state: number): boolean => (state === 0 && inputs.keepIn) || (state === 1 && inputs.keepOut)
-            || (state === 2 && inputs.keepOn) || (state === 3 && inputs.keepUnknown);
-        return inputs.points.filter((_point, index) => kept(states[index]!));
+        return inputs.points.filter((_point, index) => isPointKept(states[index]!, inputs));
     }
 
     getSolidVolume(inputs: Inputs.OCCT.ShapeDto<TopoDS_Solid>): number {

@@ -27,19 +27,15 @@ export class ShapeParser {
                 const keys = Object.keys(current);
 
                 if (keys.includes("shapes")) {
-                    const shapes = (current as { shapes?: unknown }).shapes;
+                    const shapes: unknown = Reflect.get(current, "shapes");
 
                     if (typeof shapes === "object" && shapes !== null) {
                         for (const key in shapes) {
                             const sh = (shapes as Record<string, unknown>)[key];
                             if (sh) {
                                 if (typeof (shapes as Record<string, unknown>)[key] !== "string") {
-                                    let id;
-                                    if ((current as { id?: unknown }).id) {
-                                        id = `${prefix}-${String((current as { id?: unknown }).id)}-${key}-${index}`;
-                                    } else {
-                                        id = `${prefix}-${key}-${index}`;
-                                    }
+                                    const ownId = Reflect.get(current, "id") as string | undefined;
+                                    const id = ownId ? `${prefix}-${ownId}-${key}-${index}` : `${prefix}-${key}-${index}`;
                                     partShapes.push({ id, shape: sh as TopoDS_Shape });
                                     (shapes as Record<string, unknown>)[key] = id;
                                 }
@@ -99,7 +95,7 @@ export class ShapeParser {
                     }
                 });
             } else if (sh && typeof sh === "object" && sh !== null) {
-                if ((sh as { shapes?: unknown }).shapes) {
+                if (Reflect.get(sh, "shapes")) {
                     (partCloned as Record<string, unknown>)[key] = this.alignAndTranslateShapesWithChildren<T>(sh as T, transforms, rotation, direction, center, scale);
                 }
             }
@@ -107,7 +103,7 @@ export class ShapeParser {
         return partCloned;
     }
 
-    static deleteAllShapes<T extends { shapes?: { [x: string]: TopoDS_Shape } }>(part: T) {
+    static deleteAllShapes<T extends { shapes?: { [x: string]: TopoDS_Shape } }>(part: T): void {
         const shapes = part.shapes;
         if (shapes) {
             Object.keys(shapes).forEach(key => {
@@ -125,7 +121,7 @@ export class ShapeParser {
                     }
                 });
             } else if (sh && typeof sh === "object" && sh !== null) {
-                if ((sh as { shapes?: unknown }).shapes) {
+                if (Reflect.get(sh, "shapes")) {
                     this.deleteAllShapes(sh as T);
                 }
             }
@@ -137,7 +133,7 @@ export class ShapeParser {
         Object.keys(part).forEach(key => {
             const sh = (part as Record<string, unknown>)[key];
             if (sh && typeof sh === "object" && sh !== null) {
-                if ((sh as { shapes?: unknown }).shapes) {
+                if (Reflect.get(sh, "shapes")) {
                     (clonedPart as Record<string, unknown>)[key] = this.deepCopy(sh as T);
                 }
             } else if (sh && Array.isArray(sh)) {

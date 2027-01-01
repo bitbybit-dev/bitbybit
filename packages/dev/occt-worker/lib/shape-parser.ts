@@ -1,5 +1,7 @@
 import type { Inputs, Models } from "@bitbybit-dev/occt";
 
+type ShapesHolder = { shapes?: unknown };
+
 export class ShapeParser {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     static parse(obj: unknown, partShapes: Models.OCCT.ShapeWithId<Inputs.OCCT.TopoDSShapePointer>[]): any {
@@ -21,13 +23,14 @@ export class ShapeParser {
                 const keys = Object.keys(current);
 
                 if (keys.includes("shapes")) {
-                    const shapes = (current as { shapes?: unknown }).shapes;
+                    const shapes = (current as ShapesHolder).shapes;
 
                     if (typeof shapes === "object" && shapes !== null) {
-                        for (const key in shapes) {
-                            const sh = (current as { shapes: Record<string, unknown> }).shapes[key];
-                            if (sh) {
-                                (current as { shapes: Record<string, unknown> }).shapes[key] = partShapes.find(s => s.id === (current as { shapes: Record<string, unknown> }).shapes[key])?.shape;
+                        const held = shapes as Record<string, unknown>;
+                        for (const key in held) {
+                            const id = held[key];
+                            if (id) {
+                                held[key] = partShapes.find(s => s.id === id)?.shape;
                             }
                         }
                     }

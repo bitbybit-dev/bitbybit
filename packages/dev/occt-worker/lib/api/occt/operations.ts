@@ -18,13 +18,12 @@ export class OCCTOperations {
     }
 
     /**
-     * Builds a surface through a series of wires, like skin stretched over ribs: each wire is one
-     * section and the surface passes through them in list order.
+     * Builds a surface through wires, edges or faces in list order, like skin stretched over ribs.
      *
-     * Edges are accepted as single-edge wires. With `makeSolid` true and closed sections the result
-     * is capped into a solid; otherwise it is a shell. Sections match up best with equal edge
-     * counts.
-     * @param inputs - The section wires or edges, in order, and whether to make a solid
+     * With `makeSolid` true, closed sections are capped into a solid; otherwise the result is a
+     * shell. Wires of equal edge counts join corner to corner as drawn. Flat faces are lined up and
+     * keep their holes, paired by where they lie.
+     * @param inputs - The section wires, edges or faces, in order, and whether to make a solid
      * @returns The lofted shell or solid
      * @group lofts
      * @shortname loft
@@ -36,7 +35,7 @@ export class OCCTOperations {
      * const vase = await bitbybit.occt.operations.loft({ shapes: [bottom, upper], makeSolid: true });
      * ```
      */
-    loft(inputs: Inputs.OCCT.LoftDto<Inputs.OCCT.TopoDSWirePointer>): Promise<Inputs.OCCT.TopoDSShapePointer> {
+    loft(inputs: Inputs.OCCT.LoftDto<Inputs.OCCT.TopoDSWirePointer | Inputs.OCCT.TopoDSEdgePointer | Inputs.OCCT.TopoDSFacePointer>): Promise<Inputs.OCCT.TopoDSShapePointer> {
         return this.occWorkerManager.genericCallToWorkerPromise("operations.loft", inputs);
     }
 
@@ -44,7 +43,7 @@ export class OCCTOperations {
      * Lofts as `loft` does, and reports one history per section: `facesFromEdges` holds the skin
      * along each section edge, the first section's `firstFaces` and the last's `lastFaces` the caps
      * of a solid.
-     * @param inputs - The section wires or edges and whether to make a solid
+     * @param inputs - The section wires, edges or faces and whether to make a solid
      * @returns The lofted shell or solid and one history per section
      * @group lofts
      * @shortname loft with history
@@ -55,7 +54,7 @@ export class OCCTOperations {
      * const bottomCap = histories[0].firstFaces;
      * ```
      */
-    loftWithHistory(inputs: Inputs.OCCT.LoftDto<Inputs.OCCT.TopoDSWirePointer | Inputs.OCCT.TopoDSEdgePointer>): Promise<Models.OCCT.ShapeWithHistories<Inputs.OCCT.TopoDSShapePointer>> {
+    loftWithHistory(inputs: Inputs.OCCT.LoftDto<Inputs.OCCT.TopoDSWirePointer | Inputs.OCCT.TopoDSEdgePointer | Inputs.OCCT.TopoDSFacePointer>): Promise<Models.OCCT.ShapeWithHistories<Inputs.OCCT.TopoDSShapePointer>> {
         return this.occWorkerManager.genericCallToWorkerPromise("operations.loftWithHistory", inputs);
     }
 
@@ -477,6 +476,30 @@ export class OCCTOperations {
     }
 
     /**
+     * Sweeps a flat profile straight to a face or a body, its end cut to the slope or curve it meets.
+     *
+     * A face goes on past its edges; a body stops the profile where its faces cover all of it. What is
+     * not stopped all over is refused, unless `skipUnstopped` is set. Experimental: what it accepts may
+     * still change.
+     * @param inputs - The profile, the face or body to end at, the way to go, and whether to leave out what is not stopped all over
+     * @returns The extruded solid, or a compound when there are several
+     * @group extrusions
+     * @shortname extrude until
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const roof = await bitbybit.occt.shapes.solid.createBox({ width: 20, length: 20, height: 2, center: [0, 15, 0] });
+     * const tilted = await bitbybit.occt.transforms.rotate({ shape: roof, axis: [1, 0, 0], angle: 20 });
+     * const foot = await bitbybit.occt.shapes.face.createCircleFace({ radius: 2, center: [0, 0, 0], direction: [0, 1, 0] });
+     * const column = await bitbybit.occt.operations.extrudeUntil({ shape: foot, until: tilted });
+     * ```
+     */
+    extrudeUntil(inputs: Inputs.OCCT.ExtrudeUntilDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Inputs.OCCT.TopoDSShapePointer> {
+        return this.occWorkerManager.genericCallToWorkerPromise("operations.extrudeUntil", inputs);
+    }
+
+    /**
      * Cuts a shape into pieces with other shapes, the way a knife splits a loaf, without removing
      * any material.
      *
@@ -601,8 +624,9 @@ export class OCCTOperations {
     /**
      * Sweeps one or more profile shapes along a path wire and closes the result into a solid.
      *
-     * The profiles should be placed on the path; with several profiles the sweep blends from one to
-     * the next along the way. An edge profile is swept as a one-edge wire.
+     * Place the profiles on the path; the sweep blends from one to the next. A flat face keeps its
+     * holes, so a ring becomes a tube; several faces pair theirs in list order. Sharp corners are
+     * mitred, in a blend too.
      * @param inputs - The path wire and the profile shapes placed on it
      * @returns The swept solid
      * @group pipeing
@@ -639,9 +663,9 @@ export class OCCTOperations {
     /**
      * Sweeps a regular polygon along a wire, giving a bar with `nrCorners` flat sides, from 3 to 1000.
      *
-     * The polygon of `radius` starts perpendicular to the wire. `makeSolid` gives a solid instead of
-     * a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An invalid
-     * bar is refused; on a nearly straight path, use the discrete trihedron.
+     * The polygon starts across the wire; sharp corners are mitred. `makeSolid` gives a solid instead
+     * of a shell, `trihedronEnum` sets how the profile turns and `forceApproxC1` smooths it. An
+     * invalid bar is refused; if nearly straight, try the discrete trihedron.
      * @param inputs - The path wire, the polygon radius and corner count, and the sweep options
      * @returns The swept solid or shell
      * @group pipeing
@@ -708,9 +732,9 @@ export class OCCTOperations {
     /**
      * Sweeps a circle along a wire, giving a round tube of the given radius that follows the path.
      *
-     * `makeSolid` gives a solid instead of a shell. Along smoothly joined lines and arcs the tube is
-     * exact; `bendRadius` bends a polyline's corners into such arcs first. Elsewhere `trihedronEnum`
-     * and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
+     * `makeSolid` gives a solid instead of a shell. Along lines and arcs the tube is exact, with sharp
+     * corners mitred; `bendRadius` bends the corners into arcs first. Elsewhere
+     * `trihedronEnum` and `forceApproxC1` steer the sweep. Bends tighter than the radius are refused.
      * @param inputs - The path wire, the radius and the sweep options
      * @returns The tube as a solid or shell
      * @group pipeing
@@ -776,9 +800,9 @@ export class OCCTOperations {
     /**
      * Sweeps a profile along a spine while scaling it, such as a tube that widens toward one end.
      *
-     * `params` are places along the spine from 0 to 1, each scaled by the entry of `scales` at the
-     * same position; between them the scale changes smoothly. Place the profile across the start of
-     * the spine; `makeSolid` needs it closed.
+     * `params` are places along the spine from 0 to 1, each scaled by its entry in `scales`. Place the
+     * profile across the start of the spine; `makeSolid` needs it closed. Round the spine's sharp
+     * corners: the pipe thins past them.
      * @param inputs - The spine, the profile, the places and their scales, and whether to make a solid
      * @returns The swept solid or shell
      * @group pipeing

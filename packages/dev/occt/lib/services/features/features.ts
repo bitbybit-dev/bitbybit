@@ -9,12 +9,16 @@ import { historiesFromKernel } from "../base/history";
 import { numbersOfFrames } from "../base/frames";
 import { checkedChoice, checkedDirection, checkedFrame, checkedFrames, checkedIndexes, checkedNumber, checkedNumberList, checkedPoint, checkedWhole, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape } from "../base/input-checks";
+import { checkedMouth, holesFromFrames } from "../base/holes-from-frames";
+import type { HoleMouth, HolesFromFrames } from "../base/holes-from-frames-types";
 
 const EXTENTS: readonly Inputs.OCCT.featureExtentEnum[] = [
     Inputs.OCCT.featureExtentEnum.length,
     Inputs.OCCT.featureExtentEnum.untilFace,
     Inputs.OCCT.featureExtentEnum.throughAll,
 ];
+
+type Extent = Pick<Resolved.OCCT.PrismFeatureDto<TopoDS_Shape, TopoDS_Face>, "extent" | "length" | "untilFaceIndex">;
 
 type KernelExtent = [length: number, untilFace: number, throughAll: boolean];
 
@@ -38,6 +42,12 @@ interface KernelShapeWithHistories {
     histories: KernelHistory[];
 }
 
+const PLAIN_MOUTH: HoleMouth = { counterboreDiameter: 0, counterboreDepth: 0, countersinkDiameter: 0, countersinkAngle: 0 };
+
+function drillArguments({ shape, frames, diameter, depth, counterboreDiameter, counterboreDepth, countersinkDiameter, countersinkAngle, tipAngle }: HolesFromFrames): DrillArguments {
+    return [shape, numbersOfFrames(frames), diameter, depth, counterboreDiameter, counterboreDepth, countersinkDiameter, countersinkAngle, tipAngle];
+}
+
 /**
  * Local modelling features on solids: holes drilled at frames, bosses and pockets from a profile
  * sketched on a face, tapered and revolved ones, ribs and grooves from a wire, and faces removed or
@@ -56,8 +66,9 @@ export class OCCTFeatures {
      * Drills plain holes into a shape, one at each frame: its origin is where the hole enters and its
      * normal points out of the material.
      *
-     * `depth` 0 drills through the shape; `tipAngle`, in degrees, is 0 for a flat bottom and 118 for
-     * a drill point. Holes that meet are cut as one; give at least one frame.
+     * `depth` 0 drills through; `tipAngle` is 0 for a flat bottom, 118 for a drill point.
+     * `startsAtFrame` leaves what stands above a frame. Holes that meet are cut as one; give at least
+     * one frame.
      * @param inputs - The shape, the frames and the size of the holes
      * @returns The drilled shape
      * @group holes
@@ -80,7 +91,7 @@ export class OCCTFeatures {
      */
     holes(inputs: Inputs.OCCT.HolesDto<TopoDS_Shape>): TopoDS_Shape {
         const resolved = resolveDto(Inputs.OCCT.HolesDto, inputs) as Resolved.OCCT.HolesDto<TopoDS_Shape>;
-        return this.drilled(resolved, () => [0, 0, 0, 0]);
+        return this.drilled(resolved, () => PLAIN_MOUTH);
     }
 
     /**
@@ -107,7 +118,7 @@ export class OCCTFeatures {
      */
     holesWithHistory(inputs: Inputs.OCCT.HolesDto<TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
         const resolved = resolveDto(Inputs.OCCT.HolesDto, inputs) as Resolved.OCCT.HolesDto<TopoDS_Shape>;
-        return this.drilledWithHistory(resolved, () => [0, 0, 0, 0]);
+        return this.drilledWithHistory(resolved, () => PLAIN_MOUTH);
     }
 
     /**
@@ -136,12 +147,7 @@ export class OCCTFeatures {
      */
     counterboredHoles(inputs: Inputs.OCCT.CounterboredHolesDto<TopoDS_Shape>): TopoDS_Shape {
         const resolved = resolveDto(Inputs.OCCT.CounterboredHolesDto, inputs) as Resolved.OCCT.CounterboredHolesDto<TopoDS_Shape>;
-        return this.drilled(resolved, () => [
-            checkedWithin(resolved.counterboreDiameter, "counterboreDiameter", { above: 0 }),
-            checkedWithin(resolved.counterboreDepth, "counterboreDepth", { above: 0 }),
-            0,
-            0,
-        ]);
+        return this.drilled(resolved, () => this.counterboreOf(resolved));
     }
 
     /**
@@ -170,12 +176,7 @@ export class OCCTFeatures {
      */
     counterboredHolesWithHistory(inputs: Inputs.OCCT.CounterboredHolesDto<TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
         const resolved = resolveDto(Inputs.OCCT.CounterboredHolesDto, inputs) as Resolved.OCCT.CounterboredHolesDto<TopoDS_Shape>;
-        return this.drilledWithHistory(resolved, () => [
-            checkedWithin(resolved.counterboreDiameter, "counterboreDiameter", { above: 0 }),
-            checkedWithin(resolved.counterboreDepth, "counterboreDepth", { above: 0 }),
-            0,
-            0,
-        ]);
+        return this.drilledWithHistory(resolved, () => this.counterboreOf(resolved));
     }
 
     /**
@@ -204,12 +205,7 @@ export class OCCTFeatures {
      */
     countersunkHoles(inputs: Inputs.OCCT.CountersunkHolesDto<TopoDS_Shape>): TopoDS_Shape {
         const resolved = resolveDto(Inputs.OCCT.CountersunkHolesDto, inputs) as Resolved.OCCT.CountersunkHolesDto<TopoDS_Shape>;
-        return this.drilled(resolved, () => [
-            0,
-            0,
-            checkedWithin(resolved.countersinkDiameter, "countersinkDiameter", { above: 0 }),
-            this.och.base.math.degToRad({ number: checkedWithin(resolved.countersinkAngle, "countersinkAngle", { above: 0, below: 180 }) }),
-        ]);
+        return this.drilled(resolved, () => this.countersinkOf(resolved));
     }
 
     /**
@@ -238,12 +234,7 @@ export class OCCTFeatures {
      */
     countersunkHolesWithHistory(inputs: Inputs.OCCT.CountersunkHolesDto<TopoDS_Shape>): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
         const resolved = resolveDto(Inputs.OCCT.CountersunkHolesDto, inputs) as Resolved.OCCT.CountersunkHolesDto<TopoDS_Shape>;
-        return this.drilledWithHistory(resolved, () => [
-            0,
-            0,
-            checkedWithin(resolved.countersinkDiameter, "countersinkDiameter", { above: 0 }),
-            this.och.base.math.degToRad({ number: checkedWithin(resolved.countersinkAngle, "countersinkAngle", { above: 0, below: 180 }) }),
-        ]);
+        return this.drilledWithHistory(resolved, () => this.countersinkOf(resolved));
     }
 
     /**
@@ -709,26 +700,46 @@ export class OCCTFeatures {
         return { shape: this.actual(made.shape), histories: historiesFromKernel(made.histories) };
     }
 
-    private drilled(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => [number, number, number, number]): TopoDS_Shape {
-        return this.actual(this.occ.DrillHoles(...this.drillArguments(inputs, mouth)));
+    private drilled(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => HoleMouth): TopoDS_Shape {
+        const holes = this.checkedHoles(inputs, mouth);
+        return inputs.startsAtFrame ? holesFromFrames(this.och, holes).shape : this.actual(this.occ.DrillHoles(...drillArguments(holes)));
     }
 
-    private drilledWithHistory(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => [number, number, number, number]): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
-        return this.withHistories(this.occ.DrillHolesWithHistory(...this.drillArguments(inputs, mouth)));
+    private drilledWithHistory(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => HoleMouth): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+        const holes = this.checkedHoles(inputs, mouth);
+        return inputs.startsAtFrame ? holesFromFrames(this.och, holes) : this.withHistories(this.occ.DrillHolesWithHistory(...drillArguments(holes)));
     }
 
-    private drillArguments(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => [number, number, number, number]): DrillArguments {
+    private counterboreOf(inputs: Resolved.OCCT.CounterboredHolesDto<TopoDS_Shape>): HoleMouth {
+        return {
+            ...PLAIN_MOUTH,
+            counterboreDiameter: checkedWithin(inputs.counterboreDiameter, "counterboreDiameter", { above: 0 }),
+            counterboreDepth: checkedWithin(inputs.counterboreDepth, "counterboreDepth", { above: 0 }),
+        };
+    }
+
+    private countersinkOf(inputs: Resolved.OCCT.CountersunkHolesDto<TopoDS_Shape>): HoleMouth {
+        return {
+            ...PLAIN_MOUTH,
+            countersinkDiameter: checkedWithin(inputs.countersinkDiameter, "countersinkDiameter", { above: 0 }),
+            countersinkAngle: this.och.base.math.degToRad({ number: checkedWithin(inputs.countersinkAngle, "countersinkAngle", { above: 0, below: 180 }) }),
+        };
+    }
+
+    private checkedHoles(inputs: Resolved.OCCT.HolesDto<TopoDS_Shape>, mouth: () => HoleMouth): HolesFromFrames {
         const shape = checkedShape(inputs.shape);
         const frames = checkedFrames(inputs.frames, "frames");
         if (frames.length === 0) {
             throw new InputError("`frames` is empty, and a hole is drilled at each frame: give at least one.", "frames");
         }
-        const diameter = checkedWithin(inputs.diameter, "diameter", { above: 0 });
-        const depth = checkedNumber(inputs.depth, "depth", 0);
-        const tipAngle = checkedWithin(inputs.tipAngle, "tipAngle", { atLeast: 0, below: 180 });
-        const [counterboreDiameter, counterboreDepth, countersinkDiameter, countersinkAngle] = mouth();
-        return [shape, numbersOfFrames(frames), diameter, depth,
-            counterboreDiameter, counterboreDepth, countersinkDiameter, countersinkAngle, this.och.base.math.degToRad({ number: tipAngle })];
+        return checkedMouth({
+            shape,
+            frames,
+            diameter: checkedWithin(inputs.diameter, "diameter", { above: 0 }),
+            depth: checkedNumber(inputs.depth, "depth", 0),
+            tipAngle: this.och.base.math.degToRad({ number: checkedWithin(inputs.tipAngle, "tipAngle", { atLeast: 0, below: 180 }) }),
+            ...mouth(),
+        });
     }
 
     private prism(inputs: Resolved.OCCT.PrismFeatureDto<TopoDS_Shape, TopoDS_Face>, isAdding: boolean): TopoDS_Shape {
@@ -805,7 +816,7 @@ export class OCCTFeatures {
         }
     }
 
-    private extentOf(inputs: { extent: unknown; length: unknown; untilFaceIndex: unknown }): KernelExtent {
+    private extentOf(inputs: Extent): KernelExtent {
         switch (checkedChoice(inputs.extent, EXTENTS, "extent")) {
             case Inputs.OCCT.featureExtentEnum.untilFace:
                 return [0, checkedWhole(inputs.untilFaceIndex, "untilFaceIndex", 0), false];

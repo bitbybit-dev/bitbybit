@@ -24,12 +24,21 @@
             ],
             "@bitbybit-dev/base/*": [
                 "../base/dist/*"
+            ],
+            "@bitbybit-dev/simulation": [
+                "../simulation/dist"
+            ],
+            "@bitbybit-dev/simulation/*": [
+                "../simulation/dist/*"
             ]
         }
     },
     "references": [
         {
             "path": "../base/tsconfig.bitbybit.json"
+        },
+        {
+            "path": "../simulation/tsconfig.bitbybit.json"
         }
     ]
 }

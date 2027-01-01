@@ -59,7 +59,7 @@ export class EnumService {
     }
 
 
-    convertFourSidesStrictEnumToTwoCircleInclusionEnum(value: Inputs.OCCT.fourSidesStrictEnum) {
+    convertFourSidesStrictEnumToTwoCircleInclusionEnum(value: Inputs.OCCT.fourSidesStrictEnum): Inputs.OCCT.twoCircleInclusionEnum {
         if (value === Inputs.OCCT.fourSidesStrictEnum.inside) {
             return Inputs.OCCT.twoCircleInclusionEnum.inside;
         } else if (value === Inputs.OCCT.fourSidesStrictEnum.outside) {

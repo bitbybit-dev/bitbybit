@@ -7,16 +7,22 @@ import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type { FrameAxes } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { withKernelRefusals } from "../base/kernel-refusals";
-import { checkedFrame, checkedNumber, checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { checkedFrame, checkedNumber, checkedWhole, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape } from "../base/input-checks";
 import { framesFromNumbers, numbersOfFrames } from "../base/frames";
 import { fractionsOnSupport, supportType } from "../base/surface-analysis";
+import { massesAndCentres } from "../base/kernel-arrays";
+import { released } from "../base/release";
 import { add3, scale3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 
+const ORIGIN: Inputs.Base.Point3 = [0, 0, 0];
+const SMALLEST_WEIGHED = 1e-5;
+const INERTIA_LENGTHS = 5;
+
 /**
  * Measurements of shapes: a bounding box that follows the geometry exactly, a box in a frame, the
- * box turned to fit and the principal axes of inertia, every closest pair of points between two
+ * box turned to fit, the principal axes of inertia and the mass, every closest pair of points between two
  * shapes with the sub-shapes they lie on, angles between faces and edges, the dihedral angle along an
  * edge, and the tightest radius of curvature. Lengths are in model units and angles in degrees.
  */
@@ -24,7 +30,7 @@ export class OCCTAnalysisMeasure {
 
     constructor(
         private readonly occ: BitbybitOcctModule,
-        _och: OccHelper,
+        private readonly och: OccHelper,
     ) { }
 
     /**
@@ -137,6 +143,35 @@ export class OCCTAnalysisMeasure {
     principalFrame(inputs: Inputs.OCCT.ShapeDto<TopoDS_Shape>): Models.OCCT.PrincipalFrame {
         const numbers = this.occ.PrincipalFrame(checkedShape(inputs.shape));
         return { frame: framesFromNumbers(numbers)[0]!, moments: [numbers[9]!, numbers[10]!, numbers[11]!] };
+    }
+
+    /**
+     * Weighs a solid by its exact shape: its volume, its mass, the middle of it and how hard it is to
+     * turn about that middle, as `mesh.massProperties` gives them for a mesh.
+     *
+     * Give the last three to `simulation.mechanisms.link` for a robot or machine in physics.
+     * @param inputs - The solid and its density
+     * @returns The volume, the mass, its middle and its inertia along X, Y and Z
+     * @group mass
+     * @shortname mass properties
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const { mass, center, inertia } = await bitbybit.occt.analysis.measure.massProperties({ shape: arm, density: 7.85e-6 });
+     * const link = bitbybit.simulation.mechanisms.link({ name: "arm", mass, center, inertia });
+     * const mechanism = bitbybit.simulation.mechanisms.create({ joints: [elbow], links: [link], unit: "mm" });
+     * ```
+     */
+    massProperties(inputs: Inputs.OCCT.SolidMassDto<TopoDS_Shape>): Inputs.Base.MassProperties {
+        const resolved = resolveDto(Inputs.OCCT.SolidMassDto, inputs) as Resolved.OCCT.SolidMassDto<TopoDS_Shape>;
+        const shape = checkedShape(resolved.shape);
+        const density = checkedWithin(resolved.density, "density", { above: 0 });
+        const weighed = this.solidsWeighed(shape, density);
+        if (weighed.length === 0) {
+            throw new InputError("`shape` holds no solid, so it has no volume to weigh.", "shape");
+        }
+        return this.och.base.mesh.joinMassProperties({ properties: weighed });
     }
 
     /**
@@ -259,6 +294,34 @@ export class OCCTAnalysisMeasure {
         const samples = checkedWhole(resolved.samples, "samples", 1);
         const found = this.occ.MinCurvatureRadius(shape, samples, resolved.concaveOnly);
         return { radius: found.radius, point: found.point, support: supportType(found.support), index: found.index };
+    }
+
+    private solidsWeighed(shape: TopoDS_Shape, density: number): Inputs.Base.MassProperties[] {
+        const solids = this.och.shapeGettersService.getSolids({ shape });
+        return released(solids, () => massesAndCentres(this.occ.VolumePropertiesOfEach(solids)).flatMap(({ mass: signed }, at) => {
+            const volume = Math.abs(signed);
+            return volume > 0 ? [this.solidWeighed(solids[at]!, volume, density)] : [];
+        }));
+    }
+
+    private solidWeighed(solid: TopoDS_Shape, volume: number, density: number): Inputs.Base.MassProperties {
+        const { frame, moments } = this.principalOf(solid, volume);
+        const [xx, yy, zz] = scale3(moments, density);
+        const { mesh, frame: frames } = this.och.base;
+        return mesh.transformMassProperties({
+            properties: { volume, mass: volume * density, center: ORIGIN, inertia: { xx, yy, zz, xy: 0, xz: 0, yz: 0 } },
+            transformation: frames.toMatrix({ frame }),
+        });
+    }
+
+    private principalOf(shape: TopoDS_Shape, volume: number): Models.OCCT.PrincipalFrame {
+        if (volume >= SMALLEST_WEIGHED) {
+            return this.principalFrame({ shape });
+        }
+        const factor = Math.cbrt(1 / volume);
+        const larger = this.och.transformsService.scale3d({ shape, scale: [factor, factor, factor], center: ORIGIN });
+        const { frame, moments } = released([larger], () => this.principalFrame({ shape: larger }));
+        return { frame: { ...frame, origin: scale3(frame.origin, 1 / factor) }, moments: scale3(moments, factor ** -INERTIA_LENGTHS) };
     }
 
     private withEdgeInRange<T>(shape: TopoDS_Shape, index: number, call: () => T): T {

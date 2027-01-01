@@ -6,6 +6,9 @@
     "references": [
         {
             "path": "../base/tsconfig.bitbybit.json"
+        },
+        {
+            "path": "../simulation/tsconfig.bitbybit.json"
         }
     ]
 }

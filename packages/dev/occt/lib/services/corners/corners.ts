@@ -169,7 +169,7 @@ export class OCCTCorners {
         }
     }
 
-    private pointsToVectorDouble(points: Base.Point3[]) {
+    private pointsToVectorDouble(points: Base.Point3[]): VectorDouble {
         const vec = new this.occ.VectorDouble();
         for (const point of points) {
             vec.push_back(point[0]);

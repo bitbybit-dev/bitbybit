@@ -1,9 +1,11 @@
-import type { DtoRules } from "@bitbybit-dev/base";
+import type { DtoRules, InputRule } from "@bitbybit-dev/base";
 import { custom, defineRules, distinct } from "@bitbybit-dev/base";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 
-const extrudedEitherWay = <T extends { extrusionLengthFront: number; extrusionLengthBack: number }>() =>
+type ExtrusionLengths = Pick<Resolved.OCCT.StarSolidDto, "extrusionLengthFront" | "extrusionLengthBack">;
+
+const extrudedEitherWay = <T extends ExtrusionLengths>(): InputRule<T> =>
     custom<T>("extrusionLengthFront", (inputs) => inputs.extrusionLengthFront > 0 || inputs.extrusionLengthBack > 0, "or extrusionLengthBack must be above 0, or the profile has no thickness", ["extrusionLengthFront", "extrusionLengthBack"]);
 
 const addsUpAboveZero = (values: readonly number[]): boolean => values.reduce((sum, value) => sum + value, 0) > 0;

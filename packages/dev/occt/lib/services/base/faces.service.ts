@@ -15,9 +15,15 @@ import { coordinatesOf, massesAndCentres, pointsFromCoordinates } from "./kernel
 import { checkedNumber, checkedNumberList, checkedWithin } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShape, checkedShapes } from "./input-checks";
 import { withKernelErrorsRead, withKernelRefusals } from "./kernel-refusals";
+import type { UnitLengths } from "./faces-types";
+import { isPointKept } from "./point-states";
 import { release, released, releasedOnError } from "./release";
+import { boxOf, type Box } from "./solid-results";
+import type { UVBounds } from "./surface-analysis";
 import { add3, subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 
+const HOLE_SCALE = 0.5;
+const SMALLEST_FILLET = 1e-6;
 const FACE_REFUSAL = /(?:^|\s)(?:MakeFaceFromWires(?:OnFace)?|MakeFaceFromFaceSurfaceAndWires): (.*)$/;
 
 export class FacesService {
@@ -113,21 +119,20 @@ export class FacesService {
         const outside = (pt: Base.Point3): boolean => bounds !== undefined && this.isOutsideBounds(bounds, pt);
         const classified = points.filter(pt => !outside(pt));
         const states = this.occ.ClassifyPointsOnFace(face, coordinatesOf(classified), tolerance);
-        const kept = (state: number): boolean => (state === 0 && keepIn) || (state === 1 && keepOut) || (state === 2 && keepOn) || (state === 3 && keepUnknown);
         let next = 0;
-        return points.filter(pt => outside(pt) ? keepOut : kept(states[next++]!));
+        return points.filter(pt => outside(pt) ? keepOut : isPointKept(states[next++]!, { keepIn, keepOut, keepOn, keepUnknown }));
     }
 
-    private enlargedBoundingBox(shape: TopoDS_Shape, gap: number): { min: Base.Point3, max: Base.Point3 } | undefined {
-        const box = this.occ.BoundingBoxOf(shape);
-        if (box.length < 6) {
+    private enlargedBoundingBox(shape: TopoDS_Shape, gap: number): Box | undefined {
+        const box = boxOf(this.occ, shape);
+        if (box === undefined) {
             return undefined;
         }
         const reach: Base.Vector3 = [gap, gap, gap];
-        return { min: subtract3([box[0]!, box[1]!, box[2]!], reach), max: add3([box[3]!, box[4]!, box[5]!], reach) };
+        return { min: subtract3(box.min, reach), max: add3(box.max, reach) };
     }
 
-    private isOutsideBounds(bounds: { min: Base.Point3, max: Base.Point3 }, pt: Base.Point3): boolean {
+    private isOutsideBounds(bounds: Box, pt: Base.Point3): boolean {
         return pt.some((coordinate, axis) => coordinate < bounds.min[axis]! || coordinate > bounds.max[axis]!);
     }
 
@@ -275,7 +280,7 @@ export class FacesService {
         return this.surfaceNormalsAt(face, [uMin + (uMax - uMin) * inputs.paramU, vMin + (vMax - vMin) * inputs.paramV])[0]!;
     }
 
-    getUVBounds(face: TopoDS_Face): { uMin: number, uMax: number, vMin: number, vMax: number } {
+    getUVBounds(face: TopoDS_Face): UVBounds {
         const result = this.occ.GetFaceUVBounds(face);
         return result.IsValid
             ? { uMin: result.UMin, uMax: result.UMax, vMin: result.VMin, vMax: result.VMax }
@@ -471,7 +476,7 @@ export class FacesService {
             paramsV.push(pV);
         }
 
-        let unitLengths: { alongU: number, alongV: number } | undefined;
+        let unitLengths: UnitLengths | undefined;
         const scaleU = (uMax - uMin);
         const scaleV = (vMax - vMin);
         const outlines = new OutlineList();
@@ -542,8 +547,8 @@ export class FacesService {
     subdivideToRectangleHoles(inputs: Resolved.OCCT.FaceSubdivideToRectangleHolesDto<TopoDS_Face>): TopoDS_Face[] {
         const wires = this.subdivideToRectangleWires({
             ...inputs,
-            scalePatternU: inputs.scalePatternU ?? [0.5],
-            scalePatternV: inputs.scalePatternV ?? [0.5],
+            scalePatternU: inputs.scalePatternU ?? [HOLE_SCALE],
+            scalePatternV: inputs.scalePatternV ?? [HOLE_SCALE],
         });
         return this.cutOutlines(inputs.shape, wires, inputs.holesToFaces);
     }
@@ -633,7 +638,7 @@ export class FacesService {
                     const center = hex.centers[hexIndex]!;
                     const corners = hex.hexagons[hexIndex]!.flatMap(point => [point[1] - center[1], point[0] - center[0]]);
                     const filletRadius = (hex.maxFilletRadius ?? 0) * filletFactor;
-                    outlines.add(corners, filletRadius > 1e-6 ? filletRadius : 0, scaleFromPatternU, scaleFromPatternV,
+                    outlines.add(corners, filletRadius > SMALLEST_FILLET ? filletRadius : 0, scaleFromPatternU, scaleFromPatternV,
                         center[1] + gridOriginU, center[0] + gridOriginV);
                 }
             }
@@ -644,8 +649,8 @@ export class FacesService {
     subdivideToHexagonHoles(inputs: Resolved.OCCT.FaceSubdivideToHexagonHolesDto<TopoDS_Face>): TopoDS_Wire[] {
         const wires = this.subdivideToHexagonWires({
             ...inputs,
-            scalePatternU: inputs.scalePatternU ?? [0.5],
-            scalePatternV: inputs.scalePatternV ?? [0.5],
+            scalePatternU: inputs.scalePatternU ?? [HOLE_SCALE],
+            scalePatternV: inputs.scalePatternV ?? [HOLE_SCALE],
         });
         return this.cutOutlines(inputs.shape, wires, inputs.holesToFaces);
     }
@@ -698,7 +703,7 @@ export class FacesService {
         }));
     }
 
-    private placeWireOnParamSurface(isU: boolean, param: number, uMin: number, uMax: number, vMin: number, vMax: number, surface: Geom_Surface) {
+    private placeWireOnParamSurface(isU: boolean, param: number, uMin: number, uMax: number, vMin: number, vMax: number, surface: Geom_Surface): TopoDS_Wire {
         let paramToUse: number;
 
         let wire;
@@ -872,7 +877,7 @@ export class FacesService {
         return this.faceNormalOnUV(inputs);
     }
 
-    createPolygonFace(inputs: Inputs.OCCT.PolygonDto) {
+    createPolygonFace(inputs: Inputs.OCCT.PolygonDto): TopoDS_Face {
         const wire = this.wiresService.createPolygonWire(inputs);
         const result = this.entitiesService.bRepBuilderAPIMakeFaceFromWire(wire, false);
         wire.delete();
@@ -883,7 +888,7 @@ export class FacesService {
         return [-halfU, halfV, -halfU, -halfV, halfU, -halfV, halfU, halfV];
     }
 
-    private unitParameterLengths(face: TopoDS_Face): { alongU: number, alongV: number } {
+    private unitParameterLengths(face: TopoDS_Face): UnitLengths {
         const handle = this.occ.BRep_Tool_Surface(face);
         return released([handle], () => {
             const surface = this.surfaceOf(handle);

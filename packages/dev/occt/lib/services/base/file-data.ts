@@ -1,6 +1,10 @@
 import { InputError } from "@bitbybit-dev/base";
 import { bytesOfData } from "@bitbybit-dev/base/lib/api/services/helpers/files/file-bytes";
 import type { Handle_TDocStd_Document } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import { isFilledHandle } from "./input-checks";
+
+const SPACE_CODE = 0x20;
+const DELETE_CODE = 0x7f;
 
 /** The smallest mesh deflection the kernel's mesh exports take, in model units. */
 export const SMALLEST_MESH_DEFLECTION = 1e-7;
@@ -31,7 +35,7 @@ export function textOfFile(data: unknown, property: string): string {
 export function objNameOf(fileName: unknown, property: string): string {
     const text = typeof fileName === "string" ? fileName : "";
     const name = /^(.+)\.[^.]*$/.exec(text)?.[1] ?? text;
-    const unfit = [...name].some(character => character === "/" || character === "\\" || character.charCodeAt(0) <= 0x20 || character.charCodeAt(0) === 0x7f);
+    const unfit = [...name].some(character => character === "/" || character === "\\" || character.charCodeAt(0) <= SPACE_CODE || character.charCodeAt(0) === DELETE_CODE);
     if (name === "" || name === "." || name === ".." || unfit) {
         throw new InputError(`\`${property}\` must be a file name without spaces or slashes, since the OBJ file names its material library after it; it is ${JSON.stringify(fileName)}.`, property);
     }
@@ -40,8 +44,7 @@ export function objNameOf(fileName: unknown, property: string): string {
 
 /** A document the caller handed in, refused when it is missing or empty, as a load that failed can leave it. */
 export function checkedDocument(document: unknown, property: string): Handle_TDocStd_Document {
-    const candidate = document as { IsNull?: unknown } | null | undefined;
-    if (candidate === null || candidate === undefined || typeof candidate.IsNull !== "function" || (document as Handle_TDocStd_Document).IsNull()) {
+    if (!isFilledHandle(document)) {
         throw new InputError(`\`${property}\` is missing or empty, as a load or a build that failed can leave it.`, property);
     }
     return document as Handle_TDocStd_Document;

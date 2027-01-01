@@ -3,27 +3,10 @@ import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { add2, cross2, dot2, leftOf2, length2, polar2, scale2, subtract2, unit2Of } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { radiansOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
+import type { ArcPiece, CircleLocus, Corner, CubicPiece, CurveLevel, CutCorner, DrawnOutline, LineLocus, LinePiece, Locus, Outline, Piece, QuadraticPiece, Vec2 } from "./outline-types";
+import { THREE_POINT_GAUSS } from "./outline.constants";
 
-/** A point or a direction in the sketch's plane. */
-export type Vec2 = [number, number];
-
-/** A straight piece of an outline. `owner` is the position of the command that drew it. */
-export interface LinePiece { kind: "line"; from: Vec2; to: Vec2; owner: number }
-
-/** A circular arc piece: `start` is the angle of `from` about `center`, `sweep` the signed angle it turns, in radians. */
-export interface ArcPiece { kind: "arc"; from: Vec2; to: Vec2; center: Vec2; radius: number; start: number; sweep: number; owner: number }
-
-/** A quadratic Bezier piece. */
-export interface QuadraticPiece { kind: "quadratic"; from: Vec2; control: Vec2; to: Vec2; owner: number }
-
-/** A cubic Bezier piece. */
-export interface CubicPiece { kind: "cubic"; from: Vec2; control1: Vec2; control2: Vec2; to: Vec2; owner: number }
-
-/** One piece of an outline; each becomes one edge. */
-export type Piece = LinePiece | ArcPiece | QuadraticPiece | CubicPiece;
-
-/** The pieces of one outline, in drawing order, and whether it closes. */
-export interface Outline { pieces: Piece[]; closed: boolean }
+export type { ArcPiece, CubicPiece, LinePiece, Outline, Piece, QuadraticPiece, Vec2 } from "./outline-types";
 
 /** Points closer than this count as the same point, as the kernel's own confusion distance does. */
 export const COINCIDENT = 1e-7;
@@ -36,6 +19,11 @@ const STRAIGHT_TURN = 1e-9;
 const angleOf = (a: Vec2): number => Math.atan2(a[1], a[0]);
 const circlePoint = (center: Vec2, radius: number, angle: number): Vec2 => add2(center, polar2(radius, angle));
 const turnBetween = (from: number, to: number): number => ((to - from) % FULL_TURN + FULL_TURN) % FULL_TURN;
+
+/** The point `share` of the way along an arc, from 0 at its start to 1 at its end. */
+export function arcPoint({ center, radius, start, sweep }: Pick<ArcPiece, "center" | "radius" | "start" | "sweep">, share: number): Vec2 {
+    return circlePoint(center, radius, start + sweep * share);
+}
 
 /** The direction a piece leaves its start in. */
 export function startTangent(piece: Piece): Vec2 {
@@ -97,7 +85,7 @@ export function arcThrough(from: Vec2, through: Vec2, to: Vec2, owner: number): 
     return arcAbout(center, from, to, counterclockwise, owner);
 }
 
-function arcAbout(center: Vec2, from: Vec2, to: Vec2, counterclockwise: boolean, owner: number): ArcPiece {
+export function arcAbout(center: Vec2, from: Vec2, to: Vec2, counterclockwise: boolean, owner: number): ArcPiece {
     const start = angleOf(subtract2(from, center));
     const end = angleOf(subtract2(to, center));
     const sweep = counterclockwise ? turnBetween(start, end) : -turnBetween(end, start);
@@ -127,17 +115,11 @@ export function signedArea(pieces: readonly Piece[]): number {
     return twice / 2;
 }
 
-const GAUSS: readonly (readonly [number, number])[] = [
-    [0.5 - Math.sqrt(15) / 10, 5 / 18],
-    [0.5, 8 / 18],
-    [0.5 + Math.sqrt(15) / 10, 5 / 18],
-];
-
 function bezierAreaTerm(piece: QuadraticPiece | CubicPiece): number {
     const points: Vec2[] = piece.kind === "quadratic" ? [piece.from, piece.control, piece.to] : [piece.from, piece.control1, piece.control2, piece.to];
     const degree = points.length - 1;
     let sum = 0;
-    for (const [t, weight] of GAUSS) {
+    for (const [t, weight] of THREE_POINT_GAUSS) {
         const level = deCasteljau(points, t);
         const position = level.point;
         const derivative = scale2(subtract2(level.after, level.before), degree);
@@ -146,7 +128,7 @@ function bezierAreaTerm(piece: QuadraticPiece | CubicPiece): number {
     return sum;
 }
 
-function deCasteljau(points: readonly Vec2[], t: number): { point: Vec2; before: Vec2; after: Vec2 } {
+function deCasteljau(points: readonly Vec2[], t: number): CurveLevel {
     let level = points.slice();
     while (level.length > 2) {
         level = level.slice(1).map((point, index) => add2(scale2(level[index]!, 1 - t), scale2(point, t)));
@@ -181,8 +163,6 @@ export function segmentsOf(names: readonly string[], pieces: readonly Piece[]): 
     });
 }
 
-type Corner = { kind: "fillet" | "chamfer"; size: number; owner: number; label: string };
-
 const COMMAND_TYPES = [
     "line", "hLine", "vLine", "polarLine", "tangentLine", "threePointArc", "tangentArc", "sagittaArc", "bulgeArc",
     "quadratic", "cubic", "close", "filletCorner", "chamferCorner",
@@ -196,13 +176,14 @@ const isCommandType = (value: unknown): value is CommandType => typeof value ===
 
 /**
  * Draws the commands from `start` into pieces, checking each command as it arrives and naming it by
- * position and id in every refusal, with each command's name: its id, or its position as text.
+ * position and id in every refusal, with each command's name: its id, or its position as text. With
+ * `corners` false the corner commands draw nothing, so every corner is where its two sides meet.
  */
-export function outlineOf(commands: unknown, start: Vec2): { outline: Outline; names: string[] } {
+export function outlineOf(commands: unknown, start: Vec2, corners = true): DrawnOutline {
     if (!Array.isArray(commands)) {
         throw new InputError("`commands` is not a list of pen commands.", "commands");
     }
-    const pen = new Pen(start);
+    const pen = new Pen(start, corners);
     const names = commands.map((command: unknown, index) => pen.apply(command, index));
     names.forEach((name, index) => {
         const first = names.indexOf(name);
@@ -224,7 +205,7 @@ class Pen {
     private readonly ids = new Set<string>();
     private label = "";
 
-    constructor(private readonly start: Vec2) {
+    constructor(private readonly start: Vec2, private readonly corners: boolean) {
         this.cursor = start;
     }
 
@@ -372,7 +353,7 @@ class Pen {
         if (Math.abs(sagitta) <= COINCIDENT) {
             this.refuse("draws no arc: it stands no distance off the straight line to its end");
         }
-        const middle = add2(scale2(add2(this.cursor, to), 0.5), scale2(leftOf2(unit2Of(chord)!), sagitta));
+        const middle = add2(scale2(add2(this.cursor, to), 1 / 2), scale2(leftOf2(unit2Of(chord)!), sagitta));
         this.arcTo(arcThrough(this.cursor, middle, to, owner), "it stands no distance off the straight line to its end");
     }
 
@@ -394,6 +375,9 @@ class Pen {
         }
         if (this.pending !== undefined || this.wrap !== undefined) {
             this.refuse("follows another corner command; one corner takes one command");
+        }
+        if (!this.corners) {
+            return;
         }
         if (this.closed) {
             this.wrap = corner;
@@ -466,13 +450,11 @@ class Pen {
     }
 }
 
-type Locus = { kind: "line"; through: Vec2; direction: Vec2 } | { kind: "circle"; center: Vec2; radius: number };
-
 /**
  * Joins `before` and `after`, which meet at a corner, through a fillet arc or a chamfer line owned by
  * the corner command, trimming both. Only lines and circular arcs take a corner.
  */
-export function cornerBetween(before: Piece, after: Piece, corner: Corner, label: string): { before: Piece; corner: Piece; after: Piece } {
+export function cornerBetween(before: Piece, after: Piece, corner: Corner, label: string): CutCorner {
     const refuse = (reason: string): never => {
         throw new InputError(`${label} ${reason}.`, "commands");
     };
@@ -543,8 +525,8 @@ function crossings(a: Locus, b: Locus): Vec2[] {
     if (a.kind === "circle" && b.kind === "circle") {
         return circleCrossings(a, b);
     }
-    const line = a.kind === "line" ? a : b as Extract<Locus, { kind: "line" }>;
-    const circle = a.kind === "circle" ? a : b as Extract<Locus, { kind: "circle" }>;
+    const line = a.kind === "line" ? a : b as LineLocus;
+    const circle = a.kind === "circle" ? a : b as CircleLocus;
     const offset = subtract2(line.through, circle.center);
     const half = dot2(offset, line.direction);
     const rest = dot2(offset, offset) - circle.radius * circle.radius;
@@ -556,7 +538,7 @@ function crossings(a: Locus, b: Locus): Vec2[] {
     return [-half - root, -half + root].map(along => add2(line.through, scale2(line.direction, along)));
 }
 
-function circleCrossings(a: { center: Vec2; radius: number }, b: { center: Vec2; radius: number }): Vec2[] {
+function circleCrossings(a: CircleLocus, b: CircleLocus): Vec2[] {
     const between = subtract2(b.center, a.center);
     const distance = length2(between);
     if (distance <= COINCIDENT || distance > a.radius + b.radius || distance < Math.abs(a.radius - b.radius)) {

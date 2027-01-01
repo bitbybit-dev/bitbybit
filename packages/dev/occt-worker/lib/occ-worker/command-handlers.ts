@@ -2,6 +2,7 @@ import type { BitbybitOcctModule } from "@bitbybit-dev/occt/bitbybit-dev-occt/bi
 import type { CacheHelper } from "./cache-helper";
 import type { DocumentReferences, MeshRetention } from "./constants";
 import { ReservedFunctions, CACHE_THRESHOLD, MAX_RETAINED_TRIANGLES, isDocumentReference, isShapeReference } from "./constants";
+import type { CachedHandle } from "./kernel-object-types";
 import type { ShapeResolver } from "./shape-resolver";
 import { Inputs, releaseDesignCaches } from "@bitbybit-dev/occt";
 import type { OccHelper, OCCTService, TopoDS_Shape } from "@bitbybit-dev/occt";
@@ -156,7 +157,7 @@ export const CommandHandlers: Record<string, CommandHandler> = {
      * Handles single shape deletion from cache.
      */
     [ReservedFunctions.DELETE_SHAPE]: (inputs, context): CommandResult => {
-        const shapeRef = inputs["shape"] as { hash: number | string };
+        const shapeRef = inputs["shape"] as CachedHandle;
         context.cacheHelper.cleanCacheForHash(shapeRef.hash as string);
         return { handled: true, result: {} };
     },
@@ -165,7 +166,7 @@ export const CommandHandlers: Record<string, CommandHandler> = {
      * Handles multiple shapes deletion from cache.
      */
     [ReservedFunctions.DELETE_SHAPES]: (inputs, context): CommandResult => {
-        const shapesInput = inputs["shapes"] as Array<{ hash: number | string }>;
+        const shapesInput = inputs["shapes"] as CachedHandle[];
         shapesInput.forEach(shape => context.cacheHelper.cleanCacheForHash(shape.hash as string));
         return { handled: true, result: {} };
     },
@@ -187,14 +188,14 @@ export const CommandHandlers: Record<string, CommandHandler> = {
         if (epoch !== undefined && typeof epoch !== "number") {
             throw new InputError("`epoch` is not a number: it is the epoch an earlier answer of deleteUnsharedShapes named.", "epoch");
         }
-        if (epoch === context.cacheHelper.epoch) {
+        if (epoch === context.cacheHelper.answers.epoch) {
             shapesInput.forEach((shape: unknown) => {
-                if (isShapeReference(shape) && "answers" in shape && context.cacheHelper.answersOf(shape.hash) === shape.answers) {
+                if (isShapeReference(shape) && "answers" in shape && context.cacheHelper.answers.of(shape.hash) === shape.answers) {
                     context.cacheHelper.cleanCacheForHash(String(shape.hash));
                 }
             });
         }
-        return { handled: true, result: { epoch: context.cacheHelper.epoch } };
+        return { handled: true, result: { epoch: context.cacheHelper.answers.epoch } };
     },
 
     /**

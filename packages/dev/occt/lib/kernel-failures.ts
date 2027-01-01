@@ -34,6 +34,10 @@ export type OcctFailureDetails = {
     "occt.pipe.bendDoesNotFit": CornerFailureDetails;
     "occt.pipe.insideOut": undefined;
     "occt.pipe.alongPath": undefined;
+    "occt.pipe.brokenCorner": undefined;
+    "occt.pipe.pieceTooShort": undefined;
+    "occt.pipe.tinyCorners": undefined;
+    "occt.pipe.historyUnnumbered": undefined;
     "occt.design.crashed": DesignCrashDetails;
     "occt.recipe.failed": RecipeFailureDetails;
 };
@@ -73,6 +77,10 @@ export const OCCT_FAILURES: Readonly<Record<OcctFailureCode, string>> = {
     "occt.pipe.bendDoesNotFit": "The bend radius does not fit the path at these corners, counted from 1: {corners}. The edges that meet there are too short to bend round it; use a smaller bend radius or longer edges.",
     "occt.pipe.insideOut": "The pipe came out inside out, because OCCT placed the profile at the far end of the path. That happens when the profile lies off the path and the path comes back to the profile's plane; place the profile on the path, at its start.",
     "occt.pipe.alongPath": "The pipe holds no volume: its profile lies along the path instead of across it, or encloses no area. Turn the profile so that the path crosses its plane.",
+    "occt.pipe.brokenCorner": "The pipe came out as a shape that is not valid at a corner of its path, whichever way the corner was made. Round that corner with an arc that meets both sides smoothly, make the profile smaller, or place it on the path, at its start.",
+    "occt.pipe.pieceTooShort": "The path has a piece too short for the corners at its ends, or for a profile that leans along it, so a pipe this thick would cut into itself there. Make that piece longer, make the pipe thinner, place the profile square across the path, or draw the turn as an arc that meets both sides smoothly.",
+    "occt.pipe.tinyCorners": "The path turns only slightly where short pieces of it meet, and the kernel cannot round such corners for several profiles, or for an open one. Draw that stretch as one smooth curve through the same points, or as one straight line.",
+    "occt.pipe.historyUnnumbered": "The pipe came out right past a sharp corner of its path only after a repair, and its faces could then not be matched one to one to those its history names. Sweep without the history, or round that corner with an arc that meets both sides smoothly.",
     "occt.design.crashed": "The kernel crashed while a design build made the feature {feature} ({path}), and every shape made before it is gone. Leave that feature out, or change it, to build the rest.",
     "occt.recipe.failed": "The recipe could not build node {node}, which root {root} places: {reason}.",
 };

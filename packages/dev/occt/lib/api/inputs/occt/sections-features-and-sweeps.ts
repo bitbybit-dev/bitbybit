@@ -322,12 +322,13 @@ export class HiddenLinesDto<T> {
  * `features.counterboredHoles` and `features.countersunkHoles` add a shaped mouth to each hole.
  */
 export class HolesDto<T> {
-    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number) {
+    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, startsAtFrame?: boolean) {
         if (shape !== undefined) { this.shape = shape; }
         if (frames !== undefined) { this.frames = frames; }
         if (diameter !== undefined) { this.diameter = diameter; }
         if (depth !== undefined) { this.depth = depth; }
         if (tipAngle !== undefined) { this.tipAngle = tipAngle; }
+        if (startsAtFrame !== undefined) { this.startsAtFrame = startsAtFrame; }
     }
     /**
      * The shape to drill into.
@@ -368,14 +369,20 @@ export class HolesDto<T> {
      * @step 1
      */
     tipAngle?: number | undefined = 0;
+    /**
+     * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+     * mouth above the frame, so a curved face keeps no lip.
+     * @default false
+     */
+    startsAtFrame?: boolean | undefined = false;
 }
 /**
  * The holes of `features.holes` with a wider, flat-bottomed counterbore at each mouth that sinks a
  * screw head below the surface, for `features.counterboredHoles`.
  */
 export class CounterboredHolesDto<T> extends HolesDto<T> {
-    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number) {
-        super(shape, frames, diameter, depth, tipAngle);
+    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number, startsAtFrame?: boolean) {
+        super(shape, frames, diameter, depth, tipAngle, startsAtFrame);
         if (counterboreDiameter !== undefined) { this.counterboreDiameter = counterboreDiameter; }
         if (counterboreDepth !== undefined) { this.counterboreDepth = counterboreDepth; }
     }
@@ -404,8 +411,8 @@ export class CounterboredHolesDto<T> extends HolesDto<T> {
  * head flush with the surface, for `features.countersunkHoles`.
  */
 export class CountersunkHolesDto<T> extends HolesDto<T> {
-    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number) {
-        super(shape, frames, diameter, depth, tipAngle);
+    constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number, startsAtFrame?: boolean) {
+        super(shape, frames, diameter, depth, tipAngle, startsAtFrame);
         if (countersinkDiameter !== undefined) { this.countersinkDiameter = countersinkDiameter; }
         if (countersinkAngle !== undefined) { this.countersinkAngle = countersinkAngle; }
     }

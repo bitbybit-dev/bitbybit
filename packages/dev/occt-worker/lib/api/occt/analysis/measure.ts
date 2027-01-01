@@ -4,7 +4,7 @@ import { OCCTWorkerManager } from "../../../occ-worker/occ-worker-manager";
 
 /**
  * Measurements of shapes: a bounding box that follows the geometry exactly, a box in a frame, the
- * box turned to fit and the principal axes of inertia, every closest pair of points between two
+ * box turned to fit, the principal axes of inertia and the mass, every closest pair of points between two
  * shapes with the sub-shapes they lie on, angles between faces and edges, the dihedral angle along an
  * edge, and the tightest radius of curvature. Lengths are in model units and angles in degrees.
  */
@@ -97,6 +97,28 @@ export class OCCTAnalysisMeasure {
      */
     principalFrame(inputs: Inputs.OCCT.ShapeDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Models.OCCT.PrincipalFrame> {
         return this.occWorkerManager.genericCallToWorkerPromise("analysis.measure.principalFrame", inputs);
+    }
+
+    /**
+     * Weighs a solid by its exact shape: its volume, its mass, the middle of it and how hard it is to
+     * turn about that middle, as `mesh.massProperties` gives them for a mesh.
+     *
+     * Give the last three to `simulation.mechanisms.link` for a robot or machine in physics.
+     * @param inputs - The solid and its density
+     * @returns The volume, the mass, its middle and its inertia along X, Y and Z
+     * @group mass
+     * @shortname mass properties
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const { mass, center, inertia } = await bitbybit.occt.analysis.measure.massProperties({ shape: arm, density: 7.85e-6 });
+     * const link = bitbybit.simulation.mechanisms.link({ name: "arm", mass, center, inertia });
+     * const mechanism = bitbybit.simulation.mechanisms.create({ joints: [elbow], links: [link], unit: "mm" });
+     * ```
+     */
+    massProperties(inputs: Inputs.OCCT.SolidMassDto<Inputs.OCCT.TopoDSShapePointer>): Promise<Inputs.Base.MassProperties> {
+        return this.occWorkerManager.genericCallToWorkerPromise("analysis.measure.massProperties", inputs);
     }
 
     /**

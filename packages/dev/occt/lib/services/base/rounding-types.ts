@@ -2,8 +2,8 @@ import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt"
 import type { KernelHistory } from "./history";
 
 export interface RepairedIndexes {
-    readonly faces: readonly number[];
-    readonly edges: readonly number[];
+    readonly faces: readonly (number | undefined)[];
+    readonly edges: readonly (number | undefined)[];
 }
 
 export interface FlatRoundingFailures {

@@ -4,24 +4,12 @@ import type { MathBitByBit } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { checkedChoice, checkedCount, checkedDirection, checkedIndexes, checkedNumber, checkedPoint } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
+import { HALF_TURN_DEGREES } from "../base/angles.constants";
 import { checkedShape, indexesWithin, withIndexesInRange } from "../base/input-checks";
 import { released } from "../base/release";
+import { SURFACE_TYPES } from "../base/surface-types";
 import { nearestOf } from "./nearest";
 import { groupsAreLevels, groupsInOrder, levelsInOrder, TIE_LEVEL } from "./tie-order";
-
-const SURFACE_TYPES: readonly Inputs.OCCT.surfaceTypeEnum[] = [
-    Inputs.OCCT.surfaceTypeEnum.plane,
-    Inputs.OCCT.surfaceTypeEnum.cylinder,
-    Inputs.OCCT.surfaceTypeEnum.cone,
-    Inputs.OCCT.surfaceTypeEnum.sphere,
-    Inputs.OCCT.surfaceTypeEnum.torus,
-    Inputs.OCCT.surfaceTypeEnum.bezier,
-    Inputs.OCCT.surfaceTypeEnum.bspline,
-    Inputs.OCCT.surfaceTypeEnum.revolution,
-    Inputs.OCCT.surfaceTypeEnum.extrusion,
-    Inputs.OCCT.surfaceTypeEnum.offset,
-    Inputs.OCCT.surfaceTypeEnum.other,
-];
 
 /**
  * Choosing the faces of an OpenCascade shape by what they are and where they lie, so that "the top
@@ -74,7 +62,7 @@ export class OCCTSelectFaces {
         const resolved = resolveDto(Inputs.OCCT.SelectByDirectionDto, inputs) as Resolved.OCCT.SelectByDirectionDto<TopoDS_Shape>;
         const shape = checkedShape(resolved.shape);
         const direction = checkedDirection(resolved.direction, "direction");
-        const angle = checkedNumber(resolved.angle, "angle", 0, 180);
+        const angle = checkedNumber(resolved.angle, "angle", 0, HALF_TURN_DEGREES);
         return Array.from(this.chosen(resolved.indexes, new Int32Array(), among => this.occ.SelectFacesFacing(shape, among, direction, this.math.degToRad({ number: angle }))));
     }
 

@@ -22,14 +22,28 @@ const MOST_GROWTH_OF_DIAGONAL = 0.01;
 
 const NO_REACH = 0;
 
-interface Box {
+export interface Box {
     readonly min: Inputs.Base.Point3;
     readonly max: Inputs.Base.Point3;
 }
 
-function boxOf(occ: BitbybitOcctModule, shape: TopoDS_Shape): Box | undefined {
+export function boxOf(occ: BitbybitOcctModule, shape: TopoDS_Shape): Box | undefined {
     const box = occ.BoundingBoxOf(shape);
     return box.length < BOX_VALUES ? undefined : { min: [box[0]!, box[1]!, box[2]!], max: [box[3]!, box[4]!, box[5]!] };
+}
+
+export function tightBoxOf(occ: BitbybitOcctModule, shape: TopoDS_Shape): Box {
+    const { XMin, YMin, ZMin, XMax, YMax, ZMax } = occ.TightBoundingBox(shape);
+    return { min: [XMin, YMin, ZMin], max: [XMax, YMax, ZMax] };
+}
+
+export function boxDiagonalOf(occ: BitbybitOcctModule, shape: TopoDS_Shape): number {
+    const { min, max } = tightBoxOf(occ, shape);
+    return distance3(min, max);
+}
+
+export function isBoxWithin(inner: Box, outer: Box, slack: number): boolean {
+    return AXES.every(axis => inner.min[axis] >= outer.min[axis] - slack && inner.max[axis] <= outer.max[axis] + slack);
 }
 
 function boxVolumeOf(occ: BitbybitOcctModule, shape: TopoDS_Shape): number {

@@ -15,6 +15,12 @@ export function isKeptNotValid(shape: TopoDS_Shape): boolean {
     return keptNotValid.has(shape);
 }
 
+export function keepsTheMark(parts: readonly TopoDS_Shape[], whole: TopoDS_Shape): void {
+    if (parts.some(isKeptNotValid)) {
+        keptNotValid.add(whole);
+    }
+}
+
 interface KernelBooleanResult {
     shape: TopoDS_Shape | null;
     errorAlerts: string;

@@ -6493,7 +6493,7 @@ export namespace OCCT {
             if (makeSolid !== undefined) { this.makeSolid = makeSolid; }
         }
         /**
-         * The section wires, or edges, in the order the surface passes through them.
+         * The section wires, edges or faces, in the order the surface passes through them.
          * @default undefined
          */
         shapes!: T[];
@@ -6747,7 +6747,8 @@ export namespace OCCT {
          */
         shape!: T;
         /**
-         * The other shapes: the profiles placed on the path, or the edges and wires to add.
+         * The other shapes: the profiles placed on the path (wires, edges or faces), or the edges and
+         * wires to add.
          * @default undefined
          */
         shapes!: U[];
@@ -6944,6 +6945,45 @@ export namespace OCCT {
          * @default [0, 1, 0]
          */
         direction?: Base.Vector3 | undefined = [0, 1, 0];
+    }
+
+    /**
+     * A flat profile and the face or body that ends it for `operations.extrudeUntil`, with the way to go
+     * and what becomes of a part of the profile that is not stopped all over.
+     * @beta
+     */
+    export class ExtrudeUntilDto<T> {
+        constructor(shape?: T, until?: T, direction?: Base.Vector3, skipUnstopped?: boolean) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (until !== undefined) { this.until = until; }
+            if (direction !== undefined) { this.direction = direction; }
+            if (skipUnstopped !== undefined) { this.skipUnstopped = skipUnstopped; }
+        }
+        /**
+         * The profile to sweep: a flat face, or a shape holding faces in one plane. A wire has to be made a
+         * face first.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * What ends the extrusion: a face, which goes on past its edges as far as its surface does, or a
+         * body, passed where it covers only part of the profile.
+         * @default undefined
+         */
+        until!: T;
+        /**
+         * The way to go, of any length. Left out, the extrusion goes square to the profile, to the side
+         * where `until` lies; needed when it lies on both sides.
+         * @default undefined
+         * @optional true
+         */
+        direction?: Base.Vector3 | undefined;
+        /**
+         * When true, a part of the profile that is not stopped all over is left out, not refused; where
+         * `until` runs through the profile, the side it stops is kept.
+         * @default false
+         */
+        skipUnstopped?: boolean | undefined = false;
     }
 
     /**
@@ -16162,6 +16202,32 @@ export namespace OCCT {
         frame!: Base.Frame;
     }
     /**
+     * A solid and the density of what it is made of, for `analysis.measure.massProperties`.
+     * @beta
+     */
+    export class SolidMassDto<T> {
+        constructor(shape?: T, density?: number) {
+            if (shape !== undefined) { this.shape = shape; }
+            if (density !== undefined) { this.density = density; }
+        }
+        /**
+         * The solid, or a compound of solids, whose weights are added up; one that is inside out weighs as
+         * much as any other.
+         * @default undefined
+         */
+        shape!: T;
+        /**
+         * How heavy one cubic model unit is, in kg: 7850 for steel in meters, 7.85e-6 in millimeters.
+         * A density in `simulation.physics` is always for a cubic meter.
+         * @default 1
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.1
+         */
+        density?: number | undefined = 1;
+    }
+    /**
      * A shape, one of its edges and a place along the edge for `analysis.measure.dihedralAngle`, which
      * measures the angle between the two faces that meet there.
      */
@@ -16642,12 +16708,13 @@ export namespace OCCT {
      * `features.counterboredHoles` and `features.countersunkHoles` add a shaped mouth to each hole.
      */
     export class HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number) {
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, startsAtFrame?: boolean) {
             if (shape !== undefined) { this.shape = shape; }
             if (frames !== undefined) { this.frames = frames; }
             if (diameter !== undefined) { this.diameter = diameter; }
             if (depth !== undefined) { this.depth = depth; }
             if (tipAngle !== undefined) { this.tipAngle = tipAngle; }
+            if (startsAtFrame !== undefined) { this.startsAtFrame = startsAtFrame; }
         }
         /**
          * The shape to drill into.
@@ -16688,14 +16755,20 @@ export namespace OCCT {
          * @step 1
          */
         tipAngle?: number | undefined = 0;
+        /**
+         * True starts each hole exactly at its frame, leaving what stands above it. False also clears the
+         * mouth above the frame, so a curved face keeps no lip.
+         * @default false
+         */
+        startsAtFrame?: boolean | undefined = false;
     }
     /**
      * The holes of `features.holes` with a wider, flat-bottomed counterbore at each mouth that sinks a
      * screw head below the surface, for `features.counterboredHoles`.
      */
     export class CounterboredHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number) {
-            super(shape, frames, diameter, depth, tipAngle);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number, startsAtFrame?: boolean) {
+            super(shape, frames, diameter, depth, tipAngle, startsAtFrame);
             if (counterboreDiameter !== undefined) { this.counterboreDiameter = counterboreDiameter; }
             if (counterboreDepth !== undefined) { this.counterboreDepth = counterboreDepth; }
         }
@@ -16724,8 +16797,8 @@ export namespace OCCT {
      * head flush with the surface, for `features.countersunkHoles`.
      */
     export class CountersunkHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number) {
-            super(shape, frames, diameter, depth, tipAngle);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number, startsAtFrame?: boolean) {
+            super(shape, frames, diameter, depth, tipAngle, startsAtFrame);
             if (countersinkDiameter !== undefined) { this.countersinkDiameter = countersinkDiameter; }
             if (countersinkAngle !== undefined) { this.countersinkAngle = countersinkAngle; }
         }

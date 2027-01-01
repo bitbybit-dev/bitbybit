@@ -17,11 +17,21 @@ import { checkedView, viewParts } from "./base/view-drawings";
 import { groundPathsOf, svgModelOf } from "./base/drawing-layers";
 import { kernelObjects, released } from "./base/release";
 import { DxfLoader } from "./base/dxf-loader";
+import { NAME_FORMATS_BY_KERNEL_VALUE, STL_ANGULAR_DEFLECTION } from "./io.constants";
 import { followsCoordinateSystem, shapeInFileAxes, shapeInModelAxes, stlInFileAxes, stlInModelAxes, turnedFromZUp, turnedToZUp } from "./base/file-axes";
 
 const BREP_HEADER = /^\s*(DBRep_DrawableShape\s+)?CASCADE Topology V\d/;
 
-const BREP_ENDING = /\r?\nTShapes \d+\r?\n[\s\S]*\r?\n[+\-ie]\d+ \d+\s*$/;
+const BREP_SHAPE_TABLE = /\r?\nTShapes \d+\r?\n/;
+
+const BREP_LAST_LINE = /^[+\-ie]\d+ \d+$/;
+
+const isWholeBrep = (text: string): boolean => {
+    const table = BREP_SHAPE_TABLE.exec(text);
+    const whole = text.trimEnd();
+    const lastBreak = whole.lastIndexOf("\n");
+    return BREP_HEADER.test(text) && table !== null && lastBreak >= table.index + table[0].length && BREP_LAST_LINE.test(whole.slice(lastBreak + 1));
+};
 
 /**
  * Reading and writing OpenCascade shapes in exchange formats: STEP, IGES, STL, BREP and DXF in; STEP,
@@ -114,7 +124,7 @@ export class OCCTIO {
         try {
             const transferShape = own(this.occ.BRepBuilderAPI_Copy_Shape(shape, false));
             const writer = own(new this.occ.StlAPI_Writer());
-            own(new this.occ.BRepMesh_IncrementalMesh(transferShape, precision, false, 0.5, this.occ.RunsInParallel()));
+            own(new this.occ.BRepMesh_IncrementalMesh(transferShape, precision, false, STL_ANGULAR_DEFLECTION, this.occ.RunsInParallel()));
             writer.SetASCIIMode(!resolved.binary);
             if (!writer.Write(transferShape, fileName)) {
                 throw (new Error("Failed when writing stl file."));
@@ -465,7 +475,7 @@ export class OCCTIO {
     loadBrep(inputs: Inputs.OCCT.LoadBrepDto): TopoDS_Shape {
         const resolved = resolveDto(Inputs.OCCT.LoadBrepDto, inputs);
         const text = textOfFile(resolved.brepData, "brepData");
-        if (!BREP_HEADER.test(text) || !BREP_ENDING.test(text)) {
+        if (!isWholeBrep(text)) {
             throw new InputError("`brepData` is not a whole BREP file: its header, its table of shapes or the shape it names at the end is missing.", "brepData");
         }
         const shape = this.brepShapeOf(text);
@@ -1045,16 +1055,8 @@ export class OCCTIO {
     }
 
     private gltfNameFormatEnumToOcct(format: Inputs.OCCT.gltfNameFormatEnum): number {
-        switch (format) {
-            case Inputs.OCCT.gltfNameFormatEnum.empty: return 0;
-            case Inputs.OCCT.gltfNameFormatEnum.product: return 1;
-            case Inputs.OCCT.gltfNameFormatEnum.instance: return 2;
-            case Inputs.OCCT.gltfNameFormatEnum.instanceOrProduct: return 3;
-            case Inputs.OCCT.gltfNameFormatEnum.productOrInstance: return 4;
-            case Inputs.OCCT.gltfNameFormatEnum.productAndInstance: return 5;
-            case Inputs.OCCT.gltfNameFormatEnum.productAndInstanceAndOcaf: return 6;
-            default: return 2;
-        }
+        const known = NAME_FORMATS_BY_KERNEL_VALUE.includes(format) ? format : Inputs.OCCT.gltfNameFormatEnum.instance;
+        return NAME_FORMATS_BY_KERNEL_VALUE.indexOf(known);
     }
 
     private gltfTransformFormatEnumToOcct(format: Inputs.OCCT.gltfTransformFormatEnum): number {

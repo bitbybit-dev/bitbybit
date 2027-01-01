@@ -48,7 +48,7 @@ export const IGES_DEFAULT_RECORD_DELIMITER = ";";
 
 export const STEP_UNIT_WORD = /LENGTH_UNIT|GLOBAL_UNIT_ASSIGNED_CONTEXT/i;
 export const STEP_INSTANCE = /^\s*#(\d+)\s*=\s*([\s\S]*)$/;
-export const STEP_UNIT_CONTEXT = /GLOBAL_UNIT_ASSIGNED_CONTEXT\s*\(\s*\(([^)]*)\)\s*\)/i;
+export const STEP_UNIT_CONTEXT = /GLOBAL_UNIT_ASSIGNED_CONTEXT\s*\(\s*\(([^()]*)\)\s*\)/i;
 export const STEP_LENGTH_UNIT = /\bLENGTH_UNIT\s*\(\s*\)/i;
 export const STEP_SI_LENGTH = /\bSI_UNIT\s*\(\s*(\$|\.(\w+)\.)\s*,\s*\.METRE\.\s*\)/i;
 export const STEP_CONVERSION_UNIT = /\bCONVERSION_BASED_UNIT\s*\(\s*'([^']*)'/i;

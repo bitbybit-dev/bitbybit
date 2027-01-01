@@ -1,4 +1,4 @@
-import { hashOfBytes, hashOfText } from "@bitbybit-dev/base";
+import { AnswerCounts, hashOfBytes, hashOfText } from "@bitbybit-dev/base";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import type { Models } from "@bitbybit-dev/occt";
 import type { DocumentReference, DocumentReferences } from "./constants";
@@ -41,8 +41,6 @@ const PLAIN_KEY = /^[A-Za-z_$][\w$]*$/;
 
 export class CacheHelper {
 
-    private static epochsBegun = 0;
-
     usedHashes: Record<string, string | number> = {};
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     argCache: Record<string, any> = {};
@@ -55,16 +53,8 @@ export class CacheHelper {
         },
         holds: hash => this.checkCache(hash) != null,
     });
-    private answers = new Map<string, number>();
-    private currentEpoch = CacheHelper.beginEpoch();
-
-    /**
-     * The epoch of this cache: a number no other cache in this worker had, replaced by a new one each
-     * time `cleanAllCache` empties it. The answers counted for a key count only within one epoch.
-     */
-    get epoch(): number {
-        return this.currentEpoch;
-    }
+    /** How many answers have carried each shape since `cleanAllCache` last emptied this cache */
+    readonly answers = new AnswerCounts();
 
     /** Gives the cache the kernel it copies assembly documents with and makes their versions again on. */
     useDocumentKernel(kernel: DocumentKernel): void {
@@ -80,7 +70,6 @@ export class CacheHelper {
         this.usedHashes = {};
         this.answers.clear();
         this.documents.clear();
-        this.currentEpoch = CacheHelper.beginEpoch();
     }
 
     cleanCacheForHash(hash: string): void {
@@ -139,25 +128,6 @@ export class CacheHelper {
         }
         this.documents.answered(version, references);
         return createDocumentReference(version);
-    }
-
-    /** Counts one answer that carried each of the shapes whose hashes are given, each counted once. */
-    countAnswer(hashes: Iterable<string | number>): void {
-        new Set([...hashes].map(String)).forEach(hash => this.answers.set(hash, (this.answers.get(hash) ?? 0) + 1));
-    }
-
-    /**
-     * How many answers in this epoch have carried a shape cached under `hash`, the shapes deleted from
-     * under it before the one it holds now included, so a count taken before a delete never matches
-     * again; 0 for a key never handed out.
-     */
-    answersOf(hash: string | number): number {
-        return this.answers.get(String(hash)) ?? 0;
-    }
-
-    private static beginEpoch(): number {
-        CacheHelper.epochsBegun += 1;
-        return CacheHelper.epochsBegun;
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

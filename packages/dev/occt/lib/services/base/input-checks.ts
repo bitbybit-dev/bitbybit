@@ -3,11 +3,16 @@ import type { BitbybitOcctModule, TopoDS_Face, TopoDS_Shape } from "../../../bit
 import type { KernelExceptionReader } from "../../kernel-exception";
 import { withKernelRefusals } from "./kernel-refusals";
 
-/** Whether `value` is a kernel shape that holds something. */
-export const isShape = (value: unknown): value is TopoDS_Shape => {
-    const candidate = value as { IsNull?: unknown } | null | undefined;
-    return candidate !== null && candidate !== undefined && typeof candidate.IsNull === "function" && !(value as TopoDS_Shape).IsNull();
+export const isFilledHandle = (value: unknown): boolean => {
+    if (value === null || typeof value !== "object") {
+        return false;
+    }
+    const isNull: unknown = Reflect.get(value, "IsNull");
+    return typeof isNull === "function" && !Reflect.apply(isNull, value, []);
 };
+
+/** Whether `value` is a kernel shape that holds something. */
+export const isShape = (value: unknown): value is TopoDS_Shape => isFilledHandle(value);
 
 const isDeletedHandle = (value: unknown): boolean => {
     if (value === null || typeof value !== "object") {

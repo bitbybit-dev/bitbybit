@@ -94,6 +94,10 @@ The booleans and the feature kernels (holes, bosses, pockets) often return a com
 single solid. The services unwrap a compound that holds nothing but one solid, however deeply
 nested, and return any compound that also holds a face or a wire as it is.
 
+`operations.extrudeUntil` ends the profile at a body, which stops it with the faces it has, or at a face, which stops it
+with the surface it lies on, also beyond the face's own edges. A piece that is not stopped is refused, or left out with
+`skipUnstopped`. The design build runs the same code.
+
 ## Offsets
 
 - `BRepOffsetAPI_MakeOffset` in open mode offsets a wire within a face, and would offset the face's
@@ -497,6 +501,12 @@ twins carry the warnings. Base's SVG and DXF readers have their own limits (`bas
   writes into a `//` comment: a line break would end the comment and run the rest as code. It
   parenthesises the operand of a unary `-` or `!` unless that is an atom or another sign, because
   TypeScript refuses a sign directly before `**`.
+- **A part that comes with its history** (`fromStructure`) never loses its shape: what could not be kept stays as a plain
+  import, and the report says what was kept and why the rest was not. Parameters are declared in the documents that read
+  them, and a value several documents read is the top document's, handed down.
+- **A history may make several bodies** (a step's `body`): a tool has steps, shapes and picks of its own until a `boolean`
+  uses it up. A step that cannot be kept costs its own body, and those made from what is lost with it.
+- A pick of an edge or a face is a number on the given shape, and is named as any other reference on the rebuilt body.
 
 ## Where a feature family goes
 

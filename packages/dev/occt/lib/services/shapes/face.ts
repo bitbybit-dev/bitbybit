@@ -11,6 +11,7 @@ import { checkedShape, checkedShapes } from "../base/input-checks";
 import { checkedPointGrid } from "../base/surface-analysis";
 import { released, releasedOnError } from "../base/release";
 import { readKernelException } from "../../kernel-exception";
+import { KERNEL_MAX_SPLINE_DEGREE } from "../base/dxf-loader.constants";
 import { coordinatesOf } from "../base/kernel-arrays";
 import { historiesFromKernel } from "../base/history";
 import { bindingNamed, refusalNaming, withKernelRefusals } from "../base/kernel-refusals";
@@ -23,6 +24,8 @@ const FILLING_STYLES: readonly Inputs.OCCT.fillingStyleEnum[] = [
 ];
 
 const MAX_REFIT_SAMPLES = 100;
+const MOST_PATCH_EDGES = 4;
+const MOST_FILL_DEGREE = 9;
 
 const CONTINUITIES: readonly Inputs.OCCT.continuityEnum[] = [
     Inputs.OCCT.continuityEnum.position,
@@ -496,8 +499,8 @@ export class OCCTFace {
         let degreeMax = 8;
         let tolerance = 1e-3;
         if (!interpolate) {
-            degreeMin = checkedWhole(resolved.degreeMin, "degreeMin", 1, 25);
-            degreeMax = checkedWhole(resolved.degreeMax, "degreeMax", 1, 25);
+            degreeMin = checkedWhole(resolved.degreeMin, "degreeMin", 1, KERNEL_MAX_SPLINE_DEGREE);
+            degreeMax = checkedWhole(resolved.degreeMax, "degreeMax", 1, KERNEL_MAX_SPLINE_DEGREE);
             if (degreeMax < degreeMin) {
                 throw new InputError(`\`degreeMax\` is ${degreeMax}, below \`degreeMin\`, which is ${degreeMin}.`, "degreeMax");
             }
@@ -660,7 +663,7 @@ export class OCCTFace {
     boundaryPatch(inputs: Inputs.OCCT.BoundaryPatchDto<TopoDS_Edge>): TopoDS_Face {
         const resolved = resolveDto(Inputs.OCCT.BoundaryPatchDto, inputs) as Resolved.OCCT.BoundaryPatchDto<TopoDS_Edge>;
         const edges = checkedShapes(resolved.edges, "edges");
-        if (edges.length < 2 || edges.length > 4) {
+        if (edges.length < 2 || edges.length > MOST_PATCH_EDGES) {
             throw new InputError(`\`edges\` holds ${edges.length} edges, and a patch is bounded by two, three or four.`, "edges");
         }
         const style = checkedChoice(resolved.style, FILLING_STYLES, "style");
@@ -698,7 +701,7 @@ export class OCCTFace {
             .map(continuity => CONTINUITIES.indexOf(checkedChoice(continuity, CONTINUITIES, "continuities")));
         const supports = this.oneEach(resolved.supports, edges.length, "supports").map((support, position) => this.checkedSupport(support, position));
         const points = resolved.points === undefined ? [] : checkedPoints(resolved.points, "points");
-        const degree = checkedWhole(resolved.degree, "degree", 2, 9);
+        const degree = checkedWhole(resolved.degree, "degree", 2, MOST_FILL_DEGREE);
         const pointsOnCurves = checkedWhole(resolved.pointsOnCurves, "pointsOnCurves", 2);
         const iterations = checkedWhole(resolved.iterations, "iterations", 1);
         const tolerance = checkedWithin(resolved.tolerance, "tolerance", { above: 0 });

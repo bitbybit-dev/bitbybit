@@ -10,6 +10,12 @@
             ],
             "@bitbybit-dev/base/*": [
                 "../base/dist/*"
+            ],
+            "@bitbybit-dev/simulation": [
+                "../simulation/dist"
+            ],
+            "@bitbybit-dev/simulation/*": [
+                "../simulation/dist/*"
             ]
         }
     }

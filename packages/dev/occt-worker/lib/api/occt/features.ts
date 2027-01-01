@@ -19,8 +19,9 @@ export class OCCTFeatures {
      * Drills plain holes into a shape, one at each frame: its origin is where the hole enters and its
      * normal points out of the material.
      *
-     * `depth` 0 drills through the shape; `tipAngle`, in degrees, is 0 for a flat bottom and 118 for
-     * a drill point. Holes that meet are cut as one; give at least one frame.
+     * `depth` 0 drills through; `tipAngle` is 0 for a flat bottom, 118 for a drill point.
+     * `startsAtFrame` leaves what stands above a frame. Holes that meet are cut as one; give at least
+     * one frame.
      * @param inputs - The shape, the frames and the size of the holes
      * @returns The drilled shape
      * @group holes

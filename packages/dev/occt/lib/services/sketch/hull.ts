@@ -1,18 +1,14 @@
-import type { ArcPiece, Outline, Piece, Vec2 } from "./outline";
+import type { ArcPiece, Outline, Piece, Vec2 } from "./outline-types";
+import type { HullEvent, HullPart, HullRun } from "./hull-types";
 import { COINCIDENT } from "./outline";
 import { add2, dot2, leftOf2, length2, polar2, subtract2 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 
-/**
- * Something the hull wraps: a point, or a disc of `radius` about `center` whose rim counts only
- * where its outward direction lies in `range` (counterclockwise from `from`, `span` radians wide),
- * which is how a circular arc takes part; a full circle has no range.
- */
-export type HullPart =
-    | { kind: "point"; at: Vec2 }
-    | { kind: "disc"; center: Vec2; radius: number; range?: { from: number; span: number } };
+export type { HullPart } from "./hull-types";
 
 const FULL_TURN = 2 * Math.PI;
 const SAME_ANGLE = 1e-12;
+const MOST_STEPS_PER_PART = 4;
+const SPARE_STEPS = 8;
 
 const ahead = (from: number, angle: number): number => {
     const turned = ((angle - from) % FULL_TURN + FULL_TURN) % FULL_TURN;
@@ -77,8 +73,6 @@ function overtakesFirst(part: HullPart, turn: number, rival: HullPart, rivalTurn
     return further > COINCIDENT || (further >= -COINCIDENT && radiusOf(part) > radiusOf(rival) + COINCIDENT);
 }
 
-type Run = { part: HullPart; from: number; to: number };
-
 /**
  * The convex hull of the parts as an outline running counterclockwise: arcs where a disc's rim is on
  * the hull, straight tangent segments between parts. Undefined when there is nothing to wrap.
@@ -93,8 +87,8 @@ export function hullOf(parts: readonly HullPart[]): Outline | undefined {
     let current = candidates.reduce((best, part) => reach(part, startAngle) > reach(best, startAngle) + COINCIDENT ? part : best, first);
     let angle = startAngle;
     let turned = 0;
-    const runs: Run[] = [];
-    for (let step = 0; step < 4 * parts.length + 8 && turned < FULL_TURN; step++) {
+    const runs: HullRun[] = [];
+    for (let step = 0; step < MOST_STEPS_PER_PART * parts.length + SPARE_STEPS && turned < FULL_TURN; step++) {
         const event = nextEvent(parts, current, angle);
         const stepTurn = Math.min(event.turn, FULL_TURN - turned);
         runs.push({ part: current, from: angle, to: angle + stepTurn });
@@ -105,8 +99,8 @@ export function hullOf(parts: readonly HullPart[]): Outline | undefined {
     return { pieces: piecesOf(merged(runs)), closed: true };
 }
 
-function nextEvent(parts: readonly HullPart[], current: HullPart, angle: number): { turn: number; part: HullPart } {
-    let best: { turn: number; part: HullPart } | undefined;
+function nextEvent(parts: readonly HullPart[], current: HullPart, angle: number): HullEvent {
+    let best: HullEvent | undefined;
     if (current.kind === "disc" && current.range !== undefined) {
         const end = current.range.from + current.range.span;
         const endPoint: HullPart = { kind: "point", at: touch(current, end) };
@@ -124,7 +118,7 @@ function nextEvent(parts: readonly HullPart[], current: HullPart, angle: number)
     return best ?? { turn: FULL_TURN, part: current };
 }
 
-function merged(runs: Run[]): Run[] {
+function merged(runs: HullRun[]): HullRun[] {
     const first = runs[0];
     const last = runs[runs.length - 1];
     if (runs.length > 1 && first !== undefined && last !== undefined && samePart(first.part, last.part)) {
@@ -140,7 +134,7 @@ function samePart(a: HullPart, b: HullPart): boolean {
     return a.kind === "point" && b.kind === "point" && length2(subtract2(a.at, b.at)) <= COINCIDENT;
 }
 
-function piecesOf(runs: readonly Run[]): Piece[] {
+function piecesOf(runs: readonly HullRun[]): Piece[] {
     const pieces: Piece[] = [];
     runs.forEach((run, index) => {
         const radius = radiusOf(run.part);

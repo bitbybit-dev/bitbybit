@@ -250,7 +250,13 @@ describe("OCCT evolved and scaled sweeps", () => {
 
         it("should refuse the inside-out sweep OCCT makes of a profile drawn far from its path", () => {
             // Arrange
-            const path = occt.shapes.wire.createPolylineWire({ points: [[0, 0, 0], [0, 0, 10], [100, 0, 10]] });
+            const { edge, wire } = occt.shapes;
+            const across = 5 * Math.SQRT1_2;
+            const path = wire.combineEdgesAndWiresIntoAWire({ shapes: [
+                edge.line({ start: [0, 0, 0], end: [0, 0, 5] }),
+                edge.arcThroughThreePoints({ start: [0, 0, 5], middle: [5 - across, 0, 5 + across], end: [5, 0, 10] }),
+                edge.line({ start: [5, 0, 10], end: [100, 0, 10] }),
+            ] });
             const far = occt.shapes.wire.createCircleWire({ radius: 3, center: [50, 0, -200], direction: [1, 0, 0] });
 
             // Act

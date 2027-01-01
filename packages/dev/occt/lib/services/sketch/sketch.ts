@@ -17,9 +17,10 @@ import { numbersOfFrames } from "../base/frames";
 import { kernelObjects, released, releasedOnError } from "../base/release";
 import type { KernelObjects } from "../base/release-types";
 import { OCCTSketchCommands } from "./commands";
-import type { Outline, Vec2 } from "./outline";
+import type { Outline, Vec2 } from "./outline-types";
+import type { DrawnSketch } from "./sketch-types";
 import { COINCIDENT, outlineOf, segmentsOf, signedArea, subpathOf } from "./outline";
-import type { HullPart } from "./hull";
+import type { HullPart, HullRange } from "./hull-types";
 import { hullOf } from "./hull";
 
 const NARROWEST_STROKE = 2 * COINCIDENT;
@@ -196,7 +197,7 @@ export class OCCTSketch {
         return this.built(outline, frame, makeFace, "shapes");
     }
 
-    private drawn(resolved: Resolved.OCCT.SketchPenDto): { shape: TopoDS_Shape; outline: Outline; names: string[] } {
+    private drawn(resolved: Resolved.OCCT.SketchPenDto): DrawnSketch {
         const start = pointOf(resolved.start, "start");
         const frame = this.frameOf(resolved.frame);
         const makeFace = checkedFlag(resolved.makeFace, "makeFace");
@@ -420,7 +421,7 @@ function pointOf(value: unknown, property: string): Vec2 {
     return [value[0] as number, value[1] as number];
 }
 
-function arcRange(center: Vec2, start: Vec2, middle: Vec2, end: Vec2): { from: number; span: number } {
+function arcRange(center: Vec2, start: Vec2, middle: Vec2, end: Vec2): HullRange {
     const angle = (point: Vec2): number => Math.atan2(point[1] - center[1], point[0] - center[0]);
     const turn = (from: number, to: number): number => ((to - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
     const fromStart = turn(angle(start), angle(end));

@@ -61,13 +61,14 @@ export function stepLengthUnit(text: string): UnitOfLength | undefined {
             instances.set(instance[1]!, instance[2]!);
         }
     });
+    const lengthUnits = new Map([...instances].filter(([, body]) => STEP_LENGTH_UNIT.test(body)).map(([id, body]) => [id, stepUnitOf(body)]));
     const units = [...instances.values()].flatMap(body => {
         const context = STEP_UNIT_CONTEXT.exec(body);
         if (context === null) {
             return [];
         }
-        const lengths = [...context[1]!.matchAll(STEP_REFERENCE)].map(reference => instances.get(reference[1]!) ?? "").filter(unit => STEP_LENGTH_UNIT.test(unit));
-        return lengths.length === 1 ? [stepUnitOf(lengths[0]!)] : [undefined];
+        const lengths = [...context[1]!.matchAll(STEP_REFERENCE)].map(reference => reference[1]!).filter(id => lengthUnits.has(id));
+        return lengths.length === 1 ? [lengthUnits.get(lengths[0]!)] : [undefined];
     });
     return units.length > 0 && units.every(unit => unit !== undefined && unit === units[0]) ? units[0] : undefined;
 }
@@ -85,7 +86,7 @@ function igesGlobalFields(global: string): string[] {
     let parameter = IGES_DEFAULT_PARAMETER_DELIMITER;
     let record = IGES_DEFAULT_RECORD_DELIMITER;
     let at = 0;
-    while (at < global.length) {
+    while (at < global.length && fields.length < IGES_UNIT_NAME_FIELD) {
         const hollerith = IGES_HOLLERITH.exec(global.slice(at));
         let value: string;
         if (hollerith !== null) {

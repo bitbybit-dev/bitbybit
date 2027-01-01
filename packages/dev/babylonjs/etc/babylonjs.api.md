@@ -9734,12 +9734,12 @@ namespace OCCT {
         planarOnly = "planarOnly"
     }
     class CounterboredHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, counterboreDiameter?: number, counterboreDepth?: number, startsAtFrame?: boolean);
         counterboreDepth?: number | undefined;
         counterboreDiameter?: number | undefined;
     }
     class CountersunkHolesDto<T> extends HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, countersinkDiameter?: number, countersinkAngle?: number, startsAtFrame?: boolean);
         countersinkAngle?: number | undefined;
         countersinkDiameter?: number | undefined;
     }
@@ -10409,6 +10409,14 @@ namespace OCCT {
         direction?: Base.Vector3 | undefined;
         shapes: T[];
     }
+    // @beta
+    class ExtrudeUntilDto<T> {
+        constructor(shape?: T, until?: T, direction?: Base.Vector3, skipUnstopped?: boolean);
+        direction?: Base.Vector3 | undefined;
+        shape: T;
+        skipUnstopped?: boolean | undefined;
+        until: T;
+    }
     class FaceBoundedByWiresOnFaceDto<T, U> {
         constructor(wires?: T[], face?: U);
         face: U;
@@ -11037,11 +11045,12 @@ namespace OCCT {
         tidy?: boolean | undefined;
     }
     class HolesDto<T> {
-        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number);
+        constructor(shape?: T, frames?: Base.Frame[], diameter?: number, depth?: number, tipAngle?: number, startsAtFrame?: boolean);
         depth?: number | undefined;
         diameter?: number | undefined;
         frames: Base.Frame[];
         shape: T;
+        startsAtFrame?: boolean | undefined;
         tipAngle?: number | undefined;
     }
     class IBeamProfileDto {
@@ -13201,6 +13210,12 @@ namespace OCCT {
         shape: T;
         steps?: number[] | undefined;
     }
+    // @beta
+    class SolidMassDto<T> {
+        constructor(shape?: T, density?: number);
+        density?: number | undefined;
+        shape: T;
+    }
     class SphereDto {
         constructor(radius?: number, center?: Base.Point3);
         center?: Base.Point3 | undefined;
@@ -14159,9 +14174,9 @@ namespace OCCT_3 {
     // (undocumented)
     type ConvertStepToGltfWithDracoDto = WithDefaults<Inputs_2.OCCT.ConvertStepToGltfWithDracoDto, "meshPrecision" | "meshAngle" | "meshRelative" | "internalVerticesMode" | "controlSurfaceDeflection" | "useDraco" | "dracoCompressionLevel" | "dracoQuantizePositionBits" | "dracoQuantizeNormalBits" | "dracoQuantizeTexcoordBits" | "dracoQuantizeColorBits" | "dracoQuantizeGenericBits" | "dracoUnifiedQuantization">;
     // (undocumented)
-    type CounterboredHolesDto<T> = WithDefaults<Inputs_2.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "counterboreDiameter" | "counterboreDepth">;
+    type CounterboredHolesDto<T> = WithDefaults<Inputs_2.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "counterboreDiameter" | "counterboreDepth">;
     // (undocumented)
-    type CountersunkHolesDto<T> = WithDefaults<Inputs_2.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "countersinkDiameter" | "countersinkAngle">;
+    type CountersunkHolesDto<T> = WithDefaults<Inputs_2.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "countersinkDiameter" | "countersinkAngle">;
     // (undocumented)
     type CreateAssemblyNodeDto = WithDefaults<Inputs_2.OCCT.CreateAssemblyNodeDto, "colorRgba">;
     // (undocumented)
@@ -14323,6 +14338,8 @@ namespace OCCT_3 {
     // (undocumented)
     type ExtrudeShapesDto<T> = WithDefaults<Inputs_2.OCCT.ExtrudeShapesDto<T>, "direction">;
     // (undocumented)
+    type ExtrudeUntilDto<T> = WithDefaults<Inputs_2.OCCT.ExtrudeUntilDto<T>, "skipUnstopped">;
+    // (undocumented)
     type FaceBoundedByWiresOnFaceDto<T, U> = Inputs_2.OCCT.FaceBoundedByWiresOnFaceDto<T, U>;
     // (undocumented)
     type FaceFromMultipleCircleTanWireCollectionsDto<T> = WithDefaults<Inputs_2.OCCT.FaceFromMultipleCircleTanWireCollectionsDto<T>, "combination" | "unify" | "tolerance">;
@@ -14455,7 +14472,7 @@ namespace OCCT_3 {
     // (undocumented)
     type HiddenLinesDto<T> = WithDefaults<Inputs_2.OCCT.HiddenLinesDto<T>, "exact" | "smoothEdges" | "hiddenEdges" | "focus" | "precision" | "tidy">;
     // (undocumented)
-    type HolesDto<T> = WithDefaults<Inputs_2.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle">;
+    type HolesDto<T> = WithDefaults<Inputs_2.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame">;
     // (undocumented)
     type IBeamProfileDto = WithDefaults<Inputs_2.OCCT.IBeamProfileDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction">;
     // (undocumented)
@@ -14952,6 +14969,8 @@ namespace OCCT_3 {
     type SliceDto<T> = WithDefaults<Inputs_2.OCCT.SliceDto<T>, "step" | "direction">;
     // (undocumented)
     type SliceInStepPatternDto<T> = WithDefaults<Inputs_2.OCCT.SliceInStepPatternDto<T>, "steps" | "direction">;
+    // (undocumented)
+    type SolidMassDto<T> = WithDefaults<Inputs_2.OCCT.SolidMassDto<T>, "density">;
     // (undocumented)
     type SphereDto = WithDefaults<Inputs_2.OCCT.SphereDto, "radius" | "center">;
     // (undocumented)

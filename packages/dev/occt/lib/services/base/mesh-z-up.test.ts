@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../api/inputs";
-import { meshTurnedBy, meshTurnedToZUp } from "./mesh-z-up";
+import { TURNED_TO_Z_UP } from "./file-axes";
+import { meshTurnedBy } from "./mesh-z-up";
 
 const mesh = (): Inputs.OCCT.DecomposedMeshDto => ({
     faceList: [{
@@ -29,10 +30,10 @@ const mesh = (): Inputs.OCCT.DecomposedMeshDto => ({
     colorGroups: { "#ff0000ff": [4] },
 });
 
-describe("meshTurnedToZUp", () => {
+describe("a turned mesh", () => {
     it("should turn every point and direction of a mesh a quarter about x and keep everything else", () => {
         // Act
-        const turned = meshTurnedToZUp(mesh());
+        const turned = meshTurnedBy(mesh(), TURNED_TO_Z_UP);
 
         // Assert
         expect(turned).toEqual({
@@ -68,7 +69,7 @@ describe("meshTurnedToZUp", () => {
         const given = mesh();
 
         // Act
-        meshTurnedToZUp(given);
+        meshTurnedBy(given, TURNED_TO_Z_UP);
 
         // Assert
         expect(given).toEqual(mesh());
@@ -81,7 +82,7 @@ describe("meshTurnedToZUp", () => {
         delete plain.edgeList[0]!.centerOfMass;
 
         // Act
-        const turned = meshTurnedToZUp(plain);
+        const turned = meshTurnedBy(plain, TURNED_TO_Z_UP);
 
         // Assert
         expect(["centerOfMass" in turned.faceList[0]!, "centerOfMass" in turned.edgeList[0]!]).toEqual([false, false]);
@@ -92,7 +93,7 @@ describe("meshTurnedToZUp", () => {
         const refused: Inputs.OCCT.DecomposedMeshDto = JSON.parse("{\"error\":\"the precision must be a finite number\"}");
 
         // Act
-        const answer = meshTurnedToZUp(refused);
+        const answer = meshTurnedBy(refused, TURNED_TO_Z_UP);
 
         // Assert
         expect(answer).toBe(refused);

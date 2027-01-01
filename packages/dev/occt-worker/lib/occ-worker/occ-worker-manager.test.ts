@@ -900,6 +900,49 @@ describe("OCCTWorkerManager unit tests", () => {
         });
     });
 
+    describe("the shapes its worker answered with", () => {
+        const BOX = "shapes.solid.createBox";
+
+        it("should be given back with the answers that carried them, once the epoch of the cache is known", async () => {
+            // Arrange
+            const handedOut = async (index: number, hash: number): Promise<unknown> => {
+                const made = manager.genericCallToWorkerPromise(BOX, {});
+                answer({ uid: uidOf(index), result: { type: "occ-shape", hash } });
+                return await made;
+            };
+            const learning = manager.answered.mark();
+            manager.answered.hold(await handedOut(0, 1), learning)();
+            answer({ uid: uidOf(1), result: { epoch: 5 } });
+            await Promise.resolve();
+            const mark = manager.answered.mark();
+
+            // Act
+            manager.answered.hold(await handedOut(2, 2), mark)();
+
+            // Assert
+            expect([posted[1], posted[3]].map(call => call?.action)).toEqual([
+                { functionName: "deleteUnsharedShapes", inputs: { epoch: undefined, shapes: [] } },
+                { functionName: "deleteUnsharedShapes", inputs: { epoch: 5, shapes: [{ type: "occ-shape", hash: 2, answers: 1 }] } },
+            ]);
+        });
+
+        it("should be forgotten when another worker takes over", async () => {
+            // Arrange
+            const mark = manager.answered.mark();
+            const made = manager.genericCallToWorkerPromise(BOX, {});
+            answer({ uid: uidOf(0), result: { type: "occ-shape", hash: 1 } });
+            const letGo = manager.answered.hold(await made, mark);
+            const next = new RecordingWorker();
+
+            // Act
+            manager.setOccWorker(next);
+            letGo();
+
+            // Assert
+            expect([...posted.slice(1), ...next.posted].map(call => call.action.functionName).filter(name => name === "deleteUnsharedShapes")).toEqual([]);
+        });
+    });
+
     describe("cleanAllCache", () => {
         it("should post the cache marker with empty inputs", () => {
             // Act

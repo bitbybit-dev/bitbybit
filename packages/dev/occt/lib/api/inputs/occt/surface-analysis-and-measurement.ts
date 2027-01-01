@@ -223,6 +223,32 @@ export class BoundingBoxInFrameDto<T> {
     frame!: Base.Frame;
 }
 /**
+ * A solid and the density of what it is made of, for `analysis.measure.massProperties`.
+ * @beta
+ */
+export class SolidMassDto<T> {
+    constructor(shape?: T, density?: number) {
+        if (shape !== undefined) { this.shape = shape; }
+        if (density !== undefined) { this.density = density; }
+    }
+    /**
+     * The solid, or a compound of solids, whose weights are added up; one that is inside out weighs as
+     * much as any other.
+     * @default undefined
+     */
+    shape!: T;
+    /**
+     * How heavy one cubic model unit is, in kg: 7850 for steel in meters, 7.85e-6 in millimeters.
+     * A density in `simulation.physics` is always for a cubic meter.
+     * @default 1
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    density?: number | undefined = 1;
+}
+/**
  * A shape, one of its edges and a place along the edge for `analysis.measure.dihedralAngle`, which
  * measures the angle between the two faces that meet there.
  */

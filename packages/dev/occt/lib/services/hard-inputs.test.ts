@@ -237,19 +237,23 @@ describe("OCCT operations on the inputs real models give them", () => {
             expect(refused.thrown).toMatchObject({ name: "InputError", property: "shape" });
         });
 
-        it("should refuse the 2D fillet of an outline whose lines meet its arcs at sharp corners, which OCCT rounds on their outer side, and the same rounding of the wire's corners", () => {
+        it("should round the sharp corners where an outline's lines meet its arcs on their inside, as a 2D fillet and as the wire's own corners, and refuse those of its face by number", () => {
             // Arrange
             const spiked = occt.operations.offset({ shape: rim(Inputs.OCCT.twoSidesStrictEnum.outside, Inputs.OCCT.fourSidesStrictEnum.inside), distance: -0.5, tolerance: 0.1 });
+            const filled = (shape: TopoDS_Wire): TopoDS_Face => occt.shapes.face.createFaceFromWire({ shape, planar: true });
+            const areaIn = (shape: TopoDS_Wire): number => occt.shapes.face.getFaceArea({ shape: filled(shape) });
 
             // Act
-            const flat = outcomeOf(() => occt.fillets.fillet2d({ shape: spiked, radius: 0.3 }));
-            const corners = outcomeOf(() => occt.fillets.fillet3DWire({ shape: spiked, radius: 0.3, direction: [0, 1, 0] }));
+            const flat = occt.fillets.fillet2d({ shape: spiked, radius: 0.3 });
+            const corners = occt.fillets.fillet3DWire({ shape: spiked, radius: 0.3, direction: [0, 1, 0] });
+            const ofFace = outcomeOf(() => occt.fillets.fillet2d({ shape: filled(spiked), radius: 0.3 }));
 
             // Assert
-            expect([flat.thrown, corners.thrown]).toEqual([
-                expect.objectContaining({ name: "KernelOperationError", code: "occt.fillet.beyondShape" }),
-                expect.objectContaining({ name: "KernelOperationError", code: "occt.fillet.beyondShape" }),
-            ]);
+            expect([flat, corners].map(shape => occt.shapes.edge.getEdges({ shape }).length)).toEqual([8, 8]);
+            expect(areaIn(corners)).toBeCloseTo(areaIn(flat), 9);
+            expect(areaIn(flat)).toBeLessThan(areaIn(spiked));
+            expect(areaIn(flat)).toBeGreaterThan(0.99 * areaIn(spiked));
+            expect(ofFace.thrown).toEqual(expect.objectContaining({ name: "KernelOperationError", code: "occt.fillet.failedAtCorners" }));
         });
 
         it("should refuse the edges of the wire a body was extruded from, naming the first, and round the body's own edges in their place", () => {
@@ -474,27 +478,64 @@ describe("OCCT operations on the inputs real models give them", () => {
         });
 
         it.each([
-            ["face", (): TopoDS_Shape => occt.shapes.face.createSquareFace({ size: 3, center: [0, 5, 0], direction: [0, 1, 0] })],
             ["solid", (): TopoDS_Shape => box(3, [0, 5, 0])],
+            ["shell", (): TopoDS_Shape => occt.shapes.shell.sewFaces({ shapes: occt.shapes.face.getFaces({ shape: box(3, [0, 5, 0]) }), tolerance: 1e-7 })],
             ["vertex", (): TopoDS_Shape => occt.shapes.vertex.vertexFromXYZ({ x: 0, y: 5, z: 0 })],
             ["compound", (): TopoDS_Shape => occt.shapes.compound.makeCompound({ shapes: [circle(1.5, 5)] })],
         ] as [string, () => TopoDS_Shape][])("should refuse a %s among the sections of every loft as an input error at its position, and leave alive no kernel object it made", (kind, section) => {
             // Arrange
             const shapes = [circle(2, 0), section(), circle(1, 10)];
             const advanced = { ...new Inputs.OCCT.LoftAdvancedDto<TopoDS_Wire>(), shapes, makeSolid: true };
-            const refusal = { name: "InputError", property: "shapes", message: `\`shapes\` holds a ${kind} at position 1, and a loft runs only through wires and edges.` };
+            const refusal = (taken: string): object => expect.objectContaining({ name: "InputError", property: "shapes", message: `\`shapes\` holds a ${kind} at position 1, and a loft runs only through ${taken}.` }) as object;
 
             // Act
             const lofts = [
                 leftAliveBy(() => occt.operations.loft({ shapes, makeSolid: true })),
                 leftAliveBy(() => occt.operations.loftWithHistory({ shapes, makeSolid: true })),
+            ];
+            const advancedLofts = [
                 leftAliveBy(() => occt.operations.loftAdvanced(advanced)),
                 leftAliveBy(() => occt.operations.loftAdvanced({ ...advanced, closed: true, periodic: true })),
                 leftAliveBy(() => occt.operations.loftAdvancedWithHistory(advanced)),
             ];
 
             // Assert
-            expect(lofts.map(loft => [loft.outcome.thrown, loft.alive])).toEqual(lofts.map(() => [expect.objectContaining(refusal), []]));
+            expect(lofts.map(loft => [loft.outcome.thrown, loft.alive])).toEqual(lofts.map(() => [refusal("wires, edges and faces"), []]));
+            expect(advancedLofts.map(loft => [loft.outcome.thrown, loft.alive])).toEqual(advancedLofts.map(() => [refusal("wires and edges"), []]));
+        });
+
+        it("should refuse a face among the sections of an advanced loft, and leave alive no kernel object it made", () => {
+            // Arrange
+            const face = occt.shapes.face.createSquareFace({ size: 3, center: [0, 5, 0], direction: [0, 1, 0] });
+            const advanced = { ...new Inputs.OCCT.LoftAdvancedDto<TopoDS_Wire>(), shapes: [circle(2, 0), face], makeSolid: true };
+
+            // Act
+            const { outcome, alive } = leftAliveBy(() => occt.operations.loftAdvanced(advanced));
+
+            // Assert
+            expect(outcome.thrown).toEqual(expect.objectContaining({ name: "InputError", property: "shapes", message: "`shapes` holds a face at position 1, and a loft runs only through wires and edges." }));
+            expect(alive).toEqual([]);
+        });
+
+        it("should leave alive no kernel object of its own when it sweeps or lofts faces with holes, or refuses faces that do not pair up", () => {
+            // Arrange
+            const ring = (y: number): TopoDS_Face => occt.shapes.face.createFaceFromWires({ shapes: [circle(3, y), circle(1, y)], planar: true });
+            const disc = occt.shapes.face.createFaceFromWire({ shape: circle(2, 10), planar: true });
+            const path = occt.shapes.wire.createLineWire({ start: [0, 0, 0], end: [0, 10, 0] });
+            const [low, high] = [ring(0), ring(10)];
+
+            // Act
+            const made = [
+                leftAliveBy(() => occt.operations.pipe({ shape: path, shapes: [low] })),
+                leftAliveBy(() => occt.operations.pipeWithHistory({ shape: path, shapes: [low] }).shape),
+                leftAliveBy(() => occt.operations.loft({ shapes: [low, high], makeSolid: true })),
+                leftAliveBy(() => occt.operations.loft({ shapes: [low, high], makeSolid: false })),
+            ];
+            const refused = leftAliveBy(() => occt.operations.loft({ shapes: [low, disc], makeSolid: true }));
+
+            // Assert
+            expect(made.map(({ outcome, alive }) => [outcome.thrown, alive.length])).toEqual(made.map(() => [undefined, 1]));
+            expect([refused.outcome.thrown, refused.alive]).toEqual([expect.objectContaining({ name: "InputError", property: "shapes" }), []]);
         });
 
         it("should loft through a wire it is handed as a plain shape as it lofts through the wire", () => {

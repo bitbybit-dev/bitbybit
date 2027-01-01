@@ -14,8 +14,9 @@ import { nodeUnwrapsOf, unwrapsOfEach } from "./mesh-unwraps";
 import type { NodeUnwraps } from "./mesh-unwraps-types";
 import { checkedChoice, checkedDirection, checkedNumber, checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { checkedShapes } from "./input-checks";
+import { boxOf } from "./solid-results";
 import { degreesOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
-import { subtract3 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
+import { subtract3, vectorAt } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { turnedVector } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
 
 const SURFACE_ANALYSES: readonly Inputs.OCCT.surfaceAnalysisEnum[] = [
@@ -33,7 +34,10 @@ const MOST_ISO_CURVES = 1000;
 
 const LEAST_ANGULAR_DEFLECTION = 0.001;
 
-const BOX_VALUES = 6;
+const TRIANGLE_CORNERS = 3;
+
+const SHAPE_MESH_ARGUMENTS_WITHOUT_FINENESS = 7;
+const DOCUMENT_MESH_ARGUMENTS_WITHOUT_FINENESS = 8;
 
 const UNBOUNDED_SIDE = 1e100;
 
@@ -46,7 +50,12 @@ const UNREAD_PULL: Inputs.Base.Vector3 = [0, 1, 0];
 
 type NodeAnalysis = (buffers: MeshBuffers) => Float64Array;
 
-function copied<T extends Float64Array | Int32Array>(view: unknown, kind: { new (length: number): T; name: string }): T {
+interface NumbersKind<T> {
+    new (length: number): T;
+    name: string;
+}
+
+function copied<T extends Float64Array | Int32Array>(view: unknown, kind: NumbersKind<T>): T {
     if (!(view instanceof kind)) {
         throw new Error(`the kernel returned mesh data that is not a ${kind.name}`);
     }
@@ -106,15 +115,8 @@ export class MeshingService {
         def.faceList.forEach(face => {
             const vertices = face.vertexCoord;
             const indices = face.triIndexes;
-            for (let i = 0; i < indices.length; i += 3) {
-                const p1 = indices[i]!;
-                const p2 = indices[i + 1]!;
-                const p3 = indices[i + 2]!;
-                let pts: Inputs.Base.Point3[] = [
-                    [vertices[p1 * 3]!, vertices[p1 * 3 + 1]!, vertices[p1 * 3 + 2]!],
-                    [vertices[p2 * 3]!, vertices[p2 * 3 + 1]!, vertices[p2 * 3 + 2]!],
-                    [vertices[p3 * 3]!, vertices[p3 * 3 + 1]!, vertices[p3 * 3 + 2]!],
-                ];
+            for (let i = 0; i < indices.length; i += TRIANGLE_CORNERS) {
+                let pts = [vectorAt(vertices, indices[i]!), vectorAt(vertices, indices[i + 1]!), vectorAt(vertices, indices[i + 2]!)];
                 if (inputs.reversedPoints) {
                     pts = pts.reverse();
                 }
@@ -198,7 +200,7 @@ export class MeshingService {
             resolved.keepMeshData,
             resolved.allowQualityDecrease,
             resolved.forceFaceDeflection,
-            ...this.finenessFor(meshCall, 7, fineness),
+            ...this.finenessFor(meshCall, SHAPE_MESH_ARGUMENTS_WITHOUT_FINENESS, fineness),
         ), contents, analysis, this.kernelHas("UnwrapAtMeshNodes") ? unwraps : undefined);
         if (!arrays) {
             return undefined;
@@ -234,11 +236,11 @@ export class MeshingService {
     }
 
     private longestSideOf(shape: TopoDS_Shape): number | undefined {
-        const box = this.occ.BoundingBoxOf(shape);
-        if (box.length < BOX_VALUES) {
+        const box = boxOf(this.occ, shape);
+        if (box === undefined) {
             return undefined;
         }
-        const side = Math.max(...subtract3([box[3]!, box[4]!, box[5]!], [box[0]!, box[1]!, box[2]!]));
+        const side = Math.max(...subtract3(box.max, box.min));
         return Number.isFinite(side) && side < UNBOUNDED_SIDE ? side : undefined;
     }
 
@@ -330,7 +332,7 @@ export class MeshingService {
             inputs.keepMeshData,
             inputs.allowQualityDecrease,
             inputs.forceFaceDeflection,
-            ...this.finenessFor(meshCall, 8, fineness),
+            ...this.finenessFor(meshCall, DOCUMENT_MESH_ARGUMENTS_WITHOUT_FINENESS, fineness),
         ), contents);
         return arrays ? decodeMeshArrays(arrays, contents) : undefined;
     }

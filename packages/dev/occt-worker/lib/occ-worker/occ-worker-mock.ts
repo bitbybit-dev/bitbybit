@@ -2,9 +2,11 @@ import type { BitbybitOcctModule } from "@bitbybit-dev/occt/bitbybit-dev-occt/bi
 import type { DataInput } from "./occ-worker";
 import { initializationComplete, onMessageInput } from "./occ-worker";
 
+type WorkerMessage = { data: unknown };
+
 export class OCCTWorkerMock {
-    initializationComplete = (occ: BitbybitOcctModule, plugins: any, doNotPost?: boolean, restart?: () => unknown) => { initializationComplete(occ, plugins, doNotPost, restart); };
-    onMessageInput = (inputs: DataInput) => {
+    initializationComplete = (occ: BitbybitOcctModule, plugins: unknown, doNotPost?: boolean, restart?: () => unknown): void => { initializationComplete(occ, plugins, doNotPost, restart); };
+    onMessageInput = (inputs: DataInput): void => {
         onMessageInput(inputs, (res: unknown) => {
             if (this.onmessage) {
                 this.onmessage({ data: res });
@@ -14,11 +16,11 @@ export class OCCTWorkerMock {
         });
     };
 
-    postMessage(data: DataInput | "busy") {
+    postMessage(data: DataInput | "busy"): void {
         if (data !== "busy") {
             this.onMessageInput(data);
         }
     }
 
-    onmessage!: (message: { data: unknown }) => void;
+    onmessage!: (message: WorkerMessage) => void;
 }

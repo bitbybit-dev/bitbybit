@@ -100,8 +100,8 @@ export namespace OCCT {
     export type ConvertStepToGltfAdvancedWithDracoDto = WithDefaults<Inputs.OCCT.ConvertStepToGltfAdvancedWithDracoDto, "readColors" | "readNames" | "readMaterials" | "readLayers" | "readProps" | "meshDeflection" | "meshAngle" | "meshParallel" | "faceCountThreshold" | "meshRelative" | "internalVerticesMode" | "controlSurfaceDeflection" | "mergeFaces" | "splitIndices16" | "parallelWrite" | "embedTextures" | "forceUVExport" | "nodeNameFormat" | "meshNameFormat" | "transformFormat" | "upAxis" | "scale" | "useDraco" | "dracoCompressionLevel" | "dracoQuantizePositionBits" | "dracoQuantizeNormalBits" | "dracoQuantizeTexcoordBits" | "dracoQuantizeColorBits" | "dracoQuantizeGenericBits" | "dracoUnifiedQuantization">;
     export type ConvertStepToGltfDto = WithDefaults<Inputs.OCCT.ConvertStepToGltfDto, "meshPrecision" | "meshAngle" | "meshRelative" | "internalVerticesMode" | "controlSurfaceDeflection">;
     export type ConvertStepToGltfWithDracoDto = WithDefaults<Inputs.OCCT.ConvertStepToGltfWithDracoDto, "meshPrecision" | "meshAngle" | "meshRelative" | "internalVerticesMode" | "controlSurfaceDeflection" | "useDraco" | "dracoCompressionLevel" | "dracoQuantizePositionBits" | "dracoQuantizeNormalBits" | "dracoQuantizeTexcoordBits" | "dracoQuantizeColorBits" | "dracoQuantizeGenericBits" | "dracoUnifiedQuantization">;
-    export type CounterboredHolesDto<T> = WithDefaults<Inputs.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "counterboreDiameter" | "counterboreDepth">;
-    export type CountersunkHolesDto<T> = WithDefaults<Inputs.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "countersinkDiameter" | "countersinkAngle">;
+    export type CounterboredHolesDto<T> = WithDefaults<Inputs.OCCT.CounterboredHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "counterboreDiameter" | "counterboreDepth">;
+    export type CountersunkHolesDto<T> = WithDefaults<Inputs.OCCT.CountersunkHolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame" | "countersinkDiameter" | "countersinkAngle">;
     export type CreateAssemblyNodeDto = WithDefaults<Inputs.OCCT.CreateAssemblyNodeDto, "colorRgba">;
     export type CreateAssemblyPartDto<T> = Inputs.OCCT.CreateAssemblyPartDto<T>;
     export type CreateImportedPartDto = WithDefaults<Inputs.OCCT.CreateImportedPartDto, "sourceDocumentIndex">;
@@ -182,6 +182,7 @@ export namespace OCCT {
     export type ExtrudedSolidDto = WithDefaults<Inputs.OCCT.ExtrudedSolidDto, "extrusionLengthFront" | "extrusionLengthBack" | "center" | "direction">;
     export type ExtrudeDto<T> = WithDefaults<Inputs.OCCT.ExtrudeDto<T>, "direction">;
     export type ExtrudeShapesDto<T> = WithDefaults<Inputs.OCCT.ExtrudeShapesDto<T>, "direction">;
+    export type ExtrudeUntilDto<T> = WithDefaults<Inputs.OCCT.ExtrudeUntilDto<T>, "skipUnstopped">;
     export type FaceBoundedByWiresOnFaceDto<T, U> = Inputs.OCCT.FaceBoundedByWiresOnFaceDto<T, U>;
     export type FaceFromMultipleCircleTanWireCollectionsDto<T> = WithDefaults<Inputs.OCCT.FaceFromMultipleCircleTanWireCollectionsDto<T>, "combination" | "unify" | "tolerance">;
     export type FaceFromMultipleCircleTanWiresDto<T> = WithDefaults<Inputs.OCCT.FaceFromMultipleCircleTanWiresDto<T>, "combination" | "unify" | "tolerance">;
@@ -248,7 +249,7 @@ export namespace OCCT {
     export type HelixWireDto = WithDefaults<Inputs.OCCT.HelixWireDto, "radius" | "pitch" | "height" | "center" | "direction" | "clockwise" | "tolerance">;
     export type HexagonsInGridDto = WithDefaults<Inputs.OCCT.HexagonsInGridDto, "width" | "height" | "nrHexagonsInWidth" | "nrHexagonsInHeight" | "flatTop" | "extendTop" | "extendBottom" | "extendLeft" | "extendRight">;
     export type HiddenLinesDto<T> = WithDefaults<Inputs.OCCT.HiddenLinesDto<T>, "exact" | "smoothEdges" | "hiddenEdges" | "focus" | "precision" | "tidy">;
-    export type HolesDto<T> = WithDefaults<Inputs.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle">;
+    export type HolesDto<T> = WithDefaults<Inputs.OCCT.HolesDto<T>, "diameter" | "depth" | "tipAngle" | "startsAtFrame">;
     export type IBeamProfileDto = WithDefaults<Inputs.OCCT.IBeamProfileDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction">;
     export type IBeamProfileSolidDto = WithDefaults<Inputs.OCCT.IBeamProfileSolidDto, "width" | "height" | "webThickness" | "flangeThickness" | "alignment" | "rotation" | "center" | "direction" | "extrusionLengthFront" | "extrusionLengthBack">;
     export type ImportStepIgesDto = WithDefaults<Inputs.OCCT.ImportStepIgesDto, "upAxis" | "unit">;
@@ -497,6 +498,7 @@ export namespace OCCT {
     export type SliceByFramesDto<T> = WithDefaults<Inputs.OCCT.SliceByFramesDto<T>, "makeFaces" | "tolerance">;
     export type SliceDto<T> = WithDefaults<Inputs.OCCT.SliceDto<T>, "step" | "direction">;
     export type SliceInStepPatternDto<T> = WithDefaults<Inputs.OCCT.SliceInStepPatternDto<T>, "steps" | "direction">;
+    export type SolidMassDto<T> = WithDefaults<Inputs.OCCT.SolidMassDto<T>, "density">;
     export type SphereDto = WithDefaults<Inputs.OCCT.SphereDto, "radius" | "center">;
     export type SplitByFrameDto<T> = Inputs.OCCT.SplitByFrameDto<T>;
     export type SplitDto<T> = WithDefaults<Inputs.OCCT.SplitDto<T>, "localFuzzyTolerance" | "nonDestructive">;

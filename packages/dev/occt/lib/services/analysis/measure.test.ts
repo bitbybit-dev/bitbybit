@@ -4,7 +4,7 @@ import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
 import { readKernelException } from "../../kernel-exception";
 import * as Inputs from "../../api/inputs";
-import { InputError } from "@bitbybit-dev/base";
+import { BaseBitByBit, InputError } from "@bitbybit-dev/base";
 
 describe("OCCT boxes and nearest points", () => {
     let occt: OCCTService;
@@ -134,6 +134,136 @@ describe("OCCT boxes and nearest points", () => {
             expect(noNormal.message).toBe("`frame` is not a frame: its `normal` has no length.");
             expect(missing.property).toBe("frame");
             expect(nothing.property).toBe("shape");
+        });
+    });
+
+    describe("massProperties", () => {
+        const weighed = (shape: TopoDS_Shape, density?: number): Inputs.Base.MassProperties => occt.analysis.measure.massProperties({ shape, density });
+        const inertiaOfBox = (mass: number, [x, y, z]: Inputs.Base.Vector3, digits: number): Record<string, unknown> =>
+            Object.fromEntries(Object.entries({ xx: y * y + z * z, yy: x * x + z * z, zz: x * x + y * y, xy: 0, xz: 0, yz: 0 }).map(([name, squares]) => [name, expect.closeTo(mass * squares / 12, digits)]));
+
+        it("should give a box's volume, its mass by the density, its middle and its inertia about that middle", () => {
+            // Arrange
+            const box = occt.shapes.solid.createBox({ width: 2, length: 5, height: 3, center: [7, 8, 9], originOnCenter: true });
+
+            // Act
+            const result = weighed(box, 4);
+
+            // Assert
+            expect(result).toEqual({ volume: expect.closeTo(30, 9) as unknown, mass: expect.closeTo(120, 9) as unknown, center: close([7, 8, 9]), inertia: inertiaOfBox(120, [2, 3, 5], 6) });
+        });
+
+        it("should weigh a ball exactly, which no mesh of it does", () => {
+            // Act
+            const { mass, inertia } = weighed(occt.shapes.solid.createSphere({ radius: 3, center: [1, 2, 3] }));
+
+            // Assert
+            const exact = 4 / 3 * Math.PI * 27;
+            expect(mass).toBeCloseTo(exact, 6);
+            expect([inertia.xx, inertia.yy, inertia.zz, inertia.xy, inertia.xz, inertia.yz]).toEqual(close([...Array<number>(3).fill(2 / 5 * exact * 9), 0, 0, 0], 4));
+        });
+
+        it("should agree with the mesh of a turned block about the products of its inertia too", () => {
+            // Arrange
+            const box = occt.shapes.solid.createBox({ width: 2, length: 5, height: 3, center: [7, 8, 9], originOnCenter: true });
+            const turned = occt.transforms.rotate({ shape: box, axis: [1, 2, 3], angle: 40 });
+            const { mesh, transforms } = new BaseBitByBit();
+            const standing = mesh.extrude({ outline: [[6, -11.5], [8, -11.5], [8, -6.5], [6, -6.5]], depth: 3 });
+            const toBox = [...transforms.translationXYZ({ translation: [0, 6.5, 0] }), ...transforms.rotationCenterAxis({ center: [0, 0, 0], axis: [1, 2, 3], angle: 40 })];
+
+            // Act
+            const byShape = weighed(turned, 4);
+
+            // Assert
+            const byMesh = mesh.massProperties({ mesh: mesh.transformMesh({ mesh: standing, transformation: toBox }), density: 4 });
+            const { xx, yy, zz, xy, xz, yz } = byMesh.inertia;
+            expect(Math.abs(xy)).toBeGreaterThan(1);
+            expect(byShape.center).toEqual(close(byMesh.center, 5));
+            expect([byShape.inertia.xx, byShape.inertia.yy, byShape.inertia.zz, byShape.inertia.xy, byShape.inertia.xz, byShape.inertia.yz]).toEqual(close([xx, yy, zz, xy, xz, yz], 3));
+        });
+
+        it("should weigh the solids of a compound together and leave out what has no volume", () => {
+            // Arrange
+            const cube = (x: number): TopoDS_Shape => occt.shapes.solid.createBox({ width: 1, length: 1, height: 1, center: [x, 0, 0], originOnCenter: true });
+            const face = occt.shapes.face.createRectangleFace({ width: 50, length: 50, center: [40, 0, 0], direction: [0, 1, 0] });
+            const pair = occt.shapes.compound.makeCompound({ shapes: [cube(-2), cube(2), face] });
+
+            // Act
+            const { volume, center, inertia } = weighed(pair);
+
+            // Assert
+            expect(volume).toBeCloseTo(2, 9);
+            expect(center).toEqual(close([0, 0, 0]));
+            expect([inertia.xx, inertia.yy, inertia.zz]).toEqual(close([2 / 6, 2 / 6 + 8, 2 / 6 + 8], 6));
+        });
+
+        it("should weigh a part of a millimeter in a model in meters as it weighs a large one", () => {
+            // Arrange
+            const grain = occt.shapes.solid.createBox({ width: 0.002, length: 0.005, height: 0.003, center: [0.7, 0.8, 0.9], originOnCenter: true });
+
+            // Act
+            const { mass, center, inertia } = weighed(grain, 1e9);
+
+            // Assert
+            expect(mass).toBeCloseTo(30, 6);
+            expect(center).toEqual(close([0.7, 0.8, 0.9]));
+            expect(inertia).toEqual(inertiaOfBox(30, [0.002, 0.003, 0.005], 10));
+        });
+
+        it("should weigh a solid that is inside out like any other", () => {
+            // Arrange
+            const turnedOut = tenBox().Reversed();
+
+            // Act
+            const { volume, inertia } = weighed(turnedOut);
+
+            // Assert
+            expect(volume).toBeCloseTo(1000, 6);
+            expect(inertia).toEqual(inertiaOfBox(1000, [10, 10, 10], 4));
+        });
+
+        it("should weigh each solid of a compound on its own, one that is inside out too", () => {
+            // Arrange
+            const cube = occt.shapes.solid.createBox({ width: 1, length: 1, height: 1, center: [0, 0, 0], originOnCenter: true });
+            const bar = occt.shapes.solid.createBox({ width: 2, length: 1, height: 1, center: [10, 0, 0], originOnCenter: true }).Reversed();
+
+            // Act
+            const { volume, center, inertia } = weighed(occt.shapes.compound.makeCompound({ shapes: [cube, bar] }));
+
+            // Assert
+            const along = 1 / 6 + (20 / 3) ** 2 + 2 * 5 / 12 + 2 * (10 / 3) ** 2;
+            expect(volume).toBeCloseTo(3, 9);
+            expect(center).toEqual(close([20 / 3, 0, 0], 7));
+            expect([inertia.xx, inertia.yy, inertia.zz]).toEqual(close([0.5, along, along], 5));
+        });
+
+        it("should leave out the room inside a hollow solid", () => {
+            // Arrange
+            const cube = (size: number): TopoDS_Shape => occt.shapes.solid.createBox({ width: size, length: size, height: size, center: [0, 0, 0], originOnCenter: true });
+            const hollow = occt.booleans.difference({ shape: cube(4), shapes: [cube(2)], keepEdges: false });
+
+            // Act
+            const { volume, inertia } = weighed(hollow);
+
+            // Assert
+            const turned = 64 * 16 / 6 - 8 * 4 / 6;
+            expect(volume).toBeCloseTo(56, 9);
+            expect([inertia.xx, inertia.yy, inertia.zz]).toEqual(close([turned, turned, turned], 5));
+        });
+
+        it("should refuse what has no volume, a density that is not above zero and a missing shape", () => {
+            // Arrange
+            const face = occt.shapes.face.createRectangleFace({ width: 1, length: 1, center: [0, 0, 0], direction: [0, 1, 0] });
+
+            // Act
+            const flat = thrownBy(() => weighed(face));
+            const weightless = thrownBy(() => weighed(tenBox(), 0));
+            const missing = thrownBy(() => weighed(loose<TopoDS_Shape>(undefined)));
+
+            // Assert
+            expect(flat.message).toBe("`shape` holds no solid, so it has no volume to weigh.");
+            expect(weightless.property).toBe("density");
+            expect(missing.property).toBe("shape");
         });
     });
 

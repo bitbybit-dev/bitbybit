@@ -642,35 +642,35 @@ describe("CacheHelper unit tests", () => {
         it("should count each answer once per shape, keep counting a key after its shape is deleted, and forget every count with the whole cache", () => {
             // Arrange
             ["kept", "deleted"].forEach(hash => cacheHelper.addToCache(hash, { hash }));
-            cacheHelper.countAnswer(["kept", "deleted", "deleted"]);
-            cacheHelper.countAnswer(["kept"]);
-            const counted = ["kept", "deleted", "never"].map(hash => cacheHelper.answersOf(hash));
+            cacheHelper.answers.count(["kept", "deleted", "deleted"]);
+            cacheHelper.answers.count(["kept"]);
+            const counted = ["kept", "deleted", "never"].map(hash => cacheHelper.answers.of(hash));
 
             // Act
             cacheHelper.cleanCacheForHash("deleted");
             cacheHelper.addToCache("deleted", { hash: "deleted" });
-            cacheHelper.countAnswer(["deleted"]);
-            const afterMakingAgain = ["kept", "deleted"].map(hash => cacheHelper.answersOf(hash));
+            cacheHelper.answers.count(["deleted"]);
+            const afterMakingAgain = ["kept", "deleted"].map(hash => cacheHelper.answers.of(hash));
             cacheHelper.cleanAllCache();
 
             // Assert
-            expect([counted, afterMakingAgain, ["kept", "deleted"].map(hash => cacheHelper.answersOf(hash))]).toEqual([[2, 1, 0], [2, 2], [0, 0]]);
+            expect([counted, afterMakingAgain, ["kept", "deleted"].map(hash => cacheHelper.answers.of(hash))]).toEqual([[2, 1, 0], [2, 2], [0, 0]]);
         });
 
         it("should begin a new epoch with every clean of the whole cache, and never one an earlier cache had", () => {
             // Arrange
             const other = new CacheHelper();
-            const first = cacheHelper.epoch;
+            const first = cacheHelper.answers.epoch;
 
             // Act
             cacheHelper.cleanAllCache();
-            const afterCleaning = cacheHelper.epoch;
+            const afterCleaning = cacheHelper.answers.epoch;
             cacheHelper.cleanCacheForHash("any");
             const later = new CacheHelper();
 
             // Assert
-            expect(new Set([first, other.epoch, afterCleaning, later.epoch]).size).toBe(4);
-            expect(cacheHelper.epoch).toBe(afterCleaning);
+            expect(new Set([first, other.answers.epoch, afterCleaning, later.answers.epoch]).size).toBe(4);
+            expect(cacheHelper.answers.epoch).toBe(afterCleaning);
         });
     });
 

@@ -3,6 +3,9 @@ import type * as Inputs from "../../api/inputs";
 import { checkedShapes } from "./input-checks";
 import { released } from "./release";
 
+const CURVE_TOLERANCE = 1e-7;
+const MOST_CURVE_DEGREE = 14;
+
 export class ConverterService {
 
     constructor(
@@ -68,7 +71,7 @@ export class ConverterService {
         }
         const copied = released([wire], () => this.occ.ReadBREPFromBytes(this.occ.WriteBREPToBytes(wire, false)));
         return released([copied], () => {
-            this.occ.BRepLib_BuildCurves3d_Full(copied, 1.0e-7, this.occ.GeomAbs_Shape.C1, 14, 0);
+            this.occ.BRepLib_BuildCurves3d_Full(copied, CURVE_TOLERANCE, this.occ.GeomAbs_Shape.C1, MOST_CURVE_DEGREE, 0);
             return this.occ.CastToWire(copied);
         });
     }

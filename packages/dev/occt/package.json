@@ -192,7 +192,8 @@
     },
     "type": "module",
     "dependencies": {
-        "@bitbybit-dev/base": "1.8.3"
+        "@bitbybit-dev/base": "1.8.3",
+        "@bitbybit-dev/simulation": "1.8.3"
     },
     "devDependencies": {
         "@microsoft/api-extractor": "7.59.1",

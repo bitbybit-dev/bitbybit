@@ -7,6 +7,7 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
+import type { HistoryOf } from "./swept-pipes-types";
 
 describe("OCCT history twins", () => {
     let occt: OCCTService;
@@ -341,7 +342,6 @@ describe("OCCT history twins", () => {
         // Arrange
         const face = occt.shapes.face.createSquareFace({ size: 10, center: [0, 0, 0], direction: [0, 1, 0] });
         const box = occt.shapes.solid.createBox({ width: 10, length: 10, height: 10, center: [5, 5, 5] });
-        const spine = occt.shapes.wire.createLineWire({ start: [0, 0, 0], end: [0, 10, 0] });
         const sections = [square(5, 0), square(4, 10)];
         const failure = new Error("history could not be read");
         const makers: { IsDone(): boolean }[] = [];
@@ -358,7 +358,6 @@ describe("OCCT history twins", () => {
                 shape: box, shapes: [occt.shapes.face.getFace({ shape: box, index: 0 })], offset: -1, tolerance: 1e-3,
                 intersection: false, selfIntersection: false, joinType: Inputs.OCCT.joinTypeEnum.arc, removeIntEdges: false,
             }, failing),
-            (): unknown => service.pipe({ shape: spine, shapes: [square(1, 0)] }, failing),
             (): unknown => service.loft({ shapes: sections, makeSolid: true }, failing),
             (): unknown => service.loftAdvanced(resolveDto(Inputs.OCCT.LoftAdvancedDto, { shapes: sections, makeSolid: true }) as Resolved.OCCT.LoftAdvancedDto<TopoDS_Shape>, failing),
         ].map(action => {
@@ -371,9 +370,28 @@ describe("OCCT history twins", () => {
         });
 
         // Assert
-        expect(thrown).toEqual([failure, failure, failure, failure, failure]);
-        expect(makers).toHaveLength(5);
+        expect(thrown).toEqual([failure, failure, failure, failure]);
+        expect(makers).toHaveLength(4);
         makers.forEach(maker => expect(() => maker.IsDone()).toThrow());
+    });
+
+    it("should release what a pipe's history is read from and pass the error on when reading it fails", () => {
+        // Arrange
+        const bend = occt.shapes.wire.createWireFromEdge({ shape: occt.shapes.edge.arcThroughThreePoints({ start: [0, 0, 0], middle: [3, 7, 0], end: [10, 10, 0] }) });
+        const profile = square(1, 0);
+        const failure = new Error("history could not be read");
+        const kept: HistoryOf[] = [];
+
+        // Act
+        const act = (): unknown => helper.operationsService.pipe({ shape: bend, shapes: [profile] }, historyOf => {
+            kept.push(historyOf);
+            throw failure;
+        });
+
+        // Assert
+        expect(act).toThrow(failure);
+        expect(kept).toHaveLength(1);
+        expect(() => kept[0]!(profile)).toThrow();
     });
 
     it("should read binary BREP back with every face at the index it had, with or without the mesh", () => {

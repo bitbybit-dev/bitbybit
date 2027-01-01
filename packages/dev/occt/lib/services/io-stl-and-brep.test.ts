@@ -347,6 +347,19 @@ describe("OCCT io reading and writing STL and BREP", () => {
             expect(occHelper.solidsService.getSolidVolume({ shape: brick() })).toBeCloseTo(6000, 9);
         });
 
+        it("should refuse soon a BREP text that starts its table of shapes over and over", () => {
+            // Arrange
+            const brepData = `CASCADE Topology V1\n${"\nTShapes 1\n".repeat(40_000)}`;
+            const start = performance.now();
+
+            // Act
+            const act = (): unknown => io.loadBrep({ brepData });
+
+            // Assert
+            expect(act).toThrow("is not a whole BREP file");
+            expect(performance.now() - start).toBeLessThan(3000);
+        });
+
         it("should refuse a BREP text whose shape refers to one not written before it, and the kernel should keep working afterwards", () => {
             // Arrange
             const brep = io.saveShapeBrep({ shape: brick() }).replace(/\n([-+])\d+ 0 ([-+]\d+ 0 \*)/, "\n$11 0 $2");

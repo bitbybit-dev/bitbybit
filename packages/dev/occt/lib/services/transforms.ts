@@ -959,7 +959,7 @@ export class OCCTTransforms {
         return this.och.transformsService.quaternionToMatrix(resolved);
     }
 
-    private checkIfListsEqualLength<T>(lists: T[][]) {
+    private checkIfListsEqualLength<T>(lists: T[][]): void {
         const firstLength = lists[0]!.length;
         const notSameLength = lists.some(s => s.length !== firstLength);
         if (notSameLength) {

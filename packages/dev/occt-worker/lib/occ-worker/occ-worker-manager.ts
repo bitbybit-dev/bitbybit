@@ -1,5 +1,5 @@
 import type { BitbybitSettings, KernelFailureDetails, KernelFailureKind, KernelSteps } from "@bitbybit-dev/base";
-import { InputError, KernelCallError, SettingsRelay } from "@bitbybit-dev/base";
+import { AnsweredObjects, InputError, KernelCallError, SettingsRelay } from "@bitbybit-dev/base";
 import { Subject } from "rxjs";
 import type { OccInfo } from "./occ-info";
 import type { DocumentReference, DocumentReferences, MeshRetention } from "./constants";
@@ -8,6 +8,7 @@ import { OccStateEnum } from "./occ-state.enum";
 import type { OCCTWorkerMock } from "./occ-worker-mock";
 
 type WorkerResponse = "occ-initialised" | "busy" | { progressWords: Int32Array, stepWords?: Int32Array | undefined } | { steps: KernelSteps } | { uid: string, result?: unknown, error?: string, errorKind?: KernelFailureKind, code?: string, details?: KernelFailureDetails, stack?: string };
+type WorkerEvent = { data: WorkerResponse };
 
 /** How far the OCCT call running now has got. */
 export type OccProgress = {
@@ -24,10 +25,11 @@ export type OccProgress = {
 const PROGRESS_INTERVAL_MS = 100;
 const STOP_REQUEST_WORD = 0;
 const PERMILLE_WORD = 1;
+const WHOLE_PERMILLE = 1000;
 const ALGORITHMS_STARTED_WORD = 2;
 const STEPS_DONE_WORD = 0;
 const STEPS_TOTAL_WORD = 1;
-type PendingCall = { promise?: Promise<unknown>, uid: string, functionName: string, resolve?: (value: unknown) => void, reject?: (reason?: unknown) => void };
+type PendingCall = { promise?: Promise<unknown>, uid: string, functionName: string, call: number, resolve?: (value: unknown) => void, reject?: (reason?: unknown) => void };
 
 /**
  * This is a manager of OpenCascade worker. Promisified API allows to deal with the worker in a more natural
@@ -46,6 +48,12 @@ export class OCCTWorkerManager {
     occWorkerProgress$: Subject<OccProgress> = new Subject();
     errorCallback!: (err: string) => void;
     private occWorker!: Worker | OCCTWorkerMock;
+    /**
+     * The shapes the answers of the worker named, for a caller that lets go of its own once it has
+     * replaced them, as a live value does.
+     * @beta Its members may change.
+     */
+    readonly answered = new AnsweredObjects("occ-shape", ({ epoch, objects }) => this.genericCallToWorkerPromise("deleteUnsharedShapes", { epoch, shapes: objects }));
     private promisesMade: PendingCall[] = [];
     private progressWords: Int32Array | undefined;
     private stepWords: Int32Array | undefined;
@@ -121,10 +129,11 @@ export class OCCTWorkerManager {
 
     setOccWorker(worker: Worker | OCCTWorkerMock): void {
         this.occWorker = worker;
+        this.answered.reset();
         this.progressWords = undefined;
         this.stepWords = undefined;
         this.stopWatchingProgress();
-        this.occWorker.onmessage = ({ data }: { data: WorkerResponse }) => {
+        this.occWorker.onmessage = ({ data }: WorkerEvent) => {
             if (typeof data === "object" && "steps" in data) {
                 const running = this.promisesMade[0];
                 if (running !== undefined) {
@@ -164,6 +173,7 @@ export class OCCTWorkerManager {
                         promise.reject!(new KernelCallError(data.error, promise.functionName, data.errorKind ?? "kernel", data.stack, data.code, data.details));
                     }
                 } else if (promise) {
+                    this.answered.received(data.result, promise.call);
                     promise.resolve!(data.result);
                 }
                 this.promisesMade = this.promisesMade.filter(i => i.uid !== data.uid);
@@ -212,7 +222,7 @@ export class OCCTWorkerManager {
         const key = `${running.uid}:${permille}:${algorithms}:${done}/${total}`;
         if (key !== this.lastProgress) {
             this.lastProgress = key;
-            this.occWorkerProgress$.next({ functionName: running.functionName, fraction: permille / 1000, algorithms, ...(total > 0 ? { steps: { done, total } } : {}) });
+            this.occWorkerProgress$.next({ functionName: running.functionName, fraction: permille / WHOLE_PERMILLE, algorithms, ...(total > 0 ? { steps: { done, total } } : {}) });
         }
     }
 
@@ -229,7 +239,7 @@ export class OCCTWorkerManager {
      */
     genericCallToWorkerPromise<T = unknown>(functionName: string, inputs: unknown): Promise<T> {
         const uid = `call${Math.random()}${Date.now()}`;
-        const obj: PendingCall = { uid, functionName };
+        const obj: PendingCall = { uid, functionName, call: this.answered.sent() };
         const prom = new Promise((resolve, reject) => {
             obj.resolve = resolve;
             obj.reject = reject;

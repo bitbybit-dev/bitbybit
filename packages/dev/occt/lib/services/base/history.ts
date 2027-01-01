@@ -26,7 +26,7 @@ export function historiesFromKernel(histories: KernelHistory[]): Models.OCCT.Sha
     return histories.map(historyFromKernel);
 }
 
-export function withHistory<A extends [unknown, TopoDS_Shape, ...unknown[]]>(historyOf: (...read: A) => KernelHistory, build: (read: (...read: A) => void) => TopoDS_Shape, inputs?: readonly TopoDS_Shape[]): Models.OCCT.ShapeWithHistory<TopoDS_Shape> {
+export function withHistory<A extends unknown[]>(historyOf: (...read: A) => KernelHistory, build: (read: (...read: A) => void) => TopoDS_Shape, inputs?: readonly TopoDS_Shape[]): Models.OCCT.ShapeWithHistory<TopoDS_Shape> {
     let history: Models.OCCT.ShapeHistory | undefined;
     const shape = build((...read: A) => {
         history = historyFromKernel(historyOf(...read));
@@ -37,7 +37,7 @@ export function withHistory<A extends [unknown, TopoDS_Shape, ...unknown[]]>(his
     return { shape, history };
 }
 
-export function withHistories<A extends [unknown, TopoDS_Shape, ...unknown[]]>(historiesOf: (...read: A) => KernelHistory[], build: (read: (...read: A) => void) => TopoDS_Shape, inputs?: readonly TopoDS_Shape[]): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
+export function withHistories<A extends unknown[]>(historiesOf: (...read: A) => KernelHistory[], build: (read: (...read: A) => void) => TopoDS_Shape, inputs?: readonly TopoDS_Shape[]): Models.OCCT.ShapeWithHistories<TopoDS_Shape> {
     let histories: Models.OCCT.ShapeHistory[] | undefined;
     const shape = build((...read: A) => {
         histories = historiesFromKernel(historiesOf(...read));
