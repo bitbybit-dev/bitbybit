@@ -116,6 +116,34 @@ A frame or a list of frames is drawn as one set of lines in one draw call, howev
 can be redrawn with either. A frame whose axes cannot be squared draws nothing; when no frame of the
 list can be squared nothing is drawn, and an updatable drawing that was handed back is removed.
 
+### Mechanisms and collision reports
+
+A pose of a mechanism is drawn as the lines of its links, the axes of its joints with a sign for how each one moves, and
+a red mark on every joint a limit holds back. A new pose moves what is drawn rather than drawing it again. `MechanismDrawings`
+does this for every renderer, which only draws, fastens, places and removes (`MechanismScene`). A camera or a label an
+application fastens to the drawing stays there.
+
+- **A link that has a shape is drawn with it in place of its line.** Until its file is loaded the link stays a line, and it
+  does so too when the file cannot be loaded or read, with the reason in the console: a robot without its body still moves
+  right, and a scene must not break over a file that went away. An add-on that cannot be loaded is left out.
+- **A robot looks the same in every renderer.** Parts, names, triangles, normals and plain materials of a file are read, and
+  what else it holds is left out in all of them.
+- **A body that cannot be made is refused with nothing left behind,** and an earlier drawing stays as it was.
+- **A collision report is drawn apart from the mechanisms,** so neither has to know of the other: the warned bodies in the
+  color of the warning, the lines in which they cross or the shortest way between them, and a label for each place. A
+  report drawn again goes into the drawing it was drawn in before, and keeps its look when none is given.
+- **Widths of lines differ by engine.** Babylon.js measures them in the model, three.js in pixels, and PlayCanvas draws every
+  line one pixel wide, so each package has its own `MECHANISM_LINE_WIDTHS`.
+- **`moveWithLink` fastens anything already drawn to a link.** It works in the space of the object's parent, so a robot and
+  everything on it can be moved as one. The handles and the labels of a collision do not follow: put a live mechanism
+  elsewhere by moving the mechanism and not its drawing.
+
+## Tags on the page
+
+A tag is an element of the page, and only the app knows its camera, so `bitbybit.tag.placeTags` takes a function that says
+where a point is seen and does the rest for every app alike: the words, the look, the plate, the size by the distance and
+hiding what is out of sight.
+
 ## Material caches
 
 Each renderer shares its face materials through a `MaterialCache` under `getMaterialKey` - colour, alpha
@@ -217,6 +245,75 @@ is how xeokit's batching layers keep per-object colours and flags; a state textu
 shader patch in each of three engines. `detectRecipeMeshes` checks what arrives (every mesh index
 in range or -1, sixteen finite numbers, a tag object, an integer group), because the planner trusts
 it from there on.
+
+## Live values in a scene
+
+The live values themselves are base's (`lib/api/live` there). `lib/api/live` here is what a scene does with them, and
+`context.live` is the one place that holds it, so a run of a script ends with one call, `context.clearRenderLoop()`.
+
+- **The frame loop is used only while there is something to do.** A page that slept does not jump when it wakes.
+- **A live value keeps one object in the scene,** with what is drawn now under it. What can be changed in place is, and
+  otherwise the last drawing stays in sight until the next is there.
+- **A list may change.** When an item, or how many there are, changes, `LiveScene.overLists` does the work again. An app
+  that runs scripts step by step calls it, so that a script plays the same everywhere.
+- **A step that starts something ends it.** A recipe or a component that is done again stops what it started the time before.
+- **`isWorkingAgain` tells a repeat from a first time,** for work that is only to be done when a person asks for it, such as
+  a long calculation.
+- **What people can take hold of is drawn with it.** A live value with `handles` gets scene controls when it is drawn and
+  loses them with its last drawing. They hide with the drawing, and need a renderer that knows the camera. A scene that
+  renders on demand rests again when the hand lets go.
+- **`LiveBodies` moves a drawn object** by a live value without drawing it again.
+- **Work rests while its object is out of the scene** and ends when that is gone, so nobody has to stop anything. Physics alone
+  runs on with its clock, drawn or not, since a script may read it without drawing it. What ends it is its `dispose`, the recipe
+  that made it or the end of the script's run.
+- **What holds memory of its own is disposed of at the end of a run.** `LiveScene.disposesOf` is told of every live mechanism and
+  every live physics scene, and `clear` disposes of those nobody else has.
+- **Shapes and manifolds are given back** once a newer answer has replaced them and nothing works with them any more. A
+  shape made on the way and not returned stays until the cache is emptied.
+
+## Scene controls
+
+`lib/api/scene-controls` draws rails, dials, dividers, pads, arrows, planes, gizmos, shapes, choices, picture cards
+and clickable parts into a scene and turns pointer events into values. It is one module between two ports, so that each can
+change without the other:
+
+- **`SceneControlsHost`**, what it needs from an engine: a camera, a ray, a pick, the meshes and their bounds, triangles and
+  pictures to show, a call before every frame. Each renderer package writes one. Whatever is the same in every engine
+  belongs here, not in a host.
+- **`SceneValuesPort`**, where the values live. The controls own none: they read a value with its limits, preview it while
+  it is dragged and commit it once. One change can carry several values, and a store may answer with other values, or with
+  more of them. `SceneValues` is a store for an application without one.
+
+What holds for every control:
+
+- **It imports nothing at runtime but base's helpers**, and `scene-controls-size.test.ts` holds that and its size, so that a
+  page can load it on its own, without a kernel.
+- **It looks the same with WebGL and WebGPU** and can be shown in a headset. No part of it is HTML but the text field one
+  types into.
+- **Pixels are CSS pixels.**
+- **A control stays where it was put.** It fades while it faces away, and a straight rail becomes a pair of buttons while it
+  points at the eye.
+- **A plain scale is for a number that is a place, not an amount** (`plain`): the angle of a joint rather than a width.
+- **A place that cannot be drawn shows nothing.** A place given once is refused with a sentence when it is added; one that a
+  function gives is looked at in every frame, and the control waits until it is good again. `SceneControls.stands` tells
+  an application whether to offer another way in meanwhile.
+- **Directions carry their own scale,** one for all or one for each, for a model that is stretched.
+- **A hand is followed along the line or the surface,** so a coil keeps its turn and a grip does not jump to the far side.
+- **An arrow is three numbers pulled by one tip,** the parts of the vector along the directions its place gives. Typing its
+  length keeps the direction. A click leaves it as it was. `readOnly` makes it no control at all: a click goes through to
+  the part below, where a locked control answers and says why.
+- **A plane is a mover for a flat cut.** Its offset is the distance from the origin of its frame, so a turn does not change
+  it. `frame.aim` gives the frame of its numbers.
+- **A gizmo moves and turns one thing about all axes,** for a position of three numbers and a quaternion. It stands where
+  `describe` says the thing is, not where the hand is, because an arm may not get there. With an `offset` in its `place`
+  it stands beside the thing, and its numbers stay those of the thing.
+- **The nearest thing wins,** so a finger on the mark of a part opens the part however close a grip is.
+- **Everything a control has in common** is in `ControlBase`: its lock, its waking and typing into it. `scene-control-makers.ts`
+  is the one place that knows every kind.
+- **The application may do anything in a callback**, such as removing the control that is being drawn. A callback that throws
+  does so on its own: the hand never loses its grip to it.
+- **A final value is never lost,** also while a model is being rebuilt; only a drag that has not ended is taken back.
+- **Sets and progress are read from the options** of the values that have controls, so no second list can disagree with them.
 
 ## Tests
 

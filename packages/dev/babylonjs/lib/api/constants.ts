@@ -1,4 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
+import type { MechanismLineWidths } from "@bitbybit-dev/core";
 
 /**
  * BabylonJS-specific constants for DrawHelper implementation.
@@ -36,3 +37,24 @@ export const EDGE_WIDTH_REFERENCE_SIZE = 10;
 export const LINE_LEAST_WIDTH_PIXELS = 1;
 
 export const COORDINATES_PER_POINT = 3;
+
+export const BACK_FACE_DEPTH_OFFSET = 0.1;
+
+export const SAME_POINT_TOLERANCE = 1e-7;
+
+export const LINE_SIZE_OF_ONE_UNIT = 100;
+
+export const SEGMENTED_POLYLINE_LEAST_POINTS = 4;
+
+export const INDEX_TEXT_RAISE = 0.05;
+
+export const AXIS_HEAD_START = 0.95;
+export const AXIS_HEAD_HALF_WIDTH = 0.05;
+
+export const MANY_POINTS = 1000;
+export const POINT_SPHERE_SEGMENTS = 6;
+
+export const RAISED_DEPTH_OFFSET = -1;
+export const MECHANISM_LINE_WIDTHS: MechanismLineWidths = { linkWidth: 2.4, markWidth: 0.75, followsLinkLength: true };
+
+export const GREASED_LINE_BUFFER_KINDS = ["grl_previousAndSide", "grl_nextAndCounters", "grl_widths", "grl_colorPointers"] as const;

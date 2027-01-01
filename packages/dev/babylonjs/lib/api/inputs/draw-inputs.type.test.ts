@@ -37,6 +37,12 @@ describe("Draw.Drawn maps an entity to what drawing it produces", () => {
         expect(resolvesTo<Eq<Draw.Drawn<Draw.CustomOverlayDrawable, BABYLON.Mesh>, Draw.DrawnOverlay>>()).toBe(true);
     });
 
+    it("should accept the options a layer above made for a drawable of its own", () => {
+        const own: Draw.CustomDrawOptions & { readonly index: number } = { type: "custom", index: 1 };
+        const asOptions: Draw.DrawOptions = own;
+        expect(asOptions).toBe(own);
+    });
+
     it("should resolve a point to the renderer object", () => {
         expect(resolvesTo<Eq<Draw.Drawn<Base.Point3, BABYLON.Mesh>, BABYLON.Mesh>>()).toBe(true);
     });

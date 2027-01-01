@@ -6,6 +6,7 @@ import { layingAxesOf } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/m
 import type * as Models from "./models";
 import { mergedMeshBuffers } from "./mesh-buffers";
 import type { FaceRange, LookMeshSource } from "./draw-appearance";
+import type { LookMeshFace } from "./look-mesh-faces-types";
 import type { DecalMesh } from "./draw-decals-types";
 import type { ImageDecal } from "./decal-text-types";
 
@@ -16,7 +17,7 @@ function axesOf(frame: BaseTypes.Frame, leftHanded: boolean): FrameAxes | undefi
     return typeof axes === "string" ? undefined : axes;
 }
 
-function pieceOf(face: LookMeshSource["faceList"][number], axes: FrameAxes, box: DecalBox, leftHanded: boolean): UvFace {
+function pieceOf(face: LookMeshFace, axes: FrameAxes, box: DecalBox, leftHanded: boolean): UvFace {
     const uvFace: UvFace = {
         positions: face.vertexCoord,
         indices: face.triIndexes,

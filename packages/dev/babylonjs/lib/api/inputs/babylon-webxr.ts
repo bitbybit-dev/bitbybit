@@ -1,4 +1,5 @@
 import type * as BABYLON from "@babylonjs/core";
+import type { GUI3DManager, NearMenu, TextBlock, TouchHolographicButton } from "@babylonjs/gui";
 
 /* eslint-disable @typescript-eslint/no-namespace */
 /**
@@ -6,6 +7,27 @@ import type * as BABYLON from "@babylonjs/core";
  * options for controllers, teleportation and hit testing.
  */
 export namespace BabylonWebXR {
+
+    /**
+     * What `babylon.webXr.simple.createDefaultXRExperienceWithTeleportationReturn` gives back: the
+     * experience, the parts of its menu and a function that ends it.
+     */
+    export interface TeleportationExperience {
+        /** The WebXR experience */
+        xr: BABYLON.WebXRDefaultExperience;
+        /** The material of the ring that shows where the user lands */
+        torusMat: BABYLON.PBRMetallicRoughnessMaterial;
+        /** The manager the menu belongs to */
+        manager: GUI3DManager;
+        /** The menu that stays near the user */
+        near: NearMenu;
+        /** The button that leaves the experience */
+        button: TouchHolographicButton;
+        /** The text on the button */
+        text: TextBlock;
+        /** Ends the experience and removes its parts */
+        dispose: () => void;
+    }
 
     /**
      * Feeds `babylon.webXr.base.createDefaultXRExperienceAsync` with the engine's options for a

@@ -118,6 +118,10 @@ export class MockColor3 {
     static FromArray(array: number[]) {
         return new MockColor3(array[0] || 0, array[1] || 0, array[2] || 0);
     }
+
+    equals({ r, g, b }: MockColor3) {
+        return this.r === r && this.g === g && this.b === b;
+    }
     
     toHexString() {
         const r = Math.round(this.r * 255).toString(16).padStart(2, "0");
@@ -560,6 +564,10 @@ export class MockGreasedLineMesh extends MockMesh {
     
     setPoints(points: number[][]) {
         this._points = points;
+    }
+
+    getVertexBuffer(): undefined {
+        return undefined;
     }
 }
 

@@ -3,6 +3,7 @@ import * as verb from "verb-nurbs-web";
 import { GeometryHelper, MathBitByBit } from "@bitbybit-dev/base";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
 import { ContextBase } from "../context";
+import { LiveItems } from "../live/live-items";
 import { Time } from "./time";
 import { Verb } from "./verb/verb";
 import { VerbCurve } from "./verb/curve";
@@ -67,6 +68,185 @@ describe("Time", () => {
 
             // Assert
             expect(context.renderLoopBag).toHaveLength(2);
+        });
+    });
+
+    describe("unregisterRenderFunction", () => {
+        it("should take the function off the loop, in the list the hosts hold, and leave the others", async () => {
+            // Arrange
+            const { renderLoopBag: held } = context;
+            const [first, second] = [(): void => undefined, (): void => undefined];
+            time.registerRenderFunction(first);
+            time.registerRenderFunction(second);
+
+            // Act
+            time.unregisterRenderFunction(first);
+            await Promise.resolve();
+
+            // Assert
+            expect(held).toEqual([second]);
+            expect(context.renderLoopBag).toBe(held);
+        });
+
+        it("should let the others run in the frame in which a function takes itself off", () => {
+            // Arrange
+            const ran: string[] = [];
+            const once = (): void => {
+                ran.push("once");
+                time.unregisterRenderFunction(once);
+            };
+            time.registerRenderFunction(once);
+            time.registerRenderFunction(() => ran.push("always"));
+
+            // Act
+            context.renderLoopBag.forEach(frame => { frame(16); });
+            context.renderLoopBag.forEach(frame => { frame(16); });
+
+            // Assert
+            expect(ran).toEqual(["once", "always", "always"]);
+        });
+
+        it("should take off one of two registrations of the same function at a time", async () => {
+            // Arrange
+            const spin = (): void => undefined;
+            time.registerRenderFunction(spin);
+            time.registerRenderFunction(spin);
+
+            // Act
+            time.unregisterRenderFunction(spin);
+            await Promise.resolve();
+
+            // Assert
+            expect(context.renderLoopBag).toEqual([spin]);
+        });
+
+        it("should leave a loop alone that was emptied meanwhile", async () => {
+            // Arrange
+            const [spin, next] = [(): void => undefined, (): void => undefined];
+            time.registerRenderFunction(spin);
+            time.unregisterRenderFunction(spin);
+            context.renderLoopBag.length = 0;
+            time.registerRenderFunction(next);
+
+            // Act
+            await Promise.resolve();
+
+            // Assert
+            expect(context.renderLoopBag).toEqual([next]);
+        });
+
+        it("should ignore a function that is not registered", () => {
+            // Arrange
+            time.registerRenderFunction(() => undefined);
+
+            // Act
+            time.unregisterRenderFunction(() => undefined);
+
+            // Assert
+            expect(context.renderLoopBag).toHaveLength(1);
+        });
+    });
+
+    describe("clock", () => {
+        const frames = (count: number): void => {
+            Array.from({ length: count }).forEach(() => { context.renderLoopBag.forEach(frame => { frame(20); }); });
+        };
+
+        it("should play with the frames of the scene unless it is told not to", () => {
+            // Arrange
+            const playing = time.clock({ speed: 2 });
+            const waiting = time.clock({ playing: false });
+
+            // Act
+            frames(3);
+
+            // Assert
+            expect([playing.time, waiting.time, waiting.isPlaying]).toEqual([0.08, 0, false]);
+        });
+
+        it("should run again when it is played later on", async () => {
+            // Arrange
+            const clock = time.clock({ seconds: 0.02 });
+            frames(3);
+            await Promise.resolve();
+            const ended = [clock.time, context.renderLoopBag.length];
+
+            // Act
+            clock.loops = true;
+            clock.play();
+            frames(2);
+
+            // Assert
+            expect([ended, clock.isPlaying, context.renderLoopBag.length]).toEqual([[0.02, 0], true, 1]);
+        });
+
+        it("should go as fast and play as the live values it was given say, without starting over", () => {
+            // Arrange
+            const speed = time.variable({ value: 1 });
+            const isPlaying = time.variable({ value: false });
+            const clock = time.clock({ speed: time.live(() => speed.value), playing: isPlaying });
+            frames(2);
+            const waiting = clock.time;
+
+            // Act
+            isPlaying.value = true;
+            frames(3);
+            const playing = clock.time;
+            speed.value = 10;
+            frames(2);
+            isPlaying.value = false;
+            frames(3);
+
+            // Assert
+            expect([waiting, playing, clock.speed, clock.isPlaying]).toEqual([0, 0.04, 10, false]);
+            expect(clock.time).toBeCloseTo(0.46, 9);
+        });
+
+        it("should keep its speed while the list it is given one by is empty", () => {
+            // Arrange
+            const speeds = time.variable<number[]>({ value: [3] });
+            const asVisualProgramsGiveThem: Record<string, unknown> = { speed: new LiveItems(() => speeds.value) };
+            const clock = time.clock(asVisualProgramsGiveThem);
+
+            // Act
+            speeds.value = [];
+            frames(2);
+
+            // Assert
+            expect(clock.speed).toBe(3);
+        });
+
+        it("should stop with everything else that runs on frames when the loop is cleared", () => {
+            // Arrange
+            const clock = time.clock({});
+            time.registerRenderFunction(() => undefined);
+            frames(2);
+
+            // Act
+            context.clearRenderLoop();
+            frames(2);
+            clock.pause();
+            clock.play();
+
+            // Assert
+            expect([clock.time, context.renderLoopBag]).toEqual([0.02, []]);
+        });
+    });
+
+    describe("live", () => {
+        it("should follow a clock and a variable", () => {
+            // Arrange
+            const clock = time.clock({ playing: false });
+            const radius = time.variable({ value: 2 });
+            const place = time.live(() => [radius.value * clock.value, 0, 0]);
+            const before = place.value;
+
+            // Act
+            clock.seek(3);
+            radius.value = 5;
+
+            // Assert
+            expect([before, place.value]).toEqual([[0, 0, 0], [15, 0, 0]]);
         });
     });
 });

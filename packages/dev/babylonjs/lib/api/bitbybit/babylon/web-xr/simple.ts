@@ -79,15 +79,7 @@ export class BabylonWebXRSimple {
      * session.dispose();
      * ```
      */
-    async createDefaultXRExperienceWithTeleportationReturn(inputs: Inputs.BabylonWebXR.DefaultWebXRWithTeleportationDto): Promise<{
-        xr: BABYLON.WebXRDefaultExperience,
-        torusMat: BABYLON.PBRMetallicRoughnessMaterial,
-        manager: GUI3DManager,
-        near: NearMenu,
-        button: TouchHolographicButton,
-        text: TextBlock,
-        dispose: () => void
-    }> {
+    async createDefaultXRExperienceWithTeleportationReturn(inputs: Inputs.BabylonWebXR.DefaultWebXRWithTeleportationDto): Promise<Inputs.BabylonWebXR.TeleportationExperience> {
         const xr = await this.context.scene.createDefaultXRExperienceAsync();
         if (this.context.scene.metadata) {
             this.context.scene.metadata.xr = xr;

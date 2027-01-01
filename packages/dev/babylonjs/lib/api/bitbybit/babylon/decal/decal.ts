@@ -7,6 +7,10 @@ import * as Inputs from "../../../inputs";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../../resolved-inputs";
 
+interface DecalMapMaterial extends BABYLON.Material {
+    decalMap?: Pick<BABYLON.DecalMapConfiguration, "isEnabled">;
+}
+
 /**
  * Sticking images onto meshes, the way a label or a logo sits on a product. A geometry decal is a
  * thin clipped mesh hugging the surface, which works on any static mesh; a decal map paints into
@@ -72,7 +76,7 @@ export class BabylonDecal {
             height: resolved.height,
         });
         resolved.mesh.decalMap = renderer;
-        const material = resolved.material as BABYLON.Material & { decalMap?: { isEnabled: boolean } };
+        const material = resolved.material as DecalMapMaterial;
         if (material.decalMap) {
             material.decalMap.isEnabled = true;
         }

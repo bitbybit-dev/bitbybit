@@ -1,10 +1,13 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, MaterialCache, TextureCache, TextureTwins, decalMeshesOf, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, analysisRangeKeyOf, edgeColorsOf, lookGroupsOf, solidLookMeshesOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { liveDrawingSceneOf } from "./live-drawing-scene";
+import { DrawHelperCore, MaterialCache, MechanismDrawings, TextureCache, TextureTwins, decalMeshesOf, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, analysisRangeKeyOf, edgeColorsOf, lookGroupsOf, solidLookMeshesOf, lookGroupsOfColors, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { releaseDecalImage, releaseLookImages, repointLookSlots, wearDecalImage, wearLookImages } from "./look-textures";
-import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, DesignDrawPlan, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { DecalMesh, FaceLook, FaceRange, ImageDecal, LookImage, LookMesh, MeshPart, PartPlacement } from "@bitbybit-dev/core";
+import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, LiveDrawingScene, DesignDrawPlan, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
+import type { CollisionDrawing, DecalMesh, FaceLook, FaceRange, ImageDecal, LookImage, LookMesh, MechanismDrawing, MeshPart, PartPlacement } from "@bitbybit-dev/core";
+import type { ArrowHeadOptions, ColorMapOptions, ColoredPlacedMeshData, DesignDrawnPart, FaceMaterialOption, GrowingMeshData, PlacedMeshData, PlacedMeshLook, TessellatedSurface } from "@bitbybit-dev/core";
+import { CHANNEL_MAX, MATRIX_SIZE } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { Vector } from "@bitbybit-dev/base";
@@ -13,10 +16,11 @@ import type { JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
 import * as pc from "playcanvas";
-import { DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
+import { DEFAULT_COLORS, INDEX_TEXT_RAISE, INDEX_TEXT_SIZE, MANY_POINTS, MANY_POINTS_SPHERE_BANDS, MATERIAL_DEFAULTS, POINT_SPHERE_BANDS, RAISED_DEPTH_OFFSET } from "./constants";
 import type * as Resolved from "./resolved-inputs";
-import type { InstancedPointsEntity, PointsLook } from "./draw-helper-types";
+import type { InstancedPointsEntity, PointInDrawing, PointsLook, SegmentedLinePositions } from "./draw-helper-types";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
+import { showLinesOver } from "./lines-over";
 
 function float32ViewOf(locked: ArrayBuffer | ArrayBufferView): Float32Array {
     if (ArrayBuffer.isView(locked)) {
@@ -35,7 +39,12 @@ type PolylineEntity = Inputs.Draw.PolylineEntity;
 
 type LookedEntity = pc.Entity & { faceRanges?: FaceRange[][] };
 
-type DesignPartEntity = pc.Entity & { designPart?: { part: string; paths: string[] } };
+interface DesignPartLabel {
+    part: string;
+    paths: string[];
+}
+
+type DesignPartEntity = pc.Entity & { designPart?: DesignPartLabel };
 
 interface DesignPartDrawn {
     part: string;
@@ -83,6 +92,31 @@ export class DrawHelper extends DrawHelperCore {
     private readonly designBuffers = new WeakMap<pc.Entity, pc.VertexBuffer>();
 
     private readonly pointsLooks = new WeakMap<pc.Entity, PointsLook>();
+
+    private readonly modelledPlaces = new WeakMap<pc.Entity, pc.Mat4>();
+    private readonly destroyed = new WeakSet<pc.Entity>();
+    private readonly mechanisms = new MechanismDrawings<pc.GraphNode, pc.Entity>({
+        newRoot: () => {
+            const root = this.newRoot("mechanism");
+            root.once("destroy", () => this.destroyed.add(root));
+            return root;
+        },
+        childrenOf: root => root.children,
+        drawLines: ({ polylines, colours, width, isOver }, updatable, earlier) => {
+            const lines = this.drawPolylinesWithColours({ polylinesMesh: earlier as pc.Entity | undefined, polylines, colours, size: width, opacity: 1, updatable });
+            if (isOver) {
+                showLinesOver(lines);
+            }
+            return lines;
+        },
+        attach: (line, root) => { line.reparent(root); },
+        remove: node => { node.destroy(); },
+        drawMesh: (mesh, options, isRaised) => this.drawIndexedMesh(mesh, options, isRaised ? RAISED_DEPTH_OFFSET : 0),
+        place: (root, matrix) => { this.standAt(root, new pc.Mat4().set([...matrix])); },
+        isGone: root => this.destroyed.has(root),
+        askForFrame: () => { this.context.live.askForFrame(); },
+    }, () => this.context.meshFiles);
+    readonly liveScene: LiveDrawingScene<pc.Entity> = liveDrawingSceneOf(() => this.newRoot("live"));
 
     private readonly recipeDrawer = new RecipeMeshesDrawer({
         scene: () => this.context.scene,
@@ -156,13 +190,14 @@ export class DrawHelper extends DrawHelperCore {
      * asked. The mesh is checked first and left as it is.
      * @param mesh - The positions, triangle indices and optional normals
      * @param options - The face color or material, the shading and the back faces
+     * @param depthOffset - How far its faces count as lying behind where they are, to the renderer; less than 0 lays them over faces at the same place
      * @returns The entity added to the scene, or undefined when the mesh has no triangles
      * @throws Error when the mesh cannot be drawn, naming what is wrong with it
      * @beta
      */
-    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions): pc.Entity | undefined {
+    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): pc.Entity | undefined {
         const resolved = resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
-        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved);
+        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved, depthOffset);
     }
 
     /**
@@ -256,12 +291,7 @@ export class DrawHelper extends DrawHelperCore {
     async drawSolidOrPolygonMesh(inputs: Inputs.JSCAD.DrawSolidMeshDto<pc.Entity>): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshDto, inputs) as Resolved.JSCAD.DrawSolidMeshDto<pc.Entity>;
         try {
-            const res: {
-                positions: number[],
-                normals: number[],
-                indices: number[],
-                transforms: [],
-            } = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
+            const res: PlacedMeshData = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
             
             let meshToUpdate: pc.Entity;
             if (resolved.jscadMesh && resolved.updatable) {
@@ -297,13 +327,7 @@ export class DrawHelper extends DrawHelperCore {
     async drawSolidOrPolygonMeshes(inputs: Inputs.JSCAD.DrawSolidMeshesDto<pc.Entity>): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshesDto, inputs) as Resolved.JSCAD.DrawSolidMeshesDto<pc.Entity>;
         try {
-            const res: {
-                positions: number[],
-                normals: number[],
-                indices: number[],
-                transforms: [],
-                color?: number[]
-            }[] = await this.jscadWorkerManager.genericCallToWorkerPromise("shapesToMeshes", { meshes: resolved.meshes });
+            const res: ColoredPlacedMeshData[] = await this.jscadWorkerManager.genericCallToWorkerPromise("shapesToMeshes", { meshes: resolved.meshes });
 
             let localOrigin: pc.Entity;
             if (resolved.jscadMesh && resolved.updatable) {
@@ -352,18 +376,18 @@ export class DrawHelper extends DrawHelperCore {
      * @param inputs - Polyline drawing inputs
      * @returns Entity containing all polylines
      */
-    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<pc.Entity> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined }): pc.Entity {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<pc.Entity> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<pc.Entity> & ColorMapOptions & ArrowHeadOptions): pc.Entity {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<pc.Entity> & ColorMapOptions & ArrowHeadOptions;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         
         const processedPoints = this.processPolylinePoints(resolved.polylines as Inputs.Base.Polyline3[]);
 
         const own = resolved.polylines.map(polyline => {
-            const color = (polyline as Inputs.Base.Polyline3 & { color?: string | [number, number, number] }).color;
+            const color = polyline.color;
             if (!color) {
                 return undefined;
             }
-            return Array.isArray(color) ? this.normalizedColorToHex(color[0], color[1], color[2]) : color;
+            return Array.isArray(color) ? this.normalizedColorToHex(color[0]!, color[1]!, color[2]!) : color;
         });
         const colours = own.some(c => c !== undefined)
             ? this.resolveAllColors(resolved.colours, resolved.polylines.length, strategy).map((shared, index) => own[index] ?? shared)
@@ -388,6 +412,24 @@ export class DrawHelper extends DrawHelperCore {
         return this.wrapPolylineInGroup(polylineEntity!, resolved.polylinesMesh, resolved.updatable);
     }
 
+    drawMechanism(drawing: MechanismDrawing<pc.Entity>): pc.Entity | undefined {
+        return this.mechanisms.draw(drawing);
+    }
+
+    drawCollisions(drawing: CollisionDrawing<pc.Entity>): pc.Entity | undefined {
+        return this.mechanisms.drawCollisions(drawing);
+    }
+
+    async mechanismShapesArrived(drawn: object | undefined): Promise<void> {
+        await this.mechanisms.shapesArrived(drawn);
+    }
+
+    moveWithLink(body: pc.Entity, link: Inputs.Base.TransformMatrix): void {
+        const modelled = this.modelledPlaces.get(body) ?? body.getLocalTransform().clone();
+        this.modelledPlaces.set(body, modelled);
+        this.standAt(body, new pc.Mat4().set([...link]).mul(modelled));
+    }
+
     drawPoint(inputs: Inputs.Point.DrawPointDto<pc.Entity>): pc.Entity {
         const resolved = resolveDto(Inputs.Point.DrawPointDto, inputs) as Resolved.Point.DrawPointDto<pc.Entity>;
         const vectorPoints = [resolved.point];
@@ -405,8 +447,8 @@ export class DrawHelper extends DrawHelperCore {
         return resolved.pointMesh;
     }
 
-    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<pc.Entity> & { arrowSize?: number | undefined, arrowAngle?: number | undefined }): pc.Entity {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<pc.Entity> & { arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<pc.Entity> & ArrowHeadOptions): pc.Entity {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<pc.Entity> & ArrowHeadOptions;
         const points = resolved.polyline.isClosed
             ? [...resolved.polyline.points, resolved.polyline.points[0]!]
             : resolved.polyline.points;
@@ -445,8 +487,8 @@ export class DrawHelper extends DrawHelperCore {
         );
     }
 
-    drawPoints(inputs: Inputs.Point.DrawPointsDto<pc.Entity> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): pc.Entity {
-        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<pc.Entity> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined };
+    drawPoints(inputs: Inputs.Point.DrawPointsDto<pc.Entity> & ColorMapOptions): pc.Entity {
+        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<pc.Entity> & ColorMapOptions;
         const vectorPoints = resolved.points;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         
@@ -489,7 +531,7 @@ export class DrawHelper extends DrawHelperCore {
                             const newPos = positionMap.get(originalIndex);
                             if (newPos) {
                                 tempMat.setTranslate(newPos[0], newPos[1], newPos[2]);
-                                floatView.set(tempMat.data, instanceIndex * 16);
+                                floatView.set(tempMat.data, instanceIndex * MATRIX_SIZE);
                             }
                         });
                         
@@ -512,7 +554,7 @@ export class DrawHelper extends DrawHelperCore {
         return this.drawPolylinesWithColours({ polylines: points, polylinesMesh: resolved.curvesMesh, ...resolved });
     }
 
-    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<pc.Entity> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): pc.Entity {
+    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<pc.Entity> & ColorMapOptions): pc.Entity {
         if (inputs.surfacesMesh && inputs.updatable) {
             this.clearEntity(inputs.surfacesMesh);
         } else {
@@ -582,7 +624,7 @@ export class DrawHelper extends DrawHelperCore {
         backFaceOpacity: number,
         zOffset: number
     ): pc.Entity {
-        const backMaterial = this.getOrCreateMaterial(backFaceColour + "-back", backFaceOpacity, zOffset + 0.1, () => {
+        const backMaterial = this.getOrCreateMaterial(backFaceColour + "-back", backFaceOpacity, zOffset + BACK_FACE_DEPTH_OFFSET, () => {
             const mat = new pc.StandardMaterial();
             mat.name = this.generateEntityId("backFaceMaterial");
             mat.diffuse = this.hexToColor(backFaceColour);
@@ -592,8 +634,8 @@ export class DrawHelper extends DrawHelperCore {
             if (backFaceOpacity < 1) {
                 mat.blendType = pc.BLEND_NORMAL;
             }
-            mat.depthBias = zOffset + 0.1;
-            mat.slopeDepthBias = zOffset + 0.1;
+            mat.depthBias = zOffset + BACK_FACE_DEPTH_OFFSET;
+            mat.slopeDepthBias = zOffset + BACK_FACE_DEPTH_OFFSET;
             mat.update();
             return mat;
         });
@@ -674,8 +716,8 @@ export class DrawHelper extends DrawHelperCore {
 
     private parseFaces(
         faceIndices: number[],
-        meshData: { points: number[][]; normals: number[][]; },
-        meshDataConverted: { positions: number[]; indices: number[]; normals: number[]; },
+        meshData: Pick<TessellatedSurface, "points" | "normals">,
+        meshDataConverted: GrowingMeshData,
         countIndices: number): number {
         faceIndices.forEach((x) => {
             const vn = meshData.normals[x]!;
@@ -688,7 +730,7 @@ export class DrawHelper extends DrawHelperCore {
         return countIndices;
     }
 
-    private makeMesh(inputs: { updatable: boolean, opacity: number, colour: string, hidden: boolean, drawTwoSided: boolean, backFaceColour: string, backFaceOpacity: number }, meshToUpdate: pc.Entity, res: { positions: number[]; normals: number[]; indices: number[]; transforms: []; }): pc.Entity {
+    private makeMesh(inputs: PlacedMeshLook, meshToUpdate: pc.Entity, res: PlacedMeshData): pc.Entity {
         const pbr = this.getOrCreateMaterial(inputs.colour, inputs.opacity, 0, () => {
             const material = new pc.StandardMaterial();
             material.name = this.generateEntityId("jscadMaterial");
@@ -746,23 +788,19 @@ export class DrawHelper extends DrawHelperCore {
         });
         jscadMesh.addChild(entity);
         
-        if (transforms && transforms.length === 16) {
-            const mirrored = this.mirrors(transforms);
-            const mat4 = new pc.Mat4();
-            mat4.data = new Float32Array(mirrored ? transforms.map((value, at) => at < MIRRORED_AXIS_END ? -value : value) : transforms);
-            const pos = new pc.Vec3();
-            const rot = new pc.Quat();
-            const scale = new pc.Vec3();
-            mat4.getTranslation(pos);
-            mat4.getScale(scale);
-            rot.setFromMat4(mat4);
-            if (mirrored) {
-                scale.x = -scale.x;
-            }
-            jscadMesh.setLocalPosition(pos);
-            jscadMesh.setLocalRotation(rot);
-            jscadMesh.setLocalScale(scale);
+        if (transforms && transforms.length === MATRIX_SIZE) {
+            this.standAt(jscadMesh, new pc.Mat4().set(transforms));
         }
+    }
+
+    private standAt(entity: pc.Entity, place: pc.Mat4): void {
+        const numbers = [...place.data];
+        const mirrored = this.mirrors(numbers);
+        const turned = mirrored ? new pc.Mat4().set(numbers.map((value, at) => at < MIRRORED_AXIS_END ? -value : value)) : place;
+        const scale = place.getScale();
+        entity.setLocalPosition(place.getTranslation());
+        entity.setLocalRotation(new pc.Quat().setFromMat4(turned));
+        entity.setLocalScale(mirrored ? -scale.x : scale.x, scale.y, scale.z);
     }
 
     /**
@@ -1016,7 +1054,7 @@ export class DrawHelper extends DrawHelperCore {
         const kept = new Map(state && state.looks === looks && state.precision === options.precision && state.meshing === meshing && state.analysisRange === analysisRange
             ? state.parts.filter(drawn => drawn.key === plan.partKeys.get(drawn.part)).map(drawn => [drawn.part, drawn])
             : []);
-        const target = previous && state ? previous : this.newDesignRoot();
+        const target = previous && state ? previous : this.newRoot("designBuild");
         if (state && target === previous) {
             this.clearDesign(state.parts.filter(drawn => kept.get(drawn.part) !== drawn));
         }
@@ -1214,9 +1252,9 @@ export class DrawHelper extends DrawHelperCore {
                 material.emissive = this.hexToColor(look.emissive);
                 material.emissiveIntensity = look.emissiveStrength ?? 1;
             }
-            material.metalness = look.metallic ?? 0.4;
+            material.metalness = look.metallic ?? MATERIAL_DEFAULTS.METALNESS.OCCT;
             material.useMetalness = look.metallic !== undefined;
-            material.gloss = look.roughness === undefined ? 0.2 : 1 - look.roughness;
+            material.gloss = look.roughness === undefined ? MATERIAL_DEFAULTS.GLOSS.OCCT : 1 - look.roughness;
             material.opacity = opacity;
             if (opacity < 1) {
                 material.blendType = pc.BLEND_NORMAL;
@@ -1255,20 +1293,20 @@ export class DrawHelper extends DrawHelperCore {
         });
     }
 
-    private newDesignRoot(): pc.Entity {
-        const root = new pc.Entity(this.generateEntityId("designBuild"));
+    private newRoot(name: string): pc.Entity {
+        const root = new pc.Entity(this.generateEntityId(name));
         this.context.scene.addChild(root);
         return root;
     }
 
-    private fillDesign(target: pc.Entity, plan: DesignDrawPlan<Inputs.Draw.ShapeWithAppearance & { shapeHash?: string }>, meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
+    private fillDesign(target: pc.Entity, plan: DesignDrawPlan<Inputs.Draw.ShapeWithAppearance & Pick<DesignDrawnPart, "shapeHash">>, meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
         const zOffset = options.drawEdges || options.drawIsoCurves ? 2 : 0;
         const device = this.context.app.graphicsDevice;
         return plan.placed.map((id): DesignPartDrawn => {
             const part = plan.parts.get(id)!;
             const partPlacements = plan.placements.get(id)!;
-            const matrices = new Float32Array(partPlacements.length * 16);
-            partPlacements.forEach((placement, index) => matrices.set(placement.world, index * 16));
+            const matrices = new Float32Array(partPlacements.length * MATRIX_SIZE);
+            partPlacements.forEach((placement, index) => matrices.set(placement.world, index * MATRIX_SIZE));
             const reused = kept.get(id);
             const sameCount = reused !== undefined && reused.matrices.length === matrices.length;
             if (reused && !sameCount) {
@@ -1319,7 +1357,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private poseDesign(state: DesignDrawState, placements: Map<string, PartPlacement[]>): void {
         for (const drawn of state.parts) {
-            placements.get(drawn.part)!.forEach((placement, index) => drawn.matrices.set(placement.world, index * 16));
+            placements.get(drawn.part)!.forEach((placement, index) => drawn.matrices.set(placement.world, index * MATRIX_SIZE));
             this.writeInstances(drawn.buffer, drawn.matrices);
         }
         state.placements = placements;
@@ -1350,7 +1388,7 @@ export class DrawHelper extends DrawHelperCore {
             const alpha = resolved.faceOpacity;
             const zOffset = linesOnFaces ? 2 : 0;
             const slopeOffset = linesOnFaces ? 2 : 0;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 4);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, ANALYSIS_COLOR_SIZE);
 
             if (analysisColors) {
                 pbr = this.getOrCreateAnalysisMaterial(alpha, zOffset);
@@ -1447,7 +1485,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Vector3;
                     });
@@ -1458,7 +1496,7 @@ export class DrawHelper extends DrawHelperCore {
                 return texts;
             });
             const textPolylines = await Promise.all(promises);
-            const edgeMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 0.2, 1, resolved.edgeIndexColour);
+            const edgeMesh = this.drawPolylines(undefined, textPolylines.flat(), false, INDEX_TEXT_SIZE, 1, resolved.edgeIndexColour);
             if (edgeMesh) {
                 shapeGroup.addChild(edgeMesh);
             }
@@ -1478,7 +1516,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Point3;
                     });
@@ -1489,7 +1527,7 @@ export class DrawHelper extends DrawHelperCore {
             });
             const textPolylines = await Promise.all(promises);
 
-            const faceMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 0.2, 1, resolved.faceIndexColour);
+            const faceMesh = this.drawPolylines(undefined, textPolylines.flat(), false, INDEX_TEXT_SIZE, 1, resolved.faceIndexColour);
             if (faceMesh) {
                 shapeGroup.addChild(faceMesh);
             }
@@ -1500,6 +1538,10 @@ export class DrawHelper extends DrawHelperCore {
     async handleDecomposedMeshIndividually(inputs: Omit<Inputs.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, options: Partial<Inputs.Draw.DrawOcctShapeOptions>): Promise<pc.Entity> {
         const resolved = resolveDto(Inputs.OCCT.DrawShapeDto, inputs) as Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">;
         const resolvedOptions = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
+        return Promise.resolve(this.facesAndEdgesApart(resolved, decomposedMesh, resolvedOptions));
+    }
+
+    private facesAndEdgesApart(resolved: Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, resolvedOptions: Resolved.Draw.DrawOcctShapeOptions): pc.Entity {
         if (resolved.drawFaces) {
             checkDrawableMesh(decomposedMesh);
         }
@@ -1511,7 +1553,7 @@ export class DrawHelper extends DrawHelperCore {
             const alpha = resolved.faceOpacity;
             const zOffset = resolved.drawEdges || resolved.drawIsoCurves ? 2 : 0;
             const slopeOffset = zOffset;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 4);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, ANALYSIS_COLOR_SIZE);
 
             let pbr: pc.StandardMaterial;
             if (analysisColors) {
@@ -1640,10 +1682,7 @@ export class DrawHelper extends DrawHelperCore {
         }
     }
 
-    private computeLinePositionsWithSegmentCounts(polylinesPoints: Inputs.Base.Vector3[][]): {
-        positions: number[];
-        segmentCounts: number[];
-    } {
+    private computeLinePositionsWithSegmentCounts(polylinesPoints: Inputs.Base.Vector3[][]): SegmentedLinePositions {
         const linePositions: number[] = [];
         const segmentCounts: number[] = [];
         
@@ -1689,10 +1728,10 @@ export class DrawHelper extends DrawHelperCore {
             
             for (let i = 0; i < segmentCount * 2; i++) {
                 lineColors.push(
-                    Math.round(color.r * 255),
-                    Math.round(color.g * 255),
-                    Math.round(color.b * 255),
-                    255
+                    Math.round(color.r * CHANNEL_MAX),
+                    Math.round(color.g * CHANNEL_MAX),
+                    Math.round(color.b * CHANNEL_MAX),
+                    CHANNEL_MAX
                 );
             }
         });
@@ -1811,7 +1850,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private handleDecomposedManifold(
         decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][],
-        options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): pc.Entity | undefined {
+        options: Resolved.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): pc.Entity | undefined {
         if ((decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto).vertProperties) {
             const decomposedMesh = decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto;
             if (decomposedMesh.triVerts.length !== 0) {
@@ -1824,7 +1863,7 @@ export class DrawHelper extends DrawHelperCore {
                 const group = new pc.Entity(this.generateEntityId("manifoldMesh"));
 
                 const meshInstances = parts.map(part => {
-                    const material = options.faceMaterial ?? (part.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(part.look, options.faceOpacity, 0));
+                    const material = options.faceMaterial ?? (part.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(part.look, options.faceOpacity, depthOffset));
                     return new pc.MeshInstance(this.surfaceMesh(part), material);
                 });
                 const childEntity = new pc.Entity(this.generateEntityId("manifoldMeshChild"));
@@ -1906,7 +1945,7 @@ export class DrawHelper extends DrawHelperCore {
         return new pc.Color(1, 0, 0);
     }
 
-    private getSafeWorkerOptions<T extends { faceMaterial?: pc.StandardMaterial | undefined }>(inputs: T): Omit<T, "faceMaterial"> {
+    private getSafeWorkerOptions<T extends FaceMaterialOption<pc.StandardMaterial>>(inputs: T): Omit<T, "faceMaterial"> {
          
         const { faceMaterial, ...safeOptions } = inputs;
         return safeOptions;
@@ -2044,7 +2083,7 @@ export class DrawHelper extends DrawHelperCore {
                 return;
             }
             
-            const segments = pointCount > 1000 ? 4 : 8;
+            const segments = pointCount > MANY_POINTS ? MANY_POINTS_SPHERE_BANDS : POINT_SPHERE_BANDS;
             
             const instancedEntity = this.createInstancedSphereMesh(
                 this.generateEntityId(`points-${ms.hex}`, meshName),
@@ -2063,7 +2102,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private createInstancedSphereMesh(
         name: string,
-        positions: { position: Inputs.Base.Point3; index: number }[],
+        positions: PointInDrawing[],
         radius: number,
         segments: number,
         material: pc.StandardMaterial
@@ -2092,12 +2131,12 @@ export class DrawHelper extends DrawHelperCore {
             }
         );
         
-        const instanceData = new Float32Array(instanceCount * 16);
+        const instanceData = new Float32Array(instanceCount * MATRIX_SIZE);
         const tempMat = new pc.Mat4();
         
         positions.forEach((pos, i) => {
             tempMat.setTranslate(pos.position[0], pos.position[1], pos.position[2]);
-            instanceData.set(tempMat.data, i * 16);
+            instanceData.set(tempMat.data, i * MATRIX_SIZE);
         });
         
         const lockedData = instanceBuffer.lock();

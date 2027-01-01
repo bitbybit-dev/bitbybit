@@ -5,6 +5,7 @@ import * as Inputs from "../../../inputs";
 import type { Color } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../../resolved-inputs";
+import { CHANNEL_MAX } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 import { BABYLONJS_MATERIAL_DEFAULTS } from "../../../constants";
 
 /**
@@ -135,11 +136,11 @@ export class BabylonMaterialPbrMetallicRoughness {
      */
     getBaseColor(inputs: Inputs.BabylonMaterial.MaterialPropDto): string {
         const mat = inputs.material;
-        const r = this.context.remap(mat.baseColor.r, 0, 1, 0, 255);
-        const g = this.context.remap(mat.baseColor.g, 0, 1, 0, 255);
-        const b = this.context.remap(mat.baseColor.b, 0, 1, 0, 255);
+        const r = this.context.remap(mat.baseColor.r, 0, 1, 0, CHANNEL_MAX);
+        const g = this.context.remap(mat.baseColor.g, 0, 1, 0, CHANNEL_MAX);
+        const b = this.context.remap(mat.baseColor.b, 0, 1, 0, CHANNEL_MAX);
 
-        return this.color.rgbToHex({ r, g, b, min: 0, max: 255 });
+        return this.color.rgbToHex({ r, g, b, min: 0, max: CHANNEL_MAX });
     }
 
     /**

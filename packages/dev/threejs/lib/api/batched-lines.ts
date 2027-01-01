@@ -1,4 +1,8 @@
 import * as THREEJS from "three";
+import { MATRIX_SIZE } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
+
+const TEXELS_PER_MATRIX = 4;
+const NUMBERS_PER_TEXEL = 4;
 
 const SEGMENT_START = "vec4 start = modelViewMatrix * vec4( instanceStart, 1.0 );";
 const SEGMENT_END = "vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );";
@@ -45,8 +49,8 @@ export function batchedLineShader(vertexShader: string): string {
  * @returns The texture, its matrices all zero
  */
 export function matricesTexture(count: number): THREEJS.DataTexture {
-    const size = Math.max(4, Math.ceil(Math.sqrt(count * 4) / 4) * 4);
-    const texture = new THREEJS.DataTexture(new Float32Array(size * size * 4), size, size, THREEJS.RGBAFormat, THREEJS.FloatType);
+    const size = Math.max(TEXELS_PER_MATRIX, Math.ceil(Math.sqrt(count * TEXELS_PER_MATRIX) / TEXELS_PER_MATRIX) * TEXELS_PER_MATRIX);
+    const texture = new THREEJS.DataTexture(new Float32Array(size * size * NUMBERS_PER_TEXEL), size, size, THREEJS.RGBAFormat, THREEJS.FloatType);
     texture.needsUpdate = true;
     return texture;
 }
@@ -60,7 +64,7 @@ export function matricesTexture(count: number): THREEJS.DataTexture {
 export function writeMatrices(texture: THREEJS.DataTexture, matrices: readonly (readonly number[])[]): void {
     const data = texture.image.data as Float32Array;
     matrices.forEach((matrix, index) => {
-        data.set(matrix, index * 16);
+        data.set(matrix, index * MATRIX_SIZE);
     });
     texture.needsUpdate = true;
 }

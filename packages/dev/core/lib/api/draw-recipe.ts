@@ -1,6 +1,7 @@
 import { srgbToLinear } from "@bitbybit-dev/base/lib/api/services/helpers/color/color-space";
-import { isRigidMatrix, linearDeterminant, movedCoordinate } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
+import { isRigidMatrix, linearDeterminant, movedCoordinate, normalMatrixOf, turnedVector } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
 import { creasedMesh } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-normals";
+import { isFiniteNumber } from "@bitbybit-dev/base";
 import type * as Inputs from "./inputs";
 import type { Base } from "@bitbybit-dev/base";
 import type { RecipeDrawBatch, RecipeDrawElement, RecipeDrawInstances, RecipeDrawMesh, RecipeDrawOptions, RecipeDrawPlan, RecipeDrawRange } from "./draw-recipe-types";
@@ -50,7 +51,7 @@ function colorOf(tag: Record<string, Base.RecipeTagValue>, fallback: Base.ColorR
 
 function keyOf(tag: Record<string, Base.RecipeTagValue>, elementKey: string, root: number): string {
     const value = tag[elementKey];
-    return typeof value === "string" && value !== "" || typeof value === "number" && Number.isFinite(value) ? `${value}` : `root:${root}`;
+    return typeof value === "string" && value !== "" || isFiniteNumber(value) ? `${value}` : `root:${root}`;
 }
 
 function reversed(indices: Uint32Array): Uint32Array {
@@ -120,16 +121,6 @@ function placedBox(box: MeshBox, matrix: readonly number[]): MeshBox {
     return { min, max };
 }
 
-function normalMatrixOf(matrix: readonly number[]): number[] {
-    const [a, b, c, , d, e, f, , g, h, i] = matrix as number[];
-    const sign = Math.sign(linearDeterminant(matrix)) || 1;
-    return [
-        sign * (e! * i! - f! * h!), sign * (f! * g! - d! * i!), sign * (d! * h! - e! * g!),
-        sign * (c! * h! - b! * i!), sign * (a! * i! - c! * g!), sign * (b! * g! - a! * h!),
-        sign * (b! * f! - c! * e!), sign * (c! * d! - a! * f!), sign * (a! * e! - b! * d!),
-    ];
-}
-
 function bake(batch: RecipeDrawBatch, placed: PlacedRoot, mesh: RecipeDrawMesh, vertex: number, triangle: number, reverseWinding: boolean): RecipeDrawRange {
     const { matrix, color } = placed;
     const normal = normalMatrixOf(matrix);
@@ -137,8 +128,8 @@ function bake(batch: RecipeDrawBatch, placed: PlacedRoot, mesh: RecipeDrawMesh, 
     for (let at = 0; at < count; at++) {
         const [x, y, z] = [mesh.positions[at * POSITION_SIZE]!, mesh.positions[at * POSITION_SIZE + 1]!, mesh.positions[at * POSITION_SIZE + 2]!];
         const [nx, ny, nz] = [mesh.normals[at * POSITION_SIZE]!, mesh.normals[at * POSITION_SIZE + 1]!, mesh.normals[at * POSITION_SIZE + 2]!];
-        const turned = [normal[0]! * nx + normal[3]! * ny + normal[6]! * nz, normal[1]! * nx + normal[4]! * ny + normal[7]! * nz, normal[2]! * nx + normal[5]! * ny + normal[8]! * nz];
-        const length = length3([turned[0]!, turned[1]!, turned[2]!]) || 1;
+        const turned = turnedVector(normal, [nx, ny, nz]);
+        const length = length3(turned) || 1;
         for (let axis = 0; axis < POSITION_SIZE; axis++) {
             batch.positions[(vertex + at) * POSITION_SIZE + axis] = movedCoordinate(matrix, x, y, z, axis) - batch.origin[axis]!;
             batch.normals[(vertex + at) * POSITION_SIZE + axis] = turned[axis]! / length;

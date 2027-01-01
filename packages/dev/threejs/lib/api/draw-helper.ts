@@ -1,10 +1,13 @@
 
 import type { Context } from "./context";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, MaterialCache, TextureCache, TextureTwins, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { liveDrawingSceneOf } from "./live-drawing-scene";
+import { DrawHelperCore, MaterialCache, MechanismDrawings, TextureCache, TextureTwins, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, decalMeshesOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, edgeColorsOf, edgeSegmentsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, lookMeshesOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { repointLookSlots, wearDecalImage, wearLookImages } from "./look-textures";
-import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { ColoredMesh, EdgeRange, EdgeSegments, FaceLook, FaceRange, ImageDecal, LookGroup, LookMesh, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
+import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, LiveDrawingScene, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
+import type { CollisionDrawing, ColoredMesh, EdgeRange, EdgeSegments, FaceLook, FaceRange, ImageDecal, LookGroup, LookMesh, MechanismDrawing, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
+import type { ArrowHeadOptions, ColorMapOptions, ColoredPlacedMeshData, FaceMaterialOption, PlacedMeshData, PlacedMeshLook, TessellatedSurface } from "@bitbybit-dev/core";
+import { SEGMENT_SIZE } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { Vector } from "@bitbybit-dev/base";
@@ -16,11 +19,12 @@ import * as THREEJS from "three";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
-import { DEFAULT_COLORS, MATERIAL_DEFAULTS } from "./constants";
+import { DEFAULT_COLORS, INDEX_TEXT_RAISE, LINE_WIDTH_MIN_PX, LINE_WIDTH_PER_SIZE, LINE_WIDTH_PRECISION, MANY_POINTS, MATERIAL_DEFAULTS, POINT_SPHERE_SEGMENTS, RAISED_DEPTH_OFFSET } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import { batchedLineShader, matricesTexture, writeMatrices } from "./batched-lines";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
 import type { PointsLook } from "./draw-helper-types";
+import { LinesOver } from "./lines-over";
 
 const NORMAL_ITEM_SIZE = 3;
 const POSITION_ITEM_SIZE = 3;
@@ -28,21 +32,30 @@ const COLOR_ITEM_SIZE = 3;
 const UV_ITEM_SIZE = 2;
 const BACK_FACE_DEPTH_OFFSET = 0.1;
 
-interface DesignInstance {
-    id: number;
-    part: string;
-    index: number;
-}
-
 interface DesignBatch {
     mesh: THREEJS.BatchedMesh;
     instances: DesignInstance[];
 }
 
+interface PartSlot {
+    part: string;
+    index: number;
+}
+
+interface DesignInstance extends PartSlot {
+    id: number;
+}
+
+interface PartGeometry {
+    part: string;
+    indexStart: number;
+    faceRanges: FaceRange[];
+}
+
 interface DesignEdges {
     line: LineSegments2;
     texture: THREEJS.DataTexture;
-    order: { part: string; index: number }[];
+    order: PartSlot[];
 }
 
 interface DesignLines extends DesignEdges {
@@ -60,9 +73,14 @@ interface DesignDrawState {
     isoCurves: DesignEdges | undefined;
 }
 
+interface LookEntry {
+    part: string;
+    mesh: LookMesh;
+}
+
 interface LookSlot {
     look: FaceLook;
-    entries: { part: string; mesh: LookMesh }[];
+    entries: LookEntry[];
 }
 
 interface BatchEntry {
@@ -91,6 +109,28 @@ export class DrawHelper extends DrawHelperCore {
     private readonly designStates = new WeakMap<THREEJS.Group, DesignDrawState>();
 
     private readonly pointsLooks = new WeakMap<THREEJS.Group, PointsLook>();
+
+    private readonly modelledPlaces = new WeakMap<THREEJS.Object3D, THREEJS.Matrix4>();
+    private readonly linesOver = new LinesOver();
+
+    private readonly mechanisms = new MechanismDrawings<THREEJS.Object3D, THREEJS.Group>({
+        newRoot: () => this.newGroup("mechanism"),
+        childrenOf: root => root.children,
+        drawLines: ({ polylines, colours, width, isOver }, updatable, earlier) => {
+            const lines = this.drawPolylinesWithColours({ polylinesMesh: earlier as THREEJS.Group | undefined, polylines, colours, size: width, opacity: 1, updatable });
+            if (isOver) {
+                this.linesOver.show(lines);
+            }
+            return lines;
+        },
+        attach: (line, root) => { root.add(line); },
+        remove: node => { this.remove(node); },
+        drawMesh: (mesh, options, isRaised) => this.drawIndexedMesh(mesh, options, isRaised ? RAISED_DEPTH_OFFSET : 0),
+        place: (root, matrix) => { new THREEJS.Matrix4().fromArray(matrix).decompose(root.position, root.quaternion, root.scale); },
+        isGone: () => false,
+        askForFrame: () => { this.context.live.askForFrame(); },
+    }, () => this.context.meshFiles);
+    readonly liveScene: LiveDrawingScene<THREEJS.Group> = liveDrawingSceneOf(() => this.context.scene, () => this.newGroup("live"), drawn => { this.remove(drawn); });
 
     private readonly designMeshes = new DesignMeshCache<DrawableShapeMesh>();
     private readonly scratchMatrix = new THREEJS.Matrix4();
@@ -143,6 +183,7 @@ export class DrawHelper extends DrawHelperCore {
             }
         });
         this.lineMaterialCache.clear();
+        this.linesOver.dispose();
 
         this.entityIdCounter = 0;
 
@@ -192,13 +233,14 @@ export class DrawHelper extends DrawHelperCore {
      * asked. The mesh is checked first and left as it is.
      * @param mesh - The positions, triangle indices and optional normals
      * @param options - The face color or material, the shading and the back faces
+     * @param depthOffset - How far its faces count as lying behind where they are, to the renderer; less than 0 lays them over faces at the same place
      * @returns The group added to the scene, or undefined when the mesh has no triangles
      * @throws Error when the mesh cannot be drawn, naming what is wrong with it
      * @beta
      */
-    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions): THREEJS.Group | undefined {
+    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): THREEJS.Group | undefined {
         const resolved = resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
-        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved);
+        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved, depthOffset);
     }
 
     /**
@@ -524,7 +566,7 @@ export class DrawHelper extends DrawHelperCore {
             return previous;
         }
         const meshes = await designMeshesOf(plan, planOptions, state, meshing, this.designMeshes, parts => this.meshShapesForLooks(parts, options));
-        const target = previous && state ? previous : this.newDesignGroup();
+        const target = previous && state ? previous : this.newGroup("designBuild");
         if (state && target === previous) {
             this.clearDesign(target, state);
         }
@@ -629,8 +671,8 @@ export class DrawHelper extends DrawHelperCore {
         const { positions, normals, indices, uvs, looks: drawn, decals: decalSpans = [], faceRanges } = lookedMeshOf(source, looks, { leftHanded: shownIn === Inputs.Base.coordinateSystemEnum.leftHanded }, decals);
         const geometry = new THREEJS.BufferGeometry();
         [...drawn, ...decalSpans].forEach((span, materialIndex) => geometry.addGroup(span.indexStart, span.indexCount, materialIndex));
-        geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, 3));
-        geometry.setAttribute("normal", new THREEJS.BufferAttribute(normals, 3));
+        geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, POSITION_ITEM_SIZE));
+        geometry.setAttribute("normal", new THREEJS.BufferAttribute(normals, NORMAL_ITEM_SIZE));
         if (uvs) {
             geometry.setAttribute("uv", new THREEJS.BufferAttribute(uvs, UV_ITEM_SIZE));
         }
@@ -739,9 +781,9 @@ export class DrawHelper extends DrawHelperCore {
         });
     }
 
-    private newDesignGroup(): THREEJS.Group {
+    private newGroup(name: string): THREEJS.Group {
         const group = new THREEJS.Group();
-        group.name = this.generateEntityId("designBuild");
+        group.name = this.generateEntityId(name);
         this.context.scene.add(group);
         return group;
     }
@@ -812,7 +854,7 @@ export class DrawHelper extends DrawHelperCore {
         let indexCount = 0;
         for (const entry of entries) {
             instanceCount += placements.get(entry.part)!.length;
-            vertexCount += entry.mesh.positions.length / 3;
+            vertexCount += entry.mesh.positions.length / POSITION_ITEM_SIZE;
             indexCount += entry.mesh.indices.length;
         }
         const mesh = new THREEJS.BatchedMesh(instanceCount, vertexCount, indexCount, material);
@@ -821,11 +863,11 @@ export class DrawHelper extends DrawHelperCore {
         mesh.receiveShadow = true;
         const instances: DesignInstance[] = [];
         const instancePaths: string[] = [];
-        const geometries: { part: string; indexStart: number; faceRanges: FaceRange[] }[] = [];
+        const geometries: PartGeometry[] = [];
         for (const entry of entries) {
             const geometry = new THREEJS.BufferGeometry();
-            geometry.setAttribute("position", new THREEJS.BufferAttribute(entry.mesh.positions, 3));
-            geometry.setAttribute("normal", new THREEJS.BufferAttribute(entry.mesh.normals, 3));
+            geometry.setAttribute("position", new THREEJS.BufferAttribute(entry.mesh.positions, POSITION_ITEM_SIZE));
+            geometry.setAttribute("normal", new THREEJS.BufferAttribute(entry.mesh.normals, NORMAL_ITEM_SIZE));
             if (entry.mesh.colors) {
                 geometry.setAttribute("color", new THREEJS.BufferAttribute(entry.mesh.colors, COLOR_ITEM_SIZE));
             }
@@ -879,10 +921,10 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private batchedLines(placed: readonly string[], segments: ReadonlyMap<string, EdgeSegments>, colors: ReadonlyMap<string, Float32Array>, placements: ReadonlyMap<string, readonly PartPlacement[]>, options: Resolved.Draw.DrawOcctShapeOptions, name: string): DesignLines | undefined {
-        const order: { part: string; index: number }[] = [];
+        const order: PartSlot[] = [];
         let total = 0;
         for (const id of placed) {
-            const count = segments.get(id)!.positions.length / 6;
+            const count = segments.get(id)!.positions.length / SEGMENT_SIZE;
             placements.get(id)!.forEach((_, index) => {
                 order.push({ part: id, index });
                 total += count;
@@ -891,16 +933,16 @@ export class DrawHelper extends DrawHelperCore {
         if (total === 0) {
             return undefined;
         }
-        const positions = new Float32Array(total * 6);
-        const segmentColors = new Float32Array(total * 6);
+        const positions = new Float32Array(total * SEGMENT_SIZE);
+        const segmentColors = new Float32Array(total * SEGMENT_SIZE);
         const batchIds = new Float32Array(total);
         const segmentStarts: number[] = [];
         let offset = 0;
         order.forEach((slot, batch) => {
             const part = segments.get(slot.part)!;
-            const count = part.positions.length / 6;
-            positions.set(part.positions, offset * 6);
-            segmentColors.set(colors.get(slot.part)!, offset * 6);
+            const count = part.positions.length / SEGMENT_SIZE;
+            positions.set(part.positions, offset * SEGMENT_SIZE);
+            segmentColors.set(colors.get(slot.part)!, offset * SEGMENT_SIZE);
             batchIds.fill(batch, offset, offset + count);
             segmentStarts.push(offset);
             offset += count;
@@ -914,7 +956,7 @@ export class DrawHelper extends DrawHelperCore {
         const material = new LineMaterial({
             color: 0xffffff,
             vertexColors: true,
-            linewidth: Math.max(DrawHelper.LINE_WIDTH_MIN_PX, options.edgeWidth * DrawHelper.LINE_WIDTH_PER_SIZE),
+            linewidth: Math.max(LINE_WIDTH_MIN_PX, options.edgeWidth * LINE_WIDTH_PER_SIZE),
             transparent: options.edgeOpacity < 1,
             opacity: options.edgeOpacity,
         });
@@ -941,7 +983,7 @@ export class DrawHelper extends DrawHelperCore {
         segments.edgeRanges.forEach((range, index) => {
             color.set(edgeColors[index]!);
             for (let segment = range.start; segment < range.start + range.count; segment++) {
-                channels.set([color.r, color.g, color.b, color.r, color.g, color.b], segment * 6);
+                channels.set([color.r, color.g, color.b, color.r, color.g, color.b], segment * SEGMENT_SIZE);
             }
         });
         return channels;
@@ -979,12 +1021,7 @@ export class DrawHelper extends DrawHelperCore {
     async drawSolidOrPolygonMesh(inputs: Inputs.JSCAD.DrawSolidMeshDto<THREEJS.Group>): Promise<THREEJS.Group> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshDto, inputs) as Resolved.JSCAD.DrawSolidMeshDto<THREEJS.Group>;
         try {
-            const res: {
-                positions: number[],
-                normals: number[],
-                indices: number[],
-                transforms: [],
-            } = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
+            const res: PlacedMeshData = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
 
             if (!res || !res.positions || !res.indices || !res.transforms) {
                 console.warn("Corrupted worker response, returning empty mesh");
@@ -1029,13 +1066,7 @@ export class DrawHelper extends DrawHelperCore {
     async drawSolidOrPolygonMeshes(inputs: Inputs.JSCAD.DrawSolidMeshesDto<THREEJS.Group>): Promise<THREEJS.Group> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshesDto, inputs) as Resolved.JSCAD.DrawSolidMeshesDto<THREEJS.Group>;
         try {
-            const res: {
-                positions: number[],
-                normals: number[],
-                indices: number[],
-                transforms: [],
-                color?: number[]
-            }[] = await this.jscadWorkerManager.genericCallToWorkerPromise("shapesToMeshes", { meshes: resolved.meshes });
+            const res: ColoredPlacedMeshData[] = await this.jscadWorkerManager.genericCallToWorkerPromise("shapesToMeshes", { meshes: resolved.meshes });
 
             let localOrigin: THREEJS.Group;
             if (resolved.jscadMesh && resolved.updatable) {
@@ -1081,8 +1112,8 @@ export class DrawHelper extends DrawHelperCore {
         }
     }
 
-    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<THREEJS.Group> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined }) {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<THREEJS.Group> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<THREEJS.Group> & ColorMapOptions & ArrowHeadOptions): THREEJS.Group<THREEJS.Object3DEventMap> {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<THREEJS.Group> & ColorMapOptions & ArrowHeadOptions;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         const points = resolved.polylines.map(s => s.isClosed ? [...s.points, s.points[0]!] : s.points);
         const own = resolved.polylines.map(s => {
@@ -1130,6 +1161,24 @@ export class DrawHelper extends DrawHelperCore {
         }
     }
 
+    drawMechanism(drawing: MechanismDrawing<THREEJS.Group>): THREEJS.Group | undefined {
+        return this.mechanisms.draw(drawing);
+    }
+
+    drawCollisions(drawing: CollisionDrawing<THREEJS.Group>): THREEJS.Group | undefined {
+        return this.mechanisms.drawCollisions(drawing);
+    }
+
+    async mechanismShapesArrived(drawn: object | undefined): Promise<void> {
+        await this.mechanisms.shapesArrived(drawn);
+    }
+
+    moveWithLink(body: THREEJS.Object3D, link: Inputs.Base.TransformMatrix): void {
+        const modelled = this.modelledPlaces.get(body) ?? new THREEJS.Matrix4().compose(body.position, body.quaternion, body.scale);
+        this.modelledPlaces.set(body, modelled);
+        this.scratchMatrix.fromArray(link).multiply(modelled).decompose(body.position, body.quaternion, body.scale);
+    }
+
     drawPoint(inputs: Inputs.Point.DrawPointDto<THREEJS.Group>): THREEJS.Group {
         const resolved = resolveDto(Inputs.Point.DrawPointDto, inputs) as Resolved.Point.DrawPointDto<THREEJS.Group>;
         const vectorPoints = [resolved.point];
@@ -1141,14 +1190,14 @@ export class DrawHelper extends DrawHelperCore {
             return resolved.pointMesh;
         }
         if (resolved.pointMesh && resolved.updatable) {
-            this.freePoints(resolved.pointMesh);
+            this.remove(resolved.pointMesh);
         }
         resolved.pointMesh = this.createPointsInLook("pointMesh", vectorPoints, look, resolved.updatable);
         return resolved.pointMesh;
     }
 
-    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<THREEJS.Group> & { arrowSize?: number | undefined, arrowAngle?: number | undefined }): THREEJS.Group {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<THREEJS.Group> & { arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<THREEJS.Group> & ArrowHeadOptions): THREEJS.Group {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<THREEJS.Group> & ArrowHeadOptions;
         const points = resolved.polyline.isClosed
             ? [...resolved.polyline.points, resolved.polyline.points[0]!]
             : resolved.polyline.points;
@@ -1204,8 +1253,8 @@ export class DrawHelper extends DrawHelperCore {
         );
     }
 
-    drawPoints(inputs: Inputs.Point.DrawPointsDto<THREEJS.Group> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): THREEJS.Group {
-        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<THREEJS.Group> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined };
+    drawPoints(inputs: Inputs.Point.DrawPointsDto<THREEJS.Group> & ColorMapOptions): THREEJS.Group {
+        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<THREEJS.Group> & ColorMapOptions;
         const vectorPoints = resolved.points;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
 
@@ -1218,7 +1267,7 @@ export class DrawHelper extends DrawHelperCore {
             return resolved.pointsMesh;
         }
         if (resolved.pointsMesh && resolved.updatable) {
-            this.freePoints(resolved.pointsMesh);
+            this.remove(resolved.pointsMesh);
         }
         resolved.pointsMesh = this.createPointsInLook("pointsMesh", vectorPoints, look, resolved.updatable);
         return resolved.pointsMesh;
@@ -1226,18 +1275,6 @@ export class DrawHelper extends DrawHelperCore {
 
     private drawnPointCount(points: THREEJS.Group): number {
         return points.children.reduce((sum, child) => sum + (child instanceof THREEJS.InstancedMesh ? child.count : 1), 0);
-    }
-
-    private freePoints(points: THREEJS.Group): void {
-        points.children.forEach(child => {
-            if (child instanceof THREEJS.Mesh) {
-                child.geometry.dispose();
-            }
-            if (child instanceof THREEJS.InstancedMesh) {
-                child.dispose();
-            }
-        });
-        points.removeFromParent();
     }
 
     private createPointsInLook(name: string, points: Inputs.Base.Point3[], look: PointsLook, updatable: boolean): THREEJS.Group {
@@ -1282,7 +1319,7 @@ export class DrawHelper extends DrawHelperCore {
         return this.drawPolylinesWithColours({ polylines: points, polylinesMesh: resolved.curvesMesh, ...resolved });
     }
 
-    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<THREEJS.Group> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): THREEJS.Group {
+    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<THREEJS.Group> & ColorMapOptions): THREEJS.Group {
         if (inputs.surfacesMesh && inputs.updatable) {
             this.clearFreeingGeometries(inputs.surfacesMesh);
         } else {
@@ -1317,14 +1354,14 @@ export class DrawHelper extends DrawHelperCore {
     ): THREEJS.Group {
         const merged = this.mergeMeshParts(this.drawableMeshParts(meshDataConverted), { colorSize: 3 });
         const geometry = new THREEJS.BufferGeometry();
-        geometry.setAttribute("position", new THREEJS.BufferAttribute(merged.positions, 3));
-        geometry.setAttribute("normal", new THREEJS.BufferAttribute(merged.normals, 3));
+        geometry.setAttribute("position", new THREEJS.BufferAttribute(merged.positions, POSITION_ITEM_SIZE));
+        geometry.setAttribute("normal", new THREEJS.BufferAttribute(merged.normals, NORMAL_ITEM_SIZE));
         if (merged.uvs) {
             geometry.setAttribute("uv", new THREEJS.BufferAttribute(merged.uvs, 2));
             geometry.setAttribute("uv2", new THREEJS.BufferAttribute(merged.uvs, 2));
         }
         if (merged.colors) {
-            geometry.setAttribute("color", new THREEJS.BufferAttribute(merged.colors, 3));
+            geometry.setAttribute("color", new THREEJS.BufferAttribute(merged.colors, COLOR_ITEM_SIZE));
         }
         geometry.setIndex(new THREEJS.BufferAttribute(merged.indices, 1));
 
@@ -1400,8 +1437,8 @@ export class DrawHelper extends DrawHelperCore {
 
     private parseFaces(
         faceIndices: number[],
-        meshData: { points: number[][]; normals: number[][]; },
-        meshDataConverted: { positions: number[]; indices: number[]; normals: number[]; },
+        meshData: Pick<TessellatedSurface, "points" | "normals">,
+        meshDataConverted: GrowingMeshData,
         countIndices: number): number {
         faceIndices.forEach((x) => {
             const vn = meshData.normals[x]!;
@@ -1414,7 +1451,7 @@ export class DrawHelper extends DrawHelperCore {
         return countIndices;
     }
 
-    private makeMesh(inputs: { updatable: boolean, opacity: number, colour: string, hidden: boolean, drawTwoSided: boolean, backFaceColour: string, backFaceOpacity: number }, meshToUpdate: THREEJS.Group, res: { positions: number[]; normals: number[]; indices: number[]; transforms: []; }) {
+    private makeMesh(inputs: PlacedMeshLook, meshToUpdate: THREEJS.Group, res: PlacedMeshData): THREEJS.Group {
         const pbr = this.getOrCreateMaterial(inputs.colour, inputs.opacity, 0, () => {
             const mat = new THREEJS.MeshPhysicalMaterial();
             mat.name = this.generateEntityId("jscadMaterial");
@@ -1458,7 +1495,7 @@ export class DrawHelper extends DrawHelperCore {
             return;
         }
         const geometry = new THREEJS.BufferGeometry();
-        geometry.setAttribute("position", new THREEJS.BufferAttribute(Float32Array.from(positions), 3));
+        geometry.setAttribute("position", new THREEJS.BufferAttribute(Float32Array.from(positions), POSITION_ITEM_SIZE));
         geometry.setIndex(new THREEJS.BufferAttribute(Uint32Array.from(indices), 1));
         geometry.computeVertexNormals();
         const matrix4 = new THREEJS.Matrix4();
@@ -1472,15 +1509,27 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private clearFreeingGeometries(group: THREEJS.Object3D): void {
-        group.traverse(node => {
-            if (node instanceof THREEJS.Mesh) {
-                node.geometry.dispose();
-            }
-        });
+        this.freeGeometries(group);
         group.clear();
     }
 
-    async handleDecomposedMesh(inputs: Omit<Inputs.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, options: Partial<Inputs.Draw.DrawOcctShapeOptions>) {
+    private freeGeometries(drawn: THREEJS.Object3D): void {
+        drawn.traverse(node => {
+            if (node instanceof THREEJS.Mesh) {
+                node.geometry.dispose();
+            }
+            if (node instanceof THREEJS.InstancedMesh) {
+                node.dispose();
+            }
+        });
+    }
+
+    private remove(drawn: THREEJS.Object3D): void {
+        this.freeGeometries(drawn);
+        drawn.removeFromParent();
+    }
+
+    async handleDecomposedMesh(inputs: Omit<Inputs.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, options: Partial<Inputs.Draw.DrawOcctShapeOptions>): Promise<THREEJS.Group<THREEJS.Object3DEventMap>> {
         const resolved = resolveDto(Inputs.OCCT.DrawShapeDto, inputs) as Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">;
         const resolvedOptions = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
         if (resolved.drawFaces) {
@@ -1498,7 +1547,7 @@ export class DrawHelper extends DrawHelperCore {
             let pbr: THREEJS.MeshPhysicalMaterial;
             const alpha = resolved.faceOpacity;
             const zOffset = linesOnFaces ? 2 : 0;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 3);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, COLOR_ITEM_SIZE);
 
             if (analysisColors) {
                 pbr = this.getOrCreateAnalysisMaterial(alpha, zOffset);
@@ -1593,7 +1642,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Vector3;
                     });
@@ -1624,7 +1673,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Point3;
                     });
@@ -1646,6 +1695,10 @@ export class DrawHelper extends DrawHelperCore {
     async handleDecomposedMeshIndividually(inputs: Omit<Inputs.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, options: Partial<Inputs.Draw.DrawOcctShapeOptions>): Promise<THREEJS.Group> {
         const resolved = resolveDto(Inputs.OCCT.DrawShapeDto, inputs) as Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">;
         const resolvedOptions = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
+        return Promise.resolve(this.facesAndEdgesApart(resolved, decomposedMesh, resolvedOptions));
+    }
+
+    private facesAndEdgesApart(resolved: Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, resolvedOptions: Resolved.Draw.DrawOcctShapeOptions): THREEJS.Group {
         if (resolved.drawFaces) {
             checkDrawableMesh(decomposedMesh);
         }
@@ -1658,7 +1711,7 @@ export class DrawHelper extends DrawHelperCore {
         if (resolved.drawFaces && decomposedMesh && decomposedMesh.faceList && decomposedMesh.faceList.length) {
             const alpha = resolved.faceOpacity;
             const zOffset = resolved.drawEdges || resolved.drawIsoCurves ? 2 : 0;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 3);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, COLOR_ITEM_SIZE);
 
             let pbr: THREEJS.MeshPhysicalMaterial;
             if (analysisColors) {
@@ -1750,7 +1803,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private drawPolylines(lineSegments: LineSegments2 | undefined, polylinesPoints: Inputs.Base.Vector3[][], updatable: boolean,
         size: number, _opacity: number, colours: string | string[], colorMapStrategy: Inputs.Base.colorMapStrategyEnum = Inputs.Base.colorMapStrategyEnum.lastColorRemainder,
-        arrowSize = 0, arrowAngle = 30) {
+        arrowSize = 0, arrowAngle = 30): LineSegments2 | undefined {
         if (polylinesPoints && polylinesPoints.length > 0) {
             const lineVertices: THREEJS.Vector3[] = [];
             const polylineSegmentCounts: number[] = [];
@@ -1856,7 +1909,7 @@ export class DrawHelper extends DrawHelperCore {
         polylineSegmentCounts: number[] = [], 
         colorMapStrategy: Inputs.Base.colorMapStrategyEnum = Inputs.Base.colorMapStrategyEnum.lastColorRemainder,
         explicitColors?: string[]
-    ) {
+    ): LineSegments2 {
         let lineColors: number[];
         if (explicitColors && explicitColors.length > 0) {
             lineColors = this.computePolylineColorsWithExplicit(polylineSegmentCounts, explicitColors);
@@ -1879,12 +1932,6 @@ export class DrawHelper extends DrawHelperCore {
         return line;
     }
 
-    private static readonly LINE_WIDTH_PER_SIZE = 1 / 3;
-
-    private static readonly LINE_WIDTH_MIN_PX = 1;
-
-    private static readonly LINE_WIDTH_PRECISION = 3;
-
     private static flattenVertices(lineVertices: THREEJS.Vector3[]): number[] {
         const positions: number[] = [];
         lineVertices.forEach((v) => positions.push(v.x, v.y, v.z));
@@ -1892,8 +1939,8 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private getOrCreateLineMaterial(size: number): LineMaterial {
-        const width = Math.max(DrawHelper.LINE_WIDTH_MIN_PX, size * DrawHelper.LINE_WIDTH_PER_SIZE);
-        const key = `line-${width.toFixed(DrawHelper.LINE_WIDTH_PRECISION)}`;
+        const width = Math.max(LINE_WIDTH_MIN_PX, size * LINE_WIDTH_PER_SIZE);
+        const key = `line-${width.toFixed(LINE_WIDTH_PRECISION)}`;
 
         const cached = this.lineMaterialCache.get(key);
         if (cached) {
@@ -1936,7 +1983,7 @@ export class DrawHelper extends DrawHelperCore {
 
     private handleDecomposedManifold(
         decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][],
-        options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): THREEJS.Group | undefined {
+        options: Resolved.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): THREEJS.Group | undefined {
         if ((decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto).vertProperties) {
             const decomposedMesh = decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto;
             if (decomposedMesh.triVerts.length !== 0) {
@@ -1946,7 +1993,7 @@ export class DrawHelper extends DrawHelperCore {
                 const { positions, normals, indices, uvs, looks } = options.faceMaterial === undefined
                     ? lookedSolidOf(attributes, decomposedMesh, { base: options.look, parts: options.partLooks ?? [] }, options.faceColour, false, sharpAngle)
                     : { ...attributes, looks: [] };
-                geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, 3));
+                geometry.setAttribute("position", new THREEJS.BufferAttribute(positions, POSITION_ITEM_SIZE));
                 geometry.setAttribute("normal", new THREEJS.BufferAttribute(normals, NORMAL_ITEM_SIZE));
                 if (uvs) {
                     geometry.setAttribute("uv", new THREEJS.BufferAttribute(uvs, UV_ITEM_SIZE));
@@ -1958,7 +2005,7 @@ export class DrawHelper extends DrawHelperCore {
 
                 const materials = options.faceMaterial !== undefined
                     ? [options.faceMaterial as THREEJS.MeshPhysicalMaterial]
-                    : looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, 0));
+                    : looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, depthOffset));
                 if (materials.length > 1) {
                     looks.forEach((span, materialIndex) => geometry.addGroup(span.indexStart, span.indexCount, materialIndex));
                 }
@@ -2015,7 +2062,7 @@ export class DrawHelper extends DrawHelperCore {
 
     }
 
-    private getSafeWorkerOptions<T extends { faceMaterial?: THREEJS.Material | undefined }>(inputs: T): Omit<T, "faceMaterial"> {
+    private getSafeWorkerOptions<T extends FaceMaterialOption<THREEJS.Material>>(inputs: T): Omit<T, "faceMaterial"> {
 
         const { faceMaterial, ...safeOptions } = inputs;
         return safeOptions;
@@ -2085,23 +2132,24 @@ export class DrawHelper extends DrawHelperCore {
         backFaceOpacity: number,
         zOffset: number
     ): THREEJS.Group {
-        const backMaterial = this.getOrCreateMaterial(backFaceColour + "-back", backFaceOpacity, zOffset + 0.1, () => {
+        const backMaterial = this.getOrCreateMaterial(backFaceColour + "-back", backFaceOpacity, zOffset + BACK_FACE_DEPTH_OFFSET, () => {
             const mat = new THREEJS.MeshPhysicalMaterial();
             mat.name = this.generateEntityId("backFaceMaterial");
             mat.color = new THREEJS.Color(backFaceColour);
             mat.metalness = MATERIAL_DEFAULTS.METALNESS.SURFACE;
             mat.roughness = MATERIAL_DEFAULTS.ROUGHNESS.SURFACE;
             mat.opacity = backFaceOpacity;
+            mat.transparent = backFaceOpacity < 1;
             mat.polygonOffset = true;
-            mat.polygonOffsetFactor = zOffset + 0.1;
+            mat.polygonOffsetFactor = zOffset + BACK_FACE_DEPTH_OFFSET;
             return mat;
         });
 
         const backFaceMeshData = this.prepareBackFaceMeshData(meshDataConverted);
 
         const geometry = new THREEJS.BufferGeometry();
-        geometry.setAttribute("position", new THREEJS.BufferAttribute(backFaceMeshData.positions, 3));
-        geometry.setAttribute("normal", new THREEJS.BufferAttribute(backFaceMeshData.normals, 3));
+        geometry.setAttribute("position", new THREEJS.BufferAttribute(backFaceMeshData.positions, POSITION_ITEM_SIZE));
+        geometry.setAttribute("normal", new THREEJS.BufferAttribute(backFaceMeshData.normals, NORMAL_ITEM_SIZE));
         if (backFaceMeshData.uvs) {
             geometry.setAttribute("uv", new THREEJS.BufferAttribute(backFaceMeshData.uvs, 2));
         }
@@ -2152,7 +2200,7 @@ export class DrawHelper extends DrawHelperCore {
                 return;
             }
 
-            const segments = pointCount > 1000 ? 1 : 6;
+            const segments = pointCount > MANY_POINTS ? 1 : POINT_SPHERE_SEGMENTS;
             const geom = new THREEJS.SphereGeometry(size / 2, segments, segments);
 
             const instancedMesh = new THREEJS.InstancedMesh(geom, ms.material, pointCount);

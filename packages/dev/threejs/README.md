@@ -31,6 +31,19 @@ npx @bitbybit-dev/create-app my-cloud-project --type cloud
 
 Choose from 5 backend templates: Hono + SDK, Hono + REST, Node.js + SDK, Node.js + REST, or .NET + REST. Each includes ready-to-run examples with model generation, batch operations, and [CAD pipelines](https://learn.bitbybit.dev/api/sdk/typescript/pipelines). [Learn more](https://learn.bitbybit.dev/api/cloud-api).
 
+## Clocks and Other Things That Move
+
+Bitbybit runs no frame loop of its own. Everything that moves by itself, such as `time.clock`, a drawn live value or a function given to `time.registerRenderFunction`, waits in `context.renderLoopBag` for your app to call it on every frame, with the milliseconds since the frame before. Set this up once, after `bitbybit.init`, or clocks stand still:
+
+```typescript
+let before = performance.now();
+renderer.setAnimationLoop(now => {
+    bitbybit.context.renderLoopBag.forEach(update => { update(now - before); });
+    before = now;
+    renderer.render(scene, camera);
+});
+```
+
 ## Use It With an AI Agent
 
 An agent that does not know an API invents plausible names for it, and Bitbybit has more functions across its three CAD kernels than any model holds in memory. The free **[Bitbybit CAD MCP](https://learn.bitbybit.dev/learn/using-ai-with-bitbybit/mcp/bitbybit-mcp)** server removes the guesswork: your agent looks up the exact signature, parameter defaults, return type and examples for the version of `@bitbybit-dev/threejs` your project has installed, and writes code that compiles the first time.

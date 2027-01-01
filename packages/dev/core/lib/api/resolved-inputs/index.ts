@@ -5,8 +5,9 @@ import * as Inputs from "../inputs";
 export type { JSCAD } from "@bitbybit-dev/jscad/lib/api/resolved-inputs";
 export type { Manifold } from "@bitbybit-dev/manifold/lib/api/resolved-inputs";
 export type { IFC } from "@bitbybit-dev/ifc/lib/api/resolved-inputs";
+export type { Simulation } from "@bitbybit-dev/simulation/lib/api/resolved-inputs";
 export type { OCCT } from "@bitbybit-dev/occt/lib/api/resolved-inputs";
-export type { Color, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Point, Polyline, Recipes, Text, Transforms, Vector } from "@bitbybit-dev/base/lib/api/resolved-inputs";
+export type { Color, Constraints, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Nurbs, Point, Polyline, Recipes, Subd, Text, Transforms, Vector } from "@bitbybit-dev/base/lib/api/resolved-inputs";
 
 /**
  * The Asset inputs DTOs as their defaults leave them: every property with a default is present,
@@ -86,7 +87,9 @@ export namespace Tag {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Time {
+    export type ClockDto = WithDefaults<Inputs.Time.ClockDto, "loops" | "speed" | "playing">;
     export type PostFromIframe = Inputs.Time.PostFromIframe;
+    export type VariableDto<T> = Inputs.Time.VariableDto<T>;
 }
 
 /**

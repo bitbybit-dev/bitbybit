@@ -4,6 +4,7 @@ import { BabylonJSScene } from "../../inputs/babylon-scene-helper-inputs";
 import { BabylonCamera } from "../../inputs/babylon-camera-inputs";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { FARTHEST_CAMERA_PER_SIZE, HARDWARE_SCALING, LEAST_WHEEL_PRECISION, LIGHT_HEIGHT_PER_SIZE, LIGHT_OFFSET_PER_SIZE, NEAREST_CAMERA_PER_SIZE, VIEW_DEPTH_PER_SIZE } from "./scene-helper.constants";
 
 /**
  * Helper function to initialize a basic BabylonJS scene with lights, shadows, and optional ground plane.
@@ -47,15 +48,15 @@ export function initBabylonJS(inputs?: BabylonJSScene.InitBabylonJSDto): InitBab
         preserveDrawingBuffer: true,
         stencil: true,
     });
-    engine.setHardwareScalingLevel(0.5);
+    engine.setHardwareScalingLevel(HARDWARE_SCALING);
     const scene = new BABYLON.Scene(engine);
     scene.metadata = { shadowGenerators: [] };
     
     const bgColor = BABYLON.Color3.FromHexString(config.backgroundColor);
     scene.clearColor = new BABYLON.Color4(bgColor.r, bgColor.g, bgColor.b, 1);
 
-    const lightHeight = config.sceneSize * 0.75;
-    const lightOffset = config.sceneSize * 0.5;
+    const lightHeight = config.sceneSize * LIGHT_HEIGHT_PER_SIZE;
+    const lightOffset = config.sceneSize * LIGHT_OFFSET_PER_SIZE;
 
     const hemisphericLight = new BABYLON.HemisphericLight(
         "hemisphericLight",
@@ -115,11 +116,11 @@ export function initBabylonJS(inputs?: BabylonJSScene.InitBabylonJSDto): InitBab
         
         const userProvidedCameraOptions = config.arcRotateCameraOptions !== undefined;
         const effectiveRadius = userProvidedCameraOptions ? camOpts.radius : config.sceneSize * Math.sqrt(2);
-        const effectiveLowerRadiusLimit = userProvidedCameraOptions && camOpts.lowerRadiusLimit !== undefined ? camOpts.lowerRadiusLimit : config.sceneSize * 0.1;
-        const effectiveUpperRadiusLimit = userProvidedCameraOptions && camOpts.upperRadiusLimit !== undefined ? camOpts.upperRadiusLimit : config.sceneSize * 10;
+        const effectiveLowerRadiusLimit = userProvidedCameraOptions && camOpts.lowerRadiusLimit !== undefined ? camOpts.lowerRadiusLimit : config.sceneSize * NEAREST_CAMERA_PER_SIZE;
+        const effectiveUpperRadiusLimit = userProvidedCameraOptions && camOpts.upperRadiusLimit !== undefined ? camOpts.upperRadiusLimit : config.sceneSize * FARTHEST_CAMERA_PER_SIZE;
         const effectivePanningSensibility = userProvidedCameraOptions ? camOpts.panningSensibility : camOpts.panningSensibility / sizeRatio;
-        const effectiveWheelPrecision = userProvidedCameraOptions ? camOpts.wheelPrecision : Math.max(0.1, camOpts.wheelPrecision / sizeRatio);
-        const effectiveMaxZ = config.arcRotateCameraOptions?.maxZ !== undefined ? camOpts.maxZ : config.sceneSize * 50;
+        const effectiveWheelPrecision = userProvidedCameraOptions ? camOpts.wheelPrecision : Math.max(LEAST_WHEEL_PRECISION, camOpts.wheelPrecision / sizeRatio);
+        const effectiveMaxZ = config.arcRotateCameraOptions?.maxZ !== undefined ? camOpts.maxZ : config.sceneSize * VIEW_DEPTH_PER_SIZE;
         
         const target = new BABYLON.Vector3(camOpts.target[0], camOpts.target[1], camOpts.target[2]);
         const alphaRad = BABYLON.Tools.ToRadians(camOpts.alpha);

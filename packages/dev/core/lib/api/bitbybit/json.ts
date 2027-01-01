@@ -163,7 +163,7 @@ export class JSONBitByBit {
         if (resolved.json instanceof Object) {
             const clonedJson = { ...structuredClone(resolved.json) };
 
-            const callback = (payload: Record<string, unknown>) => {
+            const callback = (payload: Record<string, unknown>): Record<string, unknown> => {
                 payload[resolved.prop] = resolved.value;
                 return payload;
             };
@@ -248,7 +248,7 @@ export class JSONBitByBit {
      * bitbybit.json.previewAndSaveJson({ json: model });
      * ```
      */
-    previewAndSaveJson(inputs: Inputs.JSON.JsonDto) {
+    previewAndSaveJson(inputs: Inputs.JSON.JsonDto): void {
         if (inputs.json) {
             this.context.promptPrintSave({ text: inputs.json, isJson: true, hidden: false });
         }
@@ -267,7 +267,7 @@ export class JSONBitByBit {
      * bitbybit.json.previewJson({ json: model });
      * ```
      */
-    previewJson(inputs: Inputs.JSON.JsonDto) {
+    previewJson(inputs: Inputs.JSON.JsonDto): void {
         if (inputs.json) {
             this.context.promptPrint({ text: inputs.json, isJson: true, hidden: false });
         }

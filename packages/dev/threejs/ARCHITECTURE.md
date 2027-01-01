@@ -41,6 +41,17 @@ black. A state change writes the run into the attribute's array and adds an upda
 the run is uploaded, and the raycaster reads the same array; an instance hides by a matrix scaled
 to zero. A pick names its element from `faceIndex` on a batch and `instanceId` on a group.
 
+## Scene controls
+
+`ThreeJSSceneControlsHost` is the engine half of core's scene controls.
+
+- **The application adds nothing to its loop.** The controls are drawn with the scene, whichever renderer or composer draws
+  it, for the given camera or the headset that wears it. A reflection, a depth pass or an export never holds them.
+- **Ending them leaves the application's own render hooks in place.**
+- **Their colours stay as chosen,** with and without tone mapping.
+- Our objects are left out of raycasts and of `Box3.setFromObject`.
+- **The `boundingBox` of an instanced, skinned or batched mesh stays the application's.** The controls measure for themselves.
+
 ## Tests
 
 `lib/api/bitbybit/draw-recipe-meshes.test.ts` raycasts drawn recipe meshes, through hidden elements

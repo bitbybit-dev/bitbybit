@@ -8,6 +8,8 @@ import { lookMapsKeyOf } from "./draw-look-maps-keys";
 import type { UnwrappedMeshFaces } from "./draw-look-maps-types";
 import { facesOfLooks, mappedFacesOf } from "./look-mesh-faces";
 import type { LookMeshFace } from "./look-mesh-faces-types";
+import type { DesignShapeHandle, IdentifiedPart, LookMeshEdge, PlacingComponent } from "./draw-appearance-types";
+import { CHANNEL_MAX, HEXADECIMAL, HEX_CHANNEL_STARTS, LIGHT_LUMINANCE, LUMINANCE, OPAQUE_HEX_LENGTH, POSITION_SIZE, SEGMENT_SIZE, SHORT_HEX_LENGTH } from "./draw-numbers.constants";
 import { holdsLookUnwraps, lookUnwrapsOf } from "./draw-unwraps";
 import { decalMeshesOf } from "./draw-decals";
 import type { DecalMesh, DecalSpan } from "./draw-decals-types";
@@ -144,23 +146,13 @@ export interface PartPlacement {
  * `unwraps` holds the sets of faces laid flat together, when the mesh was asked for any.
  */
 export interface LookMeshSource {
-    faceList: readonly {
-        faceIndex: number;
-        vertexCoord: ArrayLike<number>;
-        normalCoord: ArrayLike<number>;
-        triIndexes: ArrayLike<number>;
-        uvs?: ArrayLike<number> | undefined;
-        analysisValues?: ArrayLike<number> | undefined;
-    }[];
+    faceList: readonly LookMeshFace[];
     unwraps?: readonly UnwrappedMeshFaces[] | undefined;
 }
 
 /** The edges of a mesh, as `shapeToMesh` returns them. */
 export interface EdgeSource {
-    edgeList: readonly {
-        edgeIndex: number;
-        vertexCoord: readonly (readonly number[] | undefined)[];
-    }[];
+    edgeList: readonly LookMeshEdge[];
 }
 
 /**
@@ -209,24 +201,16 @@ export interface DesignLookOptions {
 }
 
 /** Parts by id and the components that place them; a build without components places each part once, where it was made. */
-export interface PlacementSource {
-    parts: readonly { id: string }[];
-    components?: readonly {
-        path: string;
-        part?: string | undefined;
-        world: readonly number[];
-    }[] | undefined;
+export interface PlacementSource<P extends IdentifiedPart = IdentifiedPart> {
+    parts: readonly P[];
+    components?: readonly PlacingComponent[] | undefined;
 }
-
-const POSITION_SIZE = 3;
 
 const IDENTITY: readonly number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 const EIGHT_DIGIT_COLOR = /^#[0-9a-fA-F]{8}$/;
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-
-const LUMINANCE = [0.2126, 0.7152, 0.0722] as const;
 
 /**
  * The looks the faces of a shape wear, each with the faces that wear it: the base look first, then
@@ -294,7 +278,7 @@ export function baseLookOf(appearance: Models.OCCT.DesignBuiltAppearance, fallba
  */
 export function lookGroupsOfColors(colorGroups: Readonly<Record<string, readonly number[]>>, faces: readonly number[], fallbackColor: string): LookGroup[] {
     const entries = Object.entries(colorGroups).map(([color, indexes]) => EIGHT_DIGIT_COLOR.test(color)
-        ? { indexes: [...indexes], color: color.slice(0, 7), opacity: parseInt(color.slice(7, 9), 16) / 255 }
+        ? { indexes: [...indexes], color: color.slice(0, OPAQUE_HEX_LENGTH), opacity: parseInt(color.slice(OPAQUE_HEX_LENGTH), HEXADECIMAL) / CHANNEL_MAX }
         : { indexes: [...indexes], color });
     return lookGroupsOf({ faces: entries }, faces, fallbackColor);
 }
@@ -330,14 +314,14 @@ export function edgeColorsOf(appearance: Models.OCCT.DesignBuiltAppearance | und
  */
 export function contrastColor(color: string, contrast: number): string {
     if (!HEX_COLOR.test(color)) {
-        throw new Error(`The color ${color} is not a hex color, so no edge color can be derived from it.`);
+        throw new Error(`The color ${color} is not a hex color, so no color that stands out from it can be derived.`);
     }
-    const digits = color.length === 4 ? [...color.slice(1)].map(digit => digit + digit).join("") : color.slice(1, 7);
-    const channels = [0, 2, 4].map(start => parseInt(digits.slice(start, start + 2), 16) / 255);
+    const digits = color.length === SHORT_HEX_LENGTH ? [...color.slice(1)].map(digit => digit + digit).join("") : color.slice(1, OPAQUE_HEX_LENGTH);
+    const channels = HEX_CHANNEL_STARTS.map(start => parseInt(digits.slice(start, start + 2), HEXADECIMAL) / CHANNEL_MAX);
     const amount = Math.min(1, Math.max(0, Number.isFinite(contrast) ? contrast : 0));
     const luminance = channels.reduce((sum, channel, index) => sum + channel * LUMINANCE[index]!, 0);
-    const target = luminance > 0.5 ? 0 : 1;
-    return `#${channels.map(channel => Math.round((channel + (target - channel) * amount) * 255).toString(16).padStart(2, "0")).join("")}`;
+    const target = luminance > LIGHT_LUMINANCE ? 0 : 1;
+    return `#${channels.map(channel => Math.round((channel + (target - channel) * amount) * CHANNEL_MAX).toString(HEXADECIMAL).padStart(2, "0")).join("")}`;
 }
 
 /**
@@ -466,7 +450,7 @@ export function coloredMeshOf(mesh: LookMeshSource, colors: readonly ArrayLike<n
 export function edgeSegmentsOf(mesh: EdgeSource): EdgeSegments {
     const points = mesh.edgeList.map(edge => edge.vertexCoord.filter((point): point is readonly number[] => point !== undefined));
     const count = points.reduce((sum, edge) => sum + Math.max(0, edge.length - 1), 0);
-    const positions = new Float32Array(count * 6);
+    const positions = new Float32Array(count * SEGMENT_SIZE);
     const edgeRanges: EdgeRange[] = [];
     let segment = 0;
     mesh.edgeList.forEach((edge, index) => {
@@ -475,7 +459,7 @@ export function edgeSegmentsOf(mesh: EdgeSource): EdgeSegments {
         for (let i = 1; i < edgePoints.length; i++) {
             const from = edgePoints[i - 1]!;
             const to = edgePoints[i]!;
-            positions.set([from[0] ?? 0, from[1] ?? 0, from[2] ?? 0, to[0] ?? 0, to[1] ?? 0, to[2] ?? 0], segment * 6);
+            positions.set([from[0] ?? 0, from[1] ?? 0, from[2] ?? 0, to[0] ?? 0, to[1] ?? 0, to[2] ?? 0], segment * SEGMENT_SIZE);
             segment++;
         }
         edgeRanges.push({ edge: edge.edgeIndex, start, count: segment - start });
@@ -514,7 +498,7 @@ export function partPlacementsOf(source: PlacementSource): Map<string, PartPlace
 /** A part of a design build as a drawer reads it: its appearance, its shape's handle and its `shapeHash`. */
 export interface DesignDrawnPart {
     appearance?: Models.OCCT.DesignBuiltAppearance | undefined;
-    shape?: { hash?: unknown } | undefined;
+    shape?: DesignShapeHandle | undefined;
     shapeHash?: string | undefined;
 }
 
@@ -548,7 +532,7 @@ export interface KeptDesignMesh<T = DesignMesh> {
  */
 export function meshNumbersOf(mesh: DesignMesh): number {
     const faces = mesh.faceList.reduce((sum, face) => sum + face.vertexCoord.length + face.normalCoord.length + face.triIndexes.length + (face.uvs?.length ?? 0) + (face.analysisValues?.length ?? 0), 0);
-    const edges = mesh.edgeList.reduce((sum, edge) => sum + edge.vertexCoord.length * 3, 0);
+    const edges = mesh.edgeList.reduce((sum, edge) => sum + edge.vertexCoord.length * POSITION_SIZE, 0);
     const isoCurves = (mesh.isoCurveList ?? []).reduce((sum, curve) => sum + curve.length * POSITION_SIZE, 0);
     const unwraps = (mesh.unwraps ?? []).reduce((sum, unwrapped) => unwrapped.uvs.reduce((count, uvs) => count + uvs.length, sum), 0);
     return faces + edges + isoCurves + unwraps;
@@ -576,6 +560,11 @@ export function keptMeshKeyOf(shapeHash: string, meshing: string): string {
     return `${shapeHash}|${meshing}`;
 }
 
+interface WeighedMesh<T> {
+    mesh: T;
+    numbers: number;
+}
+
 /**
  * The meshes a drawer made for design parts, kept across every build it draws, so a part meshed for
  * one drawn build, such as a preview, is not meshed again for another, such as the model. The least
@@ -586,7 +575,7 @@ export class DesignMeshCache<T extends DesignMesh> {
     readonly capacity: number;
     /** The most numbers its meshes hold together. */
     readonly budget: number;
-    private readonly entries = new Map<string, { mesh: T; numbers: number }>();
+    private readonly entries = new Map<string, WeighedMesh<T>>();
     private numbers = 0;
 
     /**
@@ -841,7 +830,7 @@ function meshedAlike(memory: DesignDrawMemory<DesignMesh>, options: DesignPlanOp
  * @param memory - What the drawer remembers of the build drawn last on the same node, if any
  * @returns The plan
  */
-export function designDrawPlanOf<P extends DesignDrawnPart & { id: string }>(build: { parts: readonly P[]; components?: PlacementSource["components"] }, options: DesignPlanOptions, memory: DesignDrawMemory<DesignMesh> | undefined): DesignDrawPlan<P> {
+export function designDrawPlanOf<P extends DesignDrawnPart & IdentifiedPart>(build: PlacementSource<P>, options: DesignPlanOptions, memory: DesignDrawMemory<DesignMesh> | undefined): DesignDrawPlan<P> {
     const placements = partPlacementsOf(build);
     const parts = new Map(build.parts.map(part => [part.id, part]));
     const placed = [...placements.keys()].filter(id => parts.has(id));

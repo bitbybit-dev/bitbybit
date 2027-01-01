@@ -186,6 +186,26 @@ export const targets = [
             "physics",
         ],
     },
+    {
+        namespace: "Draw",
+        dir: "packages/dev/babylonjs/lib/api/inputs/draw",
+        out: "packages/dev/babylonjs/lib/api/inputs/draw-inputs.ts",
+        header: [
+            "/* eslint-disable @typescript-eslint/no-namespace */",
+            "import type * as BABYLON from \"@babylonjs/core\";",
+            "import type { LiveValue } from \"@bitbybit-dev/base\";",
+            "import * as Inputs from \"./index\";",
+            "import { Base } from \"./base-inputs\";",
+            "import { Draw as SharedDraw } from \"@bitbybit-dev/core/lib/api/inputs\";",
+            "import type * as Models from \"@bitbybit-dev/core/lib/api/models\";",
+        ],
+        order: [
+            "drawing",
+            "shapes",
+            "materials",
+            "frames-mechanisms-and-recipes",
+        ],
+    },
 ];
 
 export { fragmentNote };

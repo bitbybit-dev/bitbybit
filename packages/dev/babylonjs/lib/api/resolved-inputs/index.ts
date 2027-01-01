@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-namespace */
 import { WithDefaults } from "@bitbybit-dev/base";
 import * as Inputs from "../inputs";
-export type { Asset, CSV, JSON, JSCAD, Manifold, IFC, OCCT, Tag, Time, Verb, Color, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Point, Polyline, Recipes, Text, Transforms, Vector } from "@bitbybit-dev/core/lib/api/resolved-inputs";
+export type { Asset, CSV, JSON, JSCAD, Manifold, IFC, OCCT, Simulation, Tag, Time, Verb, Color, Constraints, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Nurbs, Point, Polyline, Recipes, Subd, Text, Transforms, Vector } from "@bitbybit-dev/core/lib/api/resolved-inputs";
 
 /**
  * The BabylonCamera inputs DTOs as their defaults leave them: every property with a default is present,
@@ -415,10 +415,12 @@ export namespace Draw {
     export type DrawAnnotationsOptions = WithDefaults<Inputs.Draw.DrawAnnotationsOptions, "annotationColour" | "annotationWidth" | "annotationsFilled">;
     export type DrawAny<E extends Inputs.Draw.Entity = Inputs.Draw.Entity> = Inputs.Draw.DrawAny<E>;
     export type DrawBasicGeometryOptions = WithDefaults<Inputs.Draw.DrawBasicGeometryOptions, "colours" | "colorMapStrategy" | "size" | "opacity" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity" | "arrowSize" | "arrowAngle">;
+    export type DrawCollisionsOptions = WithDefaults<Inputs.Draw.DrawCollisionsOptions, "colorTouching" | "colorNear" | "opacity" | "labelSize" | "drawBodies" | "drawLines" | "drawLabels">;
     export type DrawEdgesOptions = WithDefaults<Inputs.Draw.DrawEdgesOptions, "edgeColour" | "edgeWidth" | "edgeOpacity">;
     export type DrawFrameOptions = WithDefaults<Inputs.Draw.DrawFrameOptions, "size" | "colorX" | "colorY" | "colorZ" | "drawPlane" | "colorPlane" | "lineWidth" | "updatable">;
     export type DrawHatchedSectionOptions = WithDefaults<Inputs.Draw.DrawHatchedSectionOptions, "precision" | "faceColour" | "drawEdges" | "hatchColour" | "hatchWidth">;
     export type DrawManifoldOrCrossSectionOptions = WithDefaults<Inputs.Draw.DrawManifoldOrCrossSectionOptions, "faceOpacity" | "faceColour" | "crossSectionColour" | "crossSectionWidth" | "crossSectionOpacity" | "computeNormals" | "minSharpAngle" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    export type DrawMechanismOptions = WithDefaults<Inputs.Draw.DrawMechanismOptions, "colorLinks" | "colorJoints" | "colorStopped" | "colorX" | "colorY" | "colorZ" | "drawShapes" | "drawJoints" | "drawConnectors" | "updatable">;
     export type DrawMeshingOptions = WithDefaults<Inputs.Draw.DrawMeshingOptions, "precision" | "angularDeflection" | "relativeDeflection" | "forceFaceDeflection" | "allowQualityDecrease">;
     export type DrawNodeOptions = WithDefaults<Inputs.Draw.DrawNodeOptions, "colorX" | "colorY" | "colorZ" | "size">;
     export type DrawOcctDocumentOptions = WithDefaults<Inputs.Draw.DrawOcctDocumentOptions, "upAxis" | "drawEdges" | "drawAnnotations">;

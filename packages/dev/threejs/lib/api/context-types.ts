@@ -1,3 +1,4 @@
+import type { ThreeJSSceneControlsOptions } from "./inputs/threejs-scene-controls-inputs";
 import type * as THREEJS from "three";
 
 /**
@@ -11,3 +12,9 @@ export interface KTX2TextureLoader {
      */
     loadAsync(url: string): Promise<THREEJS.Texture>;
 }
+
+/**
+ * What the visitor looks through: the camera, the element its picture fills, and what turns the camera.
+ * @beta Fields may be added.
+ */
+export type SceneView = Pick<ThreeJSSceneControlsOptions, "camera" | "canvas" | "orbit">;

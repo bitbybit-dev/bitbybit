@@ -4,7 +4,8 @@ import type { Verb, Tag, Time, OCCTW, IFCW, Asset, JSONBitByBit, CSVBitByBit } f
 import type { JSCAD } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldBitByBit } from "@bitbybit-dev/manifold-worker";
 import type { IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
-import type { Color, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Nurbs, Point, Polyline, Recipes, Subd, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
+import type { SimulationService } from "@bitbybit-dev/simulation";
+import type { Color, Constraints, Dates, Engineering, Frame, IoBitByBit, Line, Lists, Logic, MathBitByBit, MeshBitByBit, Nurbs, Point, Polyline, Recipes, Subd, TextBitByBit, Transforms, Vector } from "@bitbybit-dev/base";
 import { createSharedServices } from "@bitbybit-dev/core/lib/api/shared-services";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { Inputs } from "@bitbybit-dev/base";
@@ -20,13 +21,13 @@ import type * as pc from "playcanvas";
 
 /**
  * The whole library behind one object for a PlayCanvas application: `occt`, `jscad` and `manifold`
- * for the CAD kernels, `ifc` for IFC building models, `recipes` for geometry as data, `engineering`
- * for the sizes and outlines of standard parts, `io` for DXF and SVG drawings, `draw` to put
- * anything into the scene, `playcanvas` for the camera, and the plain data helpers `math`,
- * `vector`, `point`, `frame`, `line`, `polyline`, `transforms`, `lists`, `logic`, `json`, `csv`,
- * `text`, `dates`, `color`, `nurbs`, `subd`, `asset`, `tag` and `time`. Call `init` with the
- * application, the scene root and the kernel workers first. These docs' examples call it
- * `bitbybit`.
+ * for the CAD kernels, `ifc` for building models, `recipes` for geometry as data, `engineering`
+ * for standard parts, `io` for DXF and SVG drawings, `draw` to put anything into the scene,
+ * `sceneControls` for controls in it, `simulation` for things that move, `playcanvas` for the
+ * camera, and data helpers `math`, `vector`, `point`, `frame`, `line`, `polyline`,
+ * `transforms`, `lists`, `logic`, `json`, `csv`, `text`, `dates`, `color`, `nurbs`, `subd`,
+ * `constraints`, `asset`, `tag` and `time`. Call `init` with the application, scene root and kernel
+ * workers first. These docs' examples call it `bitbybit`.
  */
 export class BitByBitBase {
 
@@ -87,6 +88,18 @@ export class BitByBitBase {
     public mesh: MeshBitByBit;
     public nurbs: Nurbs;
     public subd: Subd;
+    /**
+     * Flat sketches held by constraints: `constraints.sketch` moves points, lines, circles and arcs
+     * until the relations and sizes you give hold.
+     * @beta Names and inputs may still change.
+     */
+    public constraints: Constraints;
+    /**
+     * Things that move: `simulation.mechanisms` poses linkages, robot arms and humanoids and brings
+     * them to targets in real time.
+     * @beta Names and inputs may still change, and more parts will follow.
+     */
+    public simulation: SimulationService;
     public asset: Asset;
     public color: Color;
 
@@ -127,6 +140,8 @@ export class BitByBitBase {
         this.mesh = shared.mesh;
         this.nurbs = shared.nurbs;
         this.subd = shared.subd;
+        this.constraints = shared.constraints;
+        this.simulation = shared.simulation;
         const drawHelper = new DrawHelper(this.context, this.jscad.text, this.vector, this.jscadWorkerManager, this.manifoldWorkerManager, this.occtWorkerManager);
         this.playcanvas = new PlayCanvas(this.context, drawHelper);
         this.draw = new Draw(drawHelper, this.context, this.tag, shared.look);

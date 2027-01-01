@@ -5,9 +5,10 @@ import { Verb, Tag, Time, OCCTW, Asset, JSONBitByBit, CSVBitByBit, Look } from "
 import { JSCAD, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldBitByBit, ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import { IFCBitByBit, IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
+import { SimulationService } from "@bitbybit-dev/simulation";
 import {
     Vector, Point, Frame, Line, Polyline, IoBitByBit, TextBitByBit, Color, MathBitByBit,
-    Lists, Logic, Transforms, Dates, MeshBitByBit, Nurbs, Subd
+    Lists, Logic, Transforms, Dates, MeshBitByBit, Nurbs, Subd, Constraints
 } from "@bitbybit-dev/base";
 import { Context } from "./context";
 import { Draw } from "./bitbybit/draw";
@@ -61,6 +62,8 @@ describe("BitByBitBase unit tests", () => {
             ["mesh", MeshBitByBit],
             ["nurbs", Nurbs],
             ["subd", Subd],
+            ["constraints", Constraints],
+            ["simulation", SimulationService],
             ["asset", Asset],
             ["color", Color],
         ];

@@ -731,7 +731,7 @@ export class BabylonMeshBuilder {
         }
     }
 
-    private enableShadows(mesh: BABYLON.Mesh) {
+    private enableShadows(mesh: BABYLON.Mesh): void {
         if (this.context.scene.metadata.shadowGenerators) {
             mesh.receiveShadows = true;
             const sgs = this.context.scene.metadata.shadowGenerators as BABYLON.ShadowGenerator[];

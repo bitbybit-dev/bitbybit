@@ -5,6 +5,14 @@ import { type InitBitByBitOptions, type InitKernelsResult, type WorkerInstances,
 export { type InitBitByBitOptions, type InitKernelsResult, type WorkerInstances, type WorkerOptions };
 
 /**
+ * What `initBitByBit` gives back: what happened, the kernels that started and the instance to work with.
+ */
+export interface InitBitByBitResult extends InitKernelsResult {
+    /** The instance you gave, ready to use */
+    bitbybit: BitByBitBase;
+}
+
+/**
  * Initialize BitByBit with PlayCanvas in a single call.
  * This is the recommended way to set up BitByBit for PlayCanvas projects.
  * 
@@ -40,7 +48,7 @@ export async function initBitByBit(
     scene: pc.Entity,
     bitbybit: BitByBitBase,
     options: InitBitByBitOptions
-): Promise<InitKernelsResult & { bitbybit: BitByBitBase }> {
+): Promise<InitBitByBitResult> {
     const workers = getOrCreateWorkers(options);
 
     bitbybit.init(

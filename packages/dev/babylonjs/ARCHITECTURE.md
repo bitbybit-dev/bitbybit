@@ -20,6 +20,9 @@ with the same number of points, coloured the same way (one colour, or a colour p
 else rebuilds it, because its colour texture is laid out per point. `metadata.linesForRenderLengths`
 holds the point counts that check compares.
 
+A greased line that is redrawn gives back the buffers it no longer uses (`greased-line-buffers.ts`). Remove that once
+Babylon.js does so itself.
+
 A line is never drawn thinner than one screen pixel (`line-least-width.ts`). Its width is in model
 units (`edgeWidth / 100`), so on a large model, or far from the camera, a line can be narrower than
 a pixel; the antialiasing then blends it into the background, and a coloured line on a dark scene
@@ -35,6 +38,8 @@ GLSL and WGSL; `line-least-width.test.ts` fails when an engine upgrade renames t
 not serialized: a saved or cloned material leaves it out, because Babylon makes a saved plugin again
 by its class name, which an app reading a `.babylon` file without this package would not know and
 warn about. three.js holds its lines to a pixel too (`LINE_WIDTH_MIN_PX`).
+
+A polyline is drawn as separate segments, each running straight to its corners, also where it ends at its own start.
 
 ## Design builds
 
@@ -77,6 +82,16 @@ would make every mesh of the model unpickable and register each one again as a s
 - `createPbrSkybox` builds the PBR skybox that `scene.createDefaultSkybox` would, without calling it:
   that helper is registered together with the VR and XR experience helpers, which a bundle that only
   views models would otherwise have to ship.
+
+## Scene controls
+
+`BabylonSceneControlsHost` is the engine half of core's scene controls.
+
+- **What the application draws cannot cover them**, while the strokes on a surface still hide behind its objects.
+- **Our meshes must not change what the application measures, shows or exports.** They are no part of the scene's extents,
+  of a glow layer or of a file this package writes.
+- **`clearAllDrawn` and `scene.dispose()` end the controls of the scene.**
+- **Their colours stay as chosen,** also in a scene whose picture is toned afterwards.
 
 ## Tests
 

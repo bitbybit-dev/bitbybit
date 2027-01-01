@@ -1,0 +1,9 @@
+export const SIXTY_HZ_FRAMES_PER_SECOND = 60;
+export const LONGEST_STEP_FRAMES = 6;
+export const MILLISECONDS_PER_SECOND = 1000;
+export const LIGHT_HEIGHT_PER_SIZE = 0.75;
+export const LIGHT_OFFSET_PER_SIZE = 0.5;
+export const SHADOW_REACH_PER_SIZE = 3;
+export const SHADOW_BIAS = { bias: -0.0001, normalBias: 0.01, atWidth: 40 } as const;
+export const NEAREST_CAMERA_PER_SIZE = 0.05;
+export const FARTHEST_CAMERA_PER_SIZE = 10;

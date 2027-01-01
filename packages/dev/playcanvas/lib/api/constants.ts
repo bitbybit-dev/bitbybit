@@ -11,7 +11,7 @@ export {
     LogLevel,
 } from "@bitbybit-dev/core";
 
-import type { MaterialDefaults, GeometryDefaults, DefaultColors, CacheConfig } from "@bitbybit-dev/core";
+import type { MaterialDefaults, GeometryDefaults, DefaultColors, CacheConfig, MechanismLineWidths } from "@bitbybit-dev/core";
 
 /**
  * ThreeJS-specific material property names (uses roughness instead of gloss)
@@ -25,5 +25,15 @@ export const THREEJS_MATERIAL_DEFAULTS = {
         MANIFOLD: 0.7,
     },
 } as const;
+
+export const INDEX_TEXT_RAISE = 0.05;
+export const INDEX_TEXT_SIZE = 0.2;
+
+export const MANY_POINTS = 1000;
+export const MANY_POINTS_SPHERE_BANDS = 4;
+export const POINT_SPHERE_BANDS = 8;
+
+export const RAISED_DEPTH_OFFSET = -1;
+export const MECHANISM_LINE_WIDTHS: MechanismLineWidths = { linkWidth: 1, markWidth: 1, followsLinkLength: false };
 
 export type { MaterialDefaults, GeometryDefaults, DefaultColors, CacheConfig };

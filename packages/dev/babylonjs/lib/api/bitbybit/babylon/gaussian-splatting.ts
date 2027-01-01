@@ -4,6 +4,8 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "../../context";
 import type * as Inputs from "../../inputs";
 
+const NUMBERS_PER_SPLAT = 4;
+
 /**
  * Gaussian splatting scenes, captured real-world environments stored as clouds of soft colored
  * blobs in `.ply` files, loaded into the scene as meshes that can be moved, cloned and shadowed
@@ -19,7 +21,7 @@ export class BabylonGaussianSplatting {
      * Loads a Gaussian splatting `.ply` file from a URL into the scene as a mesh that casts and
      * receives shadows; nothing is loaded without a URL.
      * @param inputs - The URL of the file
-     * @returns The splatting mesh
+     * @returns The splatting mesh, or undefined when there is no URL
      * @group create
      * @shortname gaussian splatting mesh
      * @disposableOutput true
@@ -29,18 +31,8 @@ export class BabylonGaussianSplatting {
      * ```
      */
     async create(inputs: Inputs.BabylonGaussianSplatting.CreateGaussianSplattingMeshDto): Promise<BABYLON.GaussianSplattingMesh> {
-        if (inputs.url) {
-            const gs = BABYLON.SceneLoader.ImportMeshAsync(null, inputs.url, undefined, this.context.scene, undefined, ".ply").then((result) => {
-                const gaussianSplattingMesh = result.meshes[0] as BABYLON.GaussianSplattingMesh;
-                gaussianSplattingMesh.name = uniqueName("gaussian-splatting");
-                this.enableShadows(gaussianSplattingMesh);
-                return gaussianSplattingMesh;
-            });
-            return gs;
-        }
-        else {
-            return undefined as unknown as BABYLON.GaussianSplattingMesh;
-        }
+        const loaded = inputs.url ? await this.load(inputs.url) : undefined;
+        return loaded!;
     }
 
     /**
@@ -81,13 +73,21 @@ export class BabylonGaussianSplatting {
         if (!data) {
             return points;
         }
-        for (let i = 0; i + 2 < data.length; i += 4) {
+        for (let i = 0; i + 2 < data.length; i += NUMBERS_PER_SPLAT) {
             points.push([data[i]!, data[i + 1]!, data[i + 2]!]);
         }
         return points;
     }
 
-    private enableShadows(mesh: BABYLON.Mesh) {
+    private async load(url: string): Promise<BABYLON.GaussianSplattingMesh> {
+        const result = await BABYLON.SceneLoader.ImportMeshAsync(null, url, undefined, this.context.scene, undefined, ".ply");
+        const mesh = result.meshes[0] as BABYLON.GaussianSplattingMesh;
+        mesh.name = uniqueName("gaussian-splatting");
+        this.enableShadows(mesh);
+        return mesh;
+    }
+
+    private enableShadows(mesh: BABYLON.Mesh): void {
         if (this.context.scene.metadata.shadowGenerators) {
             mesh.receiveShadows = true;
             const sgs = this.context.scene.metadata.shadowGenerators as BABYLON.ShadowGenerator[];

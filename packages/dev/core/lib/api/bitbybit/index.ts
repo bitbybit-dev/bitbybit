@@ -8,4 +8,5 @@ export * from "./json";
 export * from "./look";
 export * from "./look-types";
 export * from "./tag";
+export * from "./tag-types";
 export * from "./time";

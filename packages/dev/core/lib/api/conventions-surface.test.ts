@@ -15,7 +15,7 @@ const NAMES_AN_UP_AXIS_OR_A_HAND = ["upAxis", "adjustYtoZ", "adjustZtoY", "fromR
 const TURN_SENSE_IN_A_FLAT_PLANE = ["jscad.path.appendArc"];
 
 const PACKAGES = resolve(process.cwd(), "..");
-const SCANNED = ["base", "occt", "jscad", "manifold", "core", "babylonjs", "threejs", "playcanvas"];
+const SCANNED = ["base", "occt", "jscad", "manifold", "simulation", "core", "babylonjs", "threejs", "playcanvas"];
 const ROOTS: OperationRoot[] = [
     { prefix: "occt.", file: "occt/lib/occ-service.ts", className: "OCCTService", operations: Object.keys(occtDtoRegistry) },
     { prefix: "jscad.", file: "jscad/lib/api/jscad-service.ts", className: "Jscad", operations: Object.keys(jscadDtoRegistry) },
@@ -174,6 +174,7 @@ describe("the operations a conventions level changes", () => {
         ["reached through a service taken apart first", "const { io } = bitbybit.occt;\nawait io.saveShapeSTEP({ shape });", ["occt.io."]],
         ["reached through an alias", "const wires = bitbybit.occt.shapes.wire;\nconst coil = await wires.createHelixWire({ radius: 1, pitch: 1, height: 3 });", ["occt.shapes.wire.createHelixWire"]],
         ["named in an application's own entry", "await bitbybit.myApp.labels.create(options);", ["myApp.labels."]],
+        ["whose name is an ordinary word, reached through a service taken apart first", "const { part } = bitbybit.simulation.cells;\nconst block = part({ name: \"block\" });", ["simulation.cells.part"]],
         ["that only loads an SVG drawing", "const drawing = await bitbybit.occt.svg.loadSVG({ svg, keepOrigin: true });", ["occt.svg."]],
     ])("should find an operation %s", (_name, code, expected) => {
         // Act
@@ -181,6 +182,14 @@ describe("the operations a conventions level changes", () => {
 
         // Assert
         expect(mentions).toEqual(expected);
+    });
+
+    it("should not take ordinary words in the code for operations of the same name", () => {
+        // Act
+        const mentions = conventionSensitiveMentions("const part = bitbybit.occt.shapes.solid.createBox(size); // a table for the tools, the robots and the program\nconst cells = [part];");
+
+        // Assert
+        expect(mentions).toEqual([]);
     });
 
     it("should not take a longer name that holds a listed one for it", () => {

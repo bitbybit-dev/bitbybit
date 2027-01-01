@@ -2,6 +2,10 @@ import * as Inputs from "../inputs";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../resolved-inputs";
 
+interface Printable {
+    toString(): string;
+}
+
 /**
  * Reading and writing CSV, the plain-text table format with one row per line and a separator
  * between cells. The parsers split on `rowSeparator` and `columnSeparator`, honor double-quoted
@@ -446,7 +450,7 @@ export class CSVBitByBit {
     private escapeCsvCell(cell: unknown, separator: string): string {
         let cellStr = "";
         if (cell !== undefined && cell !== null) {
-            const printable: { toString(): string } = cell;
+            const printable: Printable = cell;
             cellStr = String(printable);
         }
         if (cellStr.includes(separator) || cellStr.includes("\"") || cellStr.includes("\n") || cellStr.includes("\r")) {

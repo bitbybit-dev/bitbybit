@@ -1,6 +1,6 @@
 import { ContextBase } from "@bitbybit-dev/core";
 import type * as THREEJS from "three";
-import type { KTX2TextureLoader } from "./context-types";
+import type { KTX2TextureLoader, SceneView } from "./context-types";
 
 export class Context extends ContextBase {
     scene!: THREEJS.Scene;
@@ -16,4 +16,14 @@ export class Context extends ContextBase {
      * ```
      */
     ktx2Loader?: KTX2TextureLoader | undefined;
+    /**
+     * What the visitor looks through. With it, a drawn live mechanism such as a robot has handles in
+     * the scene that people can pull; without it, it has none. Set it before you draw the mechanism.
+     * @example
+     * ```ts
+     * bitbybit.context.view = { camera, canvas: renderer.domElement, orbit };
+     * ```
+     * @beta
+     */
+    view?: SceneView | undefined;
 }

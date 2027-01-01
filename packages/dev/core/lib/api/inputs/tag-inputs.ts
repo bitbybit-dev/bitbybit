@@ -67,7 +67,7 @@ export namespace Tag {
      */
     export class TagDto {
 
-        constructor(text?: string, position?: Base.Point3, colour?: string, size?: number, adaptDepth?: boolean, needsUpdate?: boolean, id?: string) {
+        constructor(text?: string, position?: Base.Point3, colour?: string, size?: number, adaptDepth?: boolean, needsUpdate?: boolean, id?: string, background?: string) {
             if (text !== undefined) { this.text = text; }
             if (position !== undefined) { this.position = position; }
             if (colour !== undefined) { this.colour = colour; }
@@ -75,6 +75,7 @@ export namespace Tag {
             if (adaptDepth !== undefined) { this.adaptDepth = adaptDepth; }
             if (needsUpdate !== undefined) { this.needsUpdate = needsUpdate; }
             if (id !== undefined) { this.id = id; }
+            if (background !== undefined) { this.background = background; }
         }
 
         /**
@@ -115,6 +116,13 @@ export namespace Tag {
          * @optional true
          */
         id?: string | undefined;
+        /**
+         * Hex color of a small plate behind the text, which keeps it readable over anything. Left out,
+         * the text stands alone.
+         * @default undefined
+         * @optional true
+         */
+        background?: string | undefined;
     }
 }
 

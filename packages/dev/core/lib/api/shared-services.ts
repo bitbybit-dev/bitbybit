@@ -4,6 +4,7 @@ import { JSCAD, JSCADWorkerManager } from "@bitbybit-dev/jscad-worker";
 import { ManifoldBitByBit, ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import { IFCWorkerManager } from "@bitbybit-dev/ifc-worker";
 import { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
+import { SimulationService } from "@bitbybit-dev/simulation";
 import type { ContextBase } from "./context";
 import type { SharedServices } from "./shared-services-types";
 import { Tag } from "./bitbybit/tag";
@@ -28,6 +29,7 @@ export function createSharedServices(context: ContextBase): SharedServices {
     const jscadWorkerManager = new JSCADWorkerManager();
     const manifoldWorkerManager = new ManifoldWorkerManager();
     const occtWorkerManager = new OCCTWorkerManager();
+    [occtWorkerManager, manifoldWorkerManager].forEach(({ answered }) => { context.live.letsGoOf(answered); });
     const jscad = new JSCAD(jscadWorkerManager);
     const manifold = new ManifoldBitByBit(manifoldWorkerManager);
     const ifcWorkerManager = new IFCWorkerManager();
@@ -68,6 +70,8 @@ export function createSharedServices(context: ContextBase): SharedServices {
         mesh: base.mesh,
         nurbs: base.nurbs,
         subd: base.subd,
+        constraints: base.constraints,
+        simulation: new SimulationService({ made: live => context.live.disposesOf(live), settings: () => base.settings, files: context.meshFiles, engine: () => context.loadPhysicsEngine() }),
         setSettings,
         setConventions,
     };

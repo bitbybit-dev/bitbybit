@@ -1,8 +1,13 @@
-import { isRecord } from "@bitbybit-dev/base";
+import { isFiniteNumber, isRecord } from "@bitbybit-dev/base";
 import type * as Inputs from "./inputs";
 import type * as Models from "./models";
-import { isFrameShaped, pointToWorld, squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
+import { isFrameShaped } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import type { ShapeWithAppearance } from "./draw-appearance";
+import { MATRIX_SIZE, POSITION_SIZE } from "./draw-numbers.constants";
+import { nearLabels } from "./draw-collisions";
+import type { CollisionLabelStyle } from "./draw-collisions-types";
+import { frameLines, isCollisionReport, isMechanismPose, linkMatrixOf, poseToDraw, reportToDraw } from "./draw-markers";
+import type { FrameMarkerLines, FrameMarkerStyle } from "./draw-markers-types";
 import type { DrawableSheetPart } from "./draw-sheet-types";
 import { isDrawableSheetPart } from "./draw-sheet";
 import { isLookDecals, isLookMapping, isLookMaps, isLookUvPatches } from "./draw-look-maps-checks";
@@ -16,25 +21,6 @@ export interface DrawOptionsBase {
     opacity?: number | undefined;
     colours?: string | string[] | undefined;
     size?: number | undefined;
-}
-
-/**
- * How a frame is drawn: the length of its axes and their colors, and whether the small grid in its
- * plane is drawn and in which color.
- */
-export interface FrameMarkerStyle {
-    size: number;
-    colorX: string;
-    colorY: string;
-    colorZ: string;
-    drawPlane: boolean;
-    colorPlane: string;
-}
-
-/** The lines a list of frames is drawn with, and one color per line in the same order. */
-export interface FrameMarkerLines {
-    polylines: Inputs.Base.Polyline3[];
-    colours: string[];
 }
 
 /** Which of the two draw entry points can resolve a kind. */
@@ -88,6 +74,8 @@ export class DrawCore {
             { kind: "jscadPath", phase: "sync", matches: (e) => this.detectJscadPath(e) },
             { kind: "polyline", phase: "sync", matches: (e) => this.detectPolyline(e) },
             { kind: "frame", phase: "sync", matches: (e) => this.detectFrame(e) },
+            { kind: "mechanismPose", phase: "sync", matches: (e) => this.detectMechanismPose(e) },
+            { kind: "collisionReport", phase: "sync", matches: (e) => this.detectCollisionReport(e) },
             { kind: "node", phase: "sync", matches: (e) => this.detectNode(e) },
             { kind: "verbCurve", phase: "sync", matches: (e) => this.detectVerbCurve(e) },
             { kind: "verbSurface", phase: "sync", matches: (e) => this.detectVerbSurface(e) },
@@ -117,7 +105,7 @@ export class DrawCore {
     }
 
     detectPoint(entity: unknown): entity is Inputs.Base.Point3 {
-        return (Array.isArray(entity) && entity.length === 3 && this.checkIfElementsInArrayAreNumbers(entity));
+        return (Array.isArray(entity) && entity.length === POSITION_SIZE && this.checkIfElementsInArrayAreNumbers(entity));
     }
 
     detectPoints(entity: unknown): entity is Inputs.Base.Point3[] {
@@ -136,12 +124,23 @@ export class DrawCore {
         return !!(obj["start"] && obj["end"] && Array.isArray(obj["start"]) && Array.isArray(obj["end"])) || 
                (Array.isArray(entity) && entity.length === 2 && 
                 Array.isArray(entity[0]) && Array.isArray(entity[1]) && 
-                this.checkIfElementsInArrayAreNumbers(entity[0]) && entity[0].length === 3 && 
-                this.checkIfElementsInArrayAreNumbers(entity[1]) && entity[1].length === 3);
+                this.checkIfElementsInArrayAreNumbers(entity[0]) && entity[0].length === POSITION_SIZE && 
+                this.checkIfElementsInArrayAreNumbers(entity[1]) && entity[1].length === POSITION_SIZE);
     }
 
     detectLines(entity: unknown): entity is (Inputs.Base.Line3 | Inputs.Base.Segment3)[] {
         return Array.isArray(entity) && entity.length > 0 && !entity.some(el => !this.detectLine(el));
+    }
+
+    /**
+     * Reads the ends of a line, whichever of its two forms it has: named start and end points, or the
+     * two points of a segment.
+     * @param line - The line or segment to read
+     * @returns The start and the end point
+     * @ignore true
+     */
+    protected endsOfLine(line: Inputs.Base.Line3 | Inputs.Base.Segment3): Inputs.Base.Point3[] {
+        return "start" in line ? [line.start, line.end] : [...line];
     }
 
     /**
@@ -164,7 +163,7 @@ export class DrawCore {
     protected pathToPolylinePoints(path: Inputs.JSCAD.JSCADPath2): Inputs.Base.Point3[] {
         const points = path.points ?? [];
         const m = path.transforms;
-        const transformed = Array.isArray(m) && m.length === 16;
+        const transformed = Array.isArray(m) && m.length === MATRIX_SIZE;
         const drawn: Inputs.Base.Point3[] = points.map(p => transformed
             ? [m[0] * p[0] + m[4] * p[1] + m[12], m[1] * p[0] + m[5] * p[1] + m[13], 0]
             : [p[0], p[1], 0]);
@@ -249,34 +248,54 @@ export class DrawCore {
      * nothing, and a list of only such frames gives no lines at all.
      */
     protected frameMarkerLines(frames: readonly Inputs.Base.Frame[], style: FrameMarkerStyle): FrameMarkerLines {
-        const polylines: Inputs.Base.Polyline3[] = [];
-        const colours: string[] = [];
-        const add = (points: Inputs.Base.Point3[], colour: string): void => {
-            polylines.push({ points });
-            colours.push(colour);
-        };
-        frames.forEach(frame => {
-            const axes = squareFrame(frame.origin, frame.normal, frame.direction);
-            if (typeof axes === "string") {
-                return;
-            }
-            const at = (u: number, v: number, w: number): Inputs.Base.Point3 => pointToWorld(axes, [u, v, w]);
-            const length = style.size;
-            add([at(0, 0, 0), at(length, 0, 0)], style.colorX);
-            add([at(0, 0, 0), at(0, length, 0)], style.colorY);
-            add([at(0, 0, 0), at(0, 0, length)], style.colorZ);
-            if (style.drawPlane) {
-                const half = length / 2;
-                add([at(-half, -half, 0), at(half, -half, 0), at(half, half, 0), at(-half, half, 0), at(-half, -half, 0)], style.colorPlane);
-                [-half / 2, half / 2].forEach(line => {
-                    add([at(line, -half, 0), at(line, half, 0)], style.colorPlane);
-                    add([at(-half, line, 0), at(half, line, 0)], style.colorPlane);
-                });
-                add([at(-half, 0, 0), at(0, 0, 0)], style.colorPlane);
-                add([at(0, -half, 0), at(0, 0, 0)], style.colorPlane);
-            }
-        });
-        return { polylines, colours };
+        return frameLines(frames, style);
+    }
+
+    /**
+     * Whether the entity is a mechanism's pose, as `simulation.mechanisms.pose` returns it.
+     */
+    detectMechanismPose(entity: unknown): entity is Inputs.Simulation.MechanismPose {
+        return isMechanismPose(entity);
+    }
+
+    /**
+     * The mechanism's pose an entity is, or one with nothing to draw for an entity that is none.
+     */
+    protected mechanismPoseOf(entity: unknown): Inputs.Simulation.MechanismPose {
+        return poseToDraw(entity);
+    }
+
+    /**
+     * Whether the entity is what a collision check found, as `simulation.collisions.check` returns it.
+     */
+    detectCollisionReport(entity: unknown): entity is Inputs.Simulation.CollisionReport {
+        return isCollisionReport(entity);
+    }
+
+    /**
+     * What a collision check found, or a report of nothing for an entity that is none.
+     */
+    protected collisionReportOf(entity: unknown): Inputs.Simulation.CollisionReport {
+        return reportToDraw(entity);
+    }
+
+    /**
+     * The labels that stand beside a drawn collision report, one for each pair of bodies, and none for
+     * any other entity.
+     */
+    protected collisionLabelsOf(entity: unknown, styleNow: () => CollisionLabelStyle): Inputs.Tag.TagDto[] {
+        return isCollisionReport(entity) ? nearLabels(entity, styleNow()) : [];
+    }
+
+    /**
+     * The matrix that takes the link an object is fastened to from where it is modelled to where it
+     * stands in the pose.
+     *
+     * @throws InputError when it is given no object or no pose, or the pose has no such link, naming
+     * the ones it has
+     */
+    protected linkMatrix(inputs: Inputs.Simulation.MoveWithLinkDto<unknown>): Inputs.Base.TransformMatrix {
+        return linkMatrixOf(inputs);
     }
 
     /**
@@ -549,7 +568,7 @@ export class DrawCore {
     }
 
     arraysInChildrenArraysAreOfLength3(array: unknown[][]): boolean {
-        return !array.some(el => el.length !== 3);
+        return !array.some(el => el.length !== POSITION_SIZE);
     }
 
     /**
@@ -591,10 +610,6 @@ export class DrawCore {
                value.length > 0 && 
                this.isTagDto(value[0]);
     }
-}
-
-function isFiniteNumber(value: unknown): value is number {
-    return typeof value === "number" && Number.isFinite(value);
 }
 
 function isLookValues(value: Record<string, unknown>): boolean {
@@ -667,16 +682,15 @@ function isAppearance(value: unknown): boolean {
         && (value["uvPatches"] === undefined || isLookUvPatches(value["uvPatches"]));
 }
 
-const TRANSFORM_MATRIX_SIZE = 16;
 
 function isRecipePlacement(value: unknown, meshCount: number): boolean {
     return isRecord(value) && Number.isInteger(value["mesh"]) && (value["mesh"] as number) >= -1 && (value["mesh"] as number) < meshCount
-        && Array.isArray(value["matrix"]) && value["matrix"].length === TRANSFORM_MATRIX_SIZE && value["matrix"].every(isFiniteNumber)
+        && Array.isArray(value["matrix"]) && value["matrix"].length === MATRIX_SIZE && value["matrix"].every(isFiniteNumber)
         && isRecord(value["tag"]) && (value["group"] === undefined || Number.isInteger(value["group"]));
 }
 
 function isPlacedComponent(value: unknown): boolean {
     return isRecord(value) && typeof value["path"] === "string"
         && (value["part"] === undefined || typeof value["part"] === "string")
-        && Array.isArray(value["world"]) && value["world"].length === 16 && value["world"].every(isFiniteNumber);
+        && Array.isArray(value["world"]) && value["world"].length === MATRIX_SIZE && value["world"].every(isFiniteNumber);
 }

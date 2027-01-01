@@ -1,11 +1,14 @@
 import * as THREEJS from "three";
 import type { Look, Tag } from "@bitbybit-dev/core";
-import { DrawCore, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
+import { DrawCore, LiveBodies, LiveDrawings, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
 import * as Inputs from "../inputs";
 import type { Base } from "@bitbybit-dev/core/lib/api/inputs/base-inputs";
 import type { Context } from "../context";
 import type { DrawHelper } from "../draw-helper";
+import { watchObject } from "../live-drawing-scene";
 import { textureOf } from "./draw-textures";
+import { MECHANISM_LINE_WIDTHS } from "../constants";
+import { ThreeJSSceneControls } from "./scene-controls";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../resolved-inputs";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
@@ -18,6 +21,8 @@ import type * as Models from "@bitbybit-dev/core/lib/api/models";
  * know, and gets the one arm that applies through `Inputs.Draw.Drawn`.
  */
 export type DrawnEntity = Inputs.Draw.DrawnAny<THREEJS.Group>;
+
+type StillDrawing = Inputs.Draw.DrawAny<THREEJS.Group> & { options?: Inputs.Draw.DrawOptions | undefined };
 
 /**
  * Drawing anything into the scene: kernel shapes, points, lines, polylines, frames, curves, meshes
@@ -35,12 +40,16 @@ export class Draw extends DrawCore {
         colours: "#ff00ff",
     };
     private defaultFrameOptions = new Inputs.Draw.DrawFrameOptions();
+    private defaultMechanismOptions = new Inputs.Draw.DrawMechanismOptions();
+    private defaultCollisionsOptions = new Inputs.Draw.DrawCollisionsOptions();
 
     /**
      * Looks for shapes: the material presets of the texture library, and shapes dressed in a look so
      * they draw with it.
      */
     public readonly look: Look;
+    private readonly liveDrawings: LiveDrawings<THREEJS.Group>;
+    private readonly liveBodies: LiveBodies<THREEJS.Object3D>;
 
     constructor(
         public readonly drawHelper: DrawHelper,
@@ -50,15 +59,26 @@ export class Draw extends DrawCore {
     ) {
         super();
         this.look = look;
+        this.liveBodies = new LiveBodies(context.live, watchObject);
+        this.liveDrawings = new LiveDrawings({
+            scene: drawHelper.liveScene, tag, live: context.live,
+            kindOf: entity => this.kindOf(entity),
+            draw: ({ entity, kind, options, earlier }) => {
+                const inputs = { entity, options, group: earlier } as StillDrawing;
+                return kind !== undefined && kind in this.syncHandlers() ? this.drawResolved(inputs) : this.drawResolvedAsync(inputs);
+            },
+            labelsOf: (entity, options) => this.collisionLabelsOf(entity, () => resolveDto(Inputs.Draw.DrawCollisionsOptions, options ?? {}) as Resolved.Draw.DrawCollisionsOptions),
+            controlsFor: options => context.view && new ThreeJSSceneControls(context).create({ ...context.view, ...options }),
+        });
     }
 
     /**
-     * Draws any entity the library produces into the scene and gives back the drawn object: kernel
-     * shapes, alone or with their appearance, design builds, points, lines, polylines, frames,
-     * curves, meshes, tags and nodes.
+     * Draws any entity the library produces and gives back the drawn object: kernel shapes, design
+     * builds, points, lines, polylines, frames, curves, meshes, tags and nodes. A live value, as
+     * `time.live` returns it, keeps its drawing up to date by itself.
      *
-     * The options are matched to the entity, with defaults when none are given; pass the previous
-     * result back in the update slot to redraw in place.
+     * The options are matched to the entity; pass the previous result back in the update slot to
+     * redraw in place.
      * @param inputs - The entity to draw, the optional drawing options and the previous result when updating
      * @returns What drawing the entity produces: a scene object for geometry, the tag or tags for a tag, an axis triad for a node; undefined for an empty list
      * @example
@@ -71,18 +91,24 @@ export class Draw extends DrawCore {
     async drawAnyAsync<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<THREEJS.Group, E>,
     ): Promise<Inputs.Draw.Drawn<E, THREEJS.Group>> {
-        return await this.drawResolvedAsync(inputs) as Inputs.Draw.Drawn<E, THREEJS.Group>;
+        const { entity, options, group: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? await this.liveDrawings.drawAsync({ entity, options, earlier })
+            : await this.drawResolvedAsync(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, THREEJS.Group>;
     }
 
-    private cachedSyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny<THREEJS.Group>) => DrawnEntity> | undefined;
+    private cachedSyncHandlers: Record<string, (inputs: StillDrawing) => DrawnEntity> | undefined;
 
-    private syncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny<THREEJS.Group>) => DrawnEntity> {
+    private syncHandlers(): Record<string, (inputs: StillDrawing) => DrawnEntity> {
         return this.cachedSyncHandlers ??= {
             line: (i) => this.handleLine(i),
             point: (i) => this.handlePoint(i),
             jscadPath: (i) => this.handleJscadPath(i),
             polyline: (i) => this.handlePolyline(i),
             frame: (i) => this.handleFrames(i),
+            mechanismPose: (i) => this.handleMechanismPose(i),
+            collisionReport: (i) => this.handleCollisionReport(i),
             verbCurve: (i) => this.handleVerbCurve(i),
             verbSurface: (i) => this.handleVerbSurface(i),
             jscadPaths: (i) => this.handleJscadPaths(i),
@@ -97,9 +123,9 @@ export class Draw extends DrawCore {
         };
     }
 
-    private cachedAsyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny<THREEJS.Group>, entity: unknown) => Promise<DrawnEntity>> | undefined;
+    private cachedAsyncHandlers: Record<string, (inputs: StillDrawing, entity: unknown) => Promise<DrawnEntity>> | undefined;
 
-    private asyncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny<THREEJS.Group>, entity: unknown) => Promise<DrawnEntity>> {
+    private asyncHandlers(): Record<string, (inputs: StillDrawing, entity: unknown) => Promise<DrawnEntity>> {
         return this.cachedAsyncHandlers ??= {
             jscadMesh: (i, e) => this.detectJscadMesh(e) ? this.handleJscadMesh(i, e) : Promise.resolve(undefined),
             occtShape: (i) => this.handleOcctShape(i),
@@ -132,7 +158,7 @@ export class Draw extends DrawCore {
      * narrower override of `drawAnyAsync` cannot typecheck however correct it is.
      * @ignore true
      */
-    protected async drawResolvedAsync(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<DrawnEntity> {
+    protected async drawResolvedAsync(inputs: StillDrawing): Promise<DrawnEntity> {
         const entity = inputs.entity;
         if (entity === undefined || (Array.isArray(entity) && entity.length === 0)) {
             return Promise.resolve(undefined);
@@ -142,10 +168,12 @@ export class Draw extends DrawCore {
         if (kind) {
             return handlers[kind]!(inputs, entity);
         }
-        return Promise.resolve(this.drawResolved(inputs));
+        const drawn = this.drawResolved(inputs);
+        await this.drawHelper.mechanismShapesArrived(drawn);
+        return drawn;
     }
 
-    private handleDecomposedMeshShape(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleDecomposedMeshShape(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), async (options) => {
             const decomposedMesh = inputs.entity as Inputs.OCCT.DecomposedMeshDto;
             const merged = this.drawHelper.withSurfaceAnalysisRange(this.occtOptions(options), [decomposedMesh]);
@@ -153,7 +181,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleDecomposedMeshes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleDecomposedMeshes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), async (options) => {
             const decomposedMeshes = inputs.entity as Inputs.OCCT.DecomposedMeshDto[];
             const merged = this.drawHelper.withSurfaceAnalysisRange(this.occtOptions(options), decomposedMeshes);
@@ -190,7 +218,20 @@ export class Draw extends DrawCore {
     drawAny<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<THREEJS.Group, E>,
     ): Inputs.Draw.Drawn<E, THREEJS.Group> {
-        return this.drawResolved(inputs) as Inputs.Draw.Drawn<E, THREEJS.Group>;
+        const { entity, options, group: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? this.liveDrawings.draw({ entity, options, earlier })
+            : this.drawResolved(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, THREEJS.Group>;
+    }
+
+    private withoutLiveDrawing(inputs: StillDrawing): StillDrawing {
+        return this.liveDrawings.replace(inputs.group) ? { ...inputs, group: undefined } : inputs;
+    }
+
+    private kindOf(entity: unknown): string | undefined {
+        return this.resolveDrawableKind(entity, "async", kind => kind in this.asyncHandlers())
+            ?? this.resolveDrawableKind(entity, "sync", kind => kind in this.syncHandlers());
     }
 
     /**
@@ -198,7 +239,7 @@ export class Draw extends DrawCore {
      * instead of the public signature, for the reason given on its asynchronous twin.
      * @ignore true
      */
-    protected drawResolved(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): DrawnEntity {
+    protected drawResolved(inputs: StillDrawing): DrawnEntity {
         let result;
         const entity = inputs.entity;
         if (!inputs.group && !(inputs.entity instanceof THREEJS.Group)) {
@@ -246,6 +287,79 @@ export class Draw extends DrawCore {
      */
     optionsFrame(inputs: Inputs.Draw.DrawFrameOptions): Inputs.Draw.DrawFrameOptions {
         return resolveDto(Inputs.Draw.DrawFrameOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for a mechanism's pose: how long and wide its marks are, the colors of its
+     * links, joints and connectors, which of them are drawn and whether the drawing can be moved in
+     * place, with defaults for what is left out.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname mechanism
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const tip = mechanisms.connector({ name: "tip", link: "arm", frame: { origin: [5, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge], connectors: [tip] });
+     * const options = bitbybit.draw.optionsMechanism({ colorLinks: "#7d8fa3", colorJoints: "#f0a020", updatable: true });
+     * const drawn = bitbybit.draw.drawAny({ entity: mechanisms.pose({ mechanism, values: [30] }), options });
+     * ```
+     */
+    optionsMechanism(inputs: Inputs.Draw.DrawMechanismOptions): Inputs.Draw.DrawMechanismOptions {
+        return resolveDto(Inputs.Draw.DrawMechanismOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for what a collision check found: the colors of what touches and of what is
+     * near, and whether the bodies, the lines and the labels are drawn, with defaults for what is left
+     * out.
+     *
+     * Pass the drawn report back in the update slot to show the next one in its place.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname collisions
+     * @beta
+     * @example
+     * ```typescript
+     * const { collisions, mechanisms, robots } = bitbybit.simulation;
+     * const pose = mechanisms.pose({ mechanism: robots.universalRobots({ shapes: true }), values: [0, -90, 160, 0, 0, 0] });
+     * const report = await collisions.check({ poses: [pose], distance: 0.02 });
+     * const options = bitbybit.draw.optionsCollisions({ colorTouching: "#ff1744", opacity: 0.5 });
+     * const drawn = bitbybit.draw.drawAny({ entity: report, options });
+     * ```
+     */
+    optionsCollisions(inputs: Inputs.Draw.DrawCollisionsOptions): Inputs.Draw.DrawCollisionsOptions {
+        return resolveDto(Inputs.Draw.DrawCollisionsOptions, inputs);
+    }
+
+    /**
+     * Moves a drawn object along with one link of a mechanism, as if it were fastened to it.
+     *
+     * Draw the object once, where the link is modelled, then call this for each new pose, or once with a
+     * live pose. The object is moved, not drawn again, in the space of its parent.
+     * @param inputs - The drawn object, the name of the link and the pose
+     * @returns The same object, standing where the link stands
+     * @group mechanism
+     * @shortname move with link
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge] });
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 5, length: 1, height: 1, center: [2.5, 0, 0] });
+     * const body = await bitbybit.draw.drawAnyAsync({ entity: box });
+     * bitbybit.draw.moveWithLink({ body, link: "arm", pose: mechanisms.pose({ mechanism, values: [30] }) });
+     * ```
+     */
+    moveWithLink(inputs: Inputs.Simulation.MoveWithLinkDto<THREEJS.Object3D>): THREEJS.Object3D {
+        const { body, link, pose } = inputs;
+        this.liveBodies.move(body, pose, now => { this.drawHelper.moveWithLink(body, this.linkMatrix({ body, link, pose: now })); });
+        return body;
     }
 
     /**
@@ -558,7 +672,7 @@ export class Draw extends DrawCore {
         return mat;
     }
 
-    private handleJscadMesh(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3): Promise<THREEJS.Group> {
+    private handleJscadMesh(inputs: StillDrawing, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSolidOrPolygonMesh({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -568,7 +682,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.jscadMesh);
     }
 
-    private handleJscadMeshes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]): Promise<THREEJS.Group> {
+    private handleJscadMeshes(inputs: StillDrawing, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSolidOrPolygonMeshes({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -578,7 +692,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.jscadMeshes);
     }
 
-    private handleManifoldShape(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group | undefined> {
+    private handleManifoldShape(inputs: StillDrawing): Promise<THREEJS.Group | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return this.drawHelper.drawManifoldOrCrossSection({
                 ...this.manifoldOptions(options),
@@ -587,7 +701,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleManifoldShapes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleManifoldShapes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return this.drawHelper.drawManifoldsOrCrossSections({
                 ...this.manifoldOptions(options),
@@ -596,37 +710,37 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleManifoldMesh(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group | undefined> {
+    private handleManifoldMesh(inputs: StillDrawing): Promise<THREEJS.Group | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawManifoldMesh(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto, this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.manifold);
     }
 
-    private handleManifoldMeshes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleManifoldMeshes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawManifoldMeshes(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto[], this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.manifold);
     }
 
-    private handleIndexedMesh(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group | undefined> {
+    private handleIndexedMesh(inputs: StillDrawing): Promise<THREEJS.Group | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawIndexedMesh(inputs.entity as Inputs.Base.IndexedMesh, this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.indexedMesh);
     }
 
-    private handleIndexedMeshes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleIndexedMeshes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawIndexedMeshes(inputs.entity as Inputs.Base.IndexedMesh[], this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.indexedMesh);
     }
 
-    private handleRecipeMeshes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleRecipeMeshes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawRecipeMeshesOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawRecipeMeshes(inputs.entity as Inputs.Manifold.RecipeMeshesDto, options as Inputs.Draw.DrawRecipeMeshesOptions));
         }, Inputs.Draw.drawingTypes.recipeMeshes);
     }
 
-    private handleOcctShape(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleOcctShape(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawShape({
                 ...this.occtOptions(options),
@@ -635,7 +749,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleOcctShapes(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleOcctShapes(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawShapes({
                 ...this.occtOptions(options),
@@ -644,7 +758,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleShapeWithAppearance(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleShapeWithAppearance(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             if (isSheetDrawOptions(options) && this.detectSheetPart(inputs.entity)) {
                 return this.drawHelper.drawSheetPart(inputs.entity, sheetDrawOptionsOf(this.occtOptions(options), options, Inputs.Draw));
@@ -653,7 +767,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleShapesWithAppearance(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleShapesWithAppearance(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             const entities = asShapesWithAppearance(inputs.entity as (Inputs.OCCT.TopoDSShapePointer | Inputs.Draw.ShapeWithAppearance)[]);
             if (isSheetDrawOptions(options) && entities.some(entity => this.detectSheetPart(entity))) {
@@ -663,30 +777,23 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleDesignBuild(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Promise<THREEJS.Group> {
+    private handleDesignBuild(inputs: StillDrawing): Promise<THREEJS.Group> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawDesignBuild(inputs.entity as Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSection<Inputs.OCCT.TopoDSShapePointer>, this.occtOptions(options), inputs.group);
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleLine(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleLine(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
-            const line = inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3;
-            const pts: Inputs.Base.Point3[] = [];
-            if (line && "start" in line) {
-                pts.push((line).start, (line).end);
-            } else {
-                pts.push(...line);
-            }
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
                 polylinesMesh: inputs.group,
-                polylines: [{ points: pts }],
+                polylines: [{ points: this.endsOfLine(inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3) }],
             });
         }, Inputs.Draw.drawingTypes.line);
     }
 
-    private handlePoint(inputs: Inputs.Draw.DrawAny<THREEJS.Group>) {
+    private handlePoint(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawPoint({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -696,18 +803,18 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.point);
     }
 
-    private handleJscadPath(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleJscadPath(inputs: StillDrawing): THREEJS.Group {
         const points = this.pathToPolylinePoints(inputs.entity as Inputs.JSCAD.JSCADPath2);
         return this.handlePolyline({ ...inputs, entity: { points } }, Inputs.Draw.drawingTypes.jscadPath);
     }
 
-    private handleJscadPaths(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleJscadPaths(inputs: StillDrawing): THREEJS.Group {
         const paths = inputs.entity as Inputs.JSCAD.JSCADPath2[];
         const polylines = paths.map(path => ({ points: this.pathToPolylinePoints(path) }));
         return this.handlePolylines({ ...inputs, entity: polylines }, Inputs.Draw.drawingTypes.jscadPaths);
     }
 
-    private handlePolyline(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, type = Inputs.Draw.drawingTypes.polyline): THREEJS.Group {
+    private handlePolyline(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polyline): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawPolylineClose({
                 ...options,
@@ -717,7 +824,7 @@ export class Draw extends DrawCore {
         }, type);
     }
 
-    private handleVerbCurve(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleVerbCurve(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawCurve({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -727,7 +834,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbCurve);
     }
 
-    private handleVerbSurface(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleVerbSurface(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSurface({
                 ...this.basicOptions(options),
@@ -737,7 +844,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbSurface);
     }
 
-    private handleFrames(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group | undefined {
+    private handleFrames(inputs: StillDrawing): THREEJS.Group | undefined {
         let options: Inputs.Draw.DrawOptions = inputs.options ? inputs.options : this.defaultFrameOptions;
         if (!inputs.options && inputs.group && inputs.group.userData["options"]) {
             options = inputs.group.userData["options"];
@@ -771,7 +878,25 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handlePolylines(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, type = Inputs.Draw.drawingTypes.polylines): THREEJS.Group {
+    private handleMechanismPose(inputs: StillDrawing): THREEJS.Group | undefined {
+        const options: Inputs.Draw.DrawOptions = inputs.options ?? inputs.group?.userData["options"] ?? this.defaultMechanismOptions;
+        const style = resolveDto(Inputs.Draw.DrawMechanismOptions, options) as Resolved.Draw.DrawMechanismOptions;
+        return this.drawHelper.drawMechanism({
+            pose: this.mechanismPoseOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.group,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.mechanismPose, options, drawn); },
+        });
+    }
+
+    private handleCollisionReport(inputs: StillDrawing): THREEJS.Group | undefined {
+        const options: Inputs.Draw.DrawOptions = inputs.options ?? inputs.group?.userData["options"] ?? this.defaultCollisionsOptions;
+        const style = resolveDto(Inputs.Draw.DrawCollisionsOptions, options) as Resolved.Draw.DrawCollisionsOptions;
+        return this.drawHelper.drawCollisions({
+            report: this.collisionReportOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.group,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.collisionReport, { ...options, updatable: true }, drawn); },
+        });
+    }
+
+    private handlePolylines(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polylines): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -781,28 +906,17 @@ export class Draw extends DrawCore {
         }, type);
     }
 
-    private handleLines(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleLines(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
-            const lines = inputs.entity as Inputs.Base.Line3[] | Inputs.Base.Segment3[];
-            const pts: Inputs.Base.Point3[][] = [];
-            if (lines && lines[0] && "start" in lines[0]) {
-                (lines as Inputs.Base.Line3[]).forEach(e => {
-                    pts.push([e.start, e.end]);
-                });
-            } else {
-                lines.forEach(line => {
-                    pts.push(line as Inputs.Base.Segment3);
-                });
-            }
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
                 polylinesMesh: inputs.group,
-                polylines: pts.map(e => ({ points: [...e] })),
+                polylines: (inputs.entity as (Inputs.Base.Line3 | Inputs.Base.Segment3)[]).map(line => ({ points: this.endsOfLine(line) })),
             });
         }, Inputs.Draw.drawingTypes.lines);
     }
 
-    private handlePoints(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handlePoints(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawPoints({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -812,7 +926,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.points);
     }
 
-    private handleVerbCurves(inputs: Inputs.Draw.DrawAny<THREEJS.Group>) {
+    private handleVerbCurves(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawCurves({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -822,7 +936,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbCurves);
     }
 
-    private handleVerbSurfaces(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): THREEJS.Group {
+    private handleVerbSurfaces(inputs: StillDrawing): THREEJS.Group {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawSurfacesMultiColour({
                 ...this.basicOptions(options),
@@ -832,13 +946,14 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbSurfaces);
     }
 
-    private handleTag(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Inputs.Draw.DrawnTag {
+    private handleTag(inputs: StillDrawing): Inputs.Draw.DrawnTag {
         const options = inputs.options ? inputs.options : {
             updatable: false,
         };
+        const earlier: unknown = inputs.group;
         const result = this.tag.drawTag({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
-            tagVariable: inputs.group as any,
+            tagVariable: earlier as Inputs.Tag.TagDto | undefined,
             tag: inputs.entity as Inputs.Tag.TagDto,
         });
         const drawnTag = result as Inputs.Draw.DrawnTag;
@@ -846,13 +961,14 @@ export class Draw extends DrawCore {
         return drawnTag;
     }
 
-    private handleTags(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): Inputs.Draw.DrawnTags {
+    private handleTags(inputs: StillDrawing): Inputs.Draw.DrawnTags {
         const options = inputs.options ? inputs.options : {
             updatable: false,
         };
+        const earlier: unknown = inputs.group;
         const result = this.tag.drawTags({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
-            tagsVariable: inputs.group as any,
+            tagsVariable: earlier as Inputs.Tag.TagDto[] | undefined,
             tags: inputs.entity as Inputs.Tag.TagDto[],
         });
 
@@ -862,62 +978,9 @@ export class Draw extends DrawCore {
         return drawnTags;
     }
 
-    private updateAny(inputs: Inputs.Draw.DrawAny<THREEJS.Group>): DrawnEntity {
-        let result;
-        if (inputs.group && inputs.group.userData) {
-            const type = inputs.group.userData["type"] as Inputs.Draw.drawingTypes;
-            switch (type) {
-                case Inputs.Draw.drawingTypes.point:
-                    result = this.handlePoint(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.points:
-                    result = this.handlePoints(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.line:
-                    result = this.handleLine(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.lines:
-                    result = this.handleLines(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.polyline:
-                    result = this.handlePolyline(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.polylines:
-                    result = this.handlePolylines(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.frame:
-                case Inputs.Draw.drawingTypes.frames:
-                    result = this.handleFrames(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.jscadPath:
-                    result = this.handleJscadPath(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.jscadPaths:
-                    result = this.handleJscadPaths(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.verbCurve:
-                    result = this.handleVerbCurve(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.verbCurves:
-                    result = this.handleVerbCurves(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.verbSurface:
-                    result = this.handleVerbSurface(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.verbSurfaces:
-                    result = this.handleVerbSurfaces(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.tag:
-                    result = this.handleTag(inputs);
-                    break;
-                case Inputs.Draw.drawingTypes.tags:
-                    result = this.handleTags(inputs);
-                    break;
-                default:
-                    break;
-            }
-        }
-        return result;
+    private updateAny(inputs: StillDrawing): DrawnEntity {
+        const type = inputs.group?.userData?.["type"] as Inputs.Draw.drawingTypes | undefined;
+        return type === undefined ? undefined : this.syncHandlers()[type]?.(inputs);
     }
 
     private basicOptions(options: Inputs.Draw.DrawOptions): Resolved.Draw.DrawBasicGeometryOptions {
@@ -932,14 +995,14 @@ export class Draw extends DrawCore {
         return resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
     }
 
-    private handle(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, defaultOptions: Inputs.Draw.DrawOptions, action: (options: Inputs.Draw.DrawOptions) => THREEJS.Group, type: Inputs.Draw.drawingTypes): THREEJS.Group {
+    private handle(inputs: StillDrawing, defaultOptions: Inputs.Draw.DrawOptions, action: (options: Inputs.Draw.DrawOptions) => THREEJS.Group, type: Inputs.Draw.drawingTypes): THREEJS.Group {
         const options: Inputs.Draw.DrawOptions = inputs.options ?? inputs.group?.userData["options"] ?? defaultOptions;
         const result = action(options);
         this.applyGlobalSettingsAndMetadataAndShadowCasting(type, options, result);
         return result;
     }
 
-    private async handleAsync<T extends THREEJS.Group | undefined>(inputs: Inputs.Draw.DrawAny<THREEJS.Group>, defaultOptions: Inputs.Draw.DrawOptions, action: (options: Inputs.Draw.DrawOptions) => Promise<T>, type: Inputs.Draw.drawingTypes): Promise<T> {
+    private async handleAsync<T extends THREEJS.Group | undefined>(inputs: StillDrawing, defaultOptions: Inputs.Draw.DrawOptions, action: (options: Inputs.Draw.DrawOptions) => Promise<T>, type: Inputs.Draw.drawingTypes): Promise<T> {
         const options: Inputs.Draw.DrawOptions = inputs.options ?? inputs.group?.userData["options"] ?? defaultOptions;
         const result = action(options);
         return result.then(r => {
@@ -948,7 +1011,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: THREEJS.Group | undefined) {
+    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: THREEJS.Group | undefined): void {
         if (result) {
             const typemeta = { type, options };
             result.userData = result.userData ? { ...result.userData, ...typemeta } : typemeta;

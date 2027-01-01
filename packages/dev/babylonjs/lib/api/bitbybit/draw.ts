@@ -4,15 +4,20 @@ import * as BABYLON from "@babylonjs/core";
 import * as Inputs from "../inputs";
 import type { BabylonNode } from "./babylon/node";
 import type { Look, Tag } from "@bitbybit-dev/core";
-import { DrawCore, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
+import { DrawCore, LiveBodies, LiveDrawings, annotationsDrawingOf, annotationsInView, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
 import type { DocumentDrawing, DrawableSheetPart, DrawSheetPieces, HatchedSectionDrawing } from "@bitbybit-dev/core";
 import type { Context } from "../context";
 import { GridMaterial } from "@babylonjs/materials";
 import type { DrawHelper } from "../draw-helper";
+import { watchNode } from "../live-drawing-scene";
 import { freeWithItsLastUser } from "../material-lifetime";
+import { MECHANISM_LINE_WIDTHS } from "../constants";
+import { BabylonSceneControls } from "./scene-controls";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../resolved-inputs";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
+
+type StillDrawing = Inputs.Draw.DrawAny & { options?: Inputs.Draw.DrawOptions | undefined };
 
 /**
  * Drawing anything into the scene: kernel shapes, points, lines, polylines, frames, curves, meshes
@@ -37,11 +42,15 @@ export class Draw extends DrawCore {
         size: 2,
     };
     private defaultFrameOptions = new Inputs.Draw.DrawFrameOptions();
+    private defaultMechanismOptions = new Inputs.Draw.DrawMechanismOptions();
+    private defaultCollisionsOptions = new Inputs.Draw.DrawCollisionsOptions();
     /**
      * Looks for shapes: the material presets of the texture library, and shapes dressed in a look so
      * they draw with it.
      */
     public readonly look: Look;
+    private readonly liveDrawings: LiveDrawings<BABYLON.Mesh>;
+    private readonly liveBodies: LiveBodies<BABYLON.TransformNode>;
 
     constructor(
         /**
@@ -64,6 +73,17 @@ export class Draw extends DrawCore {
     ) {
         super();
         this.look = look;
+        this.liveBodies = new LiveBodies(context.live, watchNode);
+        this.liveDrawings = new LiveDrawings({
+            scene: drawHelper.liveScene, tag, live: context.live,
+            kindOf: entity => this.kindOf(entity),
+            draw: ({ entity, kind, options, earlier }) => {
+                const inputs = { entity, options, babylonMesh: earlier } as StillDrawing;
+                return kind !== undefined && kind in this.syncHandlers() ? this.drawResolved(inputs) : this.drawResolvedAsync(inputs);
+            },
+            labelsOf: (entity, options) => this.collisionLabelsOf(entity, () => resolveDto(Inputs.Draw.DrawCollisionsOptions, options ?? {}) as Resolved.Draw.DrawCollisionsOptions),
+            controlsFor: options => (context.scene.getEngine().getRenderingCanvas() ? new BabylonSceneControls(context).create(options) : undefined),
+        });
     }
 
     /**
@@ -85,12 +105,12 @@ export class Draw extends DrawCore {
     }
 
     /**
-     * Draws any entity the library produces into the scene and gives back the drawn object: kernel
-     * shapes, alone or with their appearance, design builds, points, lines, polylines, frames,
-     * curves, meshes, tags and nodes.
+     * Draws any entity the library produces and gives back the drawn object: kernel shapes, design
+     * builds, points, lines, polylines, frames, curves, meshes, tags and nodes. A live value, as
+     * `time.live` returns it, keeps its drawing up to date by itself.
      *
-     * The options are matched to the entity, with defaults when none are given; pass the previous
-     * result back in the update slot to redraw in place.
+     * The options are matched to the entity; pass the previous result back in the update slot to
+     * redraw in place.
      * @param inputs - The entity to draw, the optional drawing options and the previous result when updating
      * @returns What drawing the entity produces: a scene object for geometry, the tag or tags for a tag, an axis triad for a node; undefined for an empty list
      * @group draw async
@@ -107,7 +127,11 @@ export class Draw extends DrawCore {
     async drawAnyAsync<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<E>,
     ): Promise<Inputs.Draw.Drawn<E, BABYLON.Mesh>> {
-        return await this.drawResolvedAsync(inputs) as Inputs.Draw.Drawn<E, BABYLON.Mesh>;
+        const { entity, options, babylonMesh: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? await this.liveDrawings.drawAsync({ entity, options, earlier })
+            : await this.drawResolvedAsync(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, BABYLON.Mesh>;
     }
 
     /**
@@ -118,7 +142,7 @@ export class Draw extends DrawCore {
      * narrower override of `drawAnyAsync` cannot typecheck however correct it is.
      * @ignore true
      */
-    protected async drawResolvedAsync(inputs: Inputs.Draw.DrawAny): Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>> {
+    protected async drawResolvedAsync(inputs: StillDrawing): Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>> {
         const entity = inputs.entity;
         if (entity === undefined || (Array.isArray(entity) && entity.length === 0)) {
             return Promise.resolve(undefined);
@@ -128,10 +152,12 @@ export class Draw extends DrawCore {
         if (kind) {
             return handlers[kind]!(inputs, entity);
         }
-        return Promise.resolve(this.drawResolved(inputs));
+        const drawn = this.drawResolved(inputs);
+        await this.drawHelper.mechanismShapesArrived(drawn);
+        return drawn;
     }
 
-    private mergedOcctShapeOptions(inputs: Inputs.Draw.DrawAny): Resolved.Draw.DrawOcctShapeOptions {
+    private mergedOcctShapeOptions(inputs: StillDrawing): Resolved.Draw.DrawOcctShapeOptions {
         return this.occtOptions(this.givenOcctOptions(inputs));
     }
 
@@ -143,11 +169,11 @@ export class Draw extends DrawCore {
         return hatchedSectionDrawOptionsOf(this.occtOptions({}), given, Inputs.Draw);
     }
 
-    private givenOrDrawnOptions(inputs: Inputs.Draw.DrawAny, builtIn: Inputs.Draw.DrawOptions): Inputs.Draw.DrawOptions {
+    private givenOrDrawnOptions(inputs: StillDrawing, builtIn: Inputs.Draw.DrawOptions): Inputs.Draw.DrawOptions {
         return inputs.options ?? inputs.babylonMesh?.metadata?.options ?? builtIn;
     }
 
-    private givenOcctOptions(inputs: Inputs.Draw.DrawAny): Inputs.Draw.DrawOptions {
+    private givenOcctOptions(inputs: StillDrawing): Inputs.Draw.DrawOptions {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawOcctShapeOptions | undefined, new Inputs.Draw.DrawOcctShapeOptions(), this.context.drawDefaults?.occt);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -178,7 +204,7 @@ export class Draw extends DrawCore {
         return resolveDto(Inputs.Draw.DrawNodeOptions, options) as Resolved.Draw.DrawNodeOptions;
     }
 
-    private handleDecomposedMeshShape(inputs: Inputs.Draw.DrawAny) {
+    private handleDecomposedMeshShape(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const options = this.mergedOcctShapeOptions(inputs);
         const decomposedMesh = inputs.entity as Inputs.OCCT.DecomposedMeshDto;
         const sized = this.drawHelper.withEdgeWidthSized(this.drawHelper.withSurfaceAnalysisRange(options, [decomposedMesh]), [decomposedMesh]);
@@ -192,7 +218,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private async handleDecomposedMeshes(inputs: Inputs.Draw.DrawAny) {
+    private async handleDecomposedMeshes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const options = this.mergedOcctShapeOptions(inputs);
         const decomposedMeshes = inputs.entity as Inputs.OCCT.DecomposedMeshDto[];
         if (options.drawFaces) {
@@ -210,7 +236,7 @@ export class Draw extends DrawCore {
 
     private decomposedMeshesContainerCounter = 0;
 
-    private updateAny(inputs: Inputs.Draw.DrawAny): Inputs.Draw.DrawnAny<BABYLON.Mesh> {
+    private updateAny(inputs: StillDrawing): Inputs.Draw.DrawnAny<BABYLON.Mesh> {
         let result: Inputs.Draw.DrawnAny<BABYLON.Mesh>;
         if (inputs.babylonMesh && inputs.babylonMesh.metadata) {
 
@@ -237,6 +263,12 @@ export class Draw extends DrawCore {
                 case Inputs.Draw.drawingTypes.frame:
                 case Inputs.Draw.drawingTypes.frames:
                     result = this.handleFrames(inputs);
+                    break;
+                case Inputs.Draw.drawingTypes.mechanismPose:
+                    result = this.handleMechanismPose(inputs);
+                    break;
+                case Inputs.Draw.drawingTypes.collisionReport:
+                    result = this.handleCollisionReport(inputs);
                     break;
                 case Inputs.Draw.drawingTypes.jscadPath:
                     result = this.handleJscadPath(inputs);
@@ -309,18 +341,33 @@ export class Draw extends DrawCore {
     drawAny<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<E>,
     ): Inputs.Draw.Drawn<E, BABYLON.Mesh> {
-        return this.drawResolved(inputs) as Inputs.Draw.Drawn<E, BABYLON.Mesh>;
+        const { entity, options, babylonMesh: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? this.liveDrawings.draw({ entity, options, earlier })
+            : this.drawResolved(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, BABYLON.Mesh>;
     }
 
-    private cachedSyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny) => Inputs.Draw.DrawnAny<BABYLON.Mesh>> | undefined;
+    private withoutLiveDrawing(inputs: StillDrawing): StillDrawing {
+        return this.liveDrawings.replace(inputs.babylonMesh) ? { ...inputs, babylonMesh: undefined } : inputs;
+    }
 
-    private syncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny) => Inputs.Draw.DrawnAny<BABYLON.Mesh>> {
+    private kindOf(entity: unknown): string | undefined {
+        return this.resolveDrawableKind(entity, "async", kind => kind in this.asyncHandlers())
+            ?? this.resolveDrawableKind(entity, "sync", kind => kind in this.syncHandlers());
+    }
+
+    private cachedSyncHandlers: Record<string, (inputs: StillDrawing) => Inputs.Draw.DrawnAny<BABYLON.Mesh>> | undefined;
+
+    private syncHandlers(): Record<string, (inputs: StillDrawing) => Inputs.Draw.DrawnAny<BABYLON.Mesh>> {
         return this.cachedSyncHandlers ??= {
             line: (i) => this.handleLine(i),
             point: (i) => this.handlePoint(i),
             jscadPath: (i) => this.handleJscadPath(i),
             polyline: (i) => this.handlePolyline(i),
             frame: (i) => this.handleFrames(i),
+            mechanismPose: (i) => this.handleMechanismPose(i),
+            collisionReport: (i) => this.handleCollisionReport(i),
             node: (i) => this.handleNode(i),
             verbCurve: (i) => this.handleVerbCurve(i),
             verbSurface: (i) => this.handleVerbSurface(i),
@@ -337,9 +384,9 @@ export class Draw extends DrawCore {
         };
     }
 
-    private cachedAsyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny, entity: unknown) => Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>>> | undefined;
+    private cachedAsyncHandlers: Record<string, (inputs: StillDrawing, entity: unknown) => Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>>> | undefined;
 
-    private asyncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny, entity: unknown) => Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>>> {
+    private asyncHandlers(): Record<string, (inputs: StillDrawing, entity: unknown) => Promise<Inputs.Draw.DrawnAny<BABYLON.Mesh>>> {
         return this.cachedAsyncHandlers ??= {
             jscadMesh: (i, e) => this.detectJscadMesh(e) ? this.handleJscadMesh(i, e) : Promise.resolve(undefined),
             occtShape: (i) => this.handleOcctShape(i),
@@ -390,7 +437,7 @@ export class Draw extends DrawCore {
      * instead of the public signature, for the reason given on its asynchronous twin.
      * @ignore true
      */
-    protected drawResolved(inputs: Inputs.Draw.DrawAny): Inputs.Draw.DrawnAny<BABYLON.Mesh> {
+    protected drawResolved(inputs: StillDrawing): Inputs.Draw.DrawnAny<BABYLON.Mesh> {
         let result: Inputs.Draw.DrawnAny<BABYLON.Mesh>;
         const entity = inputs.entity;
         if (!inputs.babylonMesh && !(entity instanceof BABYLON.Mesh)) {
@@ -499,6 +546,79 @@ export class Draw extends DrawCore {
      */
     optionsFrame(inputs: Inputs.Draw.DrawFrameOptions): Inputs.Draw.DrawFrameOptions {
         return resolveDto(Inputs.Draw.DrawFrameOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for a mechanism's pose: how long and wide its marks are, the colors of its
+     * links, joints and connectors, which of them are drawn and whether the drawing can be moved in
+     * place, with defaults for what is left out.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname mechanism
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const tip = mechanisms.connector({ name: "tip", link: "arm", frame: { origin: [5, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge], connectors: [tip] });
+     * const options = bitbybit.draw.optionsMechanism({ colorLinks: "#7d8fa3", colorJoints: "#f0a020", updatable: true });
+     * const drawn = bitbybit.draw.drawAny({ entity: mechanisms.pose({ mechanism, values: [30] }), options });
+     * ```
+     */
+    optionsMechanism(inputs: Inputs.Draw.DrawMechanismOptions): Inputs.Draw.DrawMechanismOptions {
+        return resolveDto(Inputs.Draw.DrawMechanismOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for what a collision check found: the colors of what touches and of what is
+     * near, and whether the bodies, the lines and the labels are drawn, with defaults for what is left
+     * out.
+     *
+     * Pass the drawn report back in the update slot to show the next one in its place.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname collisions
+     * @beta
+     * @example
+     * ```typescript
+     * const { collisions, mechanisms, robots } = bitbybit.simulation;
+     * const pose = mechanisms.pose({ mechanism: robots.universalRobots({ shapes: true }), values: [0, -90, 160, 0, 0, 0] });
+     * const report = await collisions.check({ poses: [pose], distance: 0.02 });
+     * const options = bitbybit.draw.optionsCollisions({ colorTouching: "#ff1744", opacity: 0.5 });
+     * const drawn = bitbybit.draw.drawAny({ entity: report, options });
+     * ```
+     */
+    optionsCollisions(inputs: Inputs.Draw.DrawCollisionsOptions): Inputs.Draw.DrawCollisionsOptions {
+        return resolveDto(Inputs.Draw.DrawCollisionsOptions, inputs);
+    }
+
+    /**
+     * Moves a drawn object along with one link of a mechanism, as if it were fastened to it.
+     *
+     * Draw the object once, where the link is modelled, then call this for each new pose, or once with a
+     * live pose. The object is moved, not drawn again, in the space of its parent.
+     * @param inputs - The drawn object, the name of the link and the pose
+     * @returns The same object, standing where the link stands
+     * @group mechanism
+     * @shortname move with link
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge] });
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 5, length: 1, height: 1, center: [2.5, 0, 0] });
+     * const body = await bitbybit.draw.drawAnyAsync({ entity: box });
+     * bitbybit.draw.moveWithLink({ body, link: "arm", pose: mechanisms.pose({ mechanism, values: [30] }) });
+     * ```
+     */
+    moveWithLink(inputs: Inputs.Simulation.MoveWithLinkDto<BABYLON.TransformNode>): BABYLON.TransformNode {
+        const { body, link, pose } = inputs;
+        this.liveBodies.move(body, pose, now => { this.drawHelper.moveWithLink(body, this.linkMatrix({ body, link, pose: now })); });
+        return body;
     }
 
     /**
@@ -897,13 +1017,14 @@ export class Draw extends DrawCore {
         }
     }
 
-    private handleTags(inputs: Inputs.Draw.DrawAny): Inputs.Draw.DrawnTags {
+    private handleTags(inputs: StillDrawing): Inputs.Draw.DrawnTags {
         const options = inputs.options ? inputs.options : {
             updatable: false,
         };
+        const earlier: unknown = inputs.babylonMesh;
         const result = this.tag.drawTags({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
-            tagsVariable: inputs.babylonMesh as any,
+            tagsVariable: earlier as Inputs.Tag.TagDto[] | undefined,
             tags: inputs.entity as Inputs.Tag.TagDto[],
         });
 
@@ -914,16 +1035,17 @@ export class Draw extends DrawCore {
         return drawnTags;
     }
 
-    private handleTag(inputs: Inputs.Draw.DrawAny): Inputs.Draw.DrawnTag {
+    private handleTag(inputs: StillDrawing): Inputs.Draw.DrawnTag {
         let options = inputs.options ? inputs.options : {
             updatable: false,
         };
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
         }
+        const earlier: unknown = inputs.babylonMesh;
         const result = this.tag.drawTag({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
-            tagVariable: inputs.babylonMesh as any,
+            tagVariable: earlier as Inputs.Tag.TagDto | undefined,
             tag: inputs.entity as Inputs.Tag.TagDto,
         });
         const drawnTag = result as Inputs.Draw.DrawnTag;
@@ -931,7 +1053,7 @@ export class Draw extends DrawCore {
         return drawnTag;
     }
 
-    private handleVerbSurfaces(inputs: Inputs.Draw.DrawAny) {
+    private handleVerbSurfaces(inputs: StillDrawing): BABYLON.Mesh {
         let options = inputs.options ? inputs.options : this.defaultBasicOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -945,7 +1067,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleVerbCurves(inputs: Inputs.Draw.DrawAny) {
+    private handleVerbCurves(inputs: StillDrawing): BABYLON.GreasedLineMesh {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -960,7 +1082,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleNodes(inputs: Inputs.Draw.DrawAny): BABYLON.TransformNode[] {
+    private handleNodes(inputs: StillDrawing): BABYLON.TransformNode[] {
         let options = inputs.options ? inputs.options : this.defaultNodeOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -979,7 +1101,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handlePoints(inputs: Inputs.Draw.DrawAny) {
+    private handlePoints(inputs: StillDrawing): BABYLON.Mesh {
         let options = inputs.options ? inputs.options : this.defaultBasicOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -993,32 +1115,21 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleLines(inputs: Inputs.Draw.DrawAny) {
+    private handleLines(inputs: StillDrawing): BABYLON.GreasedLineMesh | undefined {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
         }
-        const lines = inputs.entity as Inputs.Base.Line3[] | Inputs.Base.Segment3[];
-        const pts: Inputs.Base.Point3[][] = [];
-        if (lines && lines[0] && "start" in lines[0]) {
-            (lines as Inputs.Base.Line3[]).forEach(e => {
-                pts.push([e.start, e.end]);
-            });
-        } else {
-            lines.forEach(line => {
-                pts.push(line as Inputs.Base.Segment3);
-            });
-        }
         const result = this.drawHelper.drawPolylinesWithColours({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
             polylinesMesh: inputs.babylonMesh as BABYLON.GreasedLineMesh,
-            polylines: pts.map(e => ({ points: [...e] })),
+            polylines: (inputs.entity as (Inputs.Base.Line3 | Inputs.Base.Segment3)[]).map(line => ({ points: this.endsOfLine(line) })),
         });
         this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.lines, options, result);
         return result;
     }
 
-    private handleFrames(inputs: Inputs.Draw.DrawAny) {
+    private handleFrames(inputs: StillDrawing): BABYLON.GreasedLineMesh | undefined {
         let options = inputs.options ? inputs.options : this.defaultFrameOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1047,7 +1158,31 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handlePolylines(inputs: Inputs.Draw.DrawAny, type = Inputs.Draw.drawingTypes.polylines) {
+    private handleMechanismPose(inputs: StillDrawing): BABYLON.Mesh | undefined {
+        let options = inputs.options ? inputs.options : this.defaultMechanismOptions;
+        if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
+            options = inputs.babylonMesh.metadata.options;
+        }
+        const style = resolveDto(Inputs.Draw.DrawMechanismOptions, options) as Resolved.Draw.DrawMechanismOptions;
+        return this.drawHelper.drawMechanism({
+            pose: this.mechanismPoseOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.babylonMesh,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.mechanismPose, options, drawn); },
+        });
+    }
+
+    private handleCollisionReport(inputs: StillDrawing): BABYLON.Mesh | undefined {
+        let options = inputs.options ? inputs.options : this.defaultCollisionsOptions;
+        if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
+            options = inputs.babylonMesh.metadata.options;
+        }
+        const style = resolveDto(Inputs.Draw.DrawCollisionsOptions, options) as Resolved.Draw.DrawCollisionsOptions;
+        return this.drawHelper.drawCollisions({
+            report: this.collisionReportOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.babylonMesh,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.collisionReport, { ...options, updatable: true }, drawn); },
+        });
+    }
+
+    private handlePolylines(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polylines): BABYLON.GreasedLineMesh | undefined {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1061,7 +1196,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleVerbSurface(inputs: Inputs.Draw.DrawAny) {
+    private handleVerbSurface(inputs: StillDrawing): BABYLON.Mesh {
         let options = inputs.options ? inputs.options : this.defaultBasicOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1075,7 +1210,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleVerbCurve(inputs: Inputs.Draw.DrawAny) {
+    private handleVerbCurve(inputs: StillDrawing): BABYLON.GreasedLineMesh {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1089,7 +1224,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleNode(inputs: Inputs.Draw.DrawAny): BABYLON.TransformNode {
+    private handleNode(inputs: StillDrawing): BABYLON.TransformNode {
         let options = inputs.options ? inputs.options : this.defaultNodeOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1105,18 +1240,18 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleJscadPath(inputs: Inputs.Draw.DrawAny) {
+    private handleJscadPath(inputs: StillDrawing): BABYLON.GreasedLineMesh {
         const points = this.pathToPolylinePoints(inputs.entity as Inputs.JSCAD.JSCADPath2);
         return this.handlePolyline({ ...inputs, entity: { points } }, Inputs.Draw.drawingTypes.jscadPath);
     }
 
-    private handleJscadPaths(inputs: Inputs.Draw.DrawAny) {
+    private handleJscadPaths(inputs: StillDrawing): BABYLON.GreasedLineMesh | undefined {
         const paths = inputs.entity as Inputs.JSCAD.JSCADPath2[];
         const polylines = paths.map(path => ({ points: this.pathToPolylinePoints(path) }));
         return this.handlePolylines({ ...inputs, entity: polylines }, Inputs.Draw.drawingTypes.jscadPaths);
     }
 
-    private handlePolyline(inputs: Inputs.Draw.DrawAny, type = Inputs.Draw.drawingTypes.polyline) {
+    private handlePolyline(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polyline): BABYLON.GreasedLineMesh {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1130,7 +1265,7 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handlePoint(inputs: Inputs.Draw.DrawAny) {
+    private handlePoint(inputs: StillDrawing): BABYLON.Mesh {
         let options = inputs.options ? inputs.options : this.defaultBasicOptions;
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1144,28 +1279,21 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handleLine(inputs: Inputs.Draw.DrawAny) {
+    private handleLine(inputs: StillDrawing): BABYLON.GreasedLineMesh | undefined {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.lines);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
         }
-        const line = inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3;
-        const pts: Inputs.Base.Point3[] = [];
-        if (line && "start" in line) {
-            pts.push((line).start, (line).end);
-        } else {
-            pts.push(...line);
-        }
         const result = this.drawHelper.drawPolylinesWithColours({
             ...options as Inputs.Draw.DrawBasicGeometryOptions,
             polylinesMesh: inputs.babylonMesh as BABYLON.GreasedLineMesh,
-            polylines: [{ points: pts }],
+            polylines: [{ points: this.endsOfLine(inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3) }],
         });
         this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.line, options, result);
         return result;
     }
 
-    private handleJscadMeshes(inputs: Inputs.Draw.DrawAny, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]) {
+    private handleJscadMeshes(inputs: StillDrawing, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options, this.defaultPolylineOptions, this.context.drawDefaults?.jscad);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1180,7 +1308,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleManifoldShape(inputs: Inputs.Draw.DrawAny) {
+    private handleManifoldShape(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1194,7 +1322,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleManifoldShapes(inputs: Inputs.Draw.DrawAny) {
+    private handleManifoldShapes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1208,7 +1336,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleManifoldMesh(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh | undefined> {
+    private handleManifoldMesh(inputs: StillDrawing): Promise<BABYLON.Mesh | undefined> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1218,7 +1346,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleManifoldMeshes(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private handleManifoldMeshes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1228,7 +1356,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleIndexedMesh(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh | undefined> {
+    private handleIndexedMesh(inputs: StillDrawing): Promise<BABYLON.Mesh | undefined> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1238,7 +1366,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleIndexedMeshes(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private handleIndexedMeshes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawManifoldOrCrossSectionOptions | undefined, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), this.context.drawDefaults?.manifold);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1248,7 +1376,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleRecipeMeshes(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private handleRecipeMeshes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const options = (inputs.options ?? inputs.babylonMesh?.metadata?.options ?? new Inputs.Draw.DrawRecipeMeshesOptions()) as Inputs.Draw.DrawRecipeMeshesOptions;
         const drawn = this.drawHelper.drawRecipeMeshes(inputs.entity as Inputs.Manifold.RecipeMeshesDto, options);
         this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.recipeMeshes, options, drawn);
@@ -1256,7 +1384,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleOcctShape(inputs: Inputs.Draw.DrawAny) {
+    private handleOcctShape(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawOcctShapeOptions | undefined, new Inputs.Draw.DrawOcctShapeOptions(), this.context.drawDefaults?.occt);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1270,7 +1398,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleOcctShapes(inputs: Inputs.Draw.DrawAny) {
+    private handleOcctShapes(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options as Inputs.Draw.DrawOcctShapeOptions | undefined, new Inputs.Draw.DrawOcctShapeOptions(), this.context.drawDefaults?.occt);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1284,7 +1412,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleShapeWithAppearance(inputs: Inputs.Draw.DrawAny) {
+    private handleShapeWithAppearance(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const given = this.givenOcctOptions(inputs);
         if (isSheetDrawOptions(given) && this.detectSheetPart(inputs.entity)) {
             return this.handleSheetPart(inputs.entity, given);
@@ -1309,7 +1437,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleShapesWithAppearance(inputs: Inputs.Draw.DrawAny) {
+    private handleShapesWithAppearance(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const given = this.givenOcctOptions(inputs);
         const entities = asShapesWithAppearance(inputs.entity as (Inputs.OCCT.TopoDSShapePointer | Inputs.Draw.ShapeWithAppearance)[]);
         if (isSheetDrawOptions(given) && entities.some(entity => this.detectSheetPart(entity))) {
@@ -1326,7 +1454,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private handleDesignBuild(inputs: Inputs.Draw.DrawAny) {
+    private handleDesignBuild(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const options = this.mergedOcctShapeOptions(inputs);
         return this.drawHelper.drawDesignBuild(inputs.entity as Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSection<Inputs.OCCT.TopoDSShapePointer>, options, inputs.babylonMesh).then(r => {
             this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.occtShapes, options, r);
@@ -1334,7 +1462,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private async handleOcctDocument(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private async handleOcctDocument(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const given = this.givenOrDrawnOptions(inputs, new Inputs.Draw.DrawOcctDocumentOptions());
         const options = this.mergedOcctDocumentOptions(given);
         const document = inputs.entity as Inputs.OCCT.TDocStdDocumentPointer;
@@ -1355,7 +1483,7 @@ export class Draw extends DrawCore {
         return drawn;
     }
 
-    private handleDocumentAnnotations(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private handleDocumentAnnotations(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const given = this.givenOrDrawnOptions(inputs, new Inputs.Draw.DrawOcctDocumentOptions());
         const options = this.mergedOcctDocumentOptions(given);
         const drawn = this.drawHelper.drawDocumentAnnotations(inputs.entity as Models.OCCT.DocumentAnnotations, options);
@@ -1364,7 +1492,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleHatchedSection(inputs: Inputs.Draw.DrawAny): Promise<BABYLON.Mesh> {
+    private handleHatchedSection(inputs: StillDrawing): Promise<BABYLON.Mesh> {
         const given = this.givenOrDrawnOptions(inputs, new Inputs.Draw.DrawHatchedSectionOptions());
         const options = this.mergedHatchedSectionOptions(given);
         const drawn = this.drawHelper.drawHatchedSection(inputs.entity as Models.OCCT.HatchedSection<Inputs.OCCT.TopoDSShapePointer>, options);
@@ -1372,7 +1500,7 @@ export class Draw extends DrawCore {
         return Promise.resolve(drawn);
     }
 
-    private handleJscadMesh(inputs: Inputs.Draw.DrawAny, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3) {
+    private handleJscadMesh(inputs: StillDrawing, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3): Promise<BABYLON.Mesh> {
         let options = this.withDefaults(inputs.options, this.defaultBasicOptions, this.context.drawDefaults?.jscad);
         if (!inputs.options && inputs.babylonMesh && inputs.babylonMesh.metadata.options) {
             options = inputs.babylonMesh.metadata.options;
@@ -1387,7 +1515,7 @@ export class Draw extends DrawCore {
         });
     }
 
-    private applyNodeSettingsAndMetadata(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, node: BABYLON.TransformNode, meshes: BABYLON.AbstractMesh[]) {
+    private applyNodeSettingsAndMetadata(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, node: BABYLON.TransformNode, meshes: BABYLON.AbstractMesh[]): void {
         const typemeta = { type, options };
         const sgs = this.context.scene.metadata.shadowGenerators as BABYLON.ShadowGenerator[];
 
@@ -1404,7 +1532,7 @@ export class Draw extends DrawCore {
         node.metadata = node.metadata ? { ...node.metadata, ...typemeta } : typemeta;
     }
 
-    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: BABYLON.Mesh | undefined) {
+    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: BABYLON.Mesh | undefined): void {
         if (result) {
             const typemeta = { type, options };
             const sgs = this.context.scene.metadata.shadowGenerators as BABYLON.ShadowGenerator[];

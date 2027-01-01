@@ -2,6 +2,11 @@ import type { PrintSaveInterface } from "../models/print-save.model";
 import type { JSONPath } from "jsonpath-plus";
 import type { Tag } from "./inputs/tag-inputs";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
+import type { KeyAction } from "./context-types";
+import { LiveScene } from "./live/live-scene";
+import { MeshFiles } from "./mesh-files";
+import { physicsEngineFromCDN } from "./physics-engine";
+import type { FrameFunction } from "./render-loop-types";
 
 export interface PreviewDataInterface {
     data: unknown;
@@ -55,20 +60,27 @@ export class ContextBase {
     tagBag: Tag.TagDto[] = [];
     timeoutBag: number[] = [];
     intervalBag: number[] = [];
-    renderLoopBag: ((timePassedFromPreviousIteration: number) => void)[] = [];
-    keyDownBag: ({
-        key: string,
-        fn: () => void
-    })[] = [];
-    keyUpBag: ({
-        key: string,
-        fn: () => void
-    })[] = [];
-    keyPressBag: ({
-        key: string,
-        fn: () => void
-    })[] = [];
+    /** What runs on every frame. The app calls each with the milliseconds since the frame before. */
+    renderLoopBag: FrameFunction[] = [];
+    /** The clocks that run and the drawings that follow a live value. */
+    readonly live = new LiveScene(() => this.renderLoopBag);
+    /** The files that shapes are drawn from and checked for collisions by. */
+    readonly meshFiles = new MeshFiles();
+    /**
+     * Loads the physics engine the first time `simulation.physics` runs. Give a function of your own to bring it with your app:
+     * `async () => (await import("@mujoco/mujoco")).default()`.
+     */
+    loadPhysicsEngine: () => Promise<unknown> = physicsEngineFromCDN;
+    keyDownBag: KeyAction[] = [];
+    keyUpBag: KeyAction[] = [];
+    keyPressBag: KeyAction[] = [];
     currentlyPressedKeys: string[] = [];
+
+    /** Stops everything that runs on frames. Call it before a script runs again. */
+    clearRenderLoop(): void {
+        this.renderLoopBag.length = 0;
+        this.live.clear();
+    }
 
     getFile(file: File): Promise<string | ArrayBuffer> {
         return new Promise((resolve, reject) => {
@@ -77,14 +89,14 @@ export class ContextBase {
                 reader.readAsText(file, "UTF-8");
                 reader.onload = (evt) => {
                     const text = evt.target?.result;
-                    if (text === null || text === undefined) { reject(); return; }
+                    if (text === null || text === undefined) { reject(new Error("The file could not be read.")); return; }
                     resolve(text);
                 };
                 reader.onerror = (_evt) => {
-                    reject();
+                    reject(new Error("The file could not be read.", { cause: reader.error }));
                 };
             } else {
-                reject();
+                reject(new Error("There is no file to read."));
             }
         });
     }

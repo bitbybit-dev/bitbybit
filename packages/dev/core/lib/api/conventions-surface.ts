@@ -31,6 +31,11 @@ export const CONVENTION_CHANGES: readonly ConventionChange[] = [
     },
     {
         level: 1,
+        entries: ["simulation.robots.", "simulation.tools.", "simulation.mechanisms.withShapes", "simulation.mechanisms.withAddOn", "simulation.mechanisms.fromDesign", "simulation.cells.program", "simulation.cells.toolRack", "simulation.cells.cutterRack", "simulation.cells.table", "simulation.cells.pedestal", "simulation.cells.part"],
+        change: "Robots, their tools, racks and tables, and the shapes on their links: they stand, turn and look as the real ones do, no longer mirrored in a left-handed scene, Babylon.js's default.",
+    },
+    {
+        level: 1,
         entries: [
             "occt.shapes.wire.textWires", "occt.shapes.wire.textWiresWithData", "occt.shapes.wire.hexagonsInGrid", "occt.shapes.face.hexagonsInGrid",
             "occt.operations.hiddenLines", "occt.operations.hiddenLinesByKind", "text.vectorText", "text.vectorChar", "point.hexGrid", "point.hexGridScaledToFit",
@@ -75,9 +80,17 @@ function covers(entry: string, path: string): boolean {
     return entry.endsWith(".") ? path.startsWith(entry) : path === entry;
 }
 
-function lastNameOf(entry: string): string {
-    const names = entry.split(".").filter((name) => name !== "");
-    return names[names.length - 1] ?? "";
+function namesOf(entry: string): string[] {
+    return entry.split(".").filter((name) => name !== "");
+}
+
+function namesInside(code: string): (name: string) => boolean {
+    const found = new Map<string, boolean>();
+    return (name) => {
+        const isInside = found.get(name) ?? new RegExp(`(?<!${WORD})${name.replace(/[$]/g, "\\$")}(?!${WORD})`).test(code);
+        found.set(name, isInside);
+        return isInside;
+    };
 }
 
 /**
@@ -94,17 +107,18 @@ export function isConventionSensitive(path: string, more: readonly string[] = []
 }
 
 /**
- * The entries of the surface that a piece of script code may reach, found by the last name of
- * each entry standing in the code as a whole word. It errs on the side of naming an entry: a
- * variable that happens to be called `io` counts, so no use is ever missed through an alias or a
- * destructured service, and code that names none of them uses none of them.
+ * The entries of the surface that a piece of script code may reach: those whose every name, such as
+ * `occt` and `io`, stands in the code as a whole word, wherever that is. It errs on the side of
+ * naming an entry, so no use is missed through an alias or a destructured service, while an ordinary
+ * word such as `part` alone names none.
  * @param code - The script's source text
  * @param more - Further entries, in the form `CONVENTIONS_SURFACE` takes
  * @returns The entries the code may reach, in the surface's order
  */
 export function conventionSensitiveMentions(code: string, more: readonly string[] = []): string[] {
+    const isNamed = namesInside(code);
     return [...CONVENTIONS_SURFACE, ...more].filter((entry) => {
-        const name = lastNameOf(entry).replace(/[$]/g, "\\$");
-        return name !== "" && new RegExp(`(?<!${WORD})${name}(?!${WORD})`).test(code);
+        const names = namesOf(entry);
+        return names.length > 0 && names.every(isNamed);
     });
 }

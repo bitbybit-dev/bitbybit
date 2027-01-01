@@ -1,5 +1,6 @@
 import { ContextBase } from "@bitbybit-dev/core";
 import type * as pc from "playcanvas";
+import type { SceneView } from "./context-types";
 
 export class Context extends ContextBase {
     app!: pc.AppBase;
@@ -16,4 +17,14 @@ export class Context extends ContextBase {
      * ```
      */
     readsKtx2 = false;
+    /**
+     * What the visitor looks through. With it, a drawn live mechanism such as a robot has handles in
+     * the scene that people can pull; without it, it has none. Set it before you draw the mechanism.
+     * @example
+     * ```ts
+     * bitbybit.context.view = { camera: orbit.cameraEntity, orbit };
+     * ```
+     * @beta
+     */
+    view?: SceneView | undefined;
 }

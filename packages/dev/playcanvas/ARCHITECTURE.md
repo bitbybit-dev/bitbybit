@@ -35,6 +35,19 @@ state change writes the runs into a copy of the batch's indices or colours and s
 once per call. A pick names its element from the mesh instance and a triangle the caller found, since
 the engine's picker reports mesh instances, not triangles.
 
+## Scene controls
+
+`PlayCanvasSceneControlsHost` is the engine half of core's scene controls.
+
+- **They have a layer of their own,** which only the given camera has, and `dispose` takes it out again. Nothing that walks
+  the scene meets their meshes.
+- **They keep up with an application that draws only when asked** (`autoRender` off), and end with it.
+- **The camera's clipping planes cut the controls** as they cut the scene. Keep the near plane in front of them.
+- **Parts are picked by their triangles,** also in a scene of metres with parts of a millimetre, and a morphed one where its
+  shape has moved to. A skinned mesh, and copies whose triangles cannot be read, are met at their box.
+- `meshes` gives graph nodes, since a mesh instance has no name: the entity of a render component, the inner nodes of a
+  model component.
+
 ## Tests
 
 `lib/api/bitbybit/draw-recipe-meshes.test.ts` draws recipe meshes on the `NullGraphicsDevice` and reads

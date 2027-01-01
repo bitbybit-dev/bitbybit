@@ -1,4 +1,4 @@
-import { isRecord, resolveDto } from "@bitbybit-dev/base";
+import { isFiniteNumber, isRecord, resolveDto } from "@bitbybit-dev/base";
 import type { DtoConstructor } from "@bitbybit-dev/base";
 import type { DeclaringEvery } from "./draw-document-options-types";
 import type { DrawableSheetPart, DrawSheetLines, DrawSheetPieces, SheetFaceColour, SheetOptionClasses, SheetPieces } from "./draw-sheet-types";
@@ -107,7 +107,7 @@ function thicknessIn(record: string): number {
     try {
         const parsed: unknown = JSON.parse(record);
         const thickness = isRecord(parsed) ? parsed["thickness"] : undefined;
-        return typeof thickness === "number" && Number.isFinite(thickness) && thickness > 0 ? thickness : 0;
+        return isFiniteNumber(thickness) && thickness > 0 ? thickness : 0;
     } catch {
         return 0;
     }

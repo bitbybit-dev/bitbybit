@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import type { DrawableKind, FrameMarkerLines, FrameMarkerStyle } from "./draw-core";
+import type { DrawableKind } from "./draw-core";
+import type { FrameMarkerLines, FrameMarkerStyle } from "./draw-markers-types";
 import { DrawCore, asShapesWithAppearance, isShapeWithAppearance, lookedShapesOf } from "./draw-core";
 import type * as Inputs from "./inputs";
 
@@ -734,7 +735,7 @@ describe("the order a draw call tries kinds in", () => {
             "jscadMesh", "occtShape", "occtShapes",
             "occtShapeWithAppearance", "occtShapesWithAppearance", "occtMixedShapes", "designBuild", "occtDocument", "documentAnnotations", "hatchedSection", "jscadMeshes",
             "manifoldShape", "manifoldShapes", "decomposedMeshes", "decomposedMesh", "manifoldMesh", "manifoldMeshes", "indexedMesh", "indexedMeshes", "recipeMeshes",
-            "line", "point", "jscadPath", "polyline", "frame", "node", "verbCurve", "verbSurface",
+            "line", "point", "jscadPath", "polyline", "frame", "mechanismPose", "collisionReport", "node", "verbCurve", "verbSurface",
             "jscadPaths", "polylines", "frames", "lines", "points", "nodes",
             "verbCurves", "verbSurfaces", "tag", "tags",
         ]);

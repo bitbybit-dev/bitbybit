@@ -6,6 +6,7 @@ import * as Inputs from "../../inputs";
 import type { Base } from "../../inputs";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { POSITION_SIZE, RGBA_SIZE, TRIANGLE_CORNERS } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 
 /**
  * Working with meshes already in the BabylonJS scene, the objects `draw.drawAnyAsync` gives back:
@@ -97,7 +98,7 @@ export class BabylonMesh {
             Inputs.Draw.drawingTypes.polyline,
             Inputs.Draw.drawingTypes.polylines].includes(type)) {
             const colors = inputs.babylonMesh.getVerticesData(BABYLON.VertexBuffer.ColorKind)!;
-            const length = colors.length / 4;
+            const length = colors.length / RGBA_SIZE;
 
             const c = [];
 
@@ -582,14 +583,14 @@ export class BabylonMesh {
         const vertices = inputs.babylonMesh.getVerticesData(BABYLON.VertexBuffer.PositionKind)!;
         const indices = inputs.babylonMesh.getIndices()!;
         const res: Base.Point3[][] = [];
-        for (let i = 0; i < indices.length; i += 3) {
+        for (let i = 0; i < indices.length; i += TRIANGLE_CORNERS) {
             const p1 = indices[i]!;
             const p2 = indices[i + 1]!;
             const p3 = indices[i + 2]!;
             res.push([
-                [vertices[p1 * 3]!, vertices[p1 * 3 + 1]!, vertices[p1 * 3 + 2]!],
-                [vertices[p2 * 3]!, vertices[p2 * 3 + 1]!, vertices[p2 * 3 + 2]!],
-                [vertices[p3 * 3]!, vertices[p3 * 3 + 1]!, vertices[p3 * 3 + 2]!],
+                [vertices[p1 * POSITION_SIZE]!, vertices[p1 * POSITION_SIZE + 1]!, vertices[p1 * POSITION_SIZE + 2]!],
+                [vertices[p2 * POSITION_SIZE]!, vertices[p2 * POSITION_SIZE + 1]!, vertices[p2 * POSITION_SIZE + 2]!],
+                [vertices[p3 * POSITION_SIZE]!, vertices[p3 * POSITION_SIZE + 1]!, vertices[p3 * POSITION_SIZE + 2]!],
             ]);
         }
         return res;
@@ -1086,7 +1087,7 @@ export class BabylonMesh {
     }
 
 
-    private assignColorToMesh(mesh: BABYLON.AbstractMesh, color: BABYLON.Color3) {
+    private assignColorToMesh(mesh: BABYLON.AbstractMesh, color: BABYLON.Color3): void {
         const mat = (mesh.material);
         if (mat instanceof BABYLON.PBRMetallicRoughnessMaterial) {
             mat.baseColor = color;

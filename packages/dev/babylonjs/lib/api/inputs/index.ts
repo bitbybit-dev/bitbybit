@@ -1,4 +1,3 @@
-export * from "./babylon-scene-controls-inputs";
 export * from "./babylon-camera-inputs";
 export * from "./babylon-io-inputs";
 export * from "./babylon-gltf-inputs";
@@ -17,8 +16,9 @@ export * from "./babylon-mesh-builder";
 export * from "./babylon-gizmo-inputs";
 export * from "./babylon-webxr";
 export * from "./babylon-scene-helper-inputs";
+export * from "./babylon-scene-controls-inputs";
 export * from "./scene-inputs";
 export * from "./node-inputs";
 export * from "./draw-inputs";
 export * from "./base-inputs";
-export { Asset, CSV, JSON, JSCAD, Manifold, IFC, OCCT, Tag, Time, Verb, Color, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Point, Polyline, Recipes, Text, Transforms, Vector } from "@bitbybit-dev/core/lib/api/inputs";
+export { Asset, CSV, JSON, JSCAD, Manifold, IFC, OCCT, Simulation, Tag, Time, Verb, Color, Constraints, Dates, Engineering, Frame, IO, Line, Lists, Logic, Math, Mesh, Nurbs, Point, Polyline, Recipes, Subd, Text, Transforms, Vector } from "@bitbybit-dev/core/lib/api/inputs";

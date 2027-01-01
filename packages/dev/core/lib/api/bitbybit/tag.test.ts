@@ -40,6 +40,14 @@ describe("Tag", () => {
             expect(created.adaptDepth).toBe(true);
         });
 
+        it("should have a plate behind its text only when it is asked for one", () => {
+            // Act
+            const created = [tag.create({ text: TEXT, background: COLOUR }), tag.create({ text: TEXT })];
+
+            // Assert
+            expect(created.map(({ background }) => background)).toEqual([COLOUR, undefined]);
+        });
+
         it("should return a new object rather than the one it was given", () => {
             // Arrange
             const inputs = aTag();
@@ -107,6 +115,43 @@ describe("Tag", () => {
             expect(context.tagBag[0]!.needsUpdate).toBe(true);
             expect(document.querySelectorAll(`.${CANVAS_ZONE_CLASS} span`)).toHaveLength(1);
         });
+
+        it("should give back the changed tag with its identity, so that it can be changed again", () => {
+            // Arrange
+            const first = tag.drawTag({ tag: aTag() });
+            const second = tag.drawTag({ tag: aTag(SECOND_TEXT), updatable: true, tagVariable: first });
+
+            // Act
+            const third = tag.drawTag({ tag: aTag(THIRD_TEXT), updatable: true, tagVariable: second });
+
+            // Assert
+            expect(third.id).toBe(first.id);
+            expect(context.tagBag.map(({ text }) => text)).toEqual([THIRD_TEXT]);
+        });
+
+        it("should lose the plate behind its text when it is changed to one without", () => {
+            // Arrange
+            const plated = tag.drawTag({ tag: { ...aTag(), background: COLOUR } });
+
+            // Act
+            tag.drawTag({ tag: aTag(SECOND_TEXT), updatable: true, tagVariable: plated });
+
+            // Assert
+            expect(context.tagBag.map(({ text, background }) => [text, background])).toEqual([[SECOND_TEXT, undefined]]);
+        });
+
+        it("should draw a tag anew when the earlier one has been taken away", () => {
+            // Arrange
+            const first = tag.drawTag({ tag: aTag() });
+            context.tagBag = [];
+
+            // Act
+            const second = tag.drawTag({ tag: aTag(SECOND_TEXT), updatable: true, tagVariable: first });
+
+            // Assert
+            expect(context.tagBag).toEqual([second]);
+            expect(second.id).not.toBe(first.id);
+        });
     });
 
     describe("drawTags", () => {
@@ -161,6 +206,26 @@ describe("Tag", () => {
 
             // Assert
             expect(context.tagBag).toHaveLength(0);
+        });
+    });
+
+    describe("drawTags with a list that gets shorter and longer", () => {
+        const spans = (): Element[] => Array.from(document.querySelectorAll(`.${CANVAS_ZONE_CLASS} span`));
+
+        it("should keep one span and one identity for each tag of the latest list", () => {
+            // Arrange
+            const lists = [[TEXT, SECOND_TEXT, THIRD_TEXT], [THIRD_TEXT], [], [SECOND_TEXT, TEXT], [TEXT, SECOND_TEXT, THIRD_TEXT]];
+
+            // Act
+            const seen = lists.reduce<{ readonly drawn: Inputs.Tag.TagDto[] | undefined; readonly texts: (string | undefined)[][] }>(({ drawn, texts }, list) => {
+                const next = tag.drawTags({ tags: list.map(text => aTag(text)), updatable: true, tagsVariable: drawn });
+                return { drawn: next, texts: [...texts, context.tagBag.map(({ text }) => text)] };
+            }, { drawn: undefined, texts: [] });
+
+            // Assert
+            expect(seen.texts).toEqual(lists);
+            expect(seen.drawn).toEqual(context.tagBag);
+            expect(new Set(spans().map(({ id }) => id))).toEqual(new Set(context.tagBag.map(({ id }) => id)));
         });
     });
 
@@ -241,6 +306,97 @@ describe("Tag", () => {
 
             // Assert
             expect(context.tagBag.map((t) => [t.colour, t.size])).toEqual([["#444444", 12], ["#444444", 12], ["#444444", 12]]);
+        });
+    });
+
+    describe("placeTags", () => {
+        const styleOf = ({ id }: Inputs.Tag.TagDto): CSSStyleDeclaration => document.getElementById(id!)!.style;
+        const looksOf = (drawn: Inputs.Tag.TagDto): string[] => {
+            const { position, transform, fontWeight, fontSize, left, top, display } = styleOf(drawn);
+            return [position, transform, fontWeight, fontSize, left, top, display];
+        };
+        const seen = { x: 40, y: 30, distance: 50 };
+
+        it("should put each tag over the place its point is seen at, in its own size and color", () => {
+            // Arrange
+            const drawn = tag.drawTags({ tags: [{ text: TEXT, position: POSITION, size: SIZE, colour: COLOUR }, { text: SECOND_TEXT }] });
+
+            // Act
+            tag.placeTags(([x, y]) => ({ x: x * 10, y: y * 10, distance: 1 }));
+
+            // Assert
+            expect(drawn.map(looksOf)).toEqual([
+                ["absolute", "translate(-50%, -50%)", "300", "14px", "10px", "20px", "inline"],
+                ["absolute", "translate(-50%, -50%)", "300", "12px", "0px", "0px", "inline"],
+            ]);
+            expect([styleOf(drawn[0]!).color, styleOf(drawn[0]!).backgroundColor]).toEqual(["rgb(51, 102, 153)", ""]);
+        });
+
+        it("should hide a tag whose point is not seen, and show it again when it is", () => {
+            // Arrange
+            const [drawn] = tag.drawTags({ tags: [{ text: TEXT }] });
+
+            // Act
+            const shown = [undefined, seen].map(place => {
+                tag.placeTags(() => place);
+                return styleOf(drawn!).display;
+            });
+
+            // Assert
+            expect(shown).toEqual(["none", "inline"]);
+        });
+
+        it("should make a tag that adapts to depth smaller the farther away it is, and hide it when it is too small to read", () => {
+            // Arrange
+            const [drawn] = tag.drawTags({ tags: [{ text: TEXT, size: 13, adaptDepth: true }] });
+
+            // Act
+            const sizes = [0, 50, 100].map(distance => {
+                tag.placeTags(() => ({ ...seen, distance }));
+                return [styleOf(drawn!).fontSize, styleOf(drawn!).display];
+            });
+
+            // Assert
+            expect(sizes).toEqual([["13px", "inline"], ["8px", "inline"], ["", "none"]]);
+        });
+
+        it("should put a plate behind the text of a tag that has one, and take it away with it", () => {
+            // Arrange
+            const drawn = tag.drawTag({ tag: { text: TEXT, background: "#ffd000" } });
+
+            // Act
+            tag.placeTags(() => seen);
+            const plated = [styleOf(drawn).backgroundColor, styleOf(drawn).padding, styleOf(drawn).whiteSpace];
+            tag.drawTag({ tag: { text: SECOND_TEXT }, updatable: true, tagVariable: drawn });
+            tag.placeTags(() => seen);
+
+            // Assert
+            expect(plated).toEqual(["rgb(255, 208, 0)", "1px 6px", "nowrap"]);
+            expect([styleOf(drawn).backgroundColor, document.getElementById(drawn.id!)!.textContent]).toEqual(["", SECOND_TEXT]);
+        });
+
+        it("should take a colour and a background as colours only, whatever else is written in them", () => {
+            // Arrange
+            const written = "red; position: fixed; inset: 0; background-image: url(https://example.com/seen)";
+            const drawn = tag.drawTags({ tags: [{ text: TEXT, colour: written }, { text: TEXT, background: written }] });
+
+            // Act
+            tag.placeTags(() => seen);
+
+            // Assert
+            expect(drawn.map(styleOf).map(({ position, backgroundImage, color, display }) => [position, backgroundImage, color, display])).toEqual([["absolute", "", "", "inline"], ["absolute", "", "rgb(68, 68, 68)", "inline"]]);
+        });
+
+        it("should pass over a tag whose element the page has taken away", () => {
+            // Arrange
+            tag.drawTags({ tags: [{ text: TEXT }] });
+            document.body.innerHTML = "";
+
+            // Act
+            const place = (): void => { tag.placeTags(() => seen); };
+
+            // Assert
+            expect(place).not.toThrow();
         });
     });
 

@@ -6,16 +6,16 @@ import { ThreeJSCamera } from "../../inputs/threejs-camera-inputs";
 import { createOrbitCamera } from "./orbit-camera";
 import { resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../resolved-inputs";
+import { FARTHEST_CAMERA_PER_SIZE, LIGHT_HEIGHT_PER_SIZE, LIGHT_OFFSET_PER_SIZE, LONGEST_STEP_FRAMES, MILLISECONDS_PER_SECOND, NEAREST_CAMERA_PER_SIZE, SHADOW_BIAS, SHADOW_REACH_PER_SIZE, SIXTY_HZ_FRAMES_PER_SECOND } from "./scene-helper.constants";
 
-const SIXTY_HZ_FRAMES_PER_SECOND = 60;
 const FIRST_FRAME_DELTA_SECONDS = 1 / SIXTY_HZ_FRAMES_PER_SECOND;
-const MAX_FRAME_DELTA_SECONDS = 6 / SIXTY_HZ_FRAMES_PER_SECOND;
+const MAX_FRAME_DELTA_SECONDS = LONGEST_STEP_FRAMES / SIXTY_HZ_FRAMES_PER_SECOND;
 
 function frameDeltaSeconds(previousFrameTimeMs: number | undefined, frameTimeMs: number): number {
     if (previousFrameTimeMs === undefined) {
         return FIRST_FRAME_DELTA_SECONDS;
     }
-    const measuredSeconds = (frameTimeMs - previousFrameTimeMs) / 1000;
+    const measuredSeconds = (frameTimeMs - previousFrameTimeMs) / MILLISECONDS_PER_SECOND;
     if (!Number.isFinite(measuredSeconds) || measuredSeconds <= 0) {
         return FIRST_FRAME_DELTA_SECONDS;
     }
@@ -65,8 +65,8 @@ export function initThreeJS(inputs?: ThreeJSScene.InitThreeJSDto): InitThreeJSRe
     const scene = new THREEJS.Scene();
     scene.background = new THREEJS.Color(config.backgroundColor);
 
-    const lightHeight = config.sceneSize * 0.75;
-    const lightOffset = config.sceneSize * 0.5;
+    const lightHeight = config.sceneSize * LIGHT_HEIGHT_PER_SIZE;
+    const lightOffset = config.sceneSize * LIGHT_OFFSET_PER_SIZE;
 
     const hemisphereLight = new THREEJS.HemisphereLight(
         new THREEJS.Color(config.hemisphereLightSkyColor),
@@ -104,7 +104,7 @@ export function initThreeJS(inputs?: ThreeJSScene.InitThreeJSDto): InitThreeJSRe
         directionalLight.shadow.camera.top = shadowCameraSize / 2;
         directionalLight.shadow.camera.bottom = -shadowCameraSize / 2;
         directionalLight.shadow.camera.near = 0.1;
-        directionalLight.shadow.camera.far = config.sceneSize * 3;
+        directionalLight.shadow.camera.far = config.sceneSize * SHADOW_REACH_PER_SIZE;
 
         directionalLight.shadow.mapSize.width = config.shadowMapSize;
         directionalLight.shadow.mapSize.height = config.shadowMapSize;
@@ -113,8 +113,8 @@ export function initThreeJS(inputs?: ThreeJSScene.InitThreeJSDto): InitThreeJSRe
         directionalLight.shadow.blurSamples = 8;
         
         const shadowCameraSizeComputed = config.sceneSize * config.groundScaleFactor;
-        directionalLight.shadow.bias = -0.0001 * (shadowCameraSizeComputed / 40);
-        directionalLight.shadow.normalBias = 0.01 * (shadowCameraSizeComputed / 40);
+        directionalLight.shadow.bias = SHADOW_BIAS.bias * (shadowCameraSizeComputed / SHADOW_BIAS.atWidth);
+        directionalLight.shadow.normalBias = SHADOW_BIAS.normalBias * (shadowCameraSizeComputed / SHADOW_BIAS.atWidth);
     }
 
     let ground: THREEJS.Mesh | null = null;
@@ -146,8 +146,8 @@ export function initThreeJS(inputs?: ThreeJSScene.InitThreeJSDto): InitThreeJSRe
 
         const userProvidedCameraOptions = config.orbitCameraOptions !== undefined;
         const effectiveDistance = userProvidedCameraOptions ? camOpts.distance : config.sceneSize * Math.sqrt(2);
-        const effectiveDistanceMin = userProvidedCameraOptions ? camOpts.distanceMin : config.sceneSize * 0.05;
-        const effectiveDistanceMax = userProvidedCameraOptions ? camOpts.distanceMax : config.sceneSize * 10;
+        const effectiveDistanceMin = userProvidedCameraOptions ? camOpts.distanceMin : config.sceneSize * NEAREST_CAMERA_PER_SIZE;
+        const effectiveDistanceMax = userProvidedCameraOptions ? camOpts.distanceMax : config.sceneSize * FARTHEST_CAMERA_PER_SIZE;
 
         orbitCamera = createOrbitCamera({
             pivotPoint: camOpts.pivotPoint,

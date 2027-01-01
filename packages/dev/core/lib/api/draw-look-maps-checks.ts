@@ -1,14 +1,10 @@
-import { Base as BaseTypes, isRecord } from "@bitbybit-dev/base";
+import { Base as BaseTypes, isFiniteNumber, isRecord } from "@bitbybit-dev/base";
 import { isFrameShaped, squareFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { checkedSurface } from "@bitbybit-dev/base/lib/api/services/helpers/nurbs/forms";
 import { LOOK_IMAGE_SLOTS } from "./draw-look-maps.constants";
 
 const PAIR_SIZE = 2;
 const UV_MODES: ReadonlySet<unknown> = new Set(Object.values(BaseTypes.uvMappingEnum));
-
-function isFiniteNumber(value: unknown): value is number {
-    return typeof value === "number" && Number.isFinite(value);
-}
 
 function isPair(value: unknown, positive: boolean): boolean {
     return Array.isArray(value) && value.length === PAIR_SIZE && value.every(item => isFiniteNumber(item) && (!positive || item > 0));

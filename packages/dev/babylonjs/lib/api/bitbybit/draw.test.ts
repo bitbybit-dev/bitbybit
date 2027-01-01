@@ -202,6 +202,7 @@ const createDrawHelperDouble = () => ({
     drawShape: vi.fn(),
     drawShapes: vi.fn(),
     handleDecomposedMesh: vi.fn(),
+    mechanismShapesArrived: vi.fn(),
     withSurfaceAnalysisRange: passThroughRange,
     withEdgeWidthSized: passThroughWidth,
     keepSurfaceAnalysisRange: passThroughKept,
@@ -380,6 +381,7 @@ describe("Draw unit tests", () => {
             
             expect(spy).toHaveBeenCalled();
             expect(result).toBe(mockMesh);
+            expect(mockDrawHelper.mechanismShapesArrived).toHaveBeenCalledWith(mockMesh);
         });
 
         it("should handle JSCAD mesh", async () => {

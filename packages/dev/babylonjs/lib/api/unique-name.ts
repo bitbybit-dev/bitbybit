@@ -1,4 +1,7 @@
-const SESSION = Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+const DIGITS_AND_LETTERS = 36;
+const AFTER_THE_POINT = 2;
+const SESSION_LENGTH = 8;
+const SESSION = Math.random().toString(DIGITS_AND_LETTERS).slice(AFTER_THE_POINT, AFTER_THE_POINT + SESSION_LENGTH).padEnd(SESSION_LENGTH, "0");
 let counter = 0;
 
 /**

@@ -367,6 +367,28 @@ describe("Draw DTO unit tests", () => {
         });
     });
 
+    describe("DrawMechanismOptions and DrawCollisionsOptions", () => {
+        it("should take how a mechanism's pose is drawn in the constructor, and keep the defaults of what is left out", () => {
+            // Arrange & Act
+            const given = new Draw.DrawMechanismOptions(40, 3, 2, "#111111", "#222222", "#333333", "#444444", "#555555", "#666666", false, false, false, true);
+            const left = new Draw.DrawMechanismOptions();
+
+            // Assert
+            expect({ ...given }).toEqual({ markSize: 40, linkWidth: 3, markWidth: 2, colorLinks: "#111111", colorJoints: "#222222", colorStopped: "#333333", colorX: "#444444", colorY: "#555555", colorZ: "#666666", drawShapes: false, drawJoints: false, drawConnectors: false, updatable: true });
+            expect({ shapes: left.drawShapes, joints: left.drawJoints, connectors: left.drawConnectors, updatable: left.updatable }).toEqual({ shapes: true, joints: true, connectors: true, updatable: false });
+        });
+
+        it("should take how a collision check is drawn in the constructor, and draw bodies, lines and labels when nothing is given", () => {
+            // Arrange & Act
+            const given = new Draw.DrawCollisionsOptions("#111111", "#222222", 0.25, 5, 12, false, false, false);
+            const left = new Draw.DrawCollisionsOptions();
+
+            // Assert
+            expect({ ...given }).toEqual({ colorTouching: "#111111", colorNear: "#222222", opacity: 0.25, lineWidth: 5, labelSize: 12, drawBodies: false, drawLines: false, drawLabels: false });
+            expect({ bodies: left.drawBodies, lines: left.drawLines, labels: left.drawLabels }).toEqual({ bodies: true, lines: true, labels: true });
+        });
+    });
+
     describe("DrawBasicGeometryOptions", () => {
         it("should set properties from constructor parameters", () => {
             // Arrange

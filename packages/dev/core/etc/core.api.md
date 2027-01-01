@@ -8,6 +8,9 @@ import type { JSONPath } from 'jsonpath-plus';
 import { Subject } from 'rxjs';
 
 // @beta
+export function allMade(given: readonly unknown[], free: ((made: unknown) => void) | undefined, make: (keep: (made: unknown) => unknown) => readonly unknown[]): Promise<unknown[]>;
+
+// @beta
 export function analysisRangeKeyOf(options: Pick<DesignLookOptions, "analysisMin" | "analysisMax">): string;
 
 // @beta
@@ -25,6 +28,12 @@ export function annotationsDrawingOf(annotations: readonly Models_2.OCCT.Documen
 
 // @beta
 export function annotationsInView(annotations: Models_2.OCCT.DocumentAnnotations, view: string | undefined): Models_2.OCCT.DocumentAnnotation[];
+
+// @public
+export interface ArrowHeadOptions {
+    arrowAngle?: number | undefined;
+    arrowSize?: number | undefined;
+}
 
 // @public
 export class Asset {
@@ -332,6 +341,16 @@ export interface BitByBitWorkerManagers {
     occtWorkerManager: OCCTWorkerManager;
 }
 
+// @beta
+export interface BodiesDrawing<TRoot> extends Pick<MechanismDrawing<TRoot>, "earlier" | "finish"> {
+    // (undocumented)
+    readonly linesBeside: (shaped: ReadonlySet<string>) => MarkerLineGroup[];
+    // (undocumented)
+    readonly shapes: readonly ShapeToDraw[];
+    // (undocumented)
+    readonly updatable: boolean;
+}
+
 // @public
 export const CACHE_CONFIG: {
     readonly MAX_MATERIALS: 1000;
@@ -350,6 +369,11 @@ export interface CachedTexture<T> {
     users: number;
 }
 
+// @beta
+export interface CanBeDisposed {
+    dispose(): void;
+}
+
 // @public
 export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): void;
 
@@ -361,6 +385,42 @@ export function checkIndexedMesh(mesh: Inputs_8.Base.IndexedMesh, name?: string)
 
 // @public
 export function checkKeptDesignMesh(kept: KeptDesignMesh<DrawableShapeMesh>): void;
+
+// @beta
+export interface CollisionColors {
+    // (undocumented)
+    colorNear: string;
+    // (undocumented)
+    colorTouching: string;
+}
+
+// @beta
+export interface CollisionDrawing<TRoot> extends Omit<MechanismDrawing<TRoot>, "pose" | "style"> {
+    // (undocumented)
+    readonly report: Inputs_8.Simulation.CollisionReport;
+    // (undocumented)
+    readonly style: CollisionStyle;
+}
+
+// @beta
+export interface CollisionLabelStyle extends CollisionColors {
+    // (undocumented)
+    drawLabels: boolean;
+    // (undocumented)
+    labelSize: number;
+}
+
+// @beta
+export interface CollisionStyle extends CollisionColors {
+    // (undocumented)
+    drawBodies: boolean;
+    // (undocumented)
+    drawLines: boolean;
+    // (undocumented)
+    lineWidth?: number | undefined;
+    // (undocumented)
+    opacity: number;
+}
 
 // @public
 namespace Color {
@@ -512,11 +572,170 @@ export interface ColoredMesh {
 // @beta
 export function coloredMeshOf(mesh: LookMeshSource, colors: readonly ArrayLike<number>[], merge?: MeshMerge): ColoredMesh;
 
+// @public
+export interface ColoredPlacedMeshData extends PlacedMeshData {
+    // (undocumented)
+    color?: number[];
+}
+
+// @public
+export interface ColorMapOptions {
+    colorMapStrategy?: Base.colorMapStrategyEnum | undefined;
+}
+
+// @public
+export type ColorSize = 3 | 4;
+
+// @beta
+namespace Constraints {
+    interface ConstrainedSketch {
+        arcs?: SketchArc[] | undefined;
+        circles?: SketchCircle[] | undefined;
+        constraints?: SketchConstraint[] | undefined;
+        lines?: SketchLine[] | undefined;
+        points: SketchPoint[];
+    }
+    class ConstrainedSketchDto {
+        constructor(sketch?: ConstrainedSketch);
+        sketch: ConstrainedSketch;
+    }
+    interface MeasuredSize {
+        constraint: string;
+        value: number;
+    }
+    class MeasureSketchDto {
+        constructor(sketch?: ConstrainedSketch, type?: sketchDimensionTypeEnum, of?: string[], far?: string[]);
+        far?: string[] | undefined;
+        of: string[];
+        sketch: ConstrainedSketch;
+        type?: sketchDimensionTypeEnum | undefined;
+    }
+    interface MissedConstraint {
+        by: number;
+        constraint: string;
+    }
+    interface RepeatedConstraint {
+        by: string[];
+        constraint: string;
+    }
+    interface SketchArc {
+        center: string;
+        clockwise?: boolean | undefined;
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchCircle {
+        center: string;
+        id: string;
+        radius: number;
+    }
+    type SketchConstraint = SketchRelation | SketchDimension | SketchFixing | SketchSymmetry;
+    interface SketchDimension {
+        far?: string[] | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchDimensionTypeEnum}`;
+        value?: number | undefined;
+    }
+    enum sketchDimensionTypeEnum {
+        angle = "angle",
+        diameter = "diameter",
+        distance = "distance",
+        distanceX = "distanceX",
+        distanceY = "distanceY",
+        length = "length",
+        radius = "radius"
+    }
+    interface SketchFixing {
+        at?: Base_2.Point2 | undefined;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "fixed";
+    }
+    interface SketchIssue {
+        message: string;
+        path: string;
+    }
+    interface SketchLine {
+        end: string;
+        id: string;
+        start: string;
+    }
+    interface SketchPoint {
+        at: Base_2.Point2;
+        id: string;
+    }
+    class SketchPolylinesDto {
+        constructor(sketch?: ConstrainedSketch, frame?: Base_2.Frame, segments?: number);
+        frame?: Base_2.Frame | undefined;
+        segments?: number | undefined;
+        sketch: ConstrainedSketch;
+    }
+    interface SketchRelation {
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: `${sketchRelationTypeEnum}`;
+    }
+    enum sketchRelationTypeEnum {
+        coincident = "coincident",
+        collinear = "collinear",
+        concentric = "concentric",
+        equal = "equal",
+        horizontal = "horizontal",
+        midpoint = "midpoint",
+        on = "on",
+        parallel = "parallel",
+        perpendicular = "perpendicular",
+        tangent = "tangent",
+        vertical = "vertical"
+    }
+    interface SketchSolution {
+        conflicts: string[][];
+        free: number;
+        loose: string[];
+        measured: MeasuredSize[];
+        message: string;
+        missed: MissedConstraint[];
+        repeated: RepeatedConstraint[];
+        sketch: ConstrainedSketch;
+        solved: boolean;
+    }
+    interface SketchSymmetry {
+        about: string;
+        holds?: boolean | undefined;
+        id?: string | undefined;
+        of: string[];
+        type: "symmetric";
+    }
+    class SolveSketchDto {
+        constructor(sketch?: ConstrainedSketch, pulled?: string[]);
+        pulled?: string[] | undefined;
+        sketch: ConstrainedSketch;
+    }
+}
+
+// @public
+namespace Constraints_2 {
+    // (undocumented)
+    type ConstrainedSketchDto = Inputs_7.Constraints.ConstrainedSketchDto;
+    // (undocumented)
+    type MeasureSketchDto = WithDefaults<Inputs_7.Constraints.MeasureSketchDto, "type">;
+    // (undocumented)
+    type SketchPolylinesDto = WithDefaults<Inputs_7.Constraints.SketchPolylinesDto, "segments">;
+    // (undocumented)
+    type SolveSketchDto = Inputs_7.Constraints.SolveSketchDto;
+}
+
 // @public (undocumented)
 export class ContextBase {
     blocklyWorkspace: unknown;
     // (undocumented)
     canvasZoneClass: string;
+    clearRenderLoop(): void;
     // (undocumented)
     currentlyPressedKeys: string[];
     // (undocumented)
@@ -525,20 +744,16 @@ export class ContextBase {
     intervalBag: number[];
     jsonpath: typeof JSONPath;
     // (undocumented)
-    keyDownBag: ({
-        key: string;
-        fn: () => void;
-    })[];
+    keyDownBag: KeyAction[];
     // (undocumented)
-    keyPressBag: ({
-        key: string;
-        fn: () => void;
-    })[];
+    keyPressBag: KeyAction[];
     // (undocumented)
-    keyUpBag: ({
-        key: string;
-        fn: () => void;
-    })[];
+    keyUpBag: KeyAction[];
+    // Warning: (ae-incompatible-release-tags) The symbol "live" is marked as @public, but its signature references "LiveScene" which is marked as @beta
+    readonly live: LiveScene;
+    loadPhysicsEngine: () => Promise<unknown>;
+    // Warning: (ae-forgotten-export) The symbol "MeshFiles" needs to be exported by the entry point index.d.ts
+    readonly meshFiles: MeshFiles;
     occ: unknown;
     // (undocumented)
     promptPreviewAssemblyHierarchy: (data: PreviewAssemblyHierarchyInterface) => void;
@@ -552,8 +767,8 @@ export class ContextBase {
     promptPrintSave: (prompt: PrintSaveInterface) => void;
     // (undocumented)
     remap(value: number, from1: number, to1: number, from2: number, to2: number): number;
-    // (undocumented)
-    renderLoopBag: ((timePassedFromPreviousIteration: number) => void)[];
+    // Warning: (ae-incompatible-release-tags) The symbol "renderLoopBag" is marked as @public, but its signature references "FrameFunction" which is marked as @beta
+    renderLoopBag: FrameFunction[];
     // (undocumented)
     rerenderScene: () => void;
     // Warning: (ae-forgotten-export) The symbol "BitbybitSettings" needs to be exported by the entry point index.d.ts
@@ -572,6 +787,9 @@ export class ContextBase {
 
 // @public
 export function contrastColor(color: string, contrast: number): string;
+
+// @beta
+export type ControlsMaker = (options: HandleControlsOptions) => HandleControls | undefined;
 
 // Warning: (ae-forgotten-export) The symbol "ConventionChange" needs to be exported by the entry point index.d.ts
 //
@@ -917,9 +1135,7 @@ export interface DesignDrawnPart {
     // (undocumented)
     appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
     // (undocumented)
-    shape?: {
-        hash?: unknown;
-    } | undefined;
+    shape?: DesignShapeHandle | undefined;
     // (undocumented)
     shapeHash?: string | undefined;
 }
@@ -941,12 +1157,7 @@ export interface DesignDrawPlan<P extends DesignDrawnPart> {
 }
 
 // @public
-export function designDrawPlanOf<P extends DesignDrawnPart & {
-    id: string;
-}>(build: {
-    parts: readonly P[];
-    components?: PlacementSource["components"];
-}, options: DesignPlanOptions, memory: DesignDrawMemory<DesignMesh> | undefined): DesignDrawPlan<P>;
+export function designDrawPlanOf<P extends DesignDrawnPart & IdentifiedPart>(build: PlacementSource<P>, options: DesignPlanOptions, memory: DesignDrawMemory<DesignMesh> | undefined): DesignDrawPlan<P>;
 
 // @beta
 export function designGlbOf(design: GlbDesign): Uint8Array;
@@ -1047,6 +1258,12 @@ export interface DesignPlanOptions extends DesignLookOptions {
     meshing?: string | undefined;
     // (undocumented)
     precision: number;
+}
+
+// @public
+export interface DesignShapeHandle {
+    // (undocumented)
+    hash?: unknown;
 }
 
 // @public
@@ -1358,6 +1575,10 @@ export class DrawCore {
     checkIfElementsInArrayAreArrays(array: unknown[]): boolean;
     // (undocumented)
     checkIfElementsInArrayAreNumbers(array: unknown[]): boolean;
+    // Warning: (ae-incompatible-release-tags) The symbol "collisionLabelsOf" is marked as @public, but its signature references "CollisionLabelStyle" which is marked as @beta
+    protected collisionLabelsOf(entity: unknown, styleNow: () => CollisionLabelStyle): Inputs_8.Tag.TagDto[];
+    protected collisionReportOf(entity: unknown): Inputs_8.Simulation.CollisionReport;
+    detectCollisionReport(entity: unknown): entity is Inputs_8.Simulation.CollisionReport;
     // (undocumented)
     detectDecomposedMesh(entity: unknown): entity is Inputs_8.OCCT.DecomposedMeshDto;
     // (undocumented)
@@ -1393,6 +1614,7 @@ export class DrawCore {
     detectManifoldShape(entity: unknown): entity is Inputs_8.Manifold.ManifoldPointer | Inputs_8.Manifold.CrossSectionPointer;
     // (undocumented)
     detectManifoldShapes(entity: unknown): entity is (Inputs_8.Manifold.ManifoldPointer | Inputs_8.Manifold.CrossSectionPointer)[];
+    detectMechanismPose(entity: unknown): entity is Inputs_8.Simulation.MechanismPose;
     // @beta
     detectMixedShapes(entity: unknown): entity is (Inputs_8.OCCT.TopoDSShapePointer | ShapeWithAppearance)[];
     detectNode(entity: unknown): boolean;
@@ -1429,10 +1651,13 @@ export class DrawCore {
     detectVerbSurfaces(entity: unknown): boolean;
     // (undocumented)
     protected drawableKinds(): readonly DrawableKind[];
+    protected endsOfLine(line: Inputs_8.Base.Line3 | Inputs_8.Base.Segment3): Inputs_8.Base.Point3[];
     protected frameMarkerLines(frames: readonly Inputs_8.Base.Frame[], style: FrameMarkerStyle): FrameMarkerLines;
     protected isTagDto(value: unknown): value is Inputs_8.Tag.TagDto;
     protected isTagDtoArray(value: unknown): value is Inputs_8.Tag.TagDto[];
     protected isValidDrawInput(entity: unknown): boolean;
+    protected linkMatrix(inputs: Inputs_8.Simulation.MoveWithLinkDto<unknown>): Inputs_8.Base.TransformMatrix;
+    protected mechanismPoseOf(entity: unknown): Inputs_8.Simulation.MechanismPose;
     protected pathToPolylinePoints(path: Inputs_8.JSCAD.JSCADPath2): Inputs_8.Base.Point3[];
     protected resolveDrawableKind(entity: unknown, phase: DrawPhase, handled: (kind: string) => boolean): string | undefined;
 }
@@ -1486,10 +1711,7 @@ export class DrawHelperCore {
     protected colorToHex(r: number, g: number, b: number): string;
     protected computeArrowHeadLines(polylinePoints: Base.Point3[], arrowSize: number, arrowAngleDeg: number): Base.Point3[][];
     protected computeArrowHeadLinesForPolylines(polylines: Base.Point3[][], arrowSize: number, arrowAngleDeg: number): Base.Point3[][];
-    computeEdgeMiddlePos(edge: {
-        edgeIndex: number;
-        vertexCoord: Base.Point3[];
-    }): Base.Point3;
+    computeEdgeMiddlePos(edge: Pick<Inputs_8.OCCT.DecomposedEdgeDto, "edgeIndex" | "vertexCoord">): Base.Point3;
     computeFaceMiddleOfCoordinates(vertexCoord: ArrayLike<number>): number[];
     computeFaceMiddlePos(vertexCoordVec: number[][]): number[];
     protected computeNormals(positions: number[], indices: number[]): number[];
@@ -1497,19 +1719,11 @@ export class DrawHelperCore {
     // @beta
     protected decalTexts: DecalTextImages;
     protected drawableMeshParts(parts: readonly MeshPart[]): MeshPart[];
-    protected expandToFlatShaded(positions: number[], indices: number[]): {
-        positions: number[];
-        indices: number[];
-        normals: number[];
-    };
+    protected expandToFlatShaded(positions: number[], indices: number[]): FlatShadedMesh;
     faceLabelPositionOf(face: LabelledFace): Base.Point3 | undefined;
     protected getDefaultBackFaceColor(): string;
     protected getMaterialKey(hex: string, alpha: number, zOffset: number, unlit?: boolean): string;
-    protected hexToRgb(hex: string): {
-        r: number;
-        g: number;
-        b: number;
-    } | null;
+    protected hexToRgb(hex: string): Base.ColorRGB | null;
     // @beta
     protected indexedMeshVertexData(mesh: Base.IndexedMesh, name?: string): ManifoldVertexData;
     keepSurfaceAnalysisRange<T extends object>(drawn: T, options: SurfaceAnalysisRangeOptions): T;
@@ -1523,7 +1737,7 @@ export class DrawHelperCore {
     protected processPolylinePoints(polylines: Base.Polyline3[]): Base.Point3[][];
     protected resolveAllColors(colors: string | string[], totalEntities: number, strategy?: Base.colorMapStrategyEnum): string[];
     protected resolveColorForEntity(colors: string | string[], entityIndex: number, totalEntities: number, strategy?: Base.colorMapStrategyEnum): string;
-    protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: 3 | 4): number[][] | undefined;
+    protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: ColorSize): number[][] | undefined;
     // @beta
     surfaceAnalysisRangeOf(drawn: object): SurfaceAnalysisRange | undefined;
     // @beta
@@ -1532,10 +1746,7 @@ export class DrawHelperCore {
     //
     // (undocumented)
     readonly vector: Vector_3;
-    withSurfaceAnalysisRange<T extends {
-        analysisMin?: number | undefined;
-        analysisMax?: number | undefined;
-    }>(options: T, meshes: readonly SurfaceAnalysisMesh[]): T;
+    withSurfaceAnalysisRange<T extends Pick<SurfaceAnalysisRangeOptions, "analysisMin" | "analysisMax">>(options: T, meshes: readonly SurfaceAnalysisMesh[]): T;
 }
 
 // @beta
@@ -1562,6 +1773,30 @@ export interface DrawnEdges {
     readonly edgeOpacity: number;
     // (undocumented)
     readonly edgeWidth: number;
+}
+
+// @beta
+export interface DrawnMechanism<TNode, TRoot> {
+    // (undocumented)
+    drawing: BodiesDrawing<TRoot>;
+    // (undocumented)
+    lines: ReadonlyMap<MarkerLineGroupName, TNode>;
+    // (undocumented)
+    shapes: ReadonlyMap<string, DrawnShape<TRoot>>;
+    // Warning: (ae-forgotten-export) The symbol "MeshFile" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    readonly waiting: Set<MeshFile>;
+}
+
+// @beta
+export interface DrawnShape<TRoot> {
+    // (undocumented)
+    readonly body: TRoot;
+    // (undocumented)
+    readonly from: ShapeSource;
+    // (undocumented)
+    readonly link: string | undefined;
 }
 
 // @public
@@ -1651,10 +1886,7 @@ export function edgeSegmentsOf(mesh: EdgeSource): EdgeSegments;
 // @public
 export interface EdgeSource {
     // (undocumented)
-    edgeList: readonly {
-        edgeIndex: number;
-        vertexCoord: readonly (readonly number[] | undefined)[];
-    }[];
+    edgeList: readonly LookMeshEdge[];
 }
 
 // @public
@@ -2476,6 +2708,12 @@ export interface FaceLook {
 }
 
 // @public
+export interface FaceMaterialOption<M> {
+    // (undocumented)
+    faceMaterial?: M | undefined;
+}
+
+// @public
 export interface FaceRange {
     // (undocumented)
     count: number;
@@ -2486,9 +2724,29 @@ export interface FaceRange {
 }
 
 // @beta
+export const flatItems: (items: unknown) => unknown;
+
+// @public
+export interface FlatShadedMesh {
+    indices: number[];
+    normals: number[];
+    positions: number[];
+}
+
+// @beta
 export interface FlatTriangles {
     readonly indices: number[];
     readonly positions: number[];
+}
+
+// @beta
+export const followedList: (items: unknown) => unknown;
+
+// @beta
+export interface Following {
+    end(): void;
+    firstDone(): Promise<void>;
+    readonly isEnded: boolean;
 }
 
 // @beta
@@ -2723,6 +2981,9 @@ namespace Frame_2 {
     type TranslateSharedDto = WithDefaults<Inputs_7.Frame.TranslateSharedDto, "translation">;
 }
 
+// @beta
+export type FrameFunction = (timePassedMs: number) => void;
+
 // @public
 export interface FrameMarkerLines {
     // (undocumented)
@@ -2745,6 +3006,13 @@ export interface FrameMarkerStyle {
     drawPlane: boolean;
     // (undocumented)
     size: number;
+}
+
+// @beta
+export interface Gathered<T> {
+    readonly end: () => void;
+    readonly hasStarted: boolean;
+    readonly made: T;
 }
 
 // @public
@@ -2840,6 +3108,16 @@ export interface GrowingMeshData {
 }
 
 // @beta
+export type HandleControls = Pick<SceneControls, "add" | "dispose">;
+
+// @beta
+export interface HandleControlsOptions {
+    readonly requestRender: () => void;
+    readonly shownWhile: () => boolean;
+    readonly values: SceneValuesPort;
+}
+
+// @beta
 export interface HatchedSectionDrawing extends DrawnEdges {
     // (undocumented)
     readonly drawFaces: boolean;
@@ -2889,7 +3167,16 @@ export interface HatchesDrawing {
 export function hatchesDrawingOf(hatches: readonly Inputs_8.IO.DrawingHatchDto[], frame: Inputs_8.Base.Frame, tolerance: number): HatchesDrawing;
 
 // @beta
+export type HeldByHand = Pick<Simulation.LiveMechanism, "handles" | "dialOf" | "railOf"> & SceneValuesPort;
+
+// @beta
 export function holdsLookUnwraps(mesh: Pick<LookMeshSource, "unwraps">, appearance: Models_2.OCCT.DesignBuiltAppearance | undefined): boolean;
+
+// @public
+export interface IdentifiedPart {
+    // (undocumented)
+    id: string;
+}
 
 // @beta
 namespace IFC {
@@ -3733,8 +4020,10 @@ declare namespace Inputs {
         JSCAD,
         Manifold,
         IFC,
+        Simulation,
         OCCT,
         Color,
+        Constraints,
         Dates,
         Engineering,
         Frame,
@@ -3744,9 +4033,11 @@ declare namespace Inputs {
         Logic,
         Math_2 as Math,
         Mesh,
+        Nurbs,
         Point,
         Polyline,
         Recipes,
+        Subd,
         Text_2 as Text,
         Transforms,
         Vector,
@@ -4105,6 +4396,12 @@ namespace IO_2 {
     type SvgToDxfResultDto = Inputs_7.IO.SvgToDxfResultDto;
 }
 
+// @beta
+export const isAnyInputLive: (lists: ItemLists, follows?: readonly string[]) => boolean;
+
+// @beta
+export const isAnyLive: (items: readonly unknown[]) => boolean;
+
 // @public
 export function isConventionSensitive(path: string, more?: readonly string[]): boolean;
 
@@ -4140,6 +4437,12 @@ export function isShapeWithAppearance(value: unknown): value is ShapeWithAppeara
 
 // @beta
 export function isSheetDrawOptions(options: unknown): boolean;
+
+// @beta
+export type ItemLists = Record<string, readonly unknown[]>;
+
+// @beta
+export const itemsNow: (items: readonly unknown[]) => unknown[];
 
 // @public
 namespace JSCAD {
@@ -4868,6 +5171,14 @@ export interface KeptDesignMesh<T = DesignMesh> {
 // @public
 export function keptMeshKeyOf(shapeHash: string, meshing: string): string;
 
+// @public
+export interface KeyAction {
+    // (undocumented)
+    fn: () => void;
+    // (undocumented)
+    key: string;
+}
+
 // @beta
 export function ktx2TwinOf(image: Models_2.OCCT.DesignBuiltImage): Models_2.OCCT.DesignBuiltImage | undefined;
 
@@ -5002,6 +5313,34 @@ namespace Line_2 {
     type TransformsLinesDto = Inputs_7.Line.TransformsLinesDto;
     // (undocumented)
     type TwoLinesDto = Inputs_7.Line.TwoLinesDto;
+}
+
+// @beta
+export interface LinkMeshLook {
+    // (undocumented)
+    color: string;
+    // (undocumented)
+    faces: [];
+    // (undocumented)
+    metallic: number;
+    // (undocumented)
+    opacity: number;
+    // (undocumented)
+    roughness: number;
+}
+
+// @beta
+export interface LinkMeshOptions {
+    // (undocumented)
+    backFaceColour: string;
+    // (undocumented)
+    backFaceOpacity: number;
+    // (undocumented)
+    drawTwoSided: boolean;
+    // (undocumented)
+    faceColour: string;
+    // (undocumented)
+    look?: LinkMeshLook;
 }
 
 // @public
@@ -5229,6 +5568,115 @@ namespace Lists_2 {
     // (undocumented)
     type SubListDto<T> = WithDefaults<Inputs_7.Lists.SubListDto<T>, "indexStart" | "indexEnd" | "clone">;
 }
+
+// @beta
+export interface ListWork {
+    readonly follows?: readonly string[] | undefined;
+    readonly free?: ((result: unknown) => void) | undefined;
+    readonly lists: ItemLists;
+    readonly tell?: ((error: unknown) => void) | undefined;
+    readonly work: (lists: Record<string, unknown[]>) => unknown;
+}
+
+// @beta
+export const LIVE_INPUTS: Readonly<Record<string, readonly string[]>>;
+
+// @beta
+export class LiveBodies<TBody extends object> {
+    constructor(live: LiveScene, watch: WatchObject<TBody>);
+    move<T>(body: TBody, value: T | LiveValue<T>, place: (value: T) => void): void;
+}
+
+// @beta
+export interface LiveDraw {
+    readonly earlier: unknown;
+    readonly entity: unknown;
+    readonly kind: string | undefined;
+    readonly options: object | undefined;
+}
+
+// @beta
+export interface LiveDrawer<TRoot extends object> {
+    readonly controlsFor?: ControlsMaker;
+    draw(inputs: LiveDraw): unknown;
+    kindOf(entity: unknown): string | undefined;
+    readonly labelsOf?: (entity: unknown, options: object | undefined) => Tag_2.TagDto[];
+    readonly live: LiveScene;
+    readonly scene: LiveDrawingScene<TRoot>;
+    readonly tag: Tag;
+}
+
+// @beta
+export interface LiveDrawing<TRoot> {
+    readonly earlier: TRoot | undefined;
+    readonly entity: unknown;
+    readonly options: object | undefined;
+}
+
+// @beta
+export class LiveDrawings<TRoot extends object> {
+    constructor(drawer: LiveDrawer<TRoot>);
+    draw(drawing: LiveDrawing<TRoot>): TRoot;
+    drawAsync(drawing: LiveDrawing<TRoot>): Promise<TRoot>;
+    isLive(entity: unknown, options: object | undefined): boolean;
+    replace(root: TRoot | undefined): boolean;
+}
+
+// @beta
+export interface LiveDrawingScene<TRoot extends object> {
+    attach(drawn: unknown, root: TRoot): void;
+    isShown(root: TRoot): boolean;
+    newRoot(): TRoot;
+    optionsOf(drawn: unknown): object | undefined;
+    remove(drawn: unknown): void;
+    watch(root: TRoot, fate: LiveRootFate): void;
+}
+
+// Warning: (ae-forgotten-export) The symbol "LiveResult" needs to be exported by the entry point index.d.ts
+//
+// @beta
+export class LiveItems extends LiveResult<readonly unknown[]> {
+    // Warning: (ae-forgotten-export) The symbol "Recipe" needs to be exported by the entry point index.d.ts
+    constructor(recipe: Recipe<readonly unknown[]>, hold?: (items: readonly unknown[]) => () => void, ended?: ((items: LiveItems) => void) | undefined);
+    end(): void;
+    toJSON(): unknown;
+}
+
+// @beta
+export interface LiveRootFate {
+    back(): void;
+    gone(): void;
+    taken(): void;
+}
+
+// @beta
+export class LiveScene {
+    constructor(loop: () => FrameFunction[]);
+    askForFrame(): void;
+    clear(): void;
+    disposesOf(made: CanBeDisposed): () => void;
+    follow(work: () => void | Promise<void>, isEndedByFirstError?: boolean, over?: () => void): Following;
+    gather<T>(work: () => T): Gathered<T>;
+    get isAtWork(): boolean;
+    get isWorkingAgain(): boolean;
+    // Warning: (ae-forgotten-export) The symbol "AnsweredObjects" needs to be exported by the entry point index.d.ts
+    letsGoOf(answered: AnsweredObjects): void;
+    overLists(asked: ListWork): unknown;
+    play(playable: Playable, ...steering: readonly (() => void)[]): void;
+    release(made: unknown, isDisposable?: boolean): void;
+    stop(playable: Playable): void;
+    value<T>(recipe: Recipe<T>): LiveResult<T>;
+}
+
+// @beta
+export interface LiveStep {
+    readonly disposes?: boolean | undefined;
+    readonly follows?: readonly string[] | undefined;
+    readonly scene: LiveScene;
+}
+
+// @beta
+export const liveStep: (lists: ItemLists, step: LiveStep, work: StepWork) => unknown;
 
 // @beta
 export interface LoadedTwin<T> {
@@ -5462,7 +5910,31 @@ export interface LookMesh {
 }
 
 // @public
+export interface LookMeshEdge {
+    // (undocumented)
+    edgeIndex: number;
+    // (undocumented)
+    vertexCoord: readonly (readonly number[] | undefined)[];
+}
+
+// @public
 export function lookMeshesOf(mesh: LookMeshSource, groups: readonly LookGroup[], merge?: LookMeshMerge): LookMesh[];
+
+// @public
+export interface LookMeshFace {
+    // (undocumented)
+    analysisValues?: ArrayLike<number> | undefined;
+    // (undocumented)
+    faceIndex: number;
+    // (undocumented)
+    normalCoord: ArrayLike<number>;
+    // (undocumented)
+    triIndexes: ArrayLike<number>;
+    // (undocumented)
+    uvs?: ArrayLike<number> | undefined;
+    // (undocumented)
+    vertexCoord: ArrayLike<number>;
+}
 
 // @public
 export interface LookMeshMerge extends Pick<MeshMerge, "flipNormals" | "reverseWinding"> {
@@ -5473,14 +5945,7 @@ export interface LookMeshMerge extends Pick<MeshMerge, "flipNormals" | "reverseW
 // @public
 export interface LookMeshSource {
     // (undocumented)
-    faceList: readonly {
-        faceIndex: number;
-        vertexCoord: ArrayLike<number>;
-        normalCoord: ArrayLike<number>;
-        triIndexes: ArrayLike<number>;
-        uvs?: ArrayLike<number> | undefined;
-        analysisValues?: ArrayLike<number> | undefined;
-    }[];
+    faceList: readonly LookMeshFace[];
     // Warning: (ae-incompatible-release-tags) The symbol "unwraps" is marked as @public, but its signature references "UnwrappedMeshFaces" which is marked as @beta
     //
     // (undocumented)
@@ -6263,6 +6728,19 @@ export interface MappedLook {
     maps?: Models_2.OCCT.DesignBuiltMaps | undefined;
 }
 
+// @beta
+export interface MarkerLineGroup extends FrameMarkerLines {
+    // (undocumented)
+    isOver: boolean;
+    // (undocumented)
+    name: MarkerLineGroupName;
+    // (undocumented)
+    width: number;
+}
+
+// @beta
+export type MarkerLineGroupName = "links" | "marks" | "stopped" | "near";
+
 // @public
 export const MATERIAL_DEFAULTS: {
     readonly DEPTH_BIAS: 2;
@@ -6688,6 +7166,94 @@ namespace Math_3 {
     type WrapDto = WithDefaults<Inputs_7.Math.WrapDto, "number" | "min" | "max">;
 }
 
+// @beta
+export interface MechanismDrawing<TRoot> {
+    // (undocumented)
+    readonly earlier: TRoot | undefined;
+    // (undocumented)
+    readonly finish: (drawn: TRoot) => void;
+    // (undocumented)
+    readonly pose: Inputs_8.Simulation.MechanismPose;
+    // (undocumented)
+    readonly style: MechanismStyle;
+    // (undocumented)
+    readonly widths: MechanismLineWidths;
+}
+
+// @beta
+export class MechanismDrawings<TNode extends object, TRoot extends TNode> {
+    constructor(scene: MechanismScene<TNode, TRoot>, filesHere: () => MeshFiles);
+    draw(drawing: MechanismDrawing<TRoot>): TRoot | undefined;
+    drawCollisions(input: CollisionDrawing<TRoot>): TRoot | undefined;
+    shapesArrived(drawn: object | undefined): Promise<void>;
+}
+
+// @beta
+export interface MechanismLineWidths {
+    // (undocumented)
+    followsLinkLength: boolean;
+    // (undocumented)
+    linkWidth: number;
+    // (undocumented)
+    markWidth: number;
+}
+
+// @beta
+export interface MechanismMarkerStyle {
+    // (undocumented)
+    colorJoints: string;
+    // (undocumented)
+    colorLinks: string;
+    // (undocumented)
+    colorStopped: string;
+    // (undocumented)
+    colorX: string;
+    // (undocumented)
+    colorY: string;
+    // (undocumented)
+    colorZ: string;
+    // (undocumented)
+    drawConnectors: boolean;
+    // (undocumented)
+    drawJoints: boolean;
+    // (undocumented)
+    linkWidth?: number | undefined;
+    // (undocumented)
+    markSize?: number | undefined;
+    // (undocumented)
+    markWidth?: number | undefined;
+}
+
+// @beta
+export interface MechanismScene<TNode, TRoot extends TNode> {
+    // (undocumented)
+    askForFrame(): void;
+    // (undocumented)
+    attach(node: TNode, root: TRoot): void;
+    // (undocumented)
+    childrenOf(root: TRoot): readonly TNode[];
+    // (undocumented)
+    drawLines(group: MarkerLineGroup, updatable: boolean, earlier: TNode | undefined): TNode;
+    // (undocumented)
+    drawMesh(mesh: Inputs_8.Base.IndexedMesh, options: LinkMeshOptions, isRaised: boolean): TNode | undefined;
+    // (undocumented)
+    isGone(root: TRoot): boolean;
+    // (undocumented)
+    newRoot(): TRoot;
+    // (undocumented)
+    place(root: TRoot, matrix: Inputs_8.Base.TransformMatrix): void;
+    // (undocumented)
+    remove(node: TNode): void;
+}
+
+// @beta
+export interface MechanismStyle extends MechanismMarkerStyle {
+    // (undocumented)
+    drawShapes: boolean;
+    // (undocumented)
+    updatable: boolean;
+}
+
 // @public
 export interface MergedMeshBuffers {
     // (undocumented)
@@ -7029,6 +7595,181 @@ export interface MeshPart {
     readonly positions: ArrayLike<number>;
     // (undocumented)
     readonly uvs?: ArrayLike<number> | undefined;
+}
+
+// @beta
+namespace Nurbs {
+    class NurbsCurveCreateDto {
+        constructor(poles?: Base_2.Point3[], degree?: number, weights?: number[], knots?: number[], multiplicities?: number[], periodic?: boolean);
+        degree?: number | undefined;
+        knots?: number[] | undefined;
+        multiplicities?: number[] | undefined;
+        periodic?: boolean | undefined;
+        poles: Base_2.Point3[];
+        weights?: number[] | undefined;
+    }
+    class NurbsCurveDegreeDto {
+        constructor(curve?: Base_2.NurbsCurve, degree?: number);
+        curve: Base_2.NurbsCurve;
+        degree?: number | undefined;
+    }
+    class NurbsCurveDerivativesDto {
+        constructor(curve?: Base_2.NurbsCurve, parameter?: number, order?: number);
+        curve: Base_2.NurbsCurve;
+        order?: number | undefined;
+        parameter?: number | undefined;
+    }
+    class NurbsCurveDto {
+        constructor(curve?: Base_2.NurbsCurve);
+        curve: Base_2.NurbsCurve;
+    }
+    class NurbsCurveKnotsDto {
+        constructor(curve?: Base_2.NurbsCurve, knots?: number[]);
+        curve: Base_2.NurbsCurve;
+        knots: number[];
+    }
+    class NurbsCurveParameterDto {
+        constructor(curve?: Base_2.NurbsCurve, parameter?: number);
+        curve: Base_2.NurbsCurve;
+        parameter?: number | undefined;
+    }
+    class NurbsCurveRefineDto {
+        constructor(curve?: Base_2.NurbsCurve, poleCount?: number);
+        curve: Base_2.NurbsCurve;
+        poleCount?: number | undefined;
+    }
+    class NurbsCurveSegmentsDto {
+        constructor(curve?: Base_2.NurbsCurve, segmentsPerSpan?: number);
+        curve: Base_2.NurbsCurve;
+        segmentsPerSpan?: number | undefined;
+    }
+    class NurbsSurfaceCompileDto {
+        constructor(surface?: Base_2.NurbsSurface, samplesU?: number, samplesV?: number, parametersU?: number[], parametersV?: number[]);
+        parametersU?: number[] | undefined;
+        parametersV?: number[] | undefined;
+        samplesU?: number | undefined;
+        samplesV?: number | undefined;
+        surface: Base_2.NurbsSurface;
+    }
+    class NurbsSurfaceContinuityDto {
+        constructor(surface?: Base_2.NurbsSurface, uStart?: Base_2.surfaceContinuityEnum, uEnd?: Base_2.surfaceContinuityEnum, vStart?: Base_2.surfaceContinuityEnum, vEnd?: Base_2.surfaceContinuityEnum);
+        surface: Base_2.NurbsSurface;
+        uEnd?: Base_2.surfaceContinuityEnum | undefined;
+        uStart?: Base_2.surfaceContinuityEnum | undefined;
+        vEnd?: Base_2.surfaceContinuityEnum | undefined;
+        vStart?: Base_2.surfaceContinuityEnum | undefined;
+    }
+    class NurbsSurfaceCreateDto {
+        constructor(poles?: Base_2.Point3[][], degreeU?: number, degreeV?: number, weights?: number[][], knotsU?: number[], multiplicitiesU?: number[], knotsV?: number[], multiplicitiesV?: number[], periodicU?: boolean, periodicV?: boolean);
+        degreeU?: number | undefined;
+        degreeV?: number | undefined;
+        knotsU?: number[] | undefined;
+        knotsV?: number[] | undefined;
+        multiplicitiesU?: number[] | undefined;
+        multiplicitiesV?: number[] | undefined;
+        periodicU?: boolean | undefined;
+        periodicV?: boolean | undefined;
+        poles: Base_2.Point3[][];
+        weights?: number[][] | undefined;
+    }
+    class NurbsSurfaceDegreeDto {
+        constructor(surface?: Base_2.NurbsSurface, degreeU?: number, degreeV?: number);
+        degreeU?: number | undefined;
+        degreeV?: number | undefined;
+        surface: Base_2.NurbsSurface;
+    }
+    class NurbsSurfaceDerivativesDto {
+        constructor(surface?: Base_2.NurbsSurface, u?: number, v?: number, order?: number);
+        order?: number | undefined;
+        surface: Base_2.NurbsSurface;
+        u?: number | undefined;
+        v?: number | undefined;
+    }
+    class NurbsSurfaceDto {
+        constructor(surface?: Base_2.NurbsSurface);
+        surface: Base_2.NurbsSurface;
+    }
+    class NurbsSurfaceEvaluateDto {
+        constructor(map?: Base_2.NurbsSurfaceMap, poles?: ArrayLike<number>, output?: Float32Array | Float64Array);
+        map: Base_2.NurbsSurfaceMap;
+        output?: Float32Array | Float64Array | undefined;
+        poles: ArrayLike<number>;
+    }
+    class NurbsSurfaceIsoCurveDto {
+        constructor(surface?: Base_2.NurbsSurface, parameter?: number, isoU?: boolean);
+        isoU?: boolean | undefined;
+        parameter?: number | undefined;
+        surface: Base_2.NurbsSurface;
+    }
+    class NurbsSurfaceMovePolesDto {
+        constructor(surface?: Base_2.NurbsSurface, poleIndexes?: [number, number][], translations?: Base_2.Vector3[], locked?: boolean[][], refuseLocked?: boolean);
+        locked?: boolean[][] | undefined;
+        poleIndexes: [number, number][];
+        refuseLocked?: boolean | undefined;
+        surface: Base_2.NurbsSurface;
+        translations: Base_2.Vector3[];
+    }
+    class NurbsSurfaceParameterDto {
+        constructor(surface?: Base_2.NurbsSurface, u?: number, v?: number);
+        surface: Base_2.NurbsSurface;
+        u?: number | undefined;
+        v?: number | undefined;
+    }
+    class NurbsSurfaceRefineDto {
+        constructor(surface?: Base_2.NurbsSurface, poleCountU?: number, poleCountV?: number);
+        poleCountU?: number | undefined;
+        poleCountV?: number | undefined;
+        surface: Base_2.NurbsSurface;
+    }
+    class NurbsSurfaceSegmentsDto {
+        constructor(surface?: Base_2.NurbsSurface, segmentsPerSpan?: number);
+        segmentsPerSpan?: number | undefined;
+        surface: Base_2.NurbsSurface;
+    }
+}
+
+// @public
+namespace Nurbs_2 {
+    // (undocumented)
+    type NurbsCurveCreateDto = WithDefaults<Inputs_7.Nurbs.NurbsCurveCreateDto, "degree" | "periodic">;
+    // (undocumented)
+    type NurbsCurveDegreeDto = WithDefaults<Inputs_7.Nurbs.NurbsCurveDegreeDto, "degree">;
+    // (undocumented)
+    type NurbsCurveDerivativesDto = WithDefaults<Inputs_7.Nurbs.NurbsCurveDerivativesDto, "parameter" | "order">;
+    // (undocumented)
+    type NurbsCurveDto = Inputs_7.Nurbs.NurbsCurveDto;
+    // (undocumented)
+    type NurbsCurveKnotsDto = Inputs_7.Nurbs.NurbsCurveKnotsDto;
+    // (undocumented)
+    type NurbsCurveParameterDto = WithDefaults<Inputs_7.Nurbs.NurbsCurveParameterDto, "parameter">;
+    // (undocumented)
+    type NurbsCurveRefineDto = Inputs_7.Nurbs.NurbsCurveRefineDto;
+    // (undocumented)
+    type NurbsCurveSegmentsDto = WithDefaults<Inputs_7.Nurbs.NurbsCurveSegmentsDto, "segmentsPerSpan">;
+    // (undocumented)
+    type NurbsSurfaceCompileDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceCompileDto, "samplesU" | "samplesV">;
+    // (undocumented)
+    type NurbsSurfaceContinuityDto = Inputs_7.Nurbs.NurbsSurfaceContinuityDto;
+    // (undocumented)
+    type NurbsSurfaceCreateDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceCreateDto, "degreeU" | "degreeV" | "periodicU" | "periodicV">;
+    // (undocumented)
+    type NurbsSurfaceDegreeDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceDegreeDto, "degreeU" | "degreeV">;
+    // (undocumented)
+    type NurbsSurfaceDerivativesDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceDerivativesDto, "u" | "v" | "order">;
+    // (undocumented)
+    type NurbsSurfaceDto = Inputs_7.Nurbs.NurbsSurfaceDto;
+    // (undocumented)
+    type NurbsSurfaceEvaluateDto = Inputs_7.Nurbs.NurbsSurfaceEvaluateDto;
+    // (undocumented)
+    type NurbsSurfaceIsoCurveDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceIsoCurveDto, "parameter" | "isoU">;
+    // (undocumented)
+    type NurbsSurfaceMovePolesDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceMovePolesDto, "refuseLocked">;
+    // (undocumented)
+    type NurbsSurfaceParameterDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceParameterDto, "u" | "v">;
+    // (undocumented)
+    type NurbsSurfaceRefineDto = Inputs_7.Nurbs.NurbsSurfaceRefineDto;
+    // (undocumented)
+    type NurbsSurfaceSegmentsDto = WithDefaults<Inputs_7.Nurbs.NurbsSurfaceSegmentsDto, "segmentsPerSpan">;
 }
 
 // @public
@@ -13181,18 +13922,56 @@ export interface PartPlacement {
 // @public
 export function partPlacementsOf(source: PlacementSource): Map<string, PartPlacement[]>;
 
+// @beta
+export const physicsEngineFromCDN: () => Promise<unknown>;
+
 // @public
-export interface PlacementSource {
+export interface PlacedMeshData extends GrowingMeshData {
     // (undocumented)
-    components?: readonly {
-        path: string;
-        part?: string | undefined;
-        world: readonly number[];
-    }[] | undefined;
+    transforms: [];
+}
+
+// @public
+export interface PlacedMeshLook {
     // (undocumented)
-    parts: readonly {
-        id: string;
-    }[];
+    backFaceColour: string;
+    // (undocumented)
+    backFaceOpacity: number;
+    // (undocumented)
+    colour: string;
+    // (undocumented)
+    drawTwoSided: boolean;
+    // (undocumented)
+    hidden: boolean;
+    // (undocumented)
+    opacity: number;
+    // (undocumented)
+    updatable: boolean;
+}
+
+// @public
+export interface PlacementSource<P extends IdentifiedPart = IdentifiedPart> {
+    // (undocumented)
+    components?: readonly PlacingComponent[] | undefined;
+    // (undocumented)
+    parts: readonly P[];
+}
+
+// @public
+export interface PlacingComponent {
+    // (undocumented)
+    part?: string | undefined;
+    // (undocumented)
+    path: string;
+    // (undocumented)
+    world: readonly number[];
+}
+
+// @beta
+export interface Playable {
+    advance(milliseconds: number): void;
+    readonly isPlaying: boolean;
+    subscribe(changed: () => void): () => void;
 }
 
 // @beta
@@ -13463,6 +14242,9 @@ namespace Point_3 {
     // (undocumented)
     type WeightedPointsDto = Inputs_7.Point.WeightedPointsDto;
 }
+
+// @beta
+export type PointSeer = (position: Inputs_8.Base.Point3) => SeenPoint | undefined;
 
 // @public
 namespace Polyline {
@@ -13804,8 +14586,10 @@ declare namespace Resolved {
         JSCAD_2 as JSCAD,
         Manifold_2 as Manifold,
         IFC_2 as IFC,
+        Simulation_2 as Simulation,
         OCCT_3 as OCCT,
         Color_2 as Color,
+        Constraints_2 as Constraints,
         Dates_2 as Dates,
         Engineering_2 as Engineering,
         Frame_2 as Frame,
@@ -13815,9 +14599,11 @@ declare namespace Resolved {
         Logic_2 as Logic,
         Math_3 as Math,
         Mesh_2 as Mesh,
+        Nurbs_2 as Nurbs,
         Point_3 as Point,
         Polyline_2 as Polyline,
         Recipes_2 as Recipes,
+        Subd_2 as Subd,
         Text_4 as Text,
         Transforms_2 as Transforms,
         Vector_2 as Vector,
@@ -14502,6 +15288,76 @@ export interface SceneValuesPort {
     subscribe(changed: () => void): () => void;
 }
 
+// @beta
+export interface SeenPoint {
+    // (undocumented)
+    readonly distance: number;
+    // (undocumented)
+    readonly x: number;
+    // (undocumented)
+    readonly y: number;
+}
+
+// @beta
+export interface ShapeMade<TRoot> {
+    // (undocumented)
+    readonly from: ShapeSource;
+    // (undocumented)
+    readonly kept: TRoot | undefined;
+    // (undocumented)
+    readonly key: string;
+    // (undocumented)
+    readonly link: string | undefined;
+    // Warning: (ae-forgotten-export) The symbol "MeshFilePart" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    readonly parts: readonly MeshFilePart[];
+    // (undocumented)
+    readonly place: Inputs_8.Base.TransformMatrix;
+}
+
+// @beta
+export interface ShapeSource {
+    // (undocumented)
+    readonly bodies: readonly Inputs_8.Simulation.ShapeBody[] | undefined;
+    // (undocumented)
+    readonly color: string | undefined;
+    // (undocumented)
+    readonly colorLinks: string;
+    // (undocumented)
+    readonly file: string | undefined;
+    // (undocumented)
+    readonly isMirrored: boolean;
+    // (undocumented)
+    readonly part: string | undefined;
+    // (undocumented)
+    readonly tint: ShapeTint | undefined;
+}
+
+// @beta
+export interface ShapeTint {
+    // (undocumented)
+    readonly color: string;
+    // (undocumented)
+    readonly opacity: number;
+}
+
+// @beta
+export interface ShapeToDraw {
+    // (undocumented)
+    readonly colorLinks: string;
+    // (undocumented)
+    readonly key: string;
+    // (undocumented)
+    readonly link: string | undefined;
+    // (undocumented)
+    readonly matrix: Inputs_8.Base.TransformMatrix;
+    // (undocumented)
+    readonly shape: Inputs_8.Simulation.LinkShape;
+    // (undocumented)
+    readonly tint?: ShapeTint | undefined;
+}
+
 // @public
 export interface ShapeWithAppearance {
     appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
@@ -14543,6 +15399,1486 @@ export interface SheetPieces {
 
 // @beta
 export function sheetPlainOptionsOf<S extends DrawSheetPieces>(options: S): S & SheetFaceColour;
+
+// @beta
+namespace Simulation {
+    class AbbDto extends MakerRobotSharedDto {
+        constructor(model?: abbModelEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: abbModelEnum | undefined;
+    }
+    enum abbModelEnum {
+        irb120 = "IRB 120-3/0.6",
+        irb1200_5_90 = "IRB 1200-5/0.9",
+        irb1200_7_70 = "IRB 1200-7/0.7",
+        irb6700_150_320 = "IRB 6700-150/3.20",
+        irb6700_200_260 = "IRB 6700-200/2.60",
+        irb6700_235_265 = "IRB 6700-235/2.65",
+        irb910sc_3_45 = "IRB 910SC-3/0.45",
+        irb910sc_3_55 = "IRB 910SC-3/0.55",
+        irb910sc_3_65 = "IRB 910SC-3/0.65"
+    }
+    interface AllowedContact {
+        first: string;
+        second: string;
+    }
+    class AlongFramesDto extends AlongPathSharedDto {
+        constructor(mechanism?: Mechanism, connector?: string, frames?: Base_2.Frame[], seconds?: number, targets?: MechanismTarget[], values?: number[], spacing?: number, support?: Base_2.Point3[], up?: Base_2.Vector3);
+        frames: Base_2.Frame[];
+    }
+    abstract class AlongPathSharedDto {
+        connector: string;
+        mechanism: Mechanism;
+        seconds?: number | undefined;
+        spacing?: number | undefined;
+        support?: Base_2.Point3[] | undefined;
+        targets?: MechanismTarget[] | undefined;
+        up?: Base_2.Vector3 | undefined;
+        values?: number[] | undefined;
+    }
+    class AlongPointsDto extends AlongPathSharedDto {
+        constructor(mechanism?: Mechanism, connector?: string, points?: Base_2.Point3[], seconds?: number, targets?: MechanismTarget[], values?: number[], spacing?: number, support?: Base_2.Point3[], up?: Base_2.Vector3);
+        points: Base_2.Point3[];
+    }
+    enum axisConventionEnum {
+        modified = "modified",
+        standard = "standard"
+    }
+    interface AxisTarget extends TargetWeight {
+        connector: string;
+        direction: Base_2.Vector3;
+        point: Base_2.Point3;
+        type: `${targetTypeEnum.axis}`;
+    }
+    class AxisTargetDto extends TargetSharedDto {
+        constructor(connector?: string, point?: Base_2.Point3, direction?: Base_2.Vector3, weight?: number, must?: boolean);
+        connector: string;
+        direction: Base_2.Vector3;
+        point: Base_2.Point3;
+    }
+    interface BodyLook {
+        color?: string | undefined;
+        frames?: Base_2.Frame[] | undefined;
+        metallic?: number | undefined;
+        roughness?: number | undefined;
+    }
+    interface Cell {
+        objects: CellObject[];
+        schemaVersion?: 1 | undefined;
+    }
+    interface CellHandover {
+        begins?: number | undefined;
+        by: string;
+        ends?: number | undefined;
+        object: string;
+        on: string;
+        place: string;
+        time: number;
+    }
+    interface CellMiss {
+        message: string;
+        step: number;
+        time: number;
+    }
+    interface CellMotion {
+        handovers: CellHandover[];
+        moves: CellMove[];
+        schemaVersion?: 1 | undefined;
+        seconds: number;
+    }
+    interface CellMove {
+        motion: MechanismMotion;
+        object: string;
+    }
+    interface CellObject {
+        by?: string | undefined;
+        mechanism: Mechanism;
+        name: string;
+        on?: string | undefined;
+        place?: string | undefined;
+    }
+    class CellObjectDto {
+        constructor(name?: string, mechanism?: Mechanism, on?: string, place?: string, by?: string, loose?: boolean);
+        by?: string | undefined;
+        loose?: boolean | undefined;
+        mechanism: Mechanism;
+        name?: string | undefined;
+        on?: string | undefined;
+        place?: string | undefined;
+    }
+    interface CellObjectPose {
+        by?: string | undefined;
+        name: string;
+        on?: string | undefined;
+        passing?: CellStand | undefined;
+        place?: string | undefined;
+    }
+    class CellPartDto extends RobotSharedDto {
+        constructor(length?: number, width?: number, height?: number, gripDepth?: number, mass?: number, color?: string, file?: string, part?: string, scale?: number, bodies?: ShapeBody[], unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        bodies?: ShapeBody[] | undefined;
+        color?: string | undefined;
+        file?: string | undefined;
+        gripDepth?: number | undefined;
+        height?: number | undefined;
+        length?: number | undefined;
+        mass?: number | undefined;
+        part?: string | undefined;
+        scale?: number | undefined;
+        width?: number | undefined;
+    }
+    interface CellPose extends MechanismPose {
+        objects: CellObjectPose[];
+    }
+    class CellPoseDto extends CellSharedDto {
+        constructor(cell?: Cell, motion?: CellMotion, time?: number, loops?: boolean);
+        time?: number | undefined;
+    }
+    interface CellProgram extends CellMotion {
+        message: string;
+        misses: CellMiss[];
+        reached: boolean;
+        starts: number[];
+    }
+    class CellProgramDto {
+        constructor(cell?: Cell, robot?: string, steps?: CellStep[], values?: number[], speed?: number, turnSpeed?: number, changeSeconds?: number, unit?: Base_2.unitOfLengthEnum);
+        cell: Cell;
+        changeSeconds?: number | undefined;
+        robot?: string | undefined;
+        speed?: number | undefined;
+        steps: CellStep[];
+        turnSpeed?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+        values?: number[] | undefined;
+    }
+    abstract class CellSharedDto {
+        cell: Cell;
+        loops?: boolean | undefined;
+        motion?: CellMotion | undefined;
+    }
+    interface CellStand {
+        by: string;
+        on: string;
+        place: string;
+    }
+    type CellStep = TakeStep | PutStep | MoveStep | FollowStep | SetStep | WaitStep;
+    class CellTableDto extends RobotSharedDto {
+        constructor(length?: number, width?: number, height?: number, rows?: number, columns?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        columns?: number | undefined;
+        height?: number | undefined;
+        length?: number | undefined;
+        rows?: number | undefined;
+        width?: number | undefined;
+    }
+    enum cellTravelEnum {
+        joints = "joints",
+        straight = "straight"
+    }
+    class ChangerDto extends ChangerSharedDto {
+        constructor(diameter?: number, height?: number, fits?: string, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        height?: number | undefined;
+        mass?: number | undefined;
+    }
+    abstract class ChangerSharedDto extends RobotSharedDto {
+        diameter?: number | undefined;
+        fits?: string | undefined;
+    }
+    class CheckCollisionsDto extends CollisionSharedDto {
+        constructor(poses?: MechanismPose[], distance?: number, unit?: Base_2.unitOfLengthEnum, allowed?: AllowedContact[]);
+        poses: MechanismPose[];
+    }
+    class CheckLoadsDto extends PhysicsSharedDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, values?: number[], gravity?: Base_2.Vector3, density?: number, cornerSeconds?: number);
+        cornerSeconds?: number | undefined;
+    }
+    class CobotDto extends RobotSharedDto {
+        constructor(baseHeight?: number, upperArm?: number, forearm?: number, wrist?: number, mass?: number, payload?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        baseHeight?: number | undefined;
+        forearm?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
+        upperArm?: number | undefined;
+        wrist?: number | undefined;
+    }
+    interface CollisionReport {
+        bodies: WarnedBody[];
+        linkLength: number;
+        message: string;
+        pairs: NearBodies[];
+        unchecked: string[];
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+        within: number;
+    }
+    abstract class CollisionSharedDto {
+        allowed?: AllowedContact[] | undefined;
+        distance?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+    class ConnectorDto {
+        constructor(name?: string, link?: string, frame?: Base_2.Frame, fits?: string, width?: number, fingers?: FingerJoint, holds?: boolean, sideways?: boolean);
+        fingers?: FingerJoint | undefined;
+        fits?: string | undefined;
+        frame: Base_2.Frame;
+        holds?: boolean | undefined;
+        link: string;
+        name: string;
+        sideways?: boolean | undefined;
+        width?: number | undefined;
+    }
+    interface ConnectorFreedom {
+        directions: number;
+        margin: number;
+        message: string;
+        move: Base_2.Vector3;
+        turn: Base_2.Vector3;
+        ways: number;
+    }
+    interface ConnectorPose {
+        fingers?: string | undefined;
+        frame: Base_2.Frame;
+        link: string;
+        name: string;
+        sideways?: boolean | undefined;
+    }
+    class CreateCellDto {
+        constructor(objects?: CellObject[]);
+        objects: CellObject[];
+    }
+    class CreateMechanismDto {
+        constructor(joints?: MechanismJoint[], connectors?: MechanismConnector[], links?: MechanismLink[], unit?: `${Base_2.unitOfLengthEnum}`);
+        connectors?: MechanismConnector[] | undefined;
+        joints: MechanismJoint[];
+        links?: MechanismLink[] | undefined;
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+    }
+    class CreateMotionDto {
+        constructor(values?: number[][], times?: number[], seconds?: number);
+        seconds?: number | undefined;
+        times?: number[] | undefined;
+        values: number[][];
+    }
+    class CreateToolDto extends RobotSharedDto {
+        constructor(toolPoint?: Base_2.Frame, mass?: number, center?: Base_2.Point3, holds?: boolean, file?: string, part?: string, scale?: number, bodies?: ShapeBody[], unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        bodies?: ShapeBody[] | undefined;
+        center?: Base_2.Point3 | undefined;
+        file?: string | undefined;
+        holds?: boolean | undefined;
+        mass?: number | undefined;
+        part?: string | undefined;
+        scale?: number | undefined;
+        toolPoint: Base_2.Frame;
+    }
+    class CutterRackDto extends RackSharedDto {
+        constructor(places?: number, spacing?: number, height?: number, opening?: number, reach?: number, fits?: string, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        opening?: number | undefined;
+        reach?: number | undefined;
+        spacing?: number | undefined;
+    }
+    class DeltaDto extends SizedSharedDto {
+        constructor(baseRadius?: number, upperArm?: number, rods?: number, platformRadius?: number, rodSpacing?: number, mass?: number, payload?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        baseRadius?: number | undefined;
+        frame?: Base_2.Frame | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
+        platformRadius?: number | undefined;
+        rods?: number | undefined;
+        rodSpacing?: number | undefined;
+        upperArm?: number | undefined;
+    }
+    class DiamondWireDto extends RobotSharedDto {
+        constructor(width?: number, depth?: number, wireDiameter?: number, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        depth?: number | undefined;
+        mass?: number | undefined;
+        width?: number | undefined;
+        wireDiameter?: number | undefined;
+    }
+    interface DirectionTarget extends TargetWeight {
+        connector: string;
+        direction: Base_2.Vector3;
+        type: `${targetTypeEnum.direction}`;
+    }
+    class DirectionTargetDto extends TargetSharedDto {
+        constructor(connector?: string, direction?: Base_2.Vector3, weight?: number, must?: boolean);
+        connector: string;
+        direction: Base_2.Vector3;
+    }
+    class EndMillDto extends RobotSharedDto {
+        constructor(diameter?: number, length?: number, tip?: endMillTipEnum, cornerRadius?: number, tipDiameter?: number, angle?: number, collar?: number, fits?: string, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        angle?: number | undefined;
+        collar?: number | undefined;
+        cornerRadius?: number | undefined;
+        diameter?: number | undefined;
+        fits?: string | undefined;
+        length?: number | undefined;
+        mass?: number | undefined;
+        tip?: endMillTipEnum | undefined;
+        tipDiameter?: number | undefined;
+    }
+    enum endMillTipEnum {
+        ball = "ball",
+        bullNose = "bullNose",
+        flat = "flat",
+        taper = "taper",
+        vBit = "vBit"
+    }
+    interface ExtrudedBody extends BodyLook {
+        cornerRadius?: number | undefined;
+        depth: number;
+        holes?: Base_2.Point2[][] | undefined;
+        outline: Base_2.Point2[];
+        rounding?: number | undefined;
+        scales?: Base_2.Point2[] | undefined;
+        segments?: number | undefined;
+        twist?: number | undefined;
+        type: "extruded";
+    }
+    interface FingerJoint {
+        behind?: Base_2.Point2[] | undefined;
+        joint: string;
+        ratio?: number | undefined;
+        shift?: number | undefined;
+        table?: Base_2.Point2[] | undefined;
+    }
+    class FingerValueDto {
+        constructor(tool?: Mechanism, width?: number, connector?: string);
+        connector?: string | undefined;
+        tool: Mechanism;
+        width?: number | undefined;
+    }
+    interface FollowStep extends PointedStep {
+        distance?: number | undefined;
+        frames: Base_2.Frame[];
+        speed?: number | undefined;
+        type: "follow";
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+    }
+    class FollowStepDto extends StepSharedDto {
+        constructor(frames?: Base_2.Frame[], speed?: number, distance?: number, unit?: Base_2.unitOfLengthEnum, on?: string, place?: string, object?: string, connector?: string);
+        connector?: string | undefined;
+        distance?: number | undefined;
+        frames: Base_2.Frame[];
+        object?: string | undefined;
+        on?: string | undefined;
+        place?: string | undefined;
+        speed?: number | undefined;
+    }
+    interface FrameTarget extends TargetWeight {
+        connector: string;
+        frame: Base_2.Frame;
+        type: `${targetTypeEnum.frame}`;
+    }
+    class FrameTargetDto extends TargetSharedDto {
+        constructor(connector?: string, frame?: Base_2.Frame, weight?: number, must?: boolean);
+        connector: string;
+        frame: Base_2.Frame;
+    }
+    class FrankaDto extends MakerRobotSharedDto {
+        constructor(model?: frankaModelEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: frankaModelEnum | undefined;
+    }
+    class FrankaGripperDto extends MakerRobotSharedDto {
+        constructor(model?: frankaGripperEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: frankaGripperEnum | undefined;
+    }
+    enum frankaGripperEnum {
+        frankaHand = "Franka Hand"
+    }
+    enum frankaModelEnum {
+        frankaResearch3 = "Franka Research 3"
+    }
+    class FreedomDto {
+        constructor(mechanism?: Mechanism, connector?: string, values?: number[]);
+        connector: string;
+        mechanism: Mechanism;
+        values?: number[] | undefined;
+    }
+    class FromDesignDto {
+        constructor(mechanism?: Mechanism, file?: string, frame?: Base_2.Frame);
+        file?: string | undefined;
+        frame?: Base_2.Frame | undefined;
+        mechanism: Mechanism;
+    }
+    class FromUrdfDto extends RobotSharedDto {
+        constructor(urdf?: string, folder?: string, tip?: string, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        folder?: string | undefined;
+        tip?: string | undefined;
+        urdf: string;
+    }
+    class GripperDto extends RobotSharedDto {
+        constructor(length?: number, opening?: number, mass?: number, force?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        force?: number | undefined;
+        length?: number | undefined;
+        mass?: number | undefined;
+        opening?: number | undefined;
+    }
+    interface GripperModelInfo {
+        force?: number | undefined;
+        leastForce?: number | undefined;
+        maker: string;
+        mass: number;
+        model: string;
+        opening: number;
+        payload?: number | undefined;
+        sources: string[];
+    }
+    class HotWireDto extends RobotSharedDto {
+        constructor(width?: number, depth?: number, wireDiameter?: number, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        depth?: number | undefined;
+        mass?: number | undefined;
+        width?: number | undefined;
+        wireDiameter?: number | undefined;
+    }
+    class HumanoidDto extends RobotSharedDto {
+        constructor(height?: number, mass?: number, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        height?: number | undefined;
+        mass?: number | undefined;
+        shapes?: boolean | undefined;
+    }
+    interface HumanoidStance {
+        support: Base_2.Point3[];
+        targets: MechanismTarget[];
+        up: Base_2.Vector3;
+        values: number[];
+    }
+    class HumanoidStanceDto {
+        constructor(mechanism?: Mechanism, knees?: number, elbows?: number);
+        elbows?: number | undefined;
+        knees?: number | undefined;
+        mechanism: Mechanism;
+    }
+    interface JointDial {
+        axis: Base_2.Vector3;
+        center: Base_2.Point3;
+        radius: number;
+        zero: Base_2.Vector3;
+    }
+    class JointDto {
+        constructor(name?: string, type?: jointTypeEnum, child?: string, parent?: string, frame?: Base_2.Frame, angle?: number, offset?: number, angleLimits?: Base_2.Vector2, offsetLimits?: Base_2.Vector2, xLimits?: Base_2.Vector2, yLimits?: Base_2.Vector2, zLimits?: Base_2.Vector2, swingLimit?: number, follows?: string, ratio?: number, shift?: number, closesLoop?: boolean, passive?: boolean, childFrame?: Base_2.Frame, speedLimit?: number, motorForce?: number, motorGive?: number, damping?: number, friction?: number);
+        angle?: number | undefined;
+        angleLimits?: Base_2.Vector2 | undefined;
+        child: string;
+        childFrame?: Base_2.Frame | undefined;
+        closesLoop?: boolean | undefined;
+        damping?: number | undefined;
+        follows?: string | undefined;
+        frame: Base_2.Frame;
+        friction?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
+        name: string;
+        offset?: number | undefined;
+        offsetLimits?: Base_2.Vector2 | undefined;
+        parent?: string | undefined;
+        passive?: boolean | undefined;
+        ratio?: number | undefined;
+        shift?: number | undefined;
+        speedLimit?: number | undefined;
+        swingLimit?: number | undefined;
+        type?: jointTypeEnum | undefined;
+        xLimits?: Base_2.Vector2 | undefined;
+        yLimits?: Base_2.Vector2 | undefined;
+        zLimits?: Base_2.Vector2 | undefined;
+    }
+    interface JointFollows {
+        joint: string;
+        ratio?: number | undefined;
+        shift?: number | undefined;
+    }
+    interface JointLimits {
+        angle?: [number, number] | undefined;
+        offset?: [number, number] | undefined;
+        speed?: number | undefined;
+        swing?: number | undefined;
+        x?: [number, number] | undefined;
+        y?: [number, number] | undefined;
+        z?: [number, number] | undefined;
+    }
+    interface JointMotor {
+        force?: number | undefined;
+        give?: number | undefined;
+    }
+    interface JointPose {
+        child: string;
+        frame: Base_2.Frame;
+        moved: Base_2.Frame;
+        name: string;
+        parent?: string | undefined;
+        passive?: boolean | undefined;
+        stopped: boolean;
+        tooFast?: boolean | undefined;
+        type: `${jointTypeEnum}`;
+    }
+    interface JointRail {
+        direction: Base_2.Vector3;
+        from: Base_2.Point3;
+    }
+    enum jointTypeEnum {
+        ball = "ball",
+        cylindrical = "cylindrical",
+        fastened = "fastened",
+        free = "free",
+        planar = "planar",
+        revolute = "revolute",
+        slider = "slider"
+    }
+    enum jointValueEnum {
+        angle = "angle",
+        offset = "offset",
+        turnX = "turnX",
+        turnY = "turnY",
+        turnZ = "turnZ",
+        x = "x",
+        y = "y",
+        z = "z"
+    }
+    class KukaDto extends MakerRobotSharedDto {
+        constructor(model?: kukaModelEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: kukaModelEnum | undefined;
+    }
+    enum kukaModelEnum {
+        kr120_r2700_2 = "KR 120 R2700-2",
+        kr20_r1810_2 = "KR 20 R1810-2",
+        kr210_r3100_2 = "KR 210 R3100-2",
+        kr300_r2700_2 = "KR 300 R2700-2",
+        kr50_r2500 = "KR 50 R2500",
+        kr560_r3100_2 = "KR 560 R3100-2",
+        kr70_r2100 = "KR 70 R2100",
+        kr800_r2800_2 = "KR 800 R2800-2",
+        lbrIiwa14 = "LBR iiwa 14 R820",
+        lbrIiwa7 = "LBR iiwa 7 R800"
+    }
+    interface LinkAddOn extends LinkShape {
+        name: string;
+        piece?: boolean | undefined;
+    }
+    class LinkDto {
+        constructor(name?: string, mass?: number, center?: Base_2.Point3, hidden?: boolean, inertia?: Base_2.InertiaTensor, friction?: number, contact?: LinkShape[]);
+        center?: Base_2.Point3 | undefined;
+        contact?: LinkShape[] | undefined;
+        friction?: number | undefined;
+        hidden?: boolean | undefined;
+        inertia?: Base_2.InertiaTensor | undefined;
+        mass?: number | undefined;
+        name: string;
+    }
+    interface LinkPose {
+        addOns?: LinkAddOn[] | undefined;
+        hidden?: true | undefined;
+        lines: Base_2.Line3[];
+        link: string;
+        matrix: Base_2.TransformMatrix;
+        shape?: LinkShape | undefined;
+    }
+    interface LinkShape {
+        bodies?: ShapeBody[] | undefined;
+        color?: string | undefined;
+        file?: string | undefined;
+        frame: Base_2.Frame;
+        mirrored?: boolean | undefined;
+        part?: string | undefined;
+        scale?: number | undefined;
+    }
+    interface LiveCell extends LiveValue<CellPose> {
+        readonly clock: Clock;
+        readonly message: string;
+        readonly pose: CellPose;
+    }
+    class LiveCellDto extends CellSharedDto {
+        constructor(cell?: Cell, motion?: CellMotion, clock?: Clock, loops?: boolean);
+        clock: Clock;
+    }
+    type LiveChanges = Readonly<Record<string, number | string | boolean | readonly number[]>>;
+    interface LiveMechanism extends LiveValue<MechanismPose> {
+        cancel(): void;
+        // Warning: (ae-forgotten-export) The symbol "Clock" needs to be exported by the entry point index.d.ts
+        readonly clock: Clock | undefined;
+        commit(changes: LiveChanges): void;
+        describe(key: string): LiveMechanismValue | undefined;
+        dialOf(joint: string, radius?: number): JointDial;
+        dispose(): void;
+        goBack(): void;
+        readonly handles: readonly MechanismHandle[];
+        readonly held: boolean;
+        readonly message: string;
+        readonly pose: MechanismPose;
+        preview(changes: LiveChanges): void;
+        readonly pulled: boolean;
+        railOf(joint: string): JointRail;
+        readonly reached: boolean;
+        standAt(values: number[]): void;
+        subscribe(changed: () => void): () => void;
+        readonly values: number[];
+    }
+    class LiveMechanismDto {
+        constructor(mechanism?: Mechanism, values?: number[], targets?: MechanismTarget[], support?: Base_2.Point3[], up?: Base_2.Vector3, motion?: MechanismMotion, clock?: Clock, handles?: mechanismHandlesEnum, handleNames?: string[], handleOffset?: Base_2.Vector3);
+        clock?: Clock | undefined;
+        handleNames?: string[] | undefined;
+        handleOffset?: Base_2.Vector3 | undefined;
+        handles?: mechanismHandlesEnum | undefined;
+        mechanism: Mechanism;
+        motion?: MechanismMotion | undefined;
+        support?: Base_2.Point3[] | undefined;
+        targets?: MechanismTarget[] | undefined;
+        up?: Base_2.Vector3 | undefined;
+        values?: number[] | undefined;
+    }
+    interface LiveMechanismValue {
+        max?: number | undefined;
+        min?: number | undefined;
+        name: string;
+        step?: number | undefined;
+        typedStep?: number | undefined;
+        unit?: string | undefined;
+        value: number | number[];
+    }
+    interface LivePhysics extends LiveValue<MechanismPose | CellPose> {
+        readonly clock: Clock;
+        dispose(): void;
+        readonly estimated: string[];
+        readonly loads: MotorLoad[];
+        readonly message: string;
+        readonly pose: MechanismPose | CellPose;
+        push(push: PhysicsPush): void;
+        restart(): void;
+        readonly started: boolean;
+        readonly values: number[];
+    }
+    class LivePhysicsDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, clock?: Clock, motion?: MechanismMotion | CellMotion, values?: number[], pushes?: PhysicsPush[], gravity?: Base_2.Vector3, density?: number, floor?: boolean, floorHeight?: number, showContact?: boolean);
+        clock: Clock;
+        pushes?: PhysicsPush[] | undefined;
+        showContact?: boolean | undefined;
+    }
+    abstract class MakerRobotSharedDto extends RobotSharedDto {
+        shapes?: boolean | undefined;
+    }
+    class MayTouchDto {
+        constructor(first?: string, second?: string);
+        first: string;
+        second: string;
+    }
+    interface Mechanism {
+        connectors?: MechanismConnector[] | undefined;
+        joints: MechanismJoint[];
+        links?: MechanismLink[] | undefined;
+        model?: string | undefined;
+        schemaVersion?: 1 | undefined;
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+    }
+    interface MechanismConnector {
+        fingers?: FingerJoint | undefined;
+        fits?: string | undefined;
+        frame: Base_2.Frame;
+        holds?: boolean | undefined;
+        link: string;
+        name: string;
+        sideways?: boolean | undefined;
+        width?: number | undefined;
+    }
+    class MechanismDto {
+        constructor(mechanism?: Mechanism);
+        mechanism: Mechanism;
+    }
+    interface MechanismHandle {
+        kind: "move" | "moveAndTurn" | "turn" | "slide";
+        name: string;
+        offset?: Base_2.Vector3 | undefined;
+    }
+    enum mechanismHandlesEnum {
+        all = "all",
+        connectors = "connectors",
+        joints = "joints",
+        none = "none"
+    }
+    interface MechanismInfo {
+        freedom: number;
+        links: string[];
+        repeatedRules: number;
+        size: number;
+        values: MechanismValue[];
+    }
+    interface MechanismIssue {
+        message: string;
+        path: string;
+    }
+    interface MechanismJoint {
+        angle?: number | undefined;
+        child: string;
+        childFrame?: Base_2.Frame | undefined;
+        closesLoop?: boolean | undefined;
+        damping?: number | undefined;
+        follows?: JointFollows | undefined;
+        frame: Base_2.Frame;
+        friction?: number | undefined;
+        limits?: JointLimits | undefined;
+        motor?: JointMotor | undefined;
+        name: string;
+        offset?: number | undefined;
+        parent?: string | undefined;
+        passive?: boolean | undefined;
+        turnX?: number | undefined;
+        turnY?: number | undefined;
+        turnZ?: number | undefined;
+        type: `${jointTypeEnum}`;
+        x?: number | undefined;
+        y?: number | undefined;
+        z?: number | undefined;
+    }
+    interface MechanismLink {
+        addOns?: LinkAddOn[] | undefined;
+        center?: Base_2.Point3 | undefined;
+        contact?: LinkShape[] | undefined;
+        friction?: number | undefined;
+        hidden?: boolean | undefined;
+        inertia?: Base_2.InertiaTensor | undefined;
+        mass?: number | undefined;
+        name: string;
+        shape?: LinkShape | undefined;
+    }
+    interface MechanismMotion {
+        schemaVersion?: 1 | undefined;
+        times: number[];
+        values: number[][];
+    }
+    interface MechanismPose {
+        closed: boolean;
+        connectors: ConnectorPose[];
+        joints: JointPose[];
+        linkLength: number;
+        links: LinkPose[];
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+        values: number[];
+    }
+    interface MechanismPoses {
+        beyondLimits: number;
+        complete: boolean;
+        message: string;
+        poses: number[][];
+    }
+    interface MechanismReach {
+        atLimits: string[];
+        balanced: boolean;
+        closed: boolean;
+        message: string;
+        reached: boolean;
+        settled: boolean;
+        stopped: string[];
+        targets: TargetMiss[];
+        values: number[];
+    }
+    type MechanismTarget = PointTarget | DirectionTarget | AxisTarget | FrameTarget | ValueTarget;
+    class MechanismUnitDto {
+        constructor(mechanism?: Mechanism, unit?: Base_2.unitOfLengthEnum);
+        mechanism: Mechanism;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+    interface MechanismValue {
+        fastest?: number | undefined;
+        joint: string;
+        kind: `${jointValueEnum}`;
+        least?: number | undefined;
+        modelled: number;
+        most?: number | undefined;
+        passive: boolean;
+    }
+    class MechanismValuesDto {
+        constructor(mechanism?: Mechanism, values?: number[]);
+        mechanism: Mechanism;
+        values?: number[] | undefined;
+    }
+    interface MeshBody extends BodyLook {
+        mesh: Base_2.IndexedMesh;
+        type: "mesh";
+    }
+    class MotionTimeDto {
+        constructor(mechanism?: Mechanism, motion?: MechanismMotion, time?: number);
+        mechanism: Mechanism;
+        motion: MechanismMotion;
+        time?: number | undefined;
+    }
+    interface MotorLoad {
+        joint: string;
+        limit?: number | undefined;
+        most: number;
+        share?: number | undefined;
+        time: number;
+        turns: boolean;
+        value?: string | undefined;
+    }
+    interface MotorLoads {
+        estimated: string[];
+        loads: MotorLoad[];
+        message: string;
+        ok: boolean;
+    }
+    class MountDto {
+        constructor(mechanism?: Mechanism, connector?: string, mounted?: Mechanism, by?: string, prefix?: string);
+        by?: string | undefined;
+        connector?: string | undefined;
+        mechanism: Mechanism;
+        mounted: Mechanism;
+        prefix?: string | undefined;
+    }
+    interface MoveStep extends PointedStep {
+        frame?: Base_2.Frame | undefined;
+        travel?: `${cellTravelEnum}` | undefined;
+        type: "move";
+        values?: number[] | undefined;
+    }
+    class MoveStepDto {
+        constructor(frame?: Base_2.Frame, values?: number[], travel?: cellTravelEnum, on?: string, place?: string, object?: string, connector?: string);
+        connector?: string | undefined;
+        frame?: Base_2.Frame | undefined;
+        object?: string | undefined;
+        on?: string | undefined;
+        place?: string | undefined;
+        travel?: cellTravelEnum | undefined;
+        values?: number[] | undefined;
+    }
+    class MoveWithLinkDto<T> {
+        // Warning: (ae-forgotten-export) The symbol "LiveValue" needs to be exported by the entry point index.d.ts
+        constructor(body?: T, link?: string, pose?: MechanismPose | LiveValue<MechanismPose>);
+        body: T;
+        link: string;
+        pose: MechanismPose | LiveValue<MechanismPose>;
+    }
+    interface NearBodies {
+        distance: number;
+        first: string;
+        label: string;
+        outline: Base_2.Line3[];
+        point1: Base_2.Point3;
+        point2: Base_2.Point3;
+        second: string;
+        touching: boolean;
+    }
+    class ObstacleDto {
+        constructor(name?: string, mesh?: Base_2.IndexedMesh);
+        mesh: Base_2.IndexedMesh;
+        name?: string | undefined;
+    }
+    interface PathMiss {
+        message: string;
+        time: number;
+    }
+    interface PathMotion extends MechanismMotion {
+        message: string;
+        misses: PathMiss[];
+        reached: boolean;
+    }
+    class PedestalDto extends RobotSharedDto {
+        constructor(width?: number, height?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        height?: number | undefined;
+        width?: number | undefined;
+    }
+    type PhysicsEngineLoader = () => Promise<unknown>;
+    abstract class PhysicsFloorDto extends PhysicsSharedDto {
+        floor?: boolean | undefined;
+        floorHeight?: number | undefined;
+    }
+    interface PhysicsPush {
+        force: Base_2.Vector3;
+        link: string;
+        seconds?: number | undefined;
+        time?: number | undefined;
+    }
+    class PhysicsPushDto {
+        constructor(link?: string, force?: Base_2.Vector3, time?: number, seconds?: number);
+        force?: Base_2.Vector3 | undefined;
+        link: string;
+        seconds?: number | undefined;
+        time?: number | undefined;
+    }
+    interface PhysicsRun {
+        cellMotion?: CellMotion | undefined;
+        estimated: string[];
+        loads: MotorLoad[];
+        message: string;
+        motion?: MechanismMotion | undefined;
+        ok: boolean;
+    }
+    abstract class PhysicsSharedDto {
+        density?: number | undefined;
+        gravity?: Base_2.Vector3 | undefined;
+        motion?: MechanismMotion | CellMotion | undefined;
+        scene: Mechanism | Cell;
+        values?: number[] | undefined;
+    }
+    class PhysicsTextDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, values?: number[], gravity?: Base_2.Vector3, density?: number, floor?: boolean, floorHeight?: number);
+    }
+    interface PointedStep {
+        connector?: string | undefined;
+        object?: string | undefined;
+        on?: string | undefined;
+        place?: string | undefined;
+    }
+    interface PointTarget extends TargetWeight {
+        connector: string;
+        point: Base_2.Point3;
+        type: `${targetTypeEnum.point}`;
+    }
+    class PointTargetDto extends TargetSharedDto {
+        constructor(connector?: string, point?: Base_2.Point3, weight?: number, must?: boolean);
+        connector: string;
+        point: Base_2.Point3;
+    }
+    class PosesForDto {
+        constructor(mechanism?: Mechanism, connector?: string, frame?: Base_2.Frame, values?: number[]);
+        connector: string;
+        frame: Base_2.Frame;
+        mechanism: Mechanism;
+        values?: number[] | undefined;
+    }
+    interface PutStep {
+        by?: string | undefined;
+        distance?: number | undefined;
+        object: string;
+        on: string;
+        place?: string | undefined;
+        type: "put";
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+    }
+    class PutStepDto extends StepSharedDto {
+        constructor(object?: string, on?: string, place?: string, by?: string, distance?: number, unit?: Base_2.unitOfLengthEnum);
+        by?: string | undefined;
+        distance?: number | undefined;
+        object?: string | undefined;
+        on?: string | undefined;
+        place?: string | undefined;
+    }
+    abstract class RackSharedDto extends RobotSharedDto {
+        fits?: string | undefined;
+        height?: number | undefined;
+        places?: number | undefined;
+    }
+    class RailDto extends RobotSharedDto {
+        constructor(length?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        length?: number | undefined;
+    }
+    class ReachDto {
+        constructor(mechanism?: Mechanism, targets?: MechanismTarget[], values?: number[], support?: Base_2.Point3[], up?: Base_2.Vector3, attempts?: number, passes?: number, before?: number[]);
+        attempts?: number | undefined;
+        before?: number[] | undefined;
+        mechanism: Mechanism;
+        passes?: number | undefined;
+        support?: Base_2.Point3[] | undefined;
+        targets: MechanismTarget[];
+        up?: Base_2.Vector3 | undefined;
+        values?: number[] | undefined;
+    }
+    interface RevolvedBody extends BodyLook {
+        profile: Base_2.Point2[];
+        rounding?: number | undefined;
+        segments?: number | undefined;
+        type: "revolved";
+    }
+    interface RobotAxis {
+        a?: number | undefined;
+        alpha?: number | undefined;
+        center?: Base_2.Point3 | undefined;
+        d?: number | undefined;
+        limits?: [number, number] | undefined;
+        mass?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
+        name: string;
+        slides?: boolean | undefined;
+        speed?: number | undefined;
+        theta?: number | undefined;
+        value?: number | undefined;
+    }
+    class RobotAxisDto {
+        constructor(name?: string, a?: number, alpha?: number, d?: number, theta?: number, limits?: Base_2.Vector2, value?: number, slides?: boolean, speed?: number, mass?: number, center?: Base_2.Point3, motorForce?: number, motorGive?: number);
+        a?: number | undefined;
+        alpha?: number | undefined;
+        center?: Base_2.Point3 | undefined;
+        d?: number | undefined;
+        limits?: Base_2.Vector2 | undefined;
+        mass?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
+        name: string;
+        slides?: boolean | undefined;
+        speed?: number | undefined;
+        theta?: number | undefined;
+        value?: number | undefined;
+    }
+    class RobotAxisTableDto extends RobotSharedDto {
+        constructor(axes?: RobotAxis[], convention?: axisConventionEnum, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        axes: RobotAxis[];
+        convention?: axisConventionEnum | undefined;
+    }
+    class RobotiqGripperDto extends MakerRobotSharedDto {
+        constructor(model?: robotiqGripperEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: robotiqGripperEnum | undefined;
+    }
+    enum robotiqGripperEnum {
+        handE = "Hand-E",
+        twoFinger140 = "2F-140",
+        twoFinger85 = "2F-85"
+    }
+    interface RobotModelInfo {
+        maker: string;
+        model: string;
+        movingMass: number;
+        payload: number;
+        reach: number;
+        sources: string[];
+        speeds: number[];
+        torques?: number[] | undefined;
+    }
+    abstract class RobotSharedDto extends SizedSharedDto {
+        frame?: Base_2.Frame | undefined;
+    }
+    class RunPhysicsDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, seconds?: number, values?: number[], pushes?: PhysicsPush[], gravity?: Base_2.Vector3, density?: number, floor?: boolean, floorHeight?: number);
+        pushes?: PhysicsPush[] | undefined;
+        seconds?: number | undefined;
+    }
+    class SawBladeDto extends RobotSharedDto {
+        constructor(diameter?: number, thickness?: number, collar?: number, fits?: string, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        collar?: number | undefined;
+        diameter?: number | undefined;
+        fits?: string | undefined;
+        mass?: number | undefined;
+        thickness?: number | undefined;
+    }
+    class ScaleMechanismDto {
+        constructor(mechanism?: Mechanism, factor?: number, center?: Base_2.Point3);
+        center?: Base_2.Point3 | undefined;
+        factor?: number | undefined;
+        mechanism: Mechanism;
+    }
+    class ScaraDto extends RobotSharedDto {
+        constructor(height?: number, upperArm?: number, forearm?: number, stroke?: number, mass?: number, payload?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        forearm?: number | undefined;
+        height?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
+        stroke?: number | undefined;
+        upperArm?: number | undefined;
+    }
+    interface SetStep {
+        joint: string;
+        object: string;
+        seconds?: number | undefined;
+        type: "set";
+        value: number;
+    }
+    class SetStepDto {
+        constructor(object?: string, joint?: string, value?: number, seconds?: number);
+        joint?: string | undefined;
+        object?: string | undefined;
+        seconds?: number | undefined;
+        value?: number | undefined;
+    }
+    type ShapeBody = RevolvedBody | ExtrudedBody | MeshBody;
+    interface ShapeFiles {
+        arrived: (address: string) => Promise<void>;
+        meshesOf: (address: string, part: string | undefined) => readonly Base_2.IndexedMesh[] | undefined;
+    }
+    class SixAxisArmDto extends RobotSharedDto {
+        constructor(baseHeight?: number, shoulderOffset?: number, upperArm?: number, forearm?: number, flange?: number, mass?: number, payload?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        baseHeight?: number | undefined;
+        flange?: number | undefined;
+        forearm?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
+        shoulderOffset?: number | undefined;
+        upperArm?: number | undefined;
+    }
+    abstract class SizedSharedDto {
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+    class SpindleDto extends RobotSharedDto {
+        constructor(length?: number, diameter?: number, angle?: number, cutter?: Mechanism, fits?: string, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        angle?: number | undefined;
+        cutter?: Mechanism | undefined;
+        diameter?: number | undefined;
+        fits?: string | undefined;
+        length?: number | undefined;
+        mass?: number | undefined;
+    }
+    abstract class StepSharedDto {
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
+    class SuctionCupDto extends RobotSharedDto {
+        constructor(diameter?: number, length?: number, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        diameter?: number | undefined;
+        length?: number | undefined;
+        mass?: number | undefined;
+    }
+    interface TakeStep {
+        by?: string | undefined;
+        distance?: number | undefined;
+        hand?: string | undefined;
+        object: string;
+        type: "take";
+        unit?: `${Base_2.unitOfLengthEnum}` | undefined;
+    }
+    class TakeStepDto extends StepSharedDto {
+        constructor(object?: string, by?: string, hand?: string, distance?: number, unit?: Base_2.unitOfLengthEnum);
+        by?: string | undefined;
+        distance?: number | undefined;
+        hand?: string | undefined;
+        object?: string | undefined;
+    }
+    interface TargetMiss {
+        angle: number;
+        distance: number;
+        reached: boolean;
+    }
+    abstract class TargetSharedDto {
+        must?: boolean | undefined;
+        weight?: number | undefined;
+    }
+    enum targetTypeEnum {
+        axis = "axis",
+        direction = "direction",
+        frame = "frame",
+        point = "point",
+        value = "value"
+    }
+    interface TargetWeight {
+        must?: boolean | undefined;
+        weight?: number | undefined;
+    }
+    interface ToolLoad {
+        left?: number | undefined;
+        mass: number;
+        message: string;
+        payload?: number | undefined;
+    }
+    class ToolLoadDto {
+        constructor(robot?: Mechanism, tool?: Mechanism);
+        robot: Mechanism;
+        tool: Mechanism;
+    }
+    class ToolOnChangerDto extends ChangerSharedDto {
+        constructor(tool?: Mechanism, diameter?: number, height?: number, fits?: string, mass?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        height?: number | undefined;
+        mass?: number | undefined;
+        tool: Mechanism;
+    }
+    class ToolPointDto {
+        constructor(position?: Base_2.Point3, angles?: Base_2.Vector3);
+        angles?: Base_2.Vector3 | undefined;
+        position: Base_2.Point3;
+    }
+    class ToolRackDto extends RackSharedDto {
+        constructor(places?: number, spacing?: number, height?: number, opening?: number, reach?: number, fits?: string, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        opening?: number | undefined;
+        reach?: number | undefined;
+        spacing?: number | undefined;
+    }
+    class TurntableDto extends RobotSharedDto {
+        constructor(height?: number, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        height?: number | undefined;
+    }
+    class UfactoryDto extends MakerRobotSharedDto {
+        constructor(model?: ufactoryModelEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: ufactoryModelEnum | undefined;
+    }
+    class UfactoryGripperDto extends MakerRobotSharedDto {
+        constructor(model?: ufactoryGripperEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: ufactoryGripperEnum | undefined;
+    }
+    enum ufactoryGripperEnum {
+        xArmGripper = "xArm Gripper"
+    }
+    enum ufactoryModelEnum {
+        xArm6 = "xArm 6",
+        xArm7 = "xArm 7"
+    }
+    class UniversalRobotsDto extends MakerRobotSharedDto {
+        constructor(model?: universalRobotsModelEnum, shapes?: boolean, unit?: Base_2.unitOfLengthEnum, frame?: Base_2.Frame);
+        model?: universalRobotsModelEnum | undefined;
+    }
+    enum universalRobotsModelEnum {
+        ur10e = "UR10e",
+        ur12e = "UR12e",
+        ur15 = "UR15",
+        ur16e = "UR16e",
+        ur18 = "UR18",
+        ur20 = "UR20",
+        ur30 = "UR30",
+        ur3e = "UR3e",
+        ur5e = "UR5e",
+        ur7e = "UR7e",
+        ur8Long = "UR8 Long"
+    }
+    class UrdfDto {
+        constructor(urdf?: string);
+        urdf: string;
+    }
+    interface UrdfInfo {
+        files: string[];
+        joints: string[];
+        links: string[];
+        name: string;
+        notes: string[];
+    }
+    interface ValueTarget extends TargetWeight {
+        joint: string;
+        kind?: `${jointValueEnum}` | undefined;
+        type: `${targetTypeEnum.value}`;
+        value: number;
+    }
+    class ValueTargetDto extends TargetSharedDto {
+        constructor(joint?: string, value?: number, kind?: jointValueEnum, weight?: number, must?: boolean);
+        joint: string;
+        kind?: jointValueEnum | undefined;
+        value: number;
+    }
+    interface WaitStep {
+        seconds: number;
+        type: "wait";
+    }
+    class WaitStepDto {
+        constructor(seconds?: number);
+        seconds?: number | undefined;
+    }
+    interface WarnedBody {
+        matrix: Base_2.TransformMatrix;
+        name: string;
+        shape: LinkShape;
+        touching: boolean;
+    }
+    class WatchCollisionsDto extends CollisionSharedDto {
+        constructor(poses?: (MechanismPose | LiveValue<MechanismPose>)[], distance?: number, unit?: Base_2.unitOfLengthEnum, allowed?: AllowedContact[]);
+        poses: (MechanismPose | LiveValue<MechanismPose>)[];
+    }
+    class WeighDto {
+        constructor(mechanism?: Mechanism, density?: number);
+        density?: number | undefined;
+        mechanism: Mechanism;
+    }
+    class WithAddOnDto {
+        constructor(mechanism?: Mechanism, link?: string, file?: string, name?: string, part?: string, frame?: Base_2.Frame, scale?: number);
+        file: string;
+        frame?: Base_2.Frame | undefined;
+        link: string;
+        mechanism: Mechanism;
+        name?: string | undefined;
+        part?: string | undefined;
+        scale?: number | undefined;
+    }
+    class WithoutAddOnsDto {
+        constructor(mechanism?: Mechanism, names?: string[]);
+        mechanism: Mechanism;
+        names?: string[] | undefined;
+    }
+    class WithShapesDto {
+        constructor(mechanism?: Mechanism, file?: string, link?: string, part?: string, frame?: Base_2.Frame, scale?: number);
+        file: string;
+        frame?: Base_2.Frame | undefined;
+        link?: string | undefined;
+        mechanism: Mechanism;
+        part?: string | undefined;
+        scale?: number | undefined;
+    }
+}
+
+// @public
+namespace Simulation_2 {
+    // Warning: (ae-forgotten-export) The symbol "Inputs_3" needs to be exported by the entry point index.d.ts
+    //
+    // (undocumented)
+    type AbbDto = WithDefaults<Inputs_3.Simulation.AbbDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type AlongFramesDto = WithDefaults<Inputs_3.Simulation.AlongFramesDto, "seconds" | "targets" | "up">;
+    // (undocumented)
+    type AlongPathSharedDto = WithDefaults<Inputs_3.Simulation.AlongPathSharedDto, "seconds" | "targets" | "up">;
+    // (undocumented)
+    type AlongPointsDto = WithDefaults<Inputs_3.Simulation.AlongPointsDto, "seconds" | "targets" | "up">;
+    // (undocumented)
+    type AxisTargetDto = WithDefaults<Inputs_3.Simulation.AxisTargetDto, "weight" | "must">;
+    // (undocumented)
+    type CellObjectDto = WithDefaults<Inputs_3.Simulation.CellObjectDto, "name" | "loose">;
+    // (undocumented)
+    type CellPartDto = WithDefaults<Inputs_3.Simulation.CellPartDto, "length" | "width" | "height" | "gripDepth" | "mass" | "color" | "unit">;
+    // (undocumented)
+    type CellPoseDto = WithDefaults<Inputs_3.Simulation.CellPoseDto, "time" | "loops">;
+    // (undocumented)
+    type CellProgramDto = WithDefaults<Inputs_3.Simulation.CellProgramDto, "robot" | "speed" | "turnSpeed" | "changeSeconds" | "unit">;
+    // (undocumented)
+    type CellSharedDto = WithDefaults<Inputs_3.Simulation.CellSharedDto, "loops">;
+    // (undocumented)
+    type CellTableDto = WithDefaults<Inputs_3.Simulation.CellTableDto, "length" | "width" | "height" | "rows" | "columns" | "unit">;
+    // (undocumented)
+    type ChangerDto = WithDefaults<Inputs_3.Simulation.ChangerDto, "height" | "mass" | "diameter" | "fits" | "unit">;
+    // (undocumented)
+    type ChangerSharedDto = WithDefaults<Inputs_3.Simulation.ChangerSharedDto, "diameter" | "fits" | "unit">;
+    // (undocumented)
+    type CheckCollisionsDto = WithDefaults<Inputs_3.Simulation.CheckCollisionsDto, "distance" | "unit">;
+    // (undocumented)
+    type CheckLoadsDto = WithDefaults<Inputs_3.Simulation.CheckLoadsDto, "cornerSeconds" | "gravity" | "density">;
+    // (undocumented)
+    type CobotDto = WithDefaults<Inputs_3.Simulation.CobotDto, "baseHeight" | "upperArm" | "forearm" | "wrist" | "mass" | "payload" | "unit">;
+    // (undocumented)
+    type CollisionSharedDto = WithDefaults<Inputs_3.Simulation.CollisionSharedDto, "distance" | "unit">;
+    // (undocumented)
+    type ConnectorDto = WithDefaults<Inputs_3.Simulation.ConnectorDto, "holds" | "sideways">;
+    // (undocumented)
+    type CreateCellDto = Inputs_3.Simulation.CreateCellDto;
+    // (undocumented)
+    type CreateMechanismDto = WithDefaults<Inputs_3.Simulation.CreateMechanismDto, "connectors" | "links">;
+    // (undocumented)
+    type CreateMotionDto = WithDefaults<Inputs_3.Simulation.CreateMotionDto, "seconds">;
+    // (undocumented)
+    type CreateToolDto = WithDefaults<Inputs_3.Simulation.CreateToolDto, "mass" | "holds" | "unit">;
+    // (undocumented)
+    type CutterRackDto = WithDefaults<Inputs_3.Simulation.CutterRackDto, "spacing" | "opening" | "reach" | "places" | "height" | "unit">;
+    // (undocumented)
+    type DeltaDto = WithDefaults<Inputs_3.Simulation.DeltaDto, "baseRadius" | "upperArm" | "rods" | "platformRadius" | "rodSpacing" | "mass" | "payload" | "unit">;
+    // (undocumented)
+    type DiamondWireDto = WithDefaults<Inputs_3.Simulation.DiamondWireDto, "width" | "depth" | "wireDiameter" | "mass" | "unit">;
+    // (undocumented)
+    type DirectionTargetDto = WithDefaults<Inputs_3.Simulation.DirectionTargetDto, "weight" | "must">;
+    // (undocumented)
+    type EndMillDto = WithDefaults<Inputs_3.Simulation.EndMillDto, "diameter" | "length" | "tip" | "cornerRadius" | "tipDiameter" | "angle" | "collar" | "fits" | "mass" | "unit">;
+    // (undocumented)
+    type FingerValueDto = WithDefaults<Inputs_3.Simulation.FingerValueDto, "width" | "connector">;
+    // (undocumented)
+    type FollowStepDto = WithDefaults<Inputs_3.Simulation.FollowStepDto, "speed" | "distance" | "unit">;
+    // (undocumented)
+    type FrameTargetDto = WithDefaults<Inputs_3.Simulation.FrameTargetDto, "weight" | "must">;
+    // (undocumented)
+    type FrankaDto = WithDefaults<Inputs_3.Simulation.FrankaDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type FrankaGripperDto = WithDefaults<Inputs_3.Simulation.FrankaGripperDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type FreedomDto = Inputs_3.Simulation.FreedomDto;
+    // (undocumented)
+    type FromDesignDto = Inputs_3.Simulation.FromDesignDto;
+    // (undocumented)
+    type FromUrdfDto = WithDefaults<Inputs_3.Simulation.FromUrdfDto, "unit">;
+    // (undocumented)
+    type GripperDto = WithDefaults<Inputs_3.Simulation.GripperDto, "length" | "opening" | "mass" | "force" | "unit">;
+    // (undocumented)
+    type HotWireDto = WithDefaults<Inputs_3.Simulation.HotWireDto, "width" | "depth" | "wireDiameter" | "mass" | "unit">;
+    // (undocumented)
+    type HumanoidDto = WithDefaults<Inputs_3.Simulation.HumanoidDto, "height" | "mass" | "shapes" | "unit">;
+    // (undocumented)
+    type HumanoidStanceDto = WithDefaults<Inputs_3.Simulation.HumanoidStanceDto, "knees" | "elbows">;
+    // (undocumented)
+    type JointDto = WithDefaults<Inputs_3.Simulation.JointDto, "type" | "angle" | "offset" | "ratio" | "shift" | "closesLoop" | "passive" | "damping" | "friction">;
+    // (undocumented)
+    type KukaDto = WithDefaults<Inputs_3.Simulation.KukaDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type LinkDto = WithDefaults<Inputs_3.Simulation.LinkDto, "hidden">;
+    // (undocumented)
+    type LiveCellDto = WithDefaults<Inputs_3.Simulation.LiveCellDto, "loops">;
+    // (undocumented)
+    type LiveMechanismDto = WithDefaults<Inputs_3.Simulation.LiveMechanismDto, "targets" | "up" | "handles" | "handleOffset">;
+    // (undocumented)
+    type LivePhysicsDto = WithDefaults<Inputs_3.Simulation.LivePhysicsDto, "showContact" | "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
+    type MakerRobotSharedDto = WithDefaults<Inputs_3.Simulation.MakerRobotSharedDto, "shapes" | "unit">;
+    // (undocumented)
+    type MayTouchDto = Inputs_3.Simulation.MayTouchDto;
+    // (undocumented)
+    type MechanismDto = Inputs_3.Simulation.MechanismDto;
+    // (undocumented)
+    type MechanismUnitDto = WithDefaults<Inputs_3.Simulation.MechanismUnitDto, "unit">;
+    // (undocumented)
+    type MechanismValuesDto = Inputs_3.Simulation.MechanismValuesDto;
+    // (undocumented)
+    type MotionTimeDto = WithDefaults<Inputs_3.Simulation.MotionTimeDto, "time">;
+    // (undocumented)
+    type MountDto = WithDefaults<Inputs_3.Simulation.MountDto, "connector" | "by">;
+    // (undocumented)
+    type MoveStepDto = WithDefaults<Inputs_3.Simulation.MoveStepDto, "travel">;
+    // (undocumented)
+    type MoveWithLinkDto<T> = Inputs_3.Simulation.MoveWithLinkDto<T>;
+    // (undocumented)
+    type ObstacleDto = WithDefaults<Inputs_3.Simulation.ObstacleDto, "name">;
+    // (undocumented)
+    type PedestalDto = WithDefaults<Inputs_3.Simulation.PedestalDto, "width" | "height" | "unit">;
+    // (undocumented)
+    type PhysicsFloorDto = WithDefaults<Inputs_3.Simulation.PhysicsFloorDto, "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
+    type PhysicsPushDto = WithDefaults<Inputs_3.Simulation.PhysicsPushDto, "force" | "seconds">;
+    // (undocumented)
+    type PhysicsSharedDto = WithDefaults<Inputs_3.Simulation.PhysicsSharedDto, "gravity" | "density">;
+    // (undocumented)
+    type PhysicsTextDto = WithDefaults<Inputs_3.Simulation.PhysicsTextDto, "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
+    type PointTargetDto = WithDefaults<Inputs_3.Simulation.PointTargetDto, "weight" | "must">;
+    // (undocumented)
+    type PosesForDto = Inputs_3.Simulation.PosesForDto;
+    // (undocumented)
+    type PutStepDto = WithDefaults<Inputs_3.Simulation.PutStepDto, "object" | "on" | "distance" | "unit">;
+    // (undocumented)
+    type RackSharedDto = WithDefaults<Inputs_3.Simulation.RackSharedDto, "places" | "height" | "unit">;
+    // (undocumented)
+    type RailDto = WithDefaults<Inputs_3.Simulation.RailDto, "length" | "unit">;
+    // (undocumented)
+    type ReachDto = WithDefaults<Inputs_3.Simulation.ReachDto, "up" | "attempts" | "passes">;
+    // (undocumented)
+    type RobotAxisDto = WithDefaults<Inputs_3.Simulation.RobotAxisDto, "a" | "alpha" | "d" | "theta" | "value" | "slides">;
+    // (undocumented)
+    type RobotAxisTableDto = WithDefaults<Inputs_3.Simulation.RobotAxisTableDto, "convention" | "unit">;
+    // (undocumented)
+    type RobotiqGripperDto = WithDefaults<Inputs_3.Simulation.RobotiqGripperDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type RobotSharedDto = WithDefaults<Inputs_3.Simulation.RobotSharedDto, "unit">;
+    // (undocumented)
+    type RunPhysicsDto = WithDefaults<Inputs_3.Simulation.RunPhysicsDto, "seconds" | "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
+    type SawBladeDto = WithDefaults<Inputs_3.Simulation.SawBladeDto, "diameter" | "thickness" | "collar" | "fits" | "mass" | "unit">;
+    // (undocumented)
+    type ScaleMechanismDto = WithDefaults<Inputs_3.Simulation.ScaleMechanismDto, "factor" | "center">;
+    // (undocumented)
+    type ScaraDto = WithDefaults<Inputs_3.Simulation.ScaraDto, "height" | "upperArm" | "forearm" | "stroke" | "mass" | "payload" | "unit">;
+    // (undocumented)
+    type SetStepDto = WithDefaults<Inputs_3.Simulation.SetStepDto, "object" | "joint" | "value">;
+    // (undocumented)
+    type SixAxisArmDto = WithDefaults<Inputs_3.Simulation.SixAxisArmDto, "baseHeight" | "shoulderOffset" | "upperArm" | "forearm" | "flange" | "mass" | "payload" | "unit">;
+    // (undocumented)
+    type SizedSharedDto = WithDefaults<Inputs_3.Simulation.SizedSharedDto, "unit">;
+    // (undocumented)
+    type SpindleDto = WithDefaults<Inputs_3.Simulation.SpindleDto, "length" | "diameter" | "angle" | "fits" | "mass" | "unit">;
+    // (undocumented)
+    type StepSharedDto = WithDefaults<Inputs_3.Simulation.StepSharedDto, "unit">;
+    // (undocumented)
+    type SuctionCupDto = WithDefaults<Inputs_3.Simulation.SuctionCupDto, "diameter" | "length" | "mass" | "unit">;
+    // (undocumented)
+    type TakeStepDto = WithDefaults<Inputs_3.Simulation.TakeStepDto, "object" | "distance" | "unit">;
+    // (undocumented)
+    type TargetSharedDto = WithDefaults<Inputs_3.Simulation.TargetSharedDto, "weight" | "must">;
+    // (undocumented)
+    type ToolLoadDto = Inputs_3.Simulation.ToolLoadDto;
+    // (undocumented)
+    type ToolOnChangerDto = WithDefaults<Inputs_3.Simulation.ToolOnChangerDto, "height" | "mass" | "diameter" | "fits" | "unit">;
+    // (undocumented)
+    type ToolPointDto = WithDefaults<Inputs_3.Simulation.ToolPointDto, "angles">;
+    // (undocumented)
+    type ToolRackDto = WithDefaults<Inputs_3.Simulation.ToolRackDto, "spacing" | "opening" | "reach" | "places" | "height" | "unit">;
+    // (undocumented)
+    type TurntableDto = WithDefaults<Inputs_3.Simulation.TurntableDto, "height" | "unit">;
+    // (undocumented)
+    type UfactoryDto = WithDefaults<Inputs_3.Simulation.UfactoryDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type UfactoryGripperDto = WithDefaults<Inputs_3.Simulation.UfactoryGripperDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type UniversalRobotsDto = WithDefaults<Inputs_3.Simulation.UniversalRobotsDto, "model" | "shapes" | "unit">;
+    // (undocumented)
+    type UrdfDto = Inputs_3.Simulation.UrdfDto;
+    // (undocumented)
+    type ValueTargetDto = WithDefaults<Inputs_3.Simulation.ValueTargetDto, "weight" | "must">;
+    // (undocumented)
+    type WaitStepDto = WithDefaults<Inputs_3.Simulation.WaitStepDto, "seconds">;
+    // (undocumented)
+    type WatchCollisionsDto = WithDefaults<Inputs_3.Simulation.WatchCollisionsDto, "distance" | "unit">;
+    // (undocumented)
+    type WeighDto = WithDefaults<Inputs_3.Simulation.WeighDto, "density">;
+    // (undocumented)
+    type WithAddOnDto = WithDefaults<Inputs_3.Simulation.WithAddOnDto, "name">;
+    // (undocumented)
+    type WithoutAddOnsDto = Inputs_3.Simulation.WithoutAddOnsDto;
+    // (undocumented)
+    type WithShapesDto = Inputs_3.Simulation.WithShapesDto;
+}
 
 // @beta
 export interface SolidLookMesh extends ManifoldMeshAttributes {
@@ -14595,6 +16931,434 @@ export interface SolidRuns {
 export function standInImageLinkOf(use: ImageUse): string;
 
 // @beta
+export type StepWork = (lists: Record<string, unknown[]>, free: ((made: unknown) => void) | undefined) => unknown;
+
+// @beta
+namespace Subd {
+    class SubdAddressDto extends SubdAddressSharedDto {
+        constructor(address?: Base_2.SurfaceAddress, cage?: Base_2.SubdCage, level?: number);
+        address: Base_2.SurfaceAddress;
+    }
+    class SubdAddressesDto extends SubdAddressSharedDto {
+        constructor(addresses?: Base_2.SurfaceAddress[], cage?: Base_2.SubdCage, level?: number);
+        addresses: Base_2.SurfaceAddress[];
+    }
+    abstract class SubdAddressSharedDto {
+        cage: Base_2.SubdCage;
+        level?: number | undefined;
+    }
+    class SubdBoxDto {
+        constructor(center?: Base_2.Point3, width?: number, height?: number, length?: number, widthSpans?: number, heightSpans?: number, lengthSpans?: number, uvs?: boolean);
+        center?: Base_2.Point3 | undefined;
+        height?: number | undefined;
+        heightSpans?: number | undefined;
+        length?: number | undefined;
+        lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
+        width?: number | undefined;
+        widthSpans?: number | undefined;
+    }
+    class SubdBridgeDto {
+        constructor(cage?: Base_2.SubdCage, first?: string, second?: string, tag?: string);
+        cage: Base_2.SubdCage;
+        first: string;
+        second: string;
+        tag?: string | undefined;
+    }
+    class SubdCageCreateDto {
+        constructor(points?: Base_2.Point3[], faces?: number[][], pointIds?: string[], faceIds?: string[], creases?: Base_2.SubdCrease[], corners?: string[], tags?: Record<string, string[]>, symmetry?: Base_2.SubdSymmetry, uvs?: Base_2.SubdUvs);
+        corners?: string[] | undefined;
+        creases?: Base_2.SubdCrease[] | undefined;
+        faceIds?: string[] | undefined;
+        faces: number[][];
+        pointIds?: string[] | undefined;
+        points: Base_2.Point3[];
+        symmetry?: Base_2.SubdSymmetry | undefined;
+        tags?: Record<string, string[]> | undefined;
+        uvs?: Base_2.SubdUvs | undefined;
+    }
+    class SubdCageDto {
+        constructor(cage?: Base_2.SubdCage);
+        cage: Base_2.SubdCage;
+    }
+    class SubdConnectDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[]);
+        cage: Base_2.SubdCage;
+        ids: string[];
+    }
+    class SubdCreaseDto {
+        constructor(cage?: Base_2.SubdCage, edges?: Base_2.SubdEdge[], sharpness?: number);
+        cage: Base_2.SubdCage;
+        edges: Base_2.SubdEdge[];
+        sharpness?: number | undefined;
+    }
+    class SubdCylinderDto {
+        constructor(center?: Base_2.Point3, radius?: number, height?: number, aroundSpans?: number, heightSpans?: number, capped?: boolean, uvs?: boolean);
+        aroundSpans?: number | undefined;
+        capped?: boolean | undefined;
+        center?: Base_2.Point3 | undefined;
+        height?: number | undefined;
+        heightSpans?: number | undefined;
+        radius?: number | undefined;
+        uvs?: boolean | undefined;
+    }
+    class SubdEdgeDto {
+        constructor(cage?: Base_2.SubdCage, edge?: Base_2.SubdEdge);
+        cage: Base_2.SubdCage;
+        edge: Base_2.SubdEdge;
+    }
+    class SubdEdgesDto {
+        constructor(cage?: Base_2.SubdCage, edges?: Base_2.SubdEdge[]);
+        cage: Base_2.SubdCage;
+        edges: Base_2.SubdEdge[];
+    }
+    class SubdEvaluateDto {
+        constructor(map?: Base_2.SubdMap, points?: ArrayLike<number>, output?: Float32Array | Float64Array);
+        map: Base_2.SubdMap;
+        output?: Float32Array | Float64Array | undefined;
+        points: ArrayLike<number>;
+    }
+    class SubdExtrudeDto {
+        constructor(cage?: Base_2.SubdCage, faces?: string[], distance?: number, direction?: Base_2.Vector3, scale?: number, tag?: string);
+        cage: Base_2.SubdCage;
+        direction?: Base_2.Vector3 | undefined;
+        distance?: number | undefined;
+        faces: string[];
+        scale?: number | undefined;
+        tag?: string | undefined;
+    }
+    class SubdExtrudeEdgesDto {
+        constructor(cage?: Base_2.SubdCage, edges?: Base_2.SubdEdge[], distance?: number, direction?: Base_2.Vector3, tag?: string);
+        cage: Base_2.SubdCage;
+        direction?: Base_2.Vector3 | undefined;
+        distance?: number | undefined;
+        edges: Base_2.SubdEdge[];
+        tag?: string | undefined;
+    }
+    class SubdFacesDto {
+        constructor(cage?: Base_2.SubdCage, faces?: string[]);
+        cage: Base_2.SubdCage;
+        faces: string[];
+    }
+    class SubdFaceStepsDto {
+        constructor(cage?: Base_2.SubdCage, faces?: string[], steps?: number);
+        cage: Base_2.SubdCage;
+        faces: string[];
+        steps?: number | undefined;
+    }
+    class SubdFacingDto {
+        constructor(cage?: Base_2.SubdCage, direction?: Base_2.Vector3, angle?: number);
+        angle?: number | undefined;
+        cage: Base_2.SubdCage;
+        direction?: Base_2.Vector3 | undefined;
+    }
+    class SubdFillHoleDto {
+        constructor(cage?: Base_2.SubdCage, point?: string, tag?: string);
+        cage: Base_2.SubdCage;
+        point: string;
+        tag?: string | undefined;
+    }
+    class SubdGridDto {
+        constructor(cage?: Base_2.SubdCage, faces?: string[], count?: number);
+        cage: Base_2.SubdCage;
+        count?: number | undefined;
+        faces?: string[] | undefined;
+    }
+    class SubdInBoxDto {
+        constructor(cage?: Base_2.SubdCage, min?: Base_2.Point3, max?: Base_2.Point3);
+        cage: Base_2.SubdCage;
+        max?: Base_2.Point3 | undefined;
+        min?: Base_2.Point3 | undefined;
+    }
+    class SubdIndexedMeshDto {
+        constructor(mesh?: Base_2.IndexedMesh);
+        mesh: Base_2.IndexedMesh;
+    }
+    class SubdInsertLoopDto {
+        constructor(cage?: Base_2.SubdCage, edge?: Base_2.SubdEdge, ratio?: number);
+        cage: Base_2.SubdCage;
+        edge: Base_2.SubdEdge;
+        ratio?: number | undefined;
+    }
+    class SubdInsetDto {
+        constructor(cage?: Base_2.SubdCage, faces?: string[], distance?: number, tag?: string);
+        cage: Base_2.SubdCage;
+        distance?: number | undefined;
+        faces: string[];
+        tag?: string | undefined;
+    }
+    class SubdLevelDto {
+        constructor(cage?: Base_2.SubdCage, level?: number);
+        cage: Base_2.SubdCage;
+        level?: number | undefined;
+    }
+    class SubdMirrorDto {
+        constructor(cage?: Base_2.SubdCage, plane?: Base_2.SubdSymmetry, tolerance?: number);
+        cage: Base_2.SubdCage;
+        plane?: Base_2.SubdSymmetry | undefined;
+        tolerance?: number | undefined;
+    }
+    class SubdMovePointsDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], offset?: Base_2.Vector3);
+        cage: Base_2.SubdCage;
+        ids?: string[] | undefined;
+        offset?: Base_2.Vector3 | undefined;
+    }
+    class SubdNurbsPatchesDto {
+        constructor(cage?: Base_2.SubdCage, continuity?: Base_2.patchContinuityEnum, levels?: number);
+        cage: Base_2.SubdCage;
+        continuity?: Base_2.patchContinuityEnum | undefined;
+        levels?: number | undefined;
+    }
+    class SubdPlacePointsDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], points?: Base_2.Point3[]);
+        cage: Base_2.SubdCage;
+        ids: string[];
+        points: Base_2.Point3[];
+    }
+    class SubdPlaneDto {
+        constructor(center?: Base_2.Point3, width?: number, length?: number, widthSpans?: number, lengthSpans?: number, uvs?: boolean);
+        center?: Base_2.Point3 | undefined;
+        length?: number | undefined;
+        lengthSpans?: number | undefined;
+        uvs?: boolean | undefined;
+        width?: number | undefined;
+        widthSpans?: number | undefined;
+    }
+    class SubdPointFramesDto extends SubdAddressSharedDto {
+        constructor(ids?: string[], cage?: Base_2.SubdCage, level?: number);
+        ids: string[];
+    }
+    class SubdPointGridDto {
+        constructor(grid?: Base_2.Point3[][], closedU?: boolean, closedV?: boolean);
+        closedU?: boolean | undefined;
+        closedV?: boolean | undefined;
+        grid: Base_2.Point3[][];
+    }
+    class SubdPointIdsDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[]);
+        cage: Base_2.SubdCage;
+        ids: string[];
+    }
+    class SubdPointStepsDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], steps?: number);
+        cage: Base_2.SubdCage;
+        ids: string[];
+        steps?: number | undefined;
+    }
+    class SubdPolygonsDto {
+        constructor(polygons?: Base_2.Point3[][], tolerance?: number);
+        polygons: Base_2.Point3[][];
+        tolerance?: number | undefined;
+    }
+    class SubdReleaseDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[]);
+        cage: Base_2.SubdCage;
+        ids?: string[] | undefined;
+    }
+    class SubdRingsDto {
+        constructor(rings?: Base_2.Point3[][], capStart?: boolean, capEnd?: boolean);
+        capEnd?: boolean | undefined;
+        capStart?: boolean | undefined;
+        rings: Base_2.Point3[][];
+    }
+    class SubdSoftMoveDto {
+        constructor(cage?: Base_2.SubdCage, center?: Base_2.Point3, radius?: number, offset?: Base_2.Vector3, ease?: Math_2.easeEnum);
+        cage: Base_2.SubdCage;
+        center?: Base_2.Point3 | undefined;
+        ease?: Math_2.easeEnum | undefined;
+        offset?: Base_2.Vector3 | undefined;
+        radius?: number | undefined;
+    }
+    class SubdSoftTransformDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], transformation?: Base_2.TransformMatrixes, radius?: number, ease?: Math_2.easeEnum, symmetries?: Base_2.TransformMatrixes[], tolerance?: number, fixed?: string[]);
+        cage: Base_2.SubdCage;
+        ease?: Math_2.easeEnum | undefined;
+        fixed?: string[] | undefined;
+        ids: string[];
+        radius?: number | undefined;
+        symmetries?: Base_2.TransformMatrixes[] | undefined;
+        tolerance?: number | undefined;
+        transformation: Base_2.TransformMatrixes;
+    }
+    class SubdSphereDto {
+        constructor(center?: Base_2.Point3, radius?: number, spans?: number, uvs?: boolean);
+        center?: Base_2.Point3 | undefined;
+        radius?: number | undefined;
+        spans?: number | undefined;
+        uvs?: boolean | undefined;
+    }
+    class SubdSplitEdgesDto {
+        constructor(cage?: Base_2.SubdCage, edges?: Base_2.SubdEdge[], ratio?: number);
+        cage: Base_2.SubdCage;
+        edges: Base_2.SubdEdge[];
+        ratio?: number | undefined;
+    }
+    class SubdSubdivideDto {
+        constructor(cage?: Base_2.SubdCage, levels?: number);
+        cage: Base_2.SubdCage;
+        levels?: number | undefined;
+    }
+    class SubdTagDto {
+        constructor(cage?: Base_2.SubdCage, tag?: string);
+        cage: Base_2.SubdCage;
+        tag: string;
+    }
+    class SubdTagFacesDto {
+        constructor(cage?: Base_2.SubdCage, tag?: string, faces?: string[]);
+        cage: Base_2.SubdCage;
+        faces: string[];
+        tag: string;
+    }
+    class SubdThickenDto {
+        constructor(cage?: Base_2.SubdCage, thickness?: number, side?: Base_2.thickenSideEnum, rimSharpness?: number, skinTag?: string, rimTag?: string, rimLoop?: number);
+        cage: Base_2.SubdCage;
+        rimLoop?: number | undefined;
+        rimSharpness?: number | undefined;
+        rimTag?: string | undefined;
+        side?: Base_2.thickenSideEnum | undefined;
+        skinTag?: string | undefined;
+        thickness?: number | undefined;
+    }
+    class SubdTorusDto {
+        constructor(center?: Base_2.Point3, majorRadius?: number, minorRadius?: number, majorSpans?: number, minorSpans?: number, uvs?: boolean);
+        center?: Base_2.Point3 | undefined;
+        majorRadius?: number | undefined;
+        majorSpans?: number | undefined;
+        minorRadius?: number | undefined;
+        minorSpans?: number | undefined;
+        uvs?: boolean | undefined;
+    }
+    class SubdTransformPointsDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], transformation?: Base_2.TransformMatrixes);
+        cage: Base_2.SubdCage;
+        ids?: string[] | undefined;
+        transformation: Base_2.TransformMatrixes;
+    }
+    class SubdUncreaseDto {
+        constructor(cage?: Base_2.SubdCage, edges?: Base_2.SubdEdge[]);
+        cage: Base_2.SubdCage;
+        edges?: Base_2.SubdEdge[] | undefined;
+    }
+    class SubdUntagDto {
+        constructor(cage?: Base_2.SubdCage, tag?: string, faces?: string[]);
+        cage: Base_2.SubdCage;
+        faces?: string[] | undefined;
+        tag: string;
+    }
+    class SubdWeldDto {
+        constructor(cage?: Base_2.SubdCage, ids?: string[], tolerance?: number);
+        cage: Base_2.SubdCage;
+        ids?: string[] | undefined;
+        tolerance?: number | undefined;
+    }
+}
+
+// @public
+namespace Subd_2 {
+    // (undocumented)
+    type SubdAddressDto = WithDefaults<Inputs_7.Subd.SubdAddressDto, "level">;
+    // (undocumented)
+    type SubdAddressesDto = WithDefaults<Inputs_7.Subd.SubdAddressesDto, "level">;
+    // (undocumented)
+    type SubdAddressSharedDto = WithDefaults<Inputs_7.Subd.SubdAddressSharedDto, "level">;
+    // (undocumented)
+    type SubdBoxDto = WithDefaults<Inputs_7.Subd.SubdBoxDto, "center" | "width" | "height" | "length" | "widthSpans" | "heightSpans" | "lengthSpans" | "uvs">;
+    // (undocumented)
+    type SubdBridgeDto = Inputs_7.Subd.SubdBridgeDto;
+    // (undocumented)
+    type SubdCageCreateDto = Inputs_7.Subd.SubdCageCreateDto;
+    // (undocumented)
+    type SubdCageDto = Inputs_7.Subd.SubdCageDto;
+    // (undocumented)
+    type SubdConnectDto = Inputs_7.Subd.SubdConnectDto;
+    // (undocumented)
+    type SubdCreaseDto = WithDefaults<Inputs_7.Subd.SubdCreaseDto, "sharpness">;
+    // (undocumented)
+    type SubdCylinderDto = WithDefaults<Inputs_7.Subd.SubdCylinderDto, "center" | "radius" | "height" | "aroundSpans" | "heightSpans" | "capped" | "uvs">;
+    // (undocumented)
+    type SubdEdgeDto = Inputs_7.Subd.SubdEdgeDto;
+    // (undocumented)
+    type SubdEdgesDto = Inputs_7.Subd.SubdEdgesDto;
+    // (undocumented)
+    type SubdEvaluateDto = Inputs_7.Subd.SubdEvaluateDto;
+    // (undocumented)
+    type SubdExtrudeDto = WithDefaults<Inputs_7.Subd.SubdExtrudeDto, "distance" | "scale">;
+    // (undocumented)
+    type SubdExtrudeEdgesDto = WithDefaults<Inputs_7.Subd.SubdExtrudeEdgesDto, "distance">;
+    // (undocumented)
+    type SubdFacesDto = Inputs_7.Subd.SubdFacesDto;
+    // (undocumented)
+    type SubdFaceStepsDto = WithDefaults<Inputs_7.Subd.SubdFaceStepsDto, "steps">;
+    // (undocumented)
+    type SubdFacingDto = WithDefaults<Inputs_7.Subd.SubdFacingDto, "direction" | "angle">;
+    // (undocumented)
+    type SubdFillHoleDto = Inputs_7.Subd.SubdFillHoleDto;
+    // (undocumented)
+    type SubdGridDto = WithDefaults<Inputs_7.Subd.SubdGridDto, "count">;
+    // (undocumented)
+    type SubdInBoxDto = WithDefaults<Inputs_7.Subd.SubdInBoxDto, "min" | "max">;
+    // (undocumented)
+    type SubdIndexedMeshDto = Inputs_7.Subd.SubdIndexedMeshDto;
+    // (undocumented)
+    type SubdInsertLoopDto = WithDefaults<Inputs_7.Subd.SubdInsertLoopDto, "ratio">;
+    // (undocumented)
+    type SubdInsetDto = WithDefaults<Inputs_7.Subd.SubdInsetDto, "distance">;
+    // (undocumented)
+    type SubdLevelDto = WithDefaults<Inputs_7.Subd.SubdLevelDto, "level">;
+    // (undocumented)
+    type SubdMirrorDto = WithDefaults<Inputs_7.Subd.SubdMirrorDto, "tolerance">;
+    // (undocumented)
+    type SubdMovePointsDto = WithDefaults<Inputs_7.Subd.SubdMovePointsDto, "offset">;
+    // (undocumented)
+    type SubdNurbsPatchesDto = WithDefaults<Inputs_7.Subd.SubdNurbsPatchesDto, "continuity">;
+    // (undocumented)
+    type SubdPlacePointsDto = Inputs_7.Subd.SubdPlacePointsDto;
+    // (undocumented)
+    type SubdPlaneDto = WithDefaults<Inputs_7.Subd.SubdPlaneDto, "center" | "width" | "length" | "widthSpans" | "lengthSpans" | "uvs">;
+    // (undocumented)
+    type SubdPointFramesDto = WithDefaults<Inputs_7.Subd.SubdPointFramesDto, "level">;
+    // (undocumented)
+    type SubdPointGridDto = WithDefaults<Inputs_7.Subd.SubdPointGridDto, "closedU" | "closedV">;
+    // (undocumented)
+    type SubdPointIdsDto = Inputs_7.Subd.SubdPointIdsDto;
+    // (undocumented)
+    type SubdPointStepsDto = WithDefaults<Inputs_7.Subd.SubdPointStepsDto, "steps">;
+    // (undocumented)
+    type SubdPolygonsDto = WithDefaults<Inputs_7.Subd.SubdPolygonsDto, "tolerance">;
+    // (undocumented)
+    type SubdReleaseDto = Inputs_7.Subd.SubdReleaseDto;
+    // (undocumented)
+    type SubdRingsDto = WithDefaults<Inputs_7.Subd.SubdRingsDto, "capStart" | "capEnd">;
+    // (undocumented)
+    type SubdSoftMoveDto = WithDefaults<Inputs_7.Subd.SubdSoftMoveDto, "center" | "radius" | "offset" | "ease">;
+    // (undocumented)
+    type SubdSoftTransformDto = WithDefaults<Inputs_7.Subd.SubdSoftTransformDto, "radius" | "ease" | "tolerance">;
+    // (undocumented)
+    type SubdSphereDto = WithDefaults<Inputs_7.Subd.SubdSphereDto, "center" | "radius" | "spans" | "uvs">;
+    // (undocumented)
+    type SubdSplitEdgesDto = WithDefaults<Inputs_7.Subd.SubdSplitEdgesDto, "ratio">;
+    // (undocumented)
+    type SubdSubdivideDto = WithDefaults<Inputs_7.Subd.SubdSubdivideDto, "levels">;
+    // (undocumented)
+    type SubdTagDto = Inputs_7.Subd.SubdTagDto;
+    // (undocumented)
+    type SubdTagFacesDto = Inputs_7.Subd.SubdTagFacesDto;
+    // (undocumented)
+    type SubdThickenDto = WithDefaults<Inputs_7.Subd.SubdThickenDto, "thickness" | "side" | "rimSharpness">;
+    // (undocumented)
+    type SubdTorusDto = WithDefaults<Inputs_7.Subd.SubdTorusDto, "center" | "majorRadius" | "minorRadius" | "majorSpans" | "minorSpans" | "uvs">;
+    // (undocumented)
+    type SubdTransformPointsDto = Inputs_7.Subd.SubdTransformPointsDto;
+    // (undocumented)
+    type SubdUncreaseDto = Inputs_7.Subd.SubdUncreaseDto;
+    // (undocumented)
+    type SubdUntagDto = Inputs_7.Subd.SubdUntagDto;
+    // (undocumented)
+    type SubdWeldDto = WithDefaults<Inputs_7.Subd.SubdWeldDto, "tolerance">;
+}
+
+// @beta
 export const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[];
 
 // @public
@@ -14630,6 +17394,9 @@ export class Tag {
     create(inputs: Inputs_8.Tag.TagDto): Inputs_8.Tag.TagDto;
     drawTag(inputs: Inputs_8.Tag.DrawTagDto): Inputs_8.Tag.TagDto;
     drawTags(inputs: Inputs_8.Tag.DrawTagsDto): Inputs_8.Tag.TagDto[];
+    hasPlace(): boolean;
+    // @beta
+    placeTags(seen: PointSeer): void;
 }
 
 // @public
@@ -14647,8 +17414,9 @@ namespace Tag_2 {
         updatable?: boolean | undefined;
     }
     class TagDto {
-        constructor(text?: string, position?: Base.Point3, colour?: string, size?: number, adaptDepth?: boolean, needsUpdate?: boolean, id?: string);
+        constructor(text?: string, position?: Base.Point3, colour?: string, size?: number, adaptDepth?: boolean, needsUpdate?: boolean, id?: string, background?: string);
         adaptDepth?: boolean | undefined;
+        background?: string | undefined;
         colour?: string | undefined;
         id?: string | undefined;
         needsUpdate?: boolean | undefined;
@@ -14679,15 +17447,31 @@ export interface TagInterface {
     // (undocumented)
     needsUpdate: boolean;
     // (undocumented)
-    position: {
-        x: number;
-        y: number;
-        z: number;
-    };
+    position: TagPosition;
     // (undocumented)
     size: number;
     // (undocumented)
     text: string;
+}
+
+// @public
+export interface TagPosition {
+    // (undocumented)
+    x: number;
+    // (undocumented)
+    y: number;
+    // (undocumented)
+    z: number;
+}
+
+// @public
+export interface TessellatedSurface {
+    // (undocumented)
+    faces: number[][];
+    // (undocumented)
+    normals: number[][];
+    // (undocumented)
+    points: number[][];
 }
 
 // @public
@@ -14891,22 +17675,48 @@ export class TextureTwins<T, M> {
 // @public
 export class Time {
     constructor(context: ContextBase);
+    // @beta
+    clock(inputs: Inputs_8.Time.ClockDto): Clock;
+    // @beta
+    live<T>(recipe: Recipe<T>): LiveResult<T>;
     registerRenderFunction(update: (timePassedMs: number) => void): void;
+    unregisterRenderFunction(update: (timePassedMs: number) => void): void;
+    // Warning: (ae-forgotten-export) The symbol "LiveVariable" needs to be exported by the entry point index.d.ts
+    //
+    // @beta
+    variable<T>(inputs: Inputs_8.Time.VariableDto<T>): LiveVariable<T>;
 }
 
 // @public
 namespace Time_2 {
+    // @beta
+    class ClockDto {
+        constructor(seconds?: number | LiveValue<number>, loops?: boolean | LiveValue<boolean>, speed?: number | LiveValue<number>, playing?: boolean | LiveValue<boolean>);
+        loops?: boolean | LiveValue<boolean> | undefined;
+        playing?: boolean | LiveValue<boolean> | undefined;
+        seconds?: number | LiveValue<number> | undefined;
+        speed?: number | LiveValue<number> | undefined;
+    }
     class PostFromIframe {
         constructor(data?: any, targetOrigin?: string);
         data: any;
         targetOrigin: string;
+    }
+    // @beta
+    class VariableDto<T> {
+        constructor(value?: T);
+        value: T;
     }
 }
 
 // @public
 namespace Time_3 {
     // (undocumented)
+    type ClockDto = WithDefaults<Inputs_8.Time.ClockDto, "loops" | "speed" | "playing">;
+    // (undocumented)
     type PostFromIframe = Inputs_8.Time.PostFromIframe;
+    // (undocumented)
+    type VariableDto<T> = Inputs_8.Time.VariableDto<T>;
 }
 
 // @public
@@ -15062,6 +17872,9 @@ export interface UnwrappedMeshFaces {
 
 // @beta
 export function unwrapsOfLooks(looks: LooksOfFaces): Map<string, Inputs_8.OCCT.UnwrapFacesDto>;
+
+// @beta
+export const valueNow: (value: unknown) => unknown;
 
 // @public
 namespace Vector {
@@ -15960,6 +18773,9 @@ export class VerbSurfaceSweep {
 
 // @public
 export function waitForKernelInitialization(managers: BitByBitWorkerManagers, options: WorkerOptions_2): Promise<InitKernelsResult>;
+
+// @beta
+export type WatchObject<T extends object> = (object: T, fate: LiveRootFate) => void;
 
 // @beta
 export interface WithDecals {

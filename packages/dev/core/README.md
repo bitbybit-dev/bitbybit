@@ -33,6 +33,16 @@ npx @bitbybit-dev/create-app my-cloud-project --type cloud
 
 Choose from 5 backend templates: Hono + SDK, Hono + REST, Node.js + SDK, Node.js + REST, or .NET + REST. Each includes ready-to-run examples with model generation, batch operations, and [CAD pipelines](https://learn.bitbybit.dev/api/sdk/typescript/pipelines). [Learn more](https://learn.bitbybit.dev/api/cloud-api).
 
+## Robot Physics
+
+`bitbybit.simulation.physics` puts robots and loose parts under gravity. It runs on the MuJoCo engine (Apache License 2.0), which no package contains: the first call that needs it loads `mujoco.js` and `mujoco.wasm`, about 1.8 MB compressed, from Bitbybit's server. An app that never uses physics loads nothing. To serve the two files yourself, take them from the npm package [`@mujoco/mujoco`](https://www.npmjs.com/package/@mujoco/mujoco) in the version the default address names, and set the address before the first call. MuJoCo's [licence](https://github.com/google-deepmind/mujoco/blob/main/LICENSE) goes beside them:
+
+```typescript
+import { GlobalCDNProvider } from "@bitbybit-dev/base";
+
+GlobalCDNProvider.PHYSICS_ENGINE_URL = "https://example.com/physics/mujoco.js";
+```
+
 ## Use It With an AI Agent
 
 An agent that does not know an API invents plausible names for it, and Bitbybit has more functions across its three CAD kernels than any model holds in memory. The free **[Bitbybit CAD MCP](https://learn.bitbybit.dev/learn/using-ai-with-bitbybit/mcp/bitbybit-mcp)** server removes the guesswork: your agent looks up the exact signature, parameter defaults, return type and examples for the version of `@bitbybit-dev/core` your project has installed, and writes code that compiles the first time.

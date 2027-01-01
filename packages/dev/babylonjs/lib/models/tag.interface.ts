@@ -1,6 +1,12 @@
+export interface TagPosition {
+    x: number;
+    y: number;
+    z: number;
+}
+
 export interface TagInterface {
     text: string;
-    position: {x: number, y: number, z: number};
+    position: TagPosition;
     colour: string;
     size: number;
     adaptDepth: boolean;

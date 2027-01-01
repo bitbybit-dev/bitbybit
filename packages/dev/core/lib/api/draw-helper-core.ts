@@ -1,9 +1,11 @@
 import { Base } from "./inputs/base-inputs";
+import { isFiniteNumber } from "@bitbybit-dev/base";
 import type { Vector } from "@bitbybit-dev/base";
 import { srgbToLinear } from "@bitbybit-dev/base/lib/api/services/helpers/color/color-space";
 import { computeVertexNormals, creasedMesh } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-normals";
 import { CACHE_CONFIG, DEFAULT_COLORS } from "./constants";
-import type { ManifoldMeshAttributes, ManifoldShadingOptions, ManifoldVertexData, MergedMeshBuffers, MeshMerge, MeshPart } from "./draw-helper-types";
+import { ALPHA_AT, CHANNEL_MAX, HEXADECIMAL, NEARLY_UPRIGHT, POSITION_SIZE, RAMP_MIDDLE, RGBA_SIZE, RGB_SIZE, SHORTEST_ARROW_RUN, TRIANGLE_CORNERS } from "./draw-numbers.constants";
+import type { ColorSize, FlatShadedMesh, ManifoldMeshAttributes, ManifoldShadingOptions, ManifoldVertexData, MergedMeshBuffers, MeshMerge, MeshPart } from "./draw-helper-types";
 import { mergedMeshBuffers } from "./mesh-buffers";
 import { checkIndexedMesh } from "./mesh-checks";
 import { DecalTextImages } from "./decal-text";
@@ -14,7 +16,6 @@ import { radiansOf } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/
 import { linearDeterminant } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/matrices";
 import * as Inputs from "./inputs";
 
-const POSITION_SIZE = 3;
 const WITH_NORMALS = POSITION_SIZE * 2;
 const UV_SIZE = 2;
 
@@ -79,9 +80,7 @@ export interface SurfaceAnalysisRangeOptions {
  */
 export const SURFACE_ANALYSIS_RAMP: readonly (readonly [number, number, number])[] = [[0, 0, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0], [1, 0, 0]];
 
-const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-
-function finiteRange(meshes: readonly SurfaceAnalysisMesh[]): { min: number; max: number } | undefined {
+function finiteRange(meshes: readonly SurfaceAnalysisMesh[]): SurfaceAnalysisRange | undefined {
     let min = Infinity;
     let max = -Infinity;
     for (const mesh of meshes) {
@@ -101,7 +100,7 @@ function finiteRange(meshes: readonly SurfaceAnalysisMesh[]): { min: number; max
 
 function rampPlace(value: number, min: number, max: number): number {
     if (max === min) {
-        return value > min ? 1 : value < min ? 0 : 0.5;
+        return value > min ? 1 : value < min ? 0 : RAMP_MIDDLE;
     }
     return Math.min(Math.max((value - min) / (max - min), 0), 1);
 }
@@ -151,7 +150,7 @@ export class DrawHelperCore {
      * @param edge - Edge with vertex coordinates
      * @returns Middle point of the edge
      */
-    computeEdgeMiddlePos(edge: { edgeIndex: number; vertexCoord: Base.Point3[]; }): Base.Point3 {
+    computeEdgeMiddlePos(edge: Pick<Inputs.OCCT.DecomposedEdgeDto, "edgeIndex" | "vertexCoord">): Base.Point3 {
         let pos: number[];
         if (edge.vertexCoord.length === 2) {
             const midFloor = edge.vertexCoord[0]!;
@@ -304,9 +303,9 @@ export class DrawHelperCore {
      * @returns Hex color string (e.g., "#ff0000")
      */
     protected colorToHex(r: number, g: number, b: number): string {
-        const toHex = (n: number) => {
-            const clamped = Math.min(255, Math.max(0, Math.round(n)));
-            const hex = clamped.toString(16);
+        const toHex = (n: number): string => {
+            const clamped = Math.min(CHANNEL_MAX, Math.max(0, Math.round(n)));
+            const hex = clamped.toString(HEXADECIMAL);
             return hex.length === 1 ? "0" + hex : hex;
         };
         return "#" + toHex(r) + toHex(g) + toHex(b);
@@ -320,7 +319,7 @@ export class DrawHelperCore {
      * @returns Hex color string (e.g., "#ff0000")
      */
     protected normalizedColorToHex(r: number, g: number, b: number): string {
-        return this.colorToHex(r * 255, g * 255, b * 255);
+        return this.colorToHex(r * CHANNEL_MAX, g * CHANNEL_MAX, b * CHANNEL_MAX);
     }
 
     /**
@@ -328,13 +327,13 @@ export class DrawHelperCore {
      * @param hex - Hex color string (e.g., "#ff0000" or "ff0000")
      * @returns RGB object with values 0-1, or null if invalid
      */
-    protected hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+    protected hexToRgb(hex: string): Base.ColorRGB | null {
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
         if (result) {
             return {
-                r: parseInt(result[1]!, 16) / 255,
-                g: parseInt(result[2]!, 16) / 255,
-                b: parseInt(result[3]!, 16) / 255
+                r: parseInt(result[1]!, HEXADECIMAL) / CHANNEL_MAX,
+                g: parseInt(result[2]!, HEXADECIMAL) / CHANNEL_MAX,
+                b: parseInt(result[3]!, HEXADECIMAL) / CHANNEL_MAX
             };
         }
         return null;
@@ -352,7 +351,7 @@ export class DrawHelperCore {
         }
 
         if (Array.isArray(color)) {
-            if (color.length < 3) {
+            if (color.length < RGB_SIZE) {
                 console.warn(`Invalid color array length: ${color.length}, expected at least 3. Using fallback: ${fallback}`);
                 return fallback;
             }
@@ -423,12 +422,12 @@ export class DrawHelperCore {
         const prevPoint = polylinePoints[polylinePoints.length - 2]!;
         const toEnd = subtract3(endPoint, prevPoint);
         const length = length3(toEnd);
-        if (length < 1e-10) {
+        if (length < SHORTEST_ARROW_RUN) {
             return [];
         }
         const direction = scale3(toEnd, 1 / length);
         const angle = radiansOf(arrowAngleDeg);
-        const reference: Base.Vector3 = Math.abs(direction[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+        const reference: Base.Vector3 = Math.abs(direction[1]) > NEARLY_UPRIGHT ? [1, 0, 0] : [0, 1, 0];
         const sideways = unitOf(cross3(direction, reference))!;
         const upwards = unitOf(cross3(direction, sideways))!;
         const back = subtract3(endPoint, scale3(direction, arrowSize * Math.cos(angle)));
@@ -506,32 +505,32 @@ export class DrawHelperCore {
      * @param indices - Triangle indices
      * @returns Object with expanded positions, new sequential indices, and flat normals
      */
-    protected expandToFlatShaded(positions: number[], indices: number[]): { positions: number[], indices: number[], normals: number[] } {
+    protected expandToFlatShaded(positions: number[], indices: number[]): FlatShadedMesh {
         const expandedPositions: number[] = [];
         const expandedNormals: number[] = [];
         const expandedIndices: number[] = [];
         
-        for (let i = 0; i < indices.length; i += 3) {
+        for (let i = 0; i < indices.length; i += TRIANGLE_CORNERS) {
             const i0 = indices[i]!;
             const i1 = indices[i + 1]!;
             const i2 = indices[i + 2]!;
             
-            const v0x = positions[i0 * 3]!;
-            const v0y = positions[i0 * 3 + 1]!;
-            const v0z = positions[i0 * 3 + 2]!;
+            const v0x = positions[i0 * POSITION_SIZE]!;
+            const v0y = positions[i0 * POSITION_SIZE + 1]!;
+            const v0z = positions[i0 * POSITION_SIZE + 2]!;
             
-            const v1x = positions[i1 * 3]!;
-            const v1y = positions[i1 * 3 + 1]!;
-            const v1z = positions[i1 * 3 + 2]!;
+            const v1x = positions[i1 * POSITION_SIZE]!;
+            const v1y = positions[i1 * POSITION_SIZE + 1]!;
+            const v1z = positions[i1 * POSITION_SIZE + 2]!;
             
-            const v2x = positions[i2 * 3]!;
-            const v2y = positions[i2 * 3 + 1]!;
-            const v2z = positions[i2 * 3 + 2]!;
+            const v2x = positions[i2 * POSITION_SIZE]!;
+            const v2y = positions[i2 * POSITION_SIZE + 1]!;
+            const v2z = positions[i2 * POSITION_SIZE + 2]!;
             
             const across = cross3(subtract3([v1x, v1y, v1z], [v0x, v0y, v0z]), subtract3([v2x, v2y, v2z], [v0x, v0y, v0z]));
             const [nx, ny, nz] = unitOf(across) ?? across;
             
-            const baseIndex = expandedPositions.length / 3;
+            const baseIndex = expandedPositions.length / POSITION_SIZE;
             
             expandedPositions.push(v0x, v0y, v0z);
             expandedPositions.push(v1x, v1y, v1z);
@@ -688,7 +687,7 @@ export class DrawHelperCore {
      * @param meshes - Every mesh the options will draw
      * @returns New options with both ends of the range where the meshes give them
      */
-    withSurfaceAnalysisRange<T extends { analysisMin?: number | undefined; analysisMax?: number | undefined }>(options: T, meshes: readonly SurfaceAnalysisMesh[]): T {
+    withSurfaceAnalysisRange<T extends Pick<SurfaceAnalysisRangeOptions, "analysisMin" | "analysisMax">>(options: T, meshes: readonly SurfaceAnalysisMesh[]): T {
         const found = finiteRange(meshes);
         if (!found) {
             return options;
@@ -743,7 +742,7 @@ export class DrawHelperCore {
      * @param components - Three numbers per vertex (red, green, blue), or four with an alpha of 1
      * @returns One list of colors per face, or undefined when no face carries values
      */
-    protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: 3 | 4): number[][] | undefined {
+    protected surfaceAnalysisColors(mesh: SurfaceAnalysisMesh, fallback: string, min: number | undefined, max: number | undefined, components: ColorSize): number[][] | undefined {
         const faces = mesh.faceList ?? [];
         if (!faces.some(face => face.analysisValues !== undefined)) {
             return undefined;
@@ -754,16 +753,16 @@ export class DrawHelperCore {
         const plain = this.hexToRgb(this.normalizeColor(fallback, DEFAULT_COLORS.FACE))!;
         const fallbackColor = [plain.r, plain.g, plain.b].map(srgbToLinear);
         return faces.map(face => {
-            const count = Math.floor(face.vertexCoord.length / 3);
+            const count = Math.floor(face.vertexCoord.length / POSITION_SIZE);
             const colors = new Array<number>(count * components);
             for (let vertex = 0; vertex < count; vertex++) {
                 const value = face.analysisValues?.[vertex];
                 const color = typeof value === "number" && !Number.isNaN(value) ? rampColor(rampPlace(value, low, high)).map(srgbToLinear) : fallbackColor;
-                for (let channel = 0; channel < 3; channel++) {
+                for (let channel = 0; channel < RGB_SIZE; channel++) {
                     colors[vertex * components + channel] = color[channel]!;
                 }
-                if (components === 4) {
-                    colors[vertex * components + 3] = 1;
+                if (components === RGBA_SIZE) {
+                    colors[vertex * components + ALPHA_AT] = 1;
                 }
             }
             return colors;

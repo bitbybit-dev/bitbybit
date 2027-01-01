@@ -2,22 +2,27 @@ import * as BABYLON from "@babylonjs/core";
 import type { Context } from "./context";
 import { markAsBackFace } from "./back-faces";
 import * as Inputs from "./inputs";
-import { DrawHelperCore, MaterialCache, TextureCache, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, analysisRangeKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
+import { liveDrawingSceneOf } from "./live-drawing-scene";
+import { DrawHelperCore, MaterialCache, MechanismDrawings, TextureCache, lookMaterialKeyOf, decalMaterialKeyOf, lookUnwrapsInputsOf, annotationsDrawingOf, coloredMeshOf, annotationsInView, checkDrawableMesh, checkedDrawableMeshes, isMeshOfFacesAndEdges, documentAnnotationsInputs, documentMeshInputs, hatchedSectionDrawingOf, checkKeptDesignMesh, defaultEdgeColor, DesignMeshCache, designOptionsKeyOf, analysisRangeKeyOf, edgeColorsOf, lookGroupsOf, lookGroupsOfColors, lookedMeshOf, lookedSolidOf, designDrawPlanOf, designMeshesOf, designMeshingTextOf, meshesByKeyOf, keptMeshKeyOf, isShapeReferences, isShapeWithAppearance, sheetLinesDrawOptionsOf, sheetLinesInputsOf, sheetLooksInputsOf, isDrawableSheetPart, lookedShapesOf, sheetPlainOptionsOf } from "@bitbybit-dev/core";
 import { wearDecalImage, wearLookImages } from "./look-textures";
-import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, DesignDrawPlan, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
-import type { FaceLook, ImageDecal, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
+import type { AnnotationsDrawing, DocumentDrawing, DrawableSheetPart, DrawSheetPieces, FlatTriangles, HatchedSectionDrawing, LiveDrawingScene, DesignDrawPlan, KeptDesignMesh, DrawableShapeMesh } from "@bitbybit-dev/core";
+import type { CollisionDrawing, FaceLook, MechanismDrawing, ImageDecal, LookGroup, LookSpan, PartPlacement, MeshData, MeshPart, GrowingMeshData } from "@bitbybit-dev/core";
+import type { ArrowHeadOptions, ColorMapOptions, ColoredPlacedMeshData, DesignDrawnPart, FaceMaterialOption, PlacedMeshData, PlacedMeshLook, TessellatedSurface } from "@bitbybit-dev/core";
+import { MATRIX_SIZE, TRIANGLE_CORNERS } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 import type { Vector } from "@bitbybit-dev/base";
 import { resolveDto } from "@bitbybit-dev/base";
 import type { JSCADWorkerManager, JSCADText } from "@bitbybit-dev/jscad-worker";
 import type { ManifoldWorkerManager } from "@bitbybit-dev/manifold-worker";
 import type { OCCTWorkerManager } from "@bitbybit-dev/occt-worker";
-import { DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE, MATERIAL_DEFAULTS } from "./constants";
+import { AXIS_HEAD_HALF_WIDTH, AXIS_HEAD_START, BACK_FACE_DEPTH_OFFSET, DEFAULT_COLORS, BABYLONJS_MATERIAL_DEFAULTS, COORDINATES_PER_POINT, EDGE_WIDTH_REFERENCE_SIZE, INDEX_TEXT_RAISE, LINE_SIZE_OF_ONE_UNIT, MANY_POINTS, MATERIAL_DEFAULTS, POINT_SPHERE_SEGMENTS, RAISED_DEPTH_OFFSET, SAME_POINT_TOLERANCE, SEGMENTED_POLYLINE_LEAST_POINTS } from "./constants";
 import type * as Resolved from "./resolved-inputs";
 import { RecipeMeshesDrawer } from "./draw-recipe-meshes";
+import { freeBuffersWithLine, freeOutgrownBuffers } from "./greased-line-buffers";
 import { freeWithItsLastUser } from "./material-lifetime";
 import { keepLineAPixelWide } from "./line-least-width";
 import type { PointsLook } from "./draw-helper-types";
+import { overOpacity, showOver, withColorsAsWritten } from "./link-looks";
 
 const POSITION_SIZE = 3;
 const SIXTEEN_BIT_VERTICES = 65536;
@@ -59,6 +64,31 @@ export class DrawHelper extends DrawHelperCore {
     private readonly jscadBackFaces = new WeakMap<BABYLON.Mesh, BABYLON.Mesh>();
 
     private readonly pointsLooks = new WeakMap<BABYLON.Mesh, PointsLook>();
+
+    private readonly modelledPlaces = new WeakMap<BABYLON.TransformNode, BABYLON.Matrix>();
+    private readonly mechanisms = new MechanismDrawings<BABYLON.Mesh, BABYLON.Mesh>({
+        newRoot: () => this.newHiddenRoot("mechanism"),
+        childrenOf: root => root.getChildMeshes<BABYLON.Mesh>(true),
+        drawLines: ({ polylines, colours, width, isOver }, updatable, earlier) => {
+            const line = this.drawPolylinesWithColours({
+                polylinesMesh: earlier as BABYLON.GreasedLineMesh | undefined, polylines, colours, size: width, opacity: overOpacity(isOver), updatable,
+            })!;
+            if (isOver) {
+                showOver(line);
+            }
+            return line;
+        },
+        attach: (line, root) => { line.parent = root; },
+        remove: node => { node.dispose(); },
+        drawMesh: (mesh, options, isRaised) => this.drawIndexedMesh(mesh, withColorsAsWritten(options), isRaised ? RAISED_DEPTH_OFFSET : 0),
+        place: (root, matrix) => {
+            root.rotationQuaternion ??= new BABYLON.Quaternion();
+            BABYLON.Matrix.FromArray(matrix).decompose(root.scaling, root.rotationQuaternion, root.position);
+        },
+        isGone: root => root.isDisposed(),
+        askForFrame: () => { this.context.live.askForFrame(); },
+    }, () => this.context.meshFiles);
+    readonly liveScene: LiveDrawingScene<BABYLON.Mesh> = liveDrawingSceneOf(() => this.newHiddenRoot("live"));
 
     private readonly designMeshes = new DesignMeshCache<DrawableShapeMesh>();
 
@@ -256,7 +286,7 @@ export class DrawHelper extends DrawHelperCore {
     private backFaceMaterial(backFaceColour: string, backFaceOpacity: number, zOffset: number, useClockWiseSideOrientation = true): BABYLON.PBRMetallicRoughnessMaterial {
         const isRightHanded = this.context.scene.useRightHandedSystem === true;
         const materialKey = `${backFaceColour}-back${useClockWiseSideOrientation ? "" : "-jscad"}${isRightHanded ? "-scene-rh" : ""}`;
-        return this.getOrCreateMaterial(materialKey, backFaceOpacity, zOffset + 0.1, () => {
+        return this.getOrCreateMaterial(materialKey, backFaceOpacity, zOffset + BACK_FACE_DEPTH_OFFSET, () => {
             const mat = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("backFaceMaterial"), this.context.scene);
             mat.baseColor = BABYLON.Color3.FromHexString(backFaceColour);
             mat.metallic = this.colourMetallic();
@@ -272,7 +302,7 @@ export class DrawHelper extends DrawHelperCore {
                 mat.sideOrientation = BABYLON.Material.ClockWiseSideOrientation;
             }
             
-            mat.zOffset = zOffset + 0.1;
+            mat.zOffset = zOffset + BACK_FACE_DEPTH_OFFSET;
             return mat;
         });
     }
@@ -364,8 +394,8 @@ export class DrawHelper extends DrawHelperCore {
         return resolved.linesMesh;
     }
 
-    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<BABYLON.GreasedLineMesh> & { arrowSize?: number | undefined, arrowAngle?: number | undefined }): BABYLON.GreasedLineMesh {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<BABYLON.GreasedLineMesh> & { arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylineClose(inputs: Inputs.Polyline.DrawPolylineDto<BABYLON.GreasedLineMesh> & ArrowHeadOptions): BABYLON.GreasedLineMesh {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylineDto, inputs) as Resolved.Polyline.DrawPolylineDto<BABYLON.GreasedLineMesh> & ArrowHeadOptions;
         const points = resolved.polyline.isClosed
             ? [...resolved.polyline.points, resolved.polyline.points[0]!]
             : resolved.polyline.points;
@@ -450,7 +480,7 @@ export class DrawHelper extends DrawHelperCore {
 
     drawSurfaces(inputs: Inputs.Verb.DrawSurfacesDto<BABYLON.Mesh>): BABYLON.Mesh {
         const resolved = resolveDto(Inputs.Verb.DrawSurfacesDto, inputs) as Resolved.Verb.DrawSurfacesDto<BABYLON.Mesh>;
-        const tessellatedSurfaces: { points: number[][]; normals: number[][]; faces: number[][] }[] = [];
+        const tessellatedSurfaces: TessellatedSurface[] = [];
         resolved.surfaces.forEach(srf => {
             tessellatedSurfaces.push(srf.tessellate());
         });
@@ -507,7 +537,7 @@ export class DrawHelper extends DrawHelperCore {
         return surfacesMesh;
     }
 
-    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<BABYLON.Mesh> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): BABYLON.Mesh {
+    drawSurfacesMultiColour(inputs: Inputs.Verb.DrawSurfacesColoursDto<BABYLON.Mesh> & ColorMapOptions): BABYLON.Mesh {
         const strategy = inputs.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         const resolvedColours = this.resolveAllColors(inputs.colours, inputs.surfaces.length, strategy);
 
@@ -550,12 +580,12 @@ export class DrawHelper extends DrawHelperCore {
         pointsToDraw: number[][],
         updatable: boolean, size: number, opacity: number, colours: string | string[],
         arrowSize = 0, arrowAngle = 30): BABYLON.GreasedLineMesh {
-        return this.drawPolylines(mesh, [pointsToDraw], updatable, size, opacity, colours, 1e-7, true,
+        return this.drawPolylines(mesh, [pointsToDraw], updatable, size, opacity, colours, SAME_POINT_TOLERANCE, true,
             Inputs.Base.colorMapStrategyEnum.lastColorRemainder, arrowSize, arrowAngle)!;
     }
 
-    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<BABYLON.GreasedLineMesh> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined }) {
-        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<BABYLON.GreasedLineMesh> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined, arrowSize?: number | undefined, arrowAngle?: number | undefined };
+    drawPolylinesWithColours(inputs: Inputs.Polyline.DrawPolylinesDto<BABYLON.GreasedLineMesh> & ColorMapOptions & ArrowHeadOptions): BABYLON.GreasedLineMesh | undefined {
+        const resolved = resolveDto(Inputs.Polyline.DrawPolylinesDto, inputs) as Resolved.Polyline.DrawPolylinesDto<BABYLON.GreasedLineMesh> & ColorMapOptions & ArrowHeadOptions;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         const points = resolved.polylines.map(s => s.isClosed ? [...s.points, s.points[0]!] : s.points);
         const own = resolved.polylines.map(s => {
@@ -575,7 +605,7 @@ export class DrawHelper extends DrawHelperCore {
             resolved.size,
             resolved.opacity,
             colours,
-            1e-7,
+            SAME_POINT_TOLERANCE,
             true,
             strategy,
             resolved.arrowSize,
@@ -583,55 +613,74 @@ export class DrawHelper extends DrawHelperCore {
         );
     }
 
+    drawMechanism(drawing: MechanismDrawing<BABYLON.Mesh>): BABYLON.Mesh | undefined {
+        return this.mechanisms.draw(drawing);
+    }
+
+    drawCollisions(drawing: CollisionDrawing<BABYLON.Mesh>): BABYLON.Mesh | undefined {
+        return this.mechanisms.drawCollisions(drawing);
+    }
+
+    async mechanismShapesArrived(drawn: object | undefined): Promise<void> {
+        await this.mechanisms.shapesArrived(drawn);
+    }
+
+    moveWithLink(body: BABYLON.TransformNode, link: Inputs.Base.TransformMatrix): void {
+        const rotation = body.rotationQuaternion ?? body.rotation.toQuaternion();
+        const modelled = this.modelledPlaces.get(body) ?? BABYLON.Matrix.Compose(body.scaling, rotation, body.position);
+        this.modelledPlaces.set(body, modelled);
+        body.rotationQuaternion = rotation;
+        modelled.multiply(BABYLON.Matrix.FromArray(link)).decompose(body.scaling, rotation, body.position);
+    }
+
     drawPolylines(
         mesh: BABYLON.GreasedLineMesh | undefined, polylinePoints: number[][][], updatable: boolean,
-        size: number, opacity: number, colours: string | string[], tolerance = 1e-7, segmentize = false,
+        size: number, opacity: number, colours: string | string[], tolerance = SAME_POINT_TOLERANCE, segmentize = false,
         colorMapStrategy: Inputs.Base.colorMapStrategyEnum = Inputs.Base.colorMapStrategyEnum.lastColorRemainder,
         arrowSize = 0, arrowAngle = 30
     ): BABYLON.GreasedLineMesh | undefined {
         const linesForRender: number[][] = [];
         const arrowLinesForRender: number[][] = [];
+        const drawnPolylines: number[] = [];
+        const arrowPolylines: number[] = [];
         
         if (polylinePoints && polylinePoints.length > 0) {
-            polylinePoints.forEach(polyline => {
+            polylinePoints.forEach((polyline, at) => {
                 const points = polyline.map(p => p.length === 2 ? [p[0]!, p[1]!, 0] : p);
                 if (segmentize) {
                     const segmentedPoints = this.segmentizePolylinePoints(points, tolerance);
                     if (segmentedPoints.length >= 2) {
                         linesForRender.push(segmentedPoints.flat());
+                        drawnPolylines.push(at);
                     }
                 } else {
                     linesForRender.push(points.flat());
+                    drawnPolylines.push(at);
                 }
                 
                 if (arrowSize > 0 && points.length >= 2) {
                     const arrowLines = this.computeArrowHeadLines(points as Inputs.Base.Point3[], arrowSize, arrowAngle);
                     arrowLines.forEach(arrowLine => {
                         arrowLinesForRender.push(arrowLine.flat());
+                        arrowPolylines.push(at);
                     });
                 }
             });
             
             const allLinesForRender = [...linesForRender, ...arrowLinesForRender];
             
-            const width = size / 100;
+            const width = size / LINE_SIZE_OF_ONE_UNIT;
             
             const resolvedColors = this.resolveAllColors(colours, polylinePoints.length, colorMapStrategy);
             
-            const arrowColors: string[] = [];
-            if (arrowSize > 0) {
-                resolvedColors.forEach(color => {
-                    for (let i = 0; i < 4; i++) {
-                        arrowColors.push(color);
-                    }
-                });
-            }
-            const allColors = [...resolvedColors, ...arrowColors];
+            const coloredPolylines = [...drawnPolylines, ...arrowPolylines];
+            const allColors = coloredPolylines.length === 0 ? resolvedColors : coloredPolylines.map(at => resolvedColors[at]!);
             const babylonColors = allColors.map(c => BABYLON.Color3.FromHexString(c));
 
             if (mesh && updatable) {
                 if (this.canRestyleGreasedPolylines(mesh, allLinesForRender, babylonColors)) {
                     mesh.setPoints(allLinesForRender);
+                    freeOutgrownBuffers(mesh);
                     this.restyleGreasedPolylines(mesh, allLinesForRender, width, babylonColors, opacity);
                     return mesh;
                 }
@@ -658,8 +707,9 @@ export class DrawHelper extends DrawHelperCore {
         const material = mesh.greasedLineMaterial!;
         material.width = width;
         material.setColor(colors[0]!);
-        if (material.useColors) {
-            material.setColors(this.expandedGreasedColors(lines, colors), false);
+        const expanded = material.useColors ? this.expandedGreasedColors(lines, colors) : [];
+        if (expanded.some((color, at) => !material.colors?.[at]?.equals(color))) {
+            material.setColors(expanded, false);
         }
         mesh.material!.alpha = visibility;
         mesh.material!.transparencyMode = visibility < 1 ? BABYLON.Material.MATERIAL_ALPHABLEND : null;
@@ -673,7 +723,7 @@ export class DrawHelper extends DrawHelperCore {
         const expandedColors: BABYLON.Color3[] = [];
         lines.forEach((line, lineIndex) => {
             const lineColor = colors[lineIndex] || colors[0]!;
-            const numPoints = line.length / 3;
+            const numPoints = line.length / POSITION_SIZE;
             for (let i = 0; i < numPoints; i++) {
                 expandedColors.push(lineColor);
             }
@@ -711,6 +761,7 @@ export class DrawHelper extends DrawHelperCore {
         if (visibility < 1) {
             result.material!.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
         }
+        freeBuffersWithLine(result);
         keepLineAPixelWide(result.material!);
         freeWithItsLastUser(result.material!, result);
         return result as BABYLON.GreasedLineMesh;
@@ -738,7 +789,7 @@ export class DrawHelper extends DrawHelperCore {
         const isAlreadySegmented = this.isSegmentedPolyline(uniquePoints, tolerance);
 
         if (isAlreadySegmented) {
-            return uniquePoints;
+            return this.withOwnDirectionAtItsEnds(uniquePoints);
         }
 
         const segmentedPoints: number[][] = [];
@@ -747,11 +798,17 @@ export class DrawHelper extends DrawHelperCore {
             segmentedPoints.push(uniquePoints[i + 1]!);
         }
 
-        return segmentedPoints;
+        return this.withOwnDirectionAtItsEnds(segmentedPoints);
+    }
+
+    private withOwnDirectionAtItsEnds(points: number[][]): number[][] {
+        const [first, last] = [points[0]!, points.at(-1)!];
+        const isReadAsClosed = first.every((value, axis) => Math.fround(value) === Math.fround(last[axis]!));
+        return isReadAsClosed ? [...points, last] : points;
     }
 
     private isSegmentedPolyline(points: number[][], tolerance: number): boolean {
-        if (points.length < 4) {
+        if (points.length < SEGMENTED_POLYLINE_LEAST_POINTS) {
             return false;
         }
 
@@ -778,8 +835,8 @@ export class DrawHelper extends DrawHelperCore {
     localAxes(size: number, scene: BABYLON.Scene, colorXHex: string, colorYHex: string, colorZHex: string): BABYLON.Mesh {
         const pilotLocalAxisX = BABYLON.MeshBuilder.CreateLines(this.generateEntityId("pilotLocalAxisX"), {
             points: [
-                BABYLON.Vector3.Zero(), new BABYLON.Vector3(size, 0, 0), new BABYLON.Vector3(size * 0.95, 0.05 * size, 0),
-                new BABYLON.Vector3(size, 0, 0), new BABYLON.Vector3(size * 0.95, -0.05 * size, 0)
+                BABYLON.Vector3.Zero(), new BABYLON.Vector3(size, 0, 0), new BABYLON.Vector3(size * AXIS_HEAD_START, AXIS_HEAD_HALF_WIDTH * size, 0),
+                new BABYLON.Vector3(size, 0, 0), new BABYLON.Vector3(size * AXIS_HEAD_START, -AXIS_HEAD_HALF_WIDTH * size, 0)
             ]
         }, scene);
         const colorX = BABYLON.Color3.FromHexString(colorXHex);
@@ -787,8 +844,8 @@ export class DrawHelper extends DrawHelperCore {
 
         const pilotLocalAxisY = BABYLON.MeshBuilder.CreateLines(this.generateEntityId("pilotLocalAxisY"), {
             points: [
-                BABYLON.Vector3.Zero(), new BABYLON.Vector3(0, size, 0), new BABYLON.Vector3(-0.05 * size, size * 0.95, 0),
-                new BABYLON.Vector3(0, size, 0), new BABYLON.Vector3(0.05 * size, size * 0.95, 0)
+                BABYLON.Vector3.Zero(), new BABYLON.Vector3(0, size, 0), new BABYLON.Vector3(-AXIS_HEAD_HALF_WIDTH * size, size * AXIS_HEAD_START, 0),
+                new BABYLON.Vector3(0, size, 0), new BABYLON.Vector3(AXIS_HEAD_HALF_WIDTH * size, size * AXIS_HEAD_START, 0)
             ]
         }, scene);
         const colorY = BABYLON.Color3.FromHexString(colorYHex);
@@ -796,8 +853,8 @@ export class DrawHelper extends DrawHelperCore {
 
         const pilotLocalAxisZ = BABYLON.MeshBuilder.CreateLines(this.generateEntityId("pilotLocalAxisZ"), {
             points: [
-                BABYLON.Vector3.Zero(), new BABYLON.Vector3(0, 0, size), new BABYLON.Vector3(0, -0.05 * size, size * 0.95),
-                new BABYLON.Vector3(0, 0, size), new BABYLON.Vector3(0, 0.05 * size, size * 0.95)
+                BABYLON.Vector3.Zero(), new BABYLON.Vector3(0, 0, size), new BABYLON.Vector3(0, -AXIS_HEAD_HALF_WIDTH * size, size * AXIS_HEAD_START),
+                new BABYLON.Vector3(0, 0, size), new BABYLON.Vector3(0, AXIS_HEAD_HALF_WIDTH * size, size * AXIS_HEAD_START)
             ]
         }, scene);
         const colorZ = BABYLON.Color3.FromHexString(colorZHex);
@@ -830,8 +887,8 @@ export class DrawHelper extends DrawHelperCore {
         return resolved.pointMesh;
     }
 
-    drawPoints(inputs: Inputs.Point.DrawPointsDto<BABYLON.Mesh> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined }): BABYLON.Mesh {
-        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<BABYLON.Mesh> & { colorMapStrategy?: Inputs.Base.colorMapStrategyEnum | undefined };
+    drawPoints(inputs: Inputs.Point.DrawPointsDto<BABYLON.Mesh> & ColorMapOptions): BABYLON.Mesh {
+        const resolved = resolveDto(Inputs.Point.DrawPointsDto, inputs) as Resolved.Point.DrawPointsDto<BABYLON.Mesh> & ColorMapOptions;
         const vectorPoints = resolved.points;
         const strategy = resolved.colorMapStrategy || Inputs.Base.colorMapStrategyEnum.lastColorRemainder;
         
@@ -867,11 +924,11 @@ export class DrawHelper extends DrawHelperCore {
                     const newPos = positionMap.get(originalIndex);
                     if (newPos) {
                         const matrix = BABYLON.Matrix.Translation(newPos[0], newPos[1], newPos[2]);
-                        matrix.copyToArray(matricesData, instanceIndex * 16);
+                        matrix.copyToArray(matricesData, instanceIndex * MATRIX_SIZE);
                     }
                 });
                 
-                child.thinInstanceSetBuffer("matrix", matricesData, 16, false);
+                child.thinInstanceSetBuffer("matrix", matricesData, MATRIX_SIZE, false);
             }
         });
     }
@@ -925,7 +982,7 @@ export class DrawHelper extends DrawHelperCore {
                 return;
             }
             
-            const segments = pointCount > 1000 ? 1 : 6;
+            const segments = pointCount > MANY_POINTS ? 1 : POINT_SPHERE_SEGMENTS;
             
             const sphereMesh = BABYLON.MeshBuilder.CreateSphere(
                 this.generateEntityId(`pointSphere-${ms.hex}`), 
@@ -935,16 +992,16 @@ export class DrawHelper extends DrawHelperCore {
             sphereMesh.material = ms.material;
             sphereMesh.parent = pointsMesh;
             
-            const matricesData = new Float32Array(pointCount * 16);
+            const matricesData = new Float32Array(pointCount * MATRIX_SIZE);
             const pointIndices: number[] = [];
             
             ms.positions.forEach((pos, instanceIndex) => {
                 const matrix = BABYLON.Matrix.Translation(pos.position[0], pos.position[1], pos.position[2]);
-                matrix.copyToArray(matricesData, instanceIndex * 16);
+                matrix.copyToArray(matricesData, instanceIndex * MATRIX_SIZE);
                 pointIndices.push(pos.index);
             });
             
-            sphereMesh.thinInstanceSetBuffer("matrix", matricesData, 16, false);
+            sphereMesh.thinInstanceSetBuffer("matrix", matricesData, MATRIX_SIZE, false);
             
             sphereMesh.metadata = { pointIndices, matricesData };
         });
@@ -954,12 +1011,7 @@ export class DrawHelper extends DrawHelperCore {
 
     async drawSolidOrPolygonMesh(inputs: Inputs.JSCAD.DrawSolidMeshDto<BABYLON.Mesh>): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshDto, inputs) as Resolved.JSCAD.DrawSolidMeshDto<BABYLON.Mesh>;
-        const res: {
-            positions: number[],
-            normals: number[],
-            indices: number[],
-            transforms: [],
-        } = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
+        const res: PlacedMeshData = await this.jscadWorkerManager.genericCallToWorkerPromise("shapeToMesh", { mesh: resolved.mesh });
         let meshToUpdate;
         if (resolved.jscadMesh && resolved.updatable) {
             meshToUpdate = resolved.jscadMesh;
@@ -978,7 +1030,7 @@ export class DrawHelper extends DrawHelperCore {
         return s;
     }
 
-    private makeMesh(inputs: { updatable: boolean, opacity: number, colour: string, hidden: boolean, drawTwoSided: boolean, backFaceColour: string, backFaceOpacity: number }, meshToUpdate: BABYLON.Mesh, res: { positions: number[]; normals: number[]; indices: number[]; transforms: []; }) {
+    private makeMesh(inputs: PlacedMeshLook, meshToUpdate: BABYLON.Mesh, res: PlacedMeshData): BABYLON.Mesh {
         const normals = this.createMesh(res.positions, res.indices, meshToUpdate, res.transforms, inputs.updatable);
         
         const zOffset = 0;
@@ -1034,13 +1086,7 @@ export class DrawHelper extends DrawHelperCore {
 
     async drawSolidOrPolygonMeshes(inputs: Inputs.JSCAD.DrawSolidMeshesDto<BABYLON.Mesh>): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.JSCAD.DrawSolidMeshesDto, inputs) as Resolved.JSCAD.DrawSolidMeshesDto<BABYLON.Mesh>;
-        return this.jscadWorkerManager.genericCallToWorkerPromise<{
-            positions: number[],
-            normals: number[],
-            indices: number[],
-            transforms: [],
-            color?: number[]
-        }[]>("shapesToMeshes", resolved).then((res) => {
+        return this.jscadWorkerManager.genericCallToWorkerPromise<ColoredPlacedMeshData[]>("shapesToMeshes", resolved).then((res) => {
 
             let localOrigin: BABYLON.Mesh;
             if (resolved.jscadMesh && resolved.updatable) {
@@ -1131,13 +1177,14 @@ export class DrawHelper extends DrawHelperCore {
      * asked. The mesh is checked first and left as it is.
      * @param mesh - The positions, triangle indices and optional normals
      * @param options - The face color or material, the shading and the back faces
+     * @param depthOffset - How far its faces count as lying behind where they are, to the renderer; less than 0 lays them over faces at the same place
      * @returns The mesh added to the scene, or undefined when the mesh has no triangles
      * @throws Error when the mesh cannot be drawn, naming what is wrong with it
      * @beta
      */
-    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions): BABYLON.Mesh | undefined {
+    drawIndexedMesh(mesh: Inputs.Base.IndexedMesh, options: Inputs.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): BABYLON.Mesh | undefined {
         const resolved = resolveDto(Inputs.Draw.DrawManifoldOrCrossSectionOptions, options) as Resolved.Draw.DrawManifoldOrCrossSectionOptions;
-        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved);
+        return this.handleDecomposedManifold(this.indexedMeshVertexData(mesh), resolved, depthOffset);
     }
 
     /**
@@ -1434,7 +1481,7 @@ export class DrawHelper extends DrawHelperCore {
         const kept = new Map(state && state.looks === looks && state.precision === options.precision && state.meshing === meshing && state.analysisRange === analysisRange
             ? state.parts.filter(drawn => drawn.key === plan.partKeys.get(drawn.part)).map(drawn => [drawn.part, drawn])
             : []);
-        const target = previous && state ? previous : this.newDesignRoot();
+        const target = previous && state ? previous : this.newHiddenRoot("designBuild");
         if (state && target === previous) {
             this.clearDesign(state.parts.filter(drawn => kept.get(drawn.part) !== drawn));
         }
@@ -1624,19 +1671,19 @@ export class DrawHelper extends DrawHelperCore {
         });
     }
 
-    private newDesignRoot(): BABYLON.Mesh {
-        const root = new BABYLON.Mesh(this.generateEntityId("designBuild"), this.context.scene);
+    private newHiddenRoot(name: string): BABYLON.Mesh {
+        const root = new BABYLON.Mesh(this.generateEntityId(name), this.context.scene);
         root.isVisible = false;
         return root;
     }
 
-    private fillDesign(target: BABYLON.Mesh, plan: DesignDrawPlan<Inputs.Draw.ShapeWithAppearance & { shapeHash?: string }>, meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
+    private fillDesign(target: BABYLON.Mesh, plan: DesignDrawPlan<Inputs.Draw.ShapeWithAppearance & Pick<DesignDrawnPart, "shapeHash">>, meshes: ReadonlyMap<string, DrawableShapeMesh>, options: Resolved.Draw.DrawOcctShapeOptions, kept: ReadonlyMap<string, DesignPartDrawn>): DesignPartDrawn[] {
         const zOffset = options.drawEdges || options.drawIsoCurves ? 2 : 0;
         return plan.placed.map((id): DesignPartDrawn => {
             const part = plan.parts.get(id)!;
             const partPlacements = plan.placements.get(id)!;
-            const matrices = new Float32Array(partPlacements.length * 16);
-            partPlacements.forEach((placement, index) => matrices.set(placement.world, index * 16));
+            const matrices = new Float32Array(partPlacements.length * MATRIX_SIZE);
+            partPlacements.forEach((placement, index) => matrices.set(placement.world, index * MATRIX_SIZE));
             const reused = kept.get(id);
             const mesh = reused ? undefined : meshes.get(id)!;
             const faces = reused ? reused.faces : mesh && options.drawFaces && mesh.faceList.length > 0
@@ -1648,7 +1695,7 @@ export class DrawHelper extends DrawHelperCore {
             for (const drawn of [faces, edges, isoCurves]) {
                 if (drawn) {
                     drawn.parent = target;
-                    drawn.thinInstanceSetBuffer("matrix", matrices, 16, false);
+                    drawn.thinInstanceSetBuffer("matrix", matrices, MATRIX_SIZE, false);
                     drawn.thinInstanceRefreshBoundingInfo(false);
                     drawn.metadata = { ...drawn.metadata, part: id, paths };
                 }
@@ -1659,10 +1706,10 @@ export class DrawHelper extends DrawHelperCore {
 
     private poseDesign(state: DesignDrawState, placements: Map<string, PartPlacement[]>): void {
         for (const drawn of state.parts) {
-            placements.get(drawn.part)!.forEach((placement, index) => drawn.matrices.set(placement.world, index * 16));
+            placements.get(drawn.part)!.forEach((placement, index) => drawn.matrices.set(placement.world, index * MATRIX_SIZE));
             for (const mesh of [drawn.faces, drawn.edges, drawn.isoCurves]) {
                 if (mesh) {
-                    mesh.thinInstanceSetBuffer("matrix", drawn.matrices, 16, false);
+                    mesh.thinInstanceSetBuffer("matrix", drawn.matrices, MATRIX_SIZE, false);
                     mesh.thinInstanceRefreshBoundingInfo(false);
                 }
             }
@@ -1695,7 +1742,7 @@ export class DrawHelper extends DrawHelperCore {
             let pbr: BABYLON.PBRMetallicRoughnessMaterial;
             const alpha = resolved.faceOpacity;
             const zOffset = linesOnFaces ? 2 : 0;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 4);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, ANALYSIS_COLOR_SIZE);
 
             if (analysisColors) {
                 pbr = this.getOrCreateAnalysisMaterial(alpha, zOffset);
@@ -1760,7 +1807,7 @@ export class DrawHelper extends DrawHelperCore {
                 resolved.edgeWidth,
                 resolved.edgeOpacity,
                 defaultEdgeColor(hex, resolved.edgeColour, resolvedOptions.edgeContrast, resolvedOptions.wireColour, resolved.drawFaces && decomposedMesh.faceList.length > 0),
-                1e-7,
+                SAME_POINT_TOLERANCE,
                 false,
                 Inputs.Base.colorMapStrategyEnum.lastColorRemainder,
                 resolvedOptions.edgeArrowSize,
@@ -1771,7 +1818,7 @@ export class DrawHelper extends DrawHelperCore {
 
         if (resolved.drawIsoCurves && decomposedMesh && decomposedMesh.isoCurveList && decomposedMesh.isoCurveList.length) {
             const mesh = this.drawPolylines(dummy, decomposedMesh.isoCurveList, false, resolved.edgeWidth, resolved.edgeOpacity, resolved.isoCurvesColour)!;
-            (mesh as { name: string }).name = this.generateEntityId("isoCurves");
+            (mesh as NamedNode).name = this.generateEntityId("isoCurves");
             mesh.parent = shapeMesh;
         }
 
@@ -1802,7 +1849,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Vector3;
                     });
@@ -1812,7 +1859,7 @@ export class DrawHelper extends DrawHelperCore {
                 return texts;
             });
             const textPolylines = await Promise.all(promises);
-            const edgeMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 2, 1, resolved.edgeIndexColour, 1e-7, true);
+            const edgeMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 2, 1, resolved.edgeIndexColour, SAME_POINT_TOLERANCE, true);
             if (edgeMesh) {
                 edgeMesh.parent = shapeMesh;
                 edgeMesh.material!.zOffset = -2;
@@ -1833,7 +1880,7 @@ export class DrawHelper extends DrawHelperCore {
                     const res = s.map(c => {
                         return [
                             c[0],
-                            c[1] + 0.05,
+                            c[1] + INDEX_TEXT_RAISE,
                             0
                         ] as Inputs.Base.Point3;
                     });
@@ -1844,7 +1891,7 @@ export class DrawHelper extends DrawHelperCore {
             });
             const textPolylines = await Promise.all(promises);
 
-            const faceMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 2, 1, resolved.faceIndexColour, 1e-7, true);
+            const faceMesh = this.drawPolylines(undefined, textPolylines.flat(), false, 2, 1, resolved.faceIndexColour, SAME_POINT_TOLERANCE, true);
             if (faceMesh) {
                 faceMesh.parent = shapeMesh;
                 if (resolved.drawEdges) {
@@ -1858,6 +1905,10 @@ export class DrawHelper extends DrawHelperCore {
     async handleDecomposedMeshIndividually(inputs: Omit<Inputs.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, options: Partial<Inputs.Draw.DrawOcctShapeOptions>): Promise<BABYLON.Mesh> {
         const resolved = resolveDto(Inputs.OCCT.DrawShapeDto, inputs) as Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">;
         const resolvedOptions = resolveDto(Inputs.Draw.DrawOcctShapeOptions, options) as Resolved.Draw.DrawOcctShapeOptions;
+        return Promise.resolve(this.facesAndEdgesApart(resolved, decomposedMesh, resolvedOptions));
+    }
+
+    private facesAndEdgesApart(resolved: Omit<Resolved.OCCT.DrawShapeDto<Inputs.OCCT.TopoDSShapePointer>, "shape">, decomposedMesh: DrawableShapeMesh, resolvedOptions: Resolved.Draw.DrawOcctShapeOptions): BABYLON.Mesh {
         if (resolved.drawFaces) {
             checkDrawableMesh(decomposedMesh);
         }
@@ -1869,7 +1920,7 @@ export class DrawHelper extends DrawHelperCore {
         if (resolved.drawFaces && decomposedMesh && decomposedMesh.faceList && decomposedMesh.faceList.length) {
             const alpha = resolved.faceOpacity;
             const zOffset = resolved.drawEdges || resolved.drawIsoCurves ? 2 : 0;
-            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, 4);
+            const analysisColors = this.surfaceAnalysisColors(decomposedMesh, hex, resolved.analysisMin, resolved.analysisMax, ANALYSIS_COLOR_SIZE);
 
             const pbr = analysisColors ? this.getOrCreateAnalysisMaterial(alpha, zOffset) : resolvedOptions.faceMaterial ?? this.getOrCreateMaterial(hex, alpha, zOffset, () => {
                 const pbmat = new BABYLON.PBRMetallicRoughnessMaterial(this.generateEntityId("brepMaterial"), this.context.scene);
@@ -1924,14 +1975,14 @@ export class DrawHelper extends DrawHelperCore {
                     resolved.edgeWidth,
                     resolved.edgeOpacity,
                     edgeColour,
-                    1e-7,
+                    SAME_POINT_TOLERANCE,
                     false,
                     Inputs.Base.colorMapStrategyEnum.lastColorRemainder,
                     resolvedOptions.edgeArrowSize,
                     resolvedOptions.edgeArrowAngle
                 );
                 if (mesh) {
-                    (mesh as { name: string }).name = `edge ${edge.edgeIndex}`;
+                    (mesh as NamedNode).name = `edge ${edge.edgeIndex}`;
                     mesh.parent = shapeMesh;
                 }
             });
@@ -1939,7 +1990,7 @@ export class DrawHelper extends DrawHelperCore {
 
         if (resolved.drawIsoCurves && decomposedMesh && decomposedMesh.isoCurveList && decomposedMesh.isoCurveList.length) {
             const mesh = this.drawPolylines(dummy, decomposedMesh.isoCurveList, false, resolved.edgeWidth, resolved.edgeOpacity, resolved.isoCurvesColour)!;
-            (mesh as { name: string }).name = "iso curves";
+            (mesh as NamedNode).name = "iso curves";
             mesh.parent = shapeMesh;
         }
 
@@ -1999,7 +2050,7 @@ export class DrawHelper extends DrawHelperCore {
     }
 
     private handleDecomposedManifold(
-        decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][], options: Resolved.Draw.DrawManifoldOrCrossSectionOptions): BABYLON.Mesh | undefined {
+        decomposedManifold: Inputs.Manifold.DecomposedManifoldMeshDto | Inputs.Base.Vector2[][], options: Resolved.Draw.DrawManifoldOrCrossSectionOptions, depthOffset = 0): BABYLON.Mesh | undefined {
         if ((decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto).vertProperties) {
             const decomposedMesh = decomposedManifold as Inputs.Manifold.DecomposedManifoldMeshDto;
             if (decomposedMesh.triVerts.length > 0) {
@@ -2014,7 +2065,7 @@ export class DrawHelper extends DrawHelperCore {
                     : { ...attributes, looks: [] };
                 vertexData.indices = positions.length / POSITION_SIZE > SIXTEEN_BIT_VERTICES ? new Uint32Array(indices.length) : new Uint16Array(indices.length);
 
-                for (let i = 0; i < indices.length; i += 3) {
+                for (let i = 0; i < indices.length; i += TRIANGLE_CORNERS) {
                     vertexData.indices[i] = indices[i + 2]!;
                     vertexData.indices[i + 1] = indices[i + 1]!;
                     vertexData.indices[i + 2] = indices[i]!;
@@ -2030,7 +2081,7 @@ export class DrawHelper extends DrawHelperCore {
                 if (options.faceMaterial !== undefined) {
                     mesh.material = options.faceMaterial;
                 } else {
-                    this.wearLooks(mesh, looks, looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, 0)));
+                    this.wearLooks(mesh, looks, looks.map(span => span.look === undefined ? this.manifoldMaterial(options) : this.lookMaterial(span.look, options.faceOpacity, depthOffset)));
                 }
 
                 if (options.drawTwoSided !== false) {
@@ -2103,8 +2154,8 @@ export class DrawHelper extends DrawHelperCore {
 
     private parseFaces(
         faceIndices: number[],
-        meshData: { points: number[][]; normals: number[][]; },
-        meshDataConverted: { positions: number[]; indices: number[]; normals: number[]; },
+        meshData: Pick<TessellatedSurface, "points" | "normals">,
+        meshDataConverted: GrowingMeshData,
         countIndices: number): number {
         faceIndices.forEach((x) => {
             const vn = meshData.normals[x]!;
@@ -2117,7 +2168,7 @@ export class DrawHelper extends DrawHelperCore {
         return countIndices;
     }
 
-    private getSafeWorkerOptions<T extends { faceMaterial?: BABYLON.Material | undefined }>(inputs: T): Omit<T, "faceMaterial"> {
+    private getSafeWorkerOptions<T extends FaceMaterialOption<BABYLON.Material>>(inputs: T): Omit<T, "faceMaterial"> {
 
         const { faceMaterial, ...safeOptions } = inputs;
         return safeOptions;

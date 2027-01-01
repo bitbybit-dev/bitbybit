@@ -1,3 +1,4 @@
+import type { Simulation } from "@bitbybit-dev/simulation";
 import { describe, expect, it } from "vitest";
 import { Inputs } from "@bitbybit-dev/base";
 import { ContextBase } from "./context";
@@ -178,5 +179,47 @@ describe("createSharedServices", () => {
             expect(context.settings).toEqual({ coordinateSystem: "rightHanded" });
             expect(kernels.occt.calls).toEqual([TOLD_RIGHT_HANDED]);
         });
+    });
+
+    it("should stand robots on the side the settings in force ask for", async () => {
+        // Arrange
+        const { shared } = servicesWith();
+        const sideOf = (): number => shared.simulation.mechanisms.pose({ mechanism: shared.simulation.robots.universalRobots({}) }).connectors.find(({ name }) => name === "tool")!.frame.origin[2];
+
+        // Act
+        const plain = sideOf();
+        await shared.setSettings(LEFT_HANDED);
+        const left = sideOf();
+        await shared.setSettings(RIGHT_HANDED);
+
+        // Assert
+        expect(Math.abs(plain)).toBeGreaterThan(0.05);
+        expect([left, sideOf()]).toEqual([-plain, plain]);
+    });
+
+    it("should have a live mechanism that a recipe replaced leave its clock", () => {
+        // Arrange
+        const { shared, context } = servicesWith();
+        const { time, simulation: { motion, robots } } = shared;
+        const clock = time.clock({ seconds: 4 });
+        const reach = time.variable({ value: 1 });
+        const swing = motion.create({ values: [[0, 0, 0, 0, 0, 0], [90, 0, 0, 0, 0, 0]], seconds: 4 });
+        const made: Simulation.LiveMechanism[] = [];
+        const robot = context.live.value(() => {
+            const arm = motion.live({ mechanism: robots.sixAxisArm({ upperArm: reach.value }), motion: swing, clock });
+            made.push(arm);
+            return arm;
+        });
+        [2, 3].forEach(length => {
+            void robot.value;
+            reach.value = length;
+        });
+        void robot.value;
+
+        // Act
+        clock.seek(2);
+
+        // Assert
+        expect(made.map(({ values }) => Math.round(values[0]!))).toEqual([0, 0, 45]);
     });
 });

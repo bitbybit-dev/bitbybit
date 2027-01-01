@@ -5,6 +5,7 @@ import { textImagePngOf } from "@bitbybit-dev/base/lib/api/services/helpers/text
 import { DECAL_TEXT_LEAST_RESOLUTION, TEXT_IMAGE_MOST_SIDE } from "@bitbybit-dev/base/lib/api/services/helpers/text/text-image.constants";
 import { checkedWhole } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import { kept } from "./bounded-map";
+import { bytesWithin } from "./response-bytes";
 import type * as Models from "./models";
 import type { FontReader, ImageDecal, WithDecals, WithPartDecals } from "./decal-text-types";
 import { DECAL_FONTS_KEPT, DECAL_FONT_MOST_BYTES, DECAL_FONT_READ_MS, DECAL_FONT_URL_SCHEMES, DECAL_TEXTS_DRAWN_AT_ONCE, DECAL_TEXT_IMAGES_KEPT, DECAL_TEXT_PIXELS_DRAWN_AT_ONCE } from "./decal-text.constants";
@@ -13,37 +14,6 @@ const URL_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 
 function tooLarge(url: string): Error {
     return new Error(`The font at ${url} is larger than ${DECAL_FONT_MOST_BYTES} bytes`);
-}
-
-function joined(chunks: readonly Uint8Array[], length: number): Uint8Array {
-    const bytes = new Uint8Array(length);
-    let at = 0;
-    for (const chunk of chunks) {
-        bytes.set(chunk, at);
-        at += chunk.length;
-    }
-    return bytes;
-}
-
-async function cappedBytes(response: Response, url: string): Promise<Uint8Array> {
-    if (Number(response.headers.get("content-length")) > DECAL_FONT_MOST_BYTES) {
-        throw tooLarge(url);
-    }
-    if (response.body === null) {
-        return new Uint8Array(await response.arrayBuffer());
-    }
-    const reader = response.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    for (let read = await reader.read(); !read.done; read = await reader.read()) {
-        length += read.value.length;
-        if (length > DECAL_FONT_MOST_BYTES) {
-            await reader.cancel();
-            throw tooLarge(url);
-        }
-        chunks.push(read.value);
-    }
-    return joined(chunks, length);
 }
 
 async function fetchedBytes(url: string, signal?: AbortSignal): Promise<Uint8Array> {
@@ -55,7 +25,7 @@ async function fetchedBytes(url: string, signal?: AbortSignal): Promise<Uint8Arr
     if (!response.ok) {
         throw new Error(`The font at ${url} answered ${response.status}`);
     }
-    return cappedBytes(response, url);
+    return bytesWithin(response, DECAL_FONT_MOST_BYTES, () => tooLarge(url));
 }
 
 /**

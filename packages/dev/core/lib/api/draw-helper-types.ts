@@ -38,6 +38,19 @@ export interface ManifoldMeshAttributes {
     readonly uvs?: Float32Array | undefined;
 }
 
+/** How many numbers the color of a vertex holds: red, green and blue, or these and an alpha. */
+export type ColorSize = 3 | 4;
+
+/** A mesh whose triangles share no vertices, so every triangle is shaded flat. */
+export interface FlatShadedMesh {
+    /** Three numbers per vertex. */
+    positions: number[];
+    /** Three vertex indices per triangle. */
+    indices: number[];
+    /** Three numbers per vertex, the same for the three vertices of a triangle. */
+    normals: number[];
+}
+
 /**
  * One piece of a surface to draw: three numbers per vertex in `positions` and, when given, in
  * `normals`, two in `uvs` and three or four in `colors`, and three vertex indices per triangle.

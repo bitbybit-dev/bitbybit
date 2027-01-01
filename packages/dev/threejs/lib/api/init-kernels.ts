@@ -1,8 +1,16 @@
 import type { Scene } from "three";
 import type { BitByBitBase } from "./bitbybit-base";
-import { type InitBitByBitOptions, type InitKernelsResult, getOrCreateWorkers, waitForKernelInitialization } from "@bitbybit-dev/core";
+import { type InitBitByBitOptions, type InitKernelsResult, type WorkerInstances, getOrCreateWorkers, waitForKernelInitialization } from "@bitbybit-dev/core";
 
 export { type InitBitByBitOptions, type InitKernelsResult } from "@bitbybit-dev/core";
+
+/**
+ * What `initBitByBit` gives back: what happened, the kernels that started and the instance to work with.
+ */
+export interface InitBitByBitResult extends InitKernelsResult {
+    /** The instance you gave, ready to use */
+    bitbybit: BitByBitBase;
+}
 
 /**
  * Initialize BitByBit with Three.js scene in a single call.
@@ -37,7 +45,7 @@ export async function initBitByBit(
     scene: Scene,
     bitbybit: BitByBitBase,
     options: InitBitByBitOptions
-): Promise<InitKernelsResult & { bitbybit: BitByBitBase }> {
+): Promise<InitBitByBitResult> {
     const workers = getOrCreateWorkers(options);
 
     bitbybit.init(
@@ -67,7 +75,7 @@ export async function initKernels(
     scene: Scene,
     bitbybit: BitByBitBase,
     options: InitBitByBitOptions,
-    workers?: { occtWorker?: Worker; jscadWorker?: Worker; manifoldWorker?: Worker }
+    workers?: Pick<WorkerInstances, "occtWorker" | "jscadWorker" | "manifoldWorker">
 ): Promise<InitKernelsResult> {
     const mergedOptions: InitBitByBitOptions = {
         ...options,

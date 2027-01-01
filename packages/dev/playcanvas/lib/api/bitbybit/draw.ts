@@ -1,13 +1,16 @@
 import * as pc from "playcanvas";
 import type { Look, Tag } from "@bitbybit-dev/core";
-import { DrawCore, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
+import { DrawCore, LiveBodies, LiveDrawings, checkDrawableMesh, documentDrawOptionsOf, hatchedSectionDrawOptionsOf, isSheetDrawOptions, sheetDrawOptionsOf, asShapesWithAppearance } from "@bitbybit-dev/core";
 import * as Inputs from "../inputs";
 import type { Base } from "@bitbybit-dev/core/lib/api/inputs/base-inputs";
 import type { Context } from "../context";
 import type { DrawHelper } from "../draw-helper";
-import { GEOMETRY_DEFAULTS, DEFAULT_COLORS } from "../constants";
+import { watchEntity } from "../live-drawing-scene";
+import { GEOMETRY_DEFAULTS, DEFAULT_COLORS, MECHANISM_LINE_WIDTHS } from "../constants";
+import { PlayCanvasSceneControls } from "./scene-controls";
 import { messageOf, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../resolved-inputs";
+import { CHANNEL_MAX, HEXADECIMAL } from "@bitbybit-dev/core/lib/api/draw-numbers.constants";
 import type * as Models from "@bitbybit-dev/core/lib/api/models";
 
 type BitByBitEntity = Inputs.Draw.BitByBitEntity;
@@ -23,6 +26,8 @@ interface TextureTransformData {
 
 type TextureWithTransform = pc.Texture & { _bitbybitTransform?: TextureTransformData };
 type TextureMapSlot = "diffuseMap" | "normalMap" | "emissiveMap" | "metalnessMap" | "aoMap";
+
+type StillDrawing = Inputs.Draw.DrawAny<pc.Entity> & { options?: Inputs.Draw.DrawOptions | undefined };
 
 /**
  * Drawing anything into the scene: kernel shapes, points, lines, polylines, frames, curves, meshes
@@ -40,12 +45,16 @@ export class Draw extends DrawCore {
         colours: DEFAULT_COLORS.POLYLINE,
     };
     private defaultFrameOptions = new Inputs.Draw.DrawFrameOptions();
+    private defaultMechanismOptions = new Inputs.Draw.DrawMechanismOptions();
+    private defaultCollisionsOptions = new Inputs.Draw.DrawCollisionsOptions();
 
     /**
      * Looks for shapes: the material presets of the texture library, and shapes dressed in a look so
      * they draw with it.
      */
     public readonly look: Look;
+    private readonly liveDrawings: LiveDrawings<pc.Entity>;
+    private readonly liveBodies: LiveBodies<pc.Entity>;
 
     constructor(
         public readonly drawHelper: DrawHelper,
@@ -55,15 +64,26 @@ export class Draw extends DrawCore {
     ) {
         super();
         this.look = look;
+        this.liveBodies = new LiveBodies(context.live, watchEntity);
+        this.liveDrawings = new LiveDrawings({
+            scene: drawHelper.liveScene, tag, live: context.live,
+            kindOf: entity => this.kindOf(entity),
+            draw: ({ entity, kind, options, earlier }) => {
+                const inputs = { entity, options, group: earlier } as StillDrawing;
+                return kind !== undefined && kind in this.syncHandlers() ? this.drawResolved(inputs) : this.drawResolvedAsync(inputs);
+            },
+            labelsOf: (entity, options) => this.collisionLabelsOf(entity, () => resolveDto(Inputs.Draw.DrawCollisionsOptions, options ?? {}) as Resolved.Draw.DrawCollisionsOptions),
+            controlsFor: options => context.view && new PlayCanvasSceneControls(context).create({ ...context.view, ...options }),
+        });
     }
 
     /**
-     * Draws any entity the library produces into the scene and gives back the drawn object: kernel
-     * shapes, alone or with their appearance, design builds, points, lines, polylines, frames,
-     * curves, meshes, tags and nodes.
+     * Draws any entity the library produces and gives back the drawn object: kernel shapes, design
+     * builds, points, lines, polylines, frames, curves, meshes, tags and nodes. A live value, as
+     * `time.live` returns it, keeps its drawing up to date by itself.
      *
-     * The options are matched to the entity, with defaults when none are given; pass the previous
-     * result back in the update slot to redraw in place.
+     * The options are matched to the entity; pass the previous result back in the update slot to
+     * redraw in place.
      * @param inputs - The entity to draw, the optional drawing options and the previous result when updating
      * @returns What drawing the entity produces: a scene object for geometry, the tag or tags for a tag, an axis triad for a node; undefined for an empty list
      * @example
@@ -76,18 +96,24 @@ export class Draw extends DrawCore {
     async drawAnyAsync<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<pc.Entity, E>,
     ): Promise<Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity>> {
-        return await this.drawResolvedAsync(inputs) as Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity>;
+        const { entity, options, group: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? await this.liveDrawings.drawAsync({ entity, options, earlier })
+            : await this.drawResolvedAsync(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity>;
     }
 
-    private cachedSyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny<pc.Entity>) => Inputs.Draw.DrawnEntity> | undefined;
+    private cachedSyncHandlers: Record<string, (inputs: StillDrawing) => Inputs.Draw.DrawnEntity> | undefined;
 
-    private syncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny<pc.Entity>) => Inputs.Draw.DrawnEntity> {
+    private syncHandlers(): Record<string, (inputs: StillDrawing) => Inputs.Draw.DrawnEntity> {
         return this.cachedSyncHandlers ??= {
             line: (i) => this.handleLine(i),
             point: (i) => this.handlePoint(i),
             jscadPath: (i) => this.handleJscadPath(i),
             polyline: (i) => this.handlePolyline(i),
             frame: (i) => this.handleFrames(i),
+            mechanismPose: (i) => this.handleMechanismPose(i),
+            collisionReport: (i) => this.handleCollisionReport(i),
             verbCurve: (i) => this.handleVerbCurve(i),
             verbSurface: (i) => this.handleVerbSurface(i),
             jscadPaths: (i) => this.handleJscadPaths(i),
@@ -102,9 +128,9 @@ export class Draw extends DrawCore {
         };
     }
 
-    private cachedAsyncHandlers: Record<string, (inputs: Inputs.Draw.DrawAny<pc.Entity>, entity: unknown) => Promise<Inputs.Draw.DrawnEntity>> | undefined;
+    private cachedAsyncHandlers: Record<string, (inputs: StillDrawing, entity: unknown) => Promise<Inputs.Draw.DrawnEntity>> | undefined;
 
-    private asyncHandlers(): Record<string, (inputs: Inputs.Draw.DrawAny<pc.Entity>, entity: unknown) => Promise<Inputs.Draw.DrawnEntity>> {
+    private asyncHandlers(): Record<string, (inputs: StillDrawing, entity: unknown) => Promise<Inputs.Draw.DrawnEntity>> {
         return this.cachedAsyncHandlers ??= {
             jscadMesh: (i, e) => this.detectJscadMesh(e) ? this.handleJscadMesh(i, e) : Promise.resolve(undefined),
             occtShape: (i) => this.handleOcctShape(i),
@@ -137,7 +163,7 @@ export class Draw extends DrawCore {
      * narrower override of `drawAnyAsync` cannot typecheck however correct it is.
      * @ignore true
      */
-    protected async drawResolvedAsync(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<Inputs.Draw.DrawnEntity> {
+    protected async drawResolvedAsync(inputs: StillDrawing): Promise<Inputs.Draw.DrawnEntity> {
         if (!this.isValidDrawInput(inputs.entity)) {
             return Promise.resolve(undefined);
         }
@@ -148,10 +174,12 @@ export class Draw extends DrawCore {
         if (kind) {
             return handlers[kind]!(inputs, entity);
         }
-        return Promise.resolve(this.drawResolved(inputs));
+        const drawn = this.drawResolved(inputs);
+        await this.drawHelper.mechanismShapesArrived(drawn);
+        return drawn;
     }
 
-    private handleDecomposedMeshShape(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleDecomposedMeshShape(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), async (options) => {
             const decomposedMesh = inputs.entity as Inputs.OCCT.DecomposedMeshDto;
             const merged = this.drawHelper.withSurfaceAnalysisRange(this.occtOptions(options), [decomposedMesh]);
@@ -159,7 +187,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleDecomposedMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleDecomposedMeshes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), async (options) => {
             const decomposedMeshes = inputs.entity as Inputs.OCCT.DecomposedMeshDto[];
             const merged = this.drawHelper.withSurfaceAnalysisRange(this.occtOptions(options), decomposedMeshes);
@@ -195,7 +223,20 @@ export class Draw extends DrawCore {
     drawAny<E extends Inputs.Draw.Entity>(
         inputs: Inputs.Draw.DrawAny<pc.Entity, E>,
     ): Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity> {
-        return this.drawResolved(inputs) as Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity>;
+        const { entity, options, group: earlier } = inputs;
+        const drawn = this.liveDrawings.isLive(entity, options)
+            ? this.liveDrawings.draw({ entity, options, earlier })
+            : this.drawResolved(this.withoutLiveDrawing(inputs));
+        return drawn as Inputs.Draw.Drawn<E, Inputs.Draw.BitByBitEntity>;
+    }
+
+    private withoutLiveDrawing(inputs: StillDrawing): StillDrawing {
+        return this.liveDrawings.replace(inputs.group) ? { ...inputs, group: undefined } : inputs;
+    }
+
+    private kindOf(entity: unknown): string | undefined {
+        return this.resolveDrawableKind(entity, "async", kind => kind in this.asyncHandlers())
+            ?? this.resolveDrawableKind(entity, "sync", kind => kind in this.syncHandlers());
     }
 
     /**
@@ -203,7 +244,7 @@ export class Draw extends DrawCore {
      * instead of the public signature, for the reason given on its asynchronous twin.
      * @ignore true
      */
-    protected drawResolved(inputs: Inputs.Draw.DrawAny<pc.Entity>): Inputs.Draw.DrawnEntity {
+    protected drawResolved(inputs: StillDrawing): Inputs.Draw.DrawnEntity {
         if (!this.isValidDrawInput(inputs.entity)) {
             return undefined;
         }
@@ -255,6 +296,79 @@ export class Draw extends DrawCore {
      */
     optionsFrame(inputs: Inputs.Draw.DrawFrameOptions): Inputs.Draw.DrawFrameOptions {
         return resolveDto(Inputs.Draw.DrawFrameOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for a mechanism's pose: how long and wide its marks are, the colors of its
+     * links, joints and connectors, which of them are drawn and whether the drawing can be moved in
+     * place, with defaults for what is left out.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname mechanism
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const tip = mechanisms.connector({ name: "tip", link: "arm", frame: { origin: [5, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge], connectors: [tip] });
+     * const options = bitbybit.draw.optionsMechanism({ colorLinks: "#7d8fa3", colorJoints: "#f0a020", updatable: true });
+     * const drawn = bitbybit.draw.drawAny({ entity: mechanisms.pose({ mechanism, values: [30] }), options });
+     * ```
+     */
+    optionsMechanism(inputs: Inputs.Draw.DrawMechanismOptions): Inputs.Draw.DrawMechanismOptions {
+        return resolveDto(Inputs.Draw.DrawMechanismOptions, inputs);
+    }
+
+    /**
+     * Builds drawing options for what a collision check found: the colors of what touches and of what is
+     * near, and whether the bodies, the lines and the labels are drawn, with defaults for what is left
+     * out.
+     *
+     * Pass the drawn report back in the update slot to show the next one in its place.
+     * @param inputs - The options to start from
+     * @returns The drawing options
+     * @group options
+     * @shortname collisions
+     * @beta
+     * @example
+     * ```typescript
+     * const { collisions, mechanisms, robots } = bitbybit.simulation;
+     * const pose = mechanisms.pose({ mechanism: robots.universalRobots({ shapes: true }), values: [0, -90, 160, 0, 0, 0] });
+     * const report = await collisions.check({ poses: [pose], distance: 0.02 });
+     * const options = bitbybit.draw.optionsCollisions({ colorTouching: "#ff1744", opacity: 0.5 });
+     * const drawn = bitbybit.draw.drawAny({ entity: report, options });
+     * ```
+     */
+    optionsCollisions(inputs: Inputs.Draw.DrawCollisionsOptions): Inputs.Draw.DrawCollisionsOptions {
+        return resolveDto(Inputs.Draw.DrawCollisionsOptions, inputs);
+    }
+
+    /**
+     * Moves a drawn object along with one link of a mechanism, as if it were fastened to it.
+     *
+     * Draw the object once, where the link is modelled, then call this for each new pose, or once with a
+     * live pose. The object is moved, not drawn again, in the space of its parent.
+     * @param inputs - The drawn object, the name of the link and the pose
+     * @returns The same object, standing where the link stands
+     * @group mechanism
+     * @shortname move with link
+     * @beta
+     * @example
+     * ```typescript
+     * const { mechanisms } = bitbybit.simulation;
+     * const hinge = mechanisms.joint({ name: "hinge", child: "arm", frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] } });
+     * const mechanism = mechanisms.create({ joints: [hinge] });
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 5, length: 1, height: 1, center: [2.5, 0, 0] });
+     * const body = await bitbybit.draw.drawAnyAsync({ entity: box });
+     * bitbybit.draw.moveWithLink({ body, link: "arm", pose: mechanisms.pose({ mechanism, values: [30] }) });
+     * ```
+     */
+    moveWithLink(inputs: Inputs.Simulation.MoveWithLinkDto<pc.Entity>): pc.Entity {
+        const { body, link, pose } = inputs;
+        this.liveBodies.move(body, pose, now => { this.drawHelper.moveWithLink(body, this.linkMatrix({ body, link, pose: now })); });
+        return body;
     }
 
     /**
@@ -492,7 +606,7 @@ export class Draw extends DrawCore {
             flipY: !resolved.invertY,
         });
         
-        (texture as pc.Texture & { _bitbybitTransform?: TextureTransformData })._bitbybitTransform = {
+        (texture as TextureWithTransform)._bitbybitTransform = {
             uScale: resolved.uScale,
             vScale: resolved.vScale,
             uOffset: resolved.uOffset,
@@ -643,19 +757,19 @@ export class Draw extends DrawCore {
         mat[`${prefix}Rotation` as const] = transform.wAng;
     }
 
-    private hexToRgb(hex: string): { r: number; g: number; b: number } {
+    private hexToRgb(hex: string): Inputs.Base.ColorRGB {
         const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
         if (result) {
             return {
-                r: parseInt(result[1]!, 16) / 255,
-                g: parseInt(result[2]!, 16) / 255,
-                b: parseInt(result[3]!, 16) / 255
+                r: parseInt(result[1]!, HEXADECIMAL) / CHANNEL_MAX,
+                g: parseInt(result[2]!, HEXADECIMAL) / CHANNEL_MAX,
+                b: parseInt(result[3]!, HEXADECIMAL) / CHANNEL_MAX
             };
         }
         return { r: 0, g: 0, b: 1 };
     }
 
-    private handleJscadMesh(inputs: Inputs.Draw.DrawAny<pc.Entity>, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3): Promise<pc.Entity> {
+    private handleJscadMesh(inputs: StillDrawing, mesh: Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3): Promise<pc.Entity> {
         return this.handleAsync(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSolidOrPolygonMesh({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -665,7 +779,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.jscadMesh);
     }
 
-    private handleJscadMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]): Promise<pc.Entity> {
+    private handleJscadMeshes(inputs: StillDrawing, meshes: (Inputs.JSCAD.JSCADGeom2 | Inputs.JSCAD.JSCADGeom3)[]): Promise<pc.Entity> {
         return this.handleAsync(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSolidOrPolygonMeshes({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -675,7 +789,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.jscadMeshes);
     }
 
-    private handleManifoldShape(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity | undefined> {
+    private handleManifoldShape(inputs: StillDrawing): Promise<pc.Entity | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return this.drawHelper.drawManifoldOrCrossSection({
                 ...this.manifoldOptions(options),
@@ -684,7 +798,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleManifoldShapes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleManifoldShapes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return this.drawHelper.drawManifoldsOrCrossSections({
                 ...this.manifoldOptions(options),
@@ -693,37 +807,37 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleManifoldMesh(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity | undefined> {
+    private handleManifoldMesh(inputs: StillDrawing): Promise<pc.Entity | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawManifoldMesh(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto, this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.manifold);
     }
 
-    private handleManifoldMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleManifoldMeshes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawManifoldMeshes(inputs.entity as Inputs.Manifold.DecomposedManifoldMeshDto[], this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.manifold);
     }
 
-    private handleIndexedMesh(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity | undefined> {
+    private handleIndexedMesh(inputs: StillDrawing): Promise<pc.Entity | undefined> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawIndexedMesh(inputs.entity as Inputs.Base.IndexedMesh, this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.indexedMesh);
     }
 
-    private handleIndexedMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleIndexedMeshes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawManifoldOrCrossSectionOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawIndexedMeshes(inputs.entity as Inputs.Base.IndexedMesh[], this.manifoldOptions(options)));
         }, Inputs.Draw.drawingTypes.indexedMesh);
     }
 
-    private handleRecipeMeshes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleRecipeMeshes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawRecipeMeshesOptions(), (options) => {
             return Promise.resolve(this.drawHelper.drawRecipeMeshes(inputs.entity as Inputs.Manifold.RecipeMeshesDto, options as Inputs.Draw.DrawRecipeMeshesOptions));
         }, Inputs.Draw.drawingTypes.recipeMeshes);
     }
 
-    private handleOcctShape(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleOcctShape(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawShape({
                 ...this.occtOptions(options),
@@ -732,7 +846,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleShapeWithAppearance(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleShapeWithAppearance(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             if (isSheetDrawOptions(options) && this.detectSheetPart(inputs.entity)) {
                 return this.drawHelper.drawSheetPart(inputs.entity, sheetDrawOptionsOf(this.occtOptions(options), options, Inputs.Draw));
@@ -741,7 +855,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occt);
     }
 
-    private handleShapesWithAppearance(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleShapesWithAppearance(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             const entities = asShapesWithAppearance(inputs.entity as (Inputs.OCCT.TopoDSShapePointer | Inputs.Draw.ShapeWithAppearance)[]);
             if (isSheetDrawOptions(options) && entities.some(entity => this.detectSheetPart(entity))) {
@@ -751,13 +865,13 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleDesignBuild(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleDesignBuild(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawDesignBuild(inputs.entity as Models.OCCT.DesignBuildResult<Inputs.OCCT.TopoDSShapePointer> | Models.OCCT.DesignSection<Inputs.OCCT.TopoDSShapePointer>, this.occtOptions(options), inputs.group);
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleOcctShapes(inputs: Inputs.Draw.DrawAny<pc.Entity>): Promise<pc.Entity> {
+    private handleOcctShapes(inputs: StillDrawing): Promise<pc.Entity> {
         return this.handleAsync(inputs, new Inputs.Draw.DrawOcctShapeOptions(), (options) => {
             return this.drawHelper.drawShapes({
                 ...this.occtOptions(options),
@@ -766,24 +880,17 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.occtShapes);
     }
 
-    private handleLine(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleLine(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
-            const line = inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3;
-            const pts: Inputs.Base.Point3[] = [];
-            if (line && "start" in line) {
-                pts.push((line).start, (line).end);
-            } else {
-                pts.push(...line);
-            }
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
                 polylinesMesh: inputs.group,
-                polylines: [{ points: pts }],
+                polylines: [{ points: this.endsOfLine(inputs.entity as Inputs.Base.Line3 | Inputs.Base.Segment3) }],
             });
         }, Inputs.Draw.drawingTypes.line);
     }
 
-    private handlePoint(inputs: Inputs.Draw.DrawAny<pc.Entity>) {
+    private handlePoint(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawPoint({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -793,18 +900,18 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.point);
     }
 
-    private handleJscadPath(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleJscadPath(inputs: StillDrawing): pc.Entity {
         const points = this.pathToPolylinePoints(inputs.entity as Inputs.JSCAD.JSCADPath2);
         return this.handlePolyline({ ...inputs, entity: { points } }, Inputs.Draw.drawingTypes.jscadPath);
     }
 
-    private handleJscadPaths(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleJscadPaths(inputs: StillDrawing): pc.Entity {
         const paths = inputs.entity as Inputs.JSCAD.JSCADPath2[];
         const polylines = paths.map(path => ({ points: this.pathToPolylinePoints(path) }));
         return this.handlePolylines({ ...inputs, entity: polylines }, Inputs.Draw.drawingTypes.jscadPaths);
     }
 
-    private handlePolyline(inputs: Inputs.Draw.DrawAny<pc.Entity>, type = Inputs.Draw.drawingTypes.polyline): pc.Entity {
+    private handlePolyline(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polyline): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawPolylineClose({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -814,7 +921,7 @@ export class Draw extends DrawCore {
         }, type);
     }
 
-    private handleVerbCurve(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleVerbCurve(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawCurve({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -824,7 +931,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbCurve);
     }
 
-    private handleVerbSurface(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleVerbSurface(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawSurface({
                 ...this.basicOptions(options),
@@ -834,7 +941,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbSurface);
     }
 
-    private handleFrames(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity | undefined {
+    private handleFrames(inputs: StillDrawing): pc.Entity | undefined {
         const options = this.resolveDrawOptions(inputs, this.defaultFrameOptions);
         const style = resolveDto(Inputs.Draw.DrawFrameOptions, options) as Resolved.Draw.DrawFrameOptions;
         const entity: unknown = inputs.entity;
@@ -860,7 +967,25 @@ export class Draw extends DrawCore {
         return result;
     }
 
-    private handlePolylines(inputs: Inputs.Draw.DrawAny<pc.Entity>, type = Inputs.Draw.drawingTypes.polylines): pc.Entity {
+    private handleMechanismPose(inputs: StillDrawing): pc.Entity | undefined {
+        const options = this.resolveDrawOptions(inputs, this.defaultMechanismOptions);
+        const style = resolveDto(Inputs.Draw.DrawMechanismOptions, options) as Resolved.Draw.DrawMechanismOptions;
+        return this.drawHelper.drawMechanism({
+            pose: this.mechanismPoseOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.group,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.mechanismPose, options, drawn); },
+        });
+    }
+
+    private handleCollisionReport(inputs: StillDrawing): pc.Entity | undefined {
+        const options = this.resolveDrawOptions(inputs, this.defaultCollisionsOptions);
+        const style = resolveDto(Inputs.Draw.DrawCollisionsOptions, options) as Resolved.Draw.DrawCollisionsOptions;
+        return this.drawHelper.drawCollisions({
+            report: this.collisionReportOf(inputs.entity), style, widths: MECHANISM_LINE_WIDTHS, earlier: inputs.group,
+            finish: drawn => { this.applyGlobalSettingsAndMetadataAndShadowCasting(Inputs.Draw.drawingTypes.collisionReport, { ...options, updatable: true }, drawn); },
+        });
+    }
+
+    private handlePolylines(inputs: StillDrawing, type = Inputs.Draw.drawingTypes.polylines): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -870,28 +995,17 @@ export class Draw extends DrawCore {
         }, type);
     }
 
-    private handleLines(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleLines(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
-            const lines = inputs.entity as Inputs.Base.Line3[] | Inputs.Base.Segment3[];
-            const pts: Inputs.Base.Point3[][] = [];
-            if (lines && lines[0] && "start" in lines[0]) {
-                (lines as Inputs.Base.Line3[]).forEach(e => {
-                    pts.push([e.start, e.end]);
-                });
-            } else {
-                lines.forEach(line => {
-                    pts.push(line as Inputs.Base.Segment3);
-                });
-            }
             return this.drawHelper.drawPolylinesWithColours({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
                 polylinesMesh: inputs.group,
-                polylines: pts.map(e => ({ points: [...e] })),
+                polylines: (inputs.entity as (Inputs.Base.Line3 | Inputs.Base.Segment3)[]).map(line => ({ points: this.endsOfLine(line) })),
             });
         }, Inputs.Draw.drawingTypes.lines);
     }
 
-    private handlePoints(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handlePoints(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawPoints({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -901,7 +1015,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.points);
     }
 
-    private handleVerbCurves(inputs: Inputs.Draw.DrawAny<pc.Entity>) {
+    private handleVerbCurves(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultPolylineOptions, (options) => {
             return this.drawHelper.drawCurves({
                 ...options as Inputs.Draw.DrawBasicGeometryOptions,
@@ -911,7 +1025,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbCurves);
     }
 
-    private handleVerbSurfaces(inputs: Inputs.Draw.DrawAny<pc.Entity>): pc.Entity {
+    private handleVerbSurfaces(inputs: StillDrawing): pc.Entity {
         return this.handle(inputs, this.defaultBasicOptions, (options) => {
             return this.drawHelper.drawSurfacesMultiColour({
                 ...this.basicOptions(options),
@@ -921,7 +1035,7 @@ export class Draw extends DrawCore {
         }, Inputs.Draw.drawingTypes.verbSurfaces);
     }
 
-    private handleTag(inputs: Inputs.Draw.DrawAny<pc.Entity>): Inputs.Draw.DrawnTag {
+    private handleTag(inputs: StillDrawing): Inputs.Draw.DrawnTag {
         const options = this.resolveDrawOptions(inputs, { ...this.defaultBasicOptions, updatable: false });
 
         if (!this.isTagDto(inputs.entity)) {
@@ -937,7 +1051,7 @@ export class Draw extends DrawCore {
         return this.attachTagMetadata(result, Inputs.Draw.drawingTypes.tag, options);
     }
 
-    private handleTags(inputs: Inputs.Draw.DrawAny<pc.Entity>): Inputs.Draw.DrawnTags {
+    private handleTags(inputs: StillDrawing): Inputs.Draw.DrawnTags {
         const options = this.resolveDrawOptions(inputs, { ...this.defaultBasicOptions, updatable: false });
 
         if (!this.isTagDtoArray(inputs.entity)) {
@@ -950,12 +1064,13 @@ export class Draw extends DrawCore {
             tags: inputs.entity,
         });
 
-        const drawnTags = result.map(tag => this.attachTagMetadata(tag, Inputs.Draw.drawingTypes.tags, options)) as Inputs.Draw.DrawnTags;
+        result.forEach(tag => { this.attachTagMetadata(tag, Inputs.Draw.drawingTypes.tags, options); });
+        const drawnTags = result as Inputs.Draw.DrawnTags;
         drawnTags.bitbybitMeta = { type: Inputs.Draw.drawingTypes.tags, options };
         return drawnTags;
     }
 
-    private updateAny(inputs: Inputs.Draw.DrawAny<pc.Entity>): Inputs.Draw.DrawnEntity {
+    private updateAny(inputs: StillDrawing): Inputs.Draw.DrawnEntity {
         let result;
         const group = inputs.group as BitByBitEntity;
         if (group && group.bitbybitMeta) {
@@ -982,6 +1097,12 @@ export class Draw extends DrawCore {
                 case Inputs.Draw.drawingTypes.frame:
                 case Inputs.Draw.drawingTypes.frames:
                     result = this.handleFrames(inputs);
+                    break;
+                case Inputs.Draw.drawingTypes.mechanismPose:
+                    result = this.handleMechanismPose(inputs);
+                    break;
+                case Inputs.Draw.drawingTypes.collisionReport:
+                    result = this.handleCollisionReport(inputs);
                     break;
                 case Inputs.Draw.drawingTypes.jscadPath:
                     result = this.handleJscadPath(inputs);
@@ -1027,7 +1148,7 @@ export class Draw extends DrawCore {
     }
 
     private handle(
-        inputs: Inputs.Draw.DrawAny<pc.Entity>, 
+        inputs: StillDrawing, 
         defaultOptions: Inputs.Draw.DrawOptions, 
         action: (options: Inputs.Draw.DrawOptions) => pc.Entity, 
         type: Inputs.Draw.drawingTypes
@@ -1049,7 +1170,7 @@ export class Draw extends DrawCore {
     }
 
     private async handleAsync<T extends pc.Entity | undefined>(
-        inputs: Inputs.Draw.DrawAny<pc.Entity>, 
+        inputs: StillDrawing, 
         defaultOptions: Inputs.Draw.DrawOptions, 
         action: (options: Inputs.Draw.DrawOptions) => Promise<T>, 
         type: Inputs.Draw.drawingTypes
@@ -1074,7 +1195,7 @@ export class Draw extends DrawCore {
         }
     }
 
-    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: pc.Entity | undefined) {
+    private applyGlobalSettingsAndMetadataAndShadowCasting(type: Inputs.Draw.drawingTypes, options: Inputs.Draw.DrawOptions, result: pc.Entity | undefined): void {
         if (result) {
             const bitByBitResult = result as BitByBitEntity;
             const typemeta: Inputs.Draw.BitByBitMeta = { type, options };
@@ -1083,7 +1204,7 @@ export class Draw extends DrawCore {
     }
 
     private resolveDrawOptions(
-        inputs: Inputs.Draw.DrawAny<pc.Entity>,
+        inputs: StillDrawing,
         defaultOptions: Inputs.Draw.DrawOptions
     ): Inputs.Draw.DrawOptions {
         if (inputs.options) {

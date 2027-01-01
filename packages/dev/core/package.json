@@ -104,6 +104,11 @@
             "types": "./dist/lib/api/inputs/index.d.ts",
             "default": "./dist/lib/api/inputs/index.js"
         },
+        "./lib/api/live": {
+            "@bitbybit-dev/source": "./lib/api/live/index.ts",
+            "types": "./dist/lib/api/live/index.d.ts",
+            "default": "./dist/lib/api/live/index.js"
+        },
         "./lib/api/models": {
             "@bitbybit-dev/source": "./lib/api/models/index.ts",
             "types": "./dist/lib/api/models/index.d.ts",
