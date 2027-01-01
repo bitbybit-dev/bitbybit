@@ -2,25 +2,18 @@ import type * as Models from "../../api/models";
 import type { DtoRegistry } from "@bitbybit-dev/base";
 import { isRecord } from "@bitbybit-dev/base";
 import type { Known } from "./document-check-types";
-import { checkNumber } from "./value-checks";
-import { DOCUMENT_KEYS, checkAxis, checkBoolean, checkFrame, checkHeader, checkParameters, checkPoint, checkProperties, checkSwitch, documentIssues, knownFor, lengthUnitOf, oneOf, recorderOf } from "./document-check";
+import { checkBoolean, checkNumber, checkPoint, checkSwitch } from "./value-checks";
+import { checkProperties, documentIssues, knownFor, recorderOf } from "./document-check";
+import { DOCUMENT_KEYS } from "./document-keys";
+import { checkHeader, checkParameters, lengthUnitOf } from "./header-check";
+import { checkAxis, checkFrame } from "./reference-checks";
 import { DesignProblem, pointer } from "./problems";
-import { checkIdList, checkKeys, checkObject, checkText } from "./structure";
+import { checkIdList, checkObject, checkText } from "./structure";
 import { MAX_PATTERN_COUNT, isExpressionObject, parameterTypeOf } from "./values";
 import type { DesignLibrary } from "./library";
 import { sourceEntry, sourceOf } from "./library";
-import { connectorIdsOf } from "./connectors";
-import { checkWithinLimits } from "./joint-limits";
-
-function idsOf(value: unknown): string[] {
-    return Array.isArray(value) ? value.flatMap(item => isRecord(item) && typeof item["id"] === "string" ? [item["id"]] : []) : [];
-}
-
-function partOf(document: Record<string, unknown>, id: unknown): Record<string, unknown> | undefined {
-    const parts: unknown[] = Array.isArray(document["parts"]) ? document["parts"] : [];
-    const found = parts.find(part => isRecord(part) && part["id"] === id);
-    return isRecord(found) ? found : undefined;
-}
+import { connectorsOf, idsOf, partOf } from "./component-sources";
+import { checkJoints } from "./joint-check";
 
 function checkSource(value: unknown, path: string, known: Known, library: DesignLibrary, lengthUnit: string): void {
     const source = checkObject(value, DOCUMENT_KEYS.source, path, false, "a source { document, part?, version?, configuration?, parameters? }");
@@ -82,140 +75,6 @@ function checkSourceValue(name: string, given: unknown, declared: unknown, path:
     if (typeof given !== "boolean") {
         checkNumber(given, path, known);
     }
-}
-
-function connectorsOf(component: Record<string, unknown>, library: DesignLibrary): string[] | undefined {
-    const source = isRecord(component["source"]) ? component["source"] : {};
-    const entry = sourceOf(library, source);
-    if (entry === undefined) {
-        return undefined;
-    }
-    if (entry.document["kind"] === "assembly") {
-        return idsOf(entry.document["connectors"]);
-    }
-    return Array.isArray(entry.document["parts"]) ? connectorIdsOf(partOf(entry.document, source["part"]), entry.document) : undefined;
-}
-
-function isAssemblySource(component: Record<string, unknown> | undefined, library: DesignLibrary): boolean {
-    return sourceOf(library, component?.["source"])?.document["kind"] === "assembly";
-}
-
-const FREE: Readonly<Record<string, readonly string[]>> = { fastened: [], revolute: ["angle"], slider: ["offset"], cylindrical: ["angle", "offset"] };
-
-function checkTarget(to: unknown, moved: string, path: string, known: Known, library: DesignLibrary, byId: ReadonlyMap<string, Record<string, unknown>>): void {
-    if (isRecord(to) && "frame" in to) {
-        checkKeys(to, ["frame"], path, false);
-        checkFrame(to["frame"], pointer(path, "frame"), known);
-        return;
-    }
-    const target = checkObject(to, ["component", "connector"], path, false, "a target { component, connector } or { frame }");
-    const id = checkText(target["component"], pointer(path, "component"), "a component id");
-    const other = byId.get(id);
-    if (other === undefined || id === moved) {
-        throw new DesignProblem(pointer(path, "component"), `"${id}" is not another component of this assembly`);
-    }
-    if (other["replicate"] !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${id}" is replicated, so it has no one place to be joined to`);
-    }
-    if (other["pattern"] !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${id}" is patterned, so it has no one place to be joined to`);
-    }
-    const targetConnector = checkText(target["connector"], pointer(path, "connector"), "a connector id");
-    const theirs = connectorsOf(other, library);
-    if (theirs !== undefined && !theirs.includes(targetConnector)) {
-        throw new DesignProblem(pointer(path, "connector"), `"${targetConnector}" is not a connector of "${id}": its connectors are ${theirs.join(", ") || "none"}`);
-    }
-}
-
-function checkLimits(joint: Record<string, unknown>, type: string, jointPath: string, known: Known): void {
-    const path = pointer(jointPath, "limits");
-    const limits = checkObject(joint["limits"], DOCUMENT_KEYS.jointLimits, path, false, "limits { angle?, offset? }");
-    for (const key of Object.keys(limits)) {
-        const keyPath = pointer(path, key);
-        if (!FREE[type]!.includes(key)) {
-            throw new DesignProblem(keyPath, type === "fastened" ? "a fastened joint moves nothing, so it has no limits" : `a ${type} joint lets only its ${FREE[type]!.join(" and ")} move`);
-        }
-        const range = limits[key];
-        if (!Array.isArray(range) || range.length !== 2) {
-            throw new DesignProblem(keyPath, "limits are [least, most]");
-        }
-        range.forEach((bound: unknown, index) => checkNumber(bound, pointer(keyPath, index), known));
-        const [least, most] = range as unknown[];
-        if (typeof least === "number" && typeof most === "number") {
-            const value = joint[key];
-            checkWithinLimits(typeof value === "number" ? value : undefined, least, most, keyPath, pointer(jointPath, key));
-        }
-    }
-}
-
-function checkJoint(value: unknown, path: string, known: Known, library: DesignLibrary, byId: ReadonlyMap<string, Record<string, unknown>>, movedBy: Map<string, string>): void {
-    const joint = checkObject(value, DOCUMENT_KEYS.joint, path, true, "a joint { id, type, component, connector, to }");
-    oneOf(Object.keys(FREE), false)(joint["type"], pointer(path, "type"));
-    const type = joint["type"] as string;
-    const moved = checkText(joint["component"], pointer(path, "component"), "a component id");
-    const component = byId.get(moved);
-    if (component === undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${moved}" is not a component of this assembly`);
-    }
-    if (component["at"] !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${moved}" is placed at a frame, so no joint can move it`);
-    }
-    if (component["replicate"] !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${moved}" is placed on its set by replicate, so no joint can move it`);
-    }
-    if (component["pattern"] !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${moved}" is patterned, so no joint can move it: place it at a frame, or join the assembly it sits in`);
-    }
-    const earlier = movedBy.get(moved);
-    if (earlier !== undefined) {
-        throw new DesignProblem(pointer(path, "component"), `"${moved}" is moved by the joint "${earlier}" already: a component is moved by one joint at most`);
-    }
-    movedBy.set(moved, String(joint["id"]));
-    const connector = checkText(joint["connector"], pointer(path, "connector"), "a connector id");
-    const own = connectorsOf(component, library);
-    if (own !== undefined && !own.includes(connector)) {
-        const placed = isAssemblySource(component, library) ? "assembly" : "part";
-        throw new DesignProblem(pointer(path, "connector"), `"${connector}" is not a connector of the ${placed} "${moved}" places: its connectors are ${own.join(", ") || "none"}`);
-    }
-    checkTarget(joint["to"], moved, pointer(path, "to"), known, library, byId);
-    if (joint["flip"] !== undefined) {
-        checkBoolean(joint["flip"], pointer(path, "flip"));
-    }
-    for (const key of ["angle", "offset"]) {
-        if (joint[key] !== undefined) {
-            checkNumber(joint[key], pointer(path, key), known);
-        }
-    }
-    if (joint["limits"] !== undefined) {
-        checkLimits(joint, type, path, known);
-    }
-}
-
-interface MovingJoint {
-    joint: Record<string, unknown>;
-    index: number;
-}
-
-function checkJoints(joints: unknown, known: Known, library: DesignLibrary, byId: ReadonlyMap<string, Record<string, unknown>>, record: (check: () => void) => void): Map<string, MovingJoint> {
-    const moving = new Map<string, MovingJoint>();
-    if (joints === undefined) {
-        return moving;
-    }
-    if (!Array.isArray(joints)) {
-        record(() => {
-            throw new DesignProblem("/joints", "joints is a list");
-        });
-        return moving;
-    }
-    record(() => checkIdList(joints, "/joints", "joints"));
-    const movedBy = new Map<string, string>();
-    joints.forEach((joint: unknown, index) => record(() => checkJoint(joint, pointer("/joints", index), known, library, byId, movedBy)));
-    joints.forEach((joint: unknown, index) => {
-        if (isRecord(joint) && typeof joint["component"] === "string" && !moving.has(joint["component"])) {
-            moving.set(joint["component"], { joint, index });
-        }
-    });
-    return moving;
 }
 
 function checkComponent(value: unknown, path: string, known: Known, library: DesignLibrary, lengthUnit: string): void {
@@ -352,38 +211,10 @@ function checkPattern(component: Record<string, unknown>, path: string, known: K
     checkCount(linear["count"], pointer(at, "count"), known);
 }
 
-function checkJointLoops(moving: ReadonlyMap<string, MovingJoint>): void {
-    const targetOf = (id: string): string | undefined => {
-        const to = moving.get(id)?.joint["to"];
-        return isRecord(to) && typeof to["component"] === "string" ? to["component"] : undefined;
-    };
-    const done = new Set<string>();
-    const inLoops: string[] = [];
-    for (const start of moving.keys()) {
-        const path: string[] = [];
-        const onPath = new Set<string>();
-        let current: string | undefined = start;
-        while (current !== undefined && !done.has(current) && !onPath.has(current)) {
-            path.push(current);
-            onPath.add(current);
-            const target = targetOf(current);
-            current = target === current ? undefined : target;
-        }
-        if (current !== undefined && onPath.has(current)) {
-            inLoops.push(...path.slice(path.indexOf(current)));
-        }
-        path.forEach(id => done.add(id));
-    }
-    if (inLoops.length > 0) {
-        const first = inLoops.reduce((best, id) => moving.get(id)!.index < moving.get(best)!.index ? id : best);
-        throw new DesignProblem(pointer("/joints", moving.get(first)!.index, "to"), `"${first}" is moved, through its joints, by itself: a closed loop of joints needs a constraint solver, which is not built yet`);
-    }
-}
-
 /**
  * Every problem of an assembly document found without building it: its header, parameters and
  * configurations, each component's source and placement against the documents given in `library`,
- * its joints and their limits, joints that close a loop, the connectors it publishes, and the problems
+ * its joints and their limits, the loops they close, the connectors it publishes, and the problems
  * of every document it places, reported under `/documents/<position>` in the list they were given in.
  * Each document placed is checked once, however many paths reach it.
  */
@@ -416,8 +247,7 @@ export function assemblyIssues(document: Record<string, unknown>, registry: DtoR
             checkPattern(component, pointer("/components", index, "pattern"), known);
         }
     }));
-    const moving = checkJoints(document["joints"], known, library, byId, record);
-    record(() => checkJointLoops(moving));
+    checkJoints(document["joints"], known, library, byId, record);
     checkPublished(document["connectors"], library, byId, record);
     record(() => checkProperties(document["properties"], "/properties", known));
     const placed = new Set([...byId.values()].flatMap(component => {

@@ -6,6 +6,7 @@ import { connectorMembers } from "./connectors";
 import { resolveEdges, resolveFaces } from "./references";
 import * as Inputs from "../../api/inputs";
 import { release } from "../base/release";
+import { massesAndCentres } from "../base/kernel-arrays";
 import type { BodyState, DesignRun } from "./state";
 import { bodyKey } from "./state";
 import { designFrameOf, tripleOf } from "./placement";
@@ -316,7 +317,8 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
         const material = materialId === undefined ? undefined : builtMaterials.get(materialId);
         const worn = new Set<number>();
         const appearance = appearanceOf(part, path, materials[materialIndex], pointer("/materials", materialIndex), body, run, issues, groundOf(document), worn);
-        const volume = volumeOf(body.shape, run);
+        const measured = volumeOf(body.shape, run);
+        const volume = measured?.volume;
         if (volume === undefined && material?.density !== undefined) {
             issues.push({ path: pointer(path, "body"), message: `the body "${part.body}" is not a solid, so the part has no volume or mass` });
         }
@@ -340,7 +342,7 @@ export function buildParts(document: Models.OCCT.DesignPartDocument, run: Design
             faceNames: body.names.map(list => [...list]),
             properties,
             connectors,
-            ...(volume === undefined ? {} : { volume }),
+            ...(measured === undefined ? {} : { volume: measured.volume, center: [...measured.center] }),
             ...(material === undefined ? {} : { material }),
             ...(appearance === undefined ? {} : { appearance }),
             ...(material?.density === undefined || volume === undefined ? {} : { mass: volume * metres ** DIMENSIONS * material.density }),
@@ -370,15 +372,21 @@ function sheetOf(body: BodyState, gauge: string | undefined): Pick<Models.OCCT.D
     return sheet === undefined ? {} : { sheet };
 }
 
-const volumes = new WeakMap<TopoDS_Shape, number | null>();
+interface MeasuredVolume {
+    volume: number;
+    center: Inputs.Base.Point3;
+}
 
-function volumeOf(shape: TopoDS_Shape, run: DesignRun): number | undefined {
-    let volume = volumes.get(shape);
-    if (volume === undefined) {
-        volume = isSolid(shape, run) ? run.occt.shapes.solid.getSolidVolume({ shape }) : null;
-        volumes.set(shape, volume);
+const volumes = new WeakMap<TopoDS_Shape, MeasuredVolume | null>();
+
+function volumeOf(shape: TopoDS_Shape, run: DesignRun): MeasuredVolume | undefined {
+    let measured = volumes.get(shape);
+    if (measured === undefined) {
+        const [properties] = isSolid(shape, run) ? massesAndCentres(run.occ.VolumePropertiesOfEach([shape])) : [];
+        measured = properties === undefined ? null : { volume: properties.mass, center: properties.centre };
+        volumes.set(shape, measured);
     }
-    return volume ?? undefined;
+    return measured ?? undefined;
 }
 
 function isSolid(shape: TopoDS_Shape, run: DesignRun): boolean {

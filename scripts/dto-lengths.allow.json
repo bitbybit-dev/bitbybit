@@ -156,6 +156,7 @@
         "IO.SvgToDxfDto",
         "OCCT.DxfPathsPartsListDto",
         "OCCT.SvgLayersDto",
+        "OCCT.DesignFromStructureDto",
         "OCCT.LoadDxfDto",
         "OCCT.SaveSvgDto",
         "OCCT.SaveDxfDto",

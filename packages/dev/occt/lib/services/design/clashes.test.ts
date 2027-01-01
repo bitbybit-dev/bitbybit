@@ -123,6 +123,25 @@ describe("clashes in a design build", () => {
         expect(parts[0]?.volume).toBeCloseTo(2 * 4 * 1, 6);
     });
 
+    it("should count the two parts a loop closes at as joined", () => {
+        // Arrange
+        const looped: Models.OCCT.DesignAssemblyDocument = {
+            ...stand([{ id: "cap", source: { document: POST_ID, part: "post" } }]),
+            joints: [
+                { id: "uprightOnPlate", type: "fastened", component: "upright", connector: "bottom", to: { component: "plate", connector: "top" } },
+                { id: "capOnPlate", type: "slider", component: "cap", connector: "bottom", to: { component: "plate", connector: "top" }, offset: 5, passive: true },
+                { id: "capOnUpright", type: "slider", component: "cap", connector: "bottom", to: { component: "upright", connector: "bottom" }, closesLoop: true },
+            ],
+        };
+
+        // Act
+        const clashes = occt.design.clashes({ document: looped, documents: [plate, post] });
+
+        // Assert
+        expect(clashes.map(clash => [clash.components, clash.joined])).toEqual([[["upright", "cap"], true]]);
+        expect(clashes[0]?.volume).toBeCloseTo(4 * 4 * 1, 6);
+    });
+
     it("should check the parts inside a sub-assembly and leave a joint to a fixed frame out of the joined pairs", () => {
         // Arrange
         const STAND_ID = "33333333-3333-4333-8333-333333333333";

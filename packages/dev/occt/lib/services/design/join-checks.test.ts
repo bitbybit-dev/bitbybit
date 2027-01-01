@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import { OCCTService } from "../../occ-service";
-import { checkedJoin } from "./join-checks";
+import { checkedJoin, checkedUnion } from "./join-checks";
 import { DesignProblem } from "./problems";
 import type { JoinRun } from "./join-checks-types";
 
@@ -35,7 +35,7 @@ describe("a design join held to what a join can give", () => {
         made.push(shape);
         return shape;
     };
-    const comingBack = (shape: TopoDS_Shape) => () => ({ shape, histories: [] });
+    const comingBack = (...shapes: TopoDS_Shape[]) => (keepEdges: boolean) => ({ shape: shapes[keepEdges ? shapes.length - 1 : 0]!, histories: [] });
     const refusalOf = (act: () => unknown): DesignProblem => {
         try {
             act();
@@ -50,20 +50,60 @@ describe("a design join held to what a join can give", () => {
 
     it("should refuse a cut that came back with the body grown, and release what it came back with", () => {
         // Arrange
-        const result = cube(11);
+        const results = [cube(11), cube(12)];
 
         // Act
-        const refusal = refusalOf(() => checkedJoin("cut", cube(10), cube(1), comingBack(result), PATH, run));
+        const refusal = refusalOf(() => checkedJoin("cut", cube(10), cube(1), comingBack(...results), PATH, run));
 
         // Assert
         expect(refusal.path).toBe(PATH);
         expect(refusal.message).toBe("the cut came back with the body grown by 331 of volume, which no cut can do, so it is refused");
-        expect(() => result.IsNull()).toThrow();
+        results.forEach(result => expect(() => result.IsNull()).toThrow());
+    });
+
+    it("should hand back the join made with its faces left unmerged when merging them spoiled it, and release the spoiled one", () => {
+        // Arrange
+        const spoiled = cube(5);
+        const sound = cube(10);
+
+        // Act
+        const result = checkedJoin("cut", cube(10), cube(2), comingBack(spoiled, sound), PATH, run);
+
+        // Assert
+        expect(result.shape).toBe(sound);
+        expect(() => spoiled.IsNull()).toThrow();
+    });
+
+    it("should fuse pieces into no more than their volumes together and no less than the largest, telling how much they share", () => {
+        // Arrange
+        const pieces = [cube(10), cube(2)];
+        const spoiled = cube(9);
+        const sound = cube(10);
+
+        // Act
+        const union = checkedUnion(pieces, comingBack(spoiled, sound), PATH, run);
+
+        // Assert
+        expect(union.made.shape).toBe(sound);
+        expect(union.shared).toBeCloseTo(8, 6);
+        expect(() => spoiled.IsNull()).toThrow();
+    });
+
+    it("should refuse pieces whose union comes back smaller than the largest or larger than all of them both ways", () => {
+        // Arrange
+        const results = [cube(9), cube(11)];
+
+        // Act
+        const refusal = refusalOf(() => checkedUnion([cube(10), cube(2)], comingBack(...results), PATH, run));
+
+        // Assert
+        expect(refusal.message).toBe("its outlines could not be fused into one valid body: sweep them in features of their own");
+        results.forEach(result => expect(() => result.IsNull()).toThrow());
     });
 
     it("should refuse a cut that removed more than its tool's whole volume", () => {
         // Act
-        const refusal = refusalOf(() => checkedJoin("cut", cube(10), cube(2), comingBack(cube(5)), PATH, run));
+        const refusal = refusalOf(() => checkedJoin("cut", cube(10), cube(2), comingBack(cube(5), cube(5)), PATH, run));
 
         // Assert
         expect(refusal.message).toBe("the cut came back with the body smaller by 875 of volume, more than the tool's whole 8, so it is refused");
@@ -71,7 +111,7 @@ describe("a design join held to what a join can give", () => {
 
     it("should refuse an add that came back with the body shrunk", () => {
         // Act
-        const refusal = refusalOf(() => checkedJoin("add", cube(10), cube(2), comingBack(cube(9)), PATH, run));
+        const refusal = refusalOf(() => checkedJoin("add", cube(10), cube(2), comingBack(cube(9), cube(9)), PATH, run));
 
         // Assert
         expect(refusal.message).toBe("the add came back with the body shrunk by 271 of volume, which no add can do, so it is refused");
@@ -79,7 +119,7 @@ describe("a design join held to what a join can give", () => {
 
     it("should refuse an add that grew the body by more than its tool's whole volume", () => {
         // Act
-        const refusal = refusalOf(() => checkedJoin("add", cube(10), cube(2), comingBack(cube(11)), PATH, run));
+        const refusal = refusalOf(() => checkedJoin("add", cube(10), cube(2), comingBack(cube(11), cube(11)), PATH, run));
 
         // Assert
         expect(refusal.message).toBe("the add came back with the body larger by 331 of volume, more than the tool's whole 8, so it is refused");

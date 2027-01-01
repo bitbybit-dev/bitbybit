@@ -414,6 +414,128 @@ describe("design documents as TypeScript", () => {
             expect(code).toContain("const assets: Record<string, string | Uint8Array | ArrayBuffer> = {};");
         });
 
+        it("should write patterns and mirrors that repeat features, so the program builds the same body and its copies follow the constants", async () => {
+            // Arrange
+            const onTop = { face: { of: "plate", role: "end" }, origin: [0, 0, 10] as [number, number, number], direction: [1, 0, 0] as [number, number, number] };
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { depth: 3, columns: 3, step: 12, angle: 180 },
+                features: [
+                    rectangle("base", 60, 60, { plane: "XY" }, [-30, -30]),
+                    { id: "plate", type: "extrude", profile: "base", distance: 10 },
+                    rectangle("slotBase", 2, 6, { plane: "XY", offset: 10 }, [-28, -28]),
+                    { id: "slot", type: "extrude", profile: "slotBase", distance: "-depth", body: "plate", join: "cut" },
+                    rectangle("boreBase", 2, 2, { plane: "XY", offset: 10 }, [-24, -28]),
+                    { id: "bore", type: "extrude", profile: "boreBase", through: true, flip: true, body: "plate", join: "cut" },
+                    rectangle("lugBase", 2, 2, onTop, [-20, -28]),
+                    { id: "lug", type: "boss", profile: "lugBase", body: "plate", distance: "depth" },
+                    rectangle("dentBase", 2, 2, onTop, [-28, -20]),
+                    { id: "dent", type: "pocket", profile: "dentBase", body: "plate", through: true },
+                    { id: "row", type: "linearPattern", body: "plate", features: ["slot", "bore", "lug"], direction: [1, 0, 0], spacing: "step", count: "columns" },
+                    { id: "twin", type: "mirror", body: "plate", features: ["slot", "row", "dent"], plane: { origin: [0, 0, 0], normal: [0, 1, 0] } },
+                    rectangle("gateBase", 2, 1, { plane: "XY", offset: 5 }, [-1, 4]),
+                    { id: "gate", type: "extrude", profile: "gateBase", through: true, symmetric: true, body: "plate", join: "cut" },
+                    { id: "gates", type: "polarPattern", body: "plate", features: ["gate"], axis: { origin: [0, 0, 5], direction: [1, 0, 0] }, count: 2, angle: "angle / 2" },
+                    { id: "again", type: "linearPattern", body: "plate", features: ["plate"], direction: [0, 0, 1], spacing: 40, count: 2 },
+                    { id: "off", type: "extrude", profile: "slotBase", distance: 1, body: "plate", suppressed: true },
+                    { id: "none", type: "mirror", body: "plate", features: ["off"], plane: { origin: [0, 0, 0], normal: [1, 0, 0] } },
+                ],
+            };
+            const wider = { depth: 4, columns: 4, step: 13 };
+
+            // Act
+            const built = [{}, wider].map(parameters => occt.design.build({ document, parameters }));
+            const codes = [{}, wider].map(parameters => occt.design.toTypeScript({ document, parameters }));
+            const [parts, again] = await Promise.all(codes.map(code => execute(code)));
+            const followed = await execute(codes[0]!.replace("const depth = 3;", "const depth = 4;").replace("const columns = 3;", "const columns = 4;").replace("const step = 12;", "const step = 13;"));
+
+            // Assert
+            expect(built.flatMap(({ report }) => report.filter(entry => entry.status !== "ok" && entry.id !== "off"))).toEqual([]);
+            const volumes = built.map(result => volume(result.parts[0]!.shape));
+            expect(volumes[0]).not.toBeCloseTo(volumes[1]!, 0);
+            expect([parts, again, followed].map(each => volume(each![0]!.shape))).toEqual([volumes[0]!, volumes[1]!, volumes[1]!].map(each => expect.closeTo(each, 4)));
+        });
+
+        it("should join the copies of several features at once, as the build does, so a chamfer after them takes the same edge in the program", async () => {
+            // Arrange
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { pitch: 18 },
+                features: [
+                    rectangle("base", 100, 40, { plane: "XY" }),
+                    { id: "plate", type: "extrude", profile: "base", distance: 10 },
+                    rectangle("tallBase", 3, 3, { plane: "XY", offset: 10 }, [10, 33]),
+                    { id: "tall", type: "extrude", profile: "tallBase", distance: 5, body: "plate" },
+                    rectangle("lowBase", 3, 3, { plane: "XY", offset: 10 }, [13, 33]),
+                    { id: "low", type: "extrude", profile: "lowBase", distance: 3, body: "plate" },
+                    { id: "row", type: "linearPattern", body: "plate", features: ["tall", "low"], direction: [1, 0, 0], spacing: "pitch + 2", count: 4 },
+                    { id: "bevel", type: "chamfer", body: "plate", distance: 0.7, edges: { between: [{ of: "low", role: "side", from: "lowBase.bottom", copy: { of: "row", index: 1 } }, { of: "low", role: "end", copy: { of: "row", index: 1 } }], count: 1 } },
+                ],
+            };
+
+            // Act
+            const built = occt.design.build({ document });
+            const parts = await execute(occt.design.toTypeScript({ document }));
+
+            // Assert
+            expect(built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+            const middles = ({ shape }: { shape: TopoDS_Shape }): number[][] => occt.analysis.signatures({ shape }).edges.map(({ midpoint }) => midpoint.map(value => Math.round(value * 1e4) / 1e4 + 0));
+            expect(middles(parts[0]!)).toEqual(middles(built.parts[0]!));
+        });
+
+        it("should write symmetric extrudes, cuts through the body each way and a fillet of several references, so the program builds the same body", async () => {
+            // Arrange
+            const cut = { type: "extrude", body: "plate", join: "cut", through: true } as const;
+            const document: Document = {
+                schemaVersion: 1,
+                parameters: { height: 10 },
+                features: [
+                    rectangle("base", 40, 20, { plane: "XY" }),
+                    { id: "plate", type: "extrude", profile: "base", distance: "height", symmetric: true },
+                    rectangle("low", 2, 2, { plane: "XY", offset: 1 }, [5, 5]),
+                    { id: "down", profile: "low", flip: true, ...cut },
+                    rectangle("high", 2, 2, { plane: "XY", offset: 1 }, [15, 5]),
+                    { id: "up", profile: "high", ...cut },
+                    rectangle("middle", 2, 2, { plane: "XY", offset: 1 }, [25, 5]),
+                    { id: "both", profile: "middle", symmetric: true, direction: [0, 0.2, 1], ...cut },
+                    { id: "soft", type: "fillet", body: "plate", radius: 1, edges: [
+                        { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side", from: "base.bottom" }], count: 1 },
+                        { between: [{ of: "plate", role: "side", from: "base.top" }, { of: "plate", role: "side", from: "base.left" }], count: 1 },
+                    ] },
+                ],
+            };
+
+            // Act
+            const built = occt.design.build({ document });
+            const parts = await execute(occt.design.toTypeScript({ document }));
+
+            // Assert
+            expect(built.report.filter(entry => entry.status !== "ok")).toEqual([]);
+            expect(parts.map(part => volume(part.shape))).toEqual(built.parts.map(part => expect.closeTo(volume(part.shape), 6)));
+        });
+
+        it.each([{ way: {} }, { way: { symmetric: true } }, { way: { direction: [0.3, 0, 1] as [number, number, number] } }])("should write a cut through the body that follows it when its height is changed in the program: $way", async ({ way }) => {
+            // Arrange
+            const document = (height: number): Document => ({
+                schemaVersion: 1,
+                parameters: { height },
+                features: [
+                    rectangle("base", 40, 20, { plane: "XY" }),
+                    { id: "plate", type: "extrude", profile: "base", distance: "height" },
+                    rectangle("slot", 2, 2, { plane: "XY" }, [5, 5]),
+                    { id: "cut", type: "extrude", profile: "slot", body: "plate", join: "cut", through: true, ...way },
+                ],
+            });
+            const code = occt.design.toTypeScript({ document: document(10) });
+
+            // Act
+            const [part] = await execute(code.replace("const height = 10;", "const height = 75;"));
+
+            // Assert
+            expect(volume(part!.shape)).toBeCloseTo(75 * (800 - 4), 5);
+            expect(volume(part!.shape)).toBeCloseTo(volume(occt.design.build({ document: document(75) }).parts[0]!.shape), 5);
+        });
+
         it("should write face pushes, pulls and moves, face removals and a shell OCCT cannot hollow as the calls the build made, so the program builds the same volumes", async () => {
             // Arrange
             const moved: Document = {

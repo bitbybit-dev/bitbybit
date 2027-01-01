@@ -1,6 +1,6 @@
 import { KernelCallError, messageOf } from "@bitbybit-dev/base";
 import type { Inputs, Models } from "@bitbybit-dev/occt";
-import type { AsyncFunctionConstructor, CountedPointer, Pointer } from "./design-scripts-types";
+import type { AsyncFunctionConstructor, CountedPointer, Pointer, ScriptAnswer } from "./design-scripts-types";
 import type { OCCTWorkerManager } from "./occ-worker-manager";
 
 const UNSHARED_SHAPES_DELETE = "deleteUnsharedShapes";
@@ -117,7 +117,7 @@ function codeOf(assets: Inputs.OCCT.DesignBuildDto<Pointer>["assets"], script: s
 }
 
 function isShapePointer(value: unknown): value is Pointer {
-    return typeof value === "object" && value !== null && "hash" in value && "type" in value && (value as { type: unknown }).type === "occ-shape";
+    return typeof value === "object" && value !== null && "hash" in value && "type" in value && value.type === "occ-shape";
 }
 
 async function scriptOutcome(pending: Models.OCCT.DesignPendingScript<Pointer>, code: string, occt: unknown): Promise<Models.OCCT.DesignSuppliedOutcome<Pointer>> {
@@ -131,7 +131,7 @@ async function scriptOutcome(pending: Models.OCCT.DesignPendingScript<Pointer>, 
     if (isShapePointer(made)) {
         return { hash: pending.hash, shape: made };
     }
-    const result = typeof made === "object" && made !== null ? made as { shape?: unknown; roles?: unknown } : {};
+    const result = typeof made === "object" && made !== null ? made as ScriptAnswer : {};
     if (!isShapePointer(result.shape)) {
         throw new Error(`The script of "${pending.id}" returned no shape: it returns a shape, or { shape, roles }.`);
     }

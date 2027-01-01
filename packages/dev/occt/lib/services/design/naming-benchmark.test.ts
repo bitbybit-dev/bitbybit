@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import { OccHelper } from "../../occ-helper";
 import { OCCTService } from "../../occ-service";
 import type { BenchmarkReport } from "./__test__/naming-benchmark";
 import { runBenchmark, statusOf, summaryLine } from "./__test__/naming-benchmark";
@@ -9,9 +10,9 @@ describe("the naming benchmark", () => {
     let report: BenchmarkReport;
 
     beforeAll(async () => {
-        const kernel = await createBitbybitOcct();
-        const occt = new OCCTService(kernel);
-        report = runBenchmark(NAMING_CORPUS, occt, kernel);
+        const och = new OccHelper(await createBitbybitOcct());
+        const occt = new OCCTService(och.occ, och);
+        report = runBenchmark(NAMING_CORPUS, occt, och);
         console.info(summaryLine(report, NAMING_CORPUS.length));
     }, 600_000);
 

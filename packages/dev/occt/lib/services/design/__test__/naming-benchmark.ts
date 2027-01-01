@@ -1,4 +1,4 @@
-import type { BitbybitOcctModule } from "../../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type { OccHelper } from "../../../occ-helper";
 import type { OCCTService } from "../../../occ-service";
 import * as Inputs from "../../../api/inputs";
 import type * as Models from "../../../api/models";
@@ -12,7 +12,6 @@ import { runFeatures } from "../runner";
 import type { BodyState, DesignRun } from "../state";
 import { directionOf, numberOf, pointOf } from "../values";
 import { unitVector } from "../placement";
-import { BaseBitByBit } from "@bitbybit-dev/base";
 
 export type FaceIntent =
     | { plane: { point: Models.OCCT.DesignPoint; normal: Models.OCCT.DesignPoint } }
@@ -167,7 +166,7 @@ export function statusOf(foundElements: readonly number[] | undefined, truth: re
     return missing ? "wrong" : "ambiguous";
 }
 
-export function runBenchmark(cases: readonly BenchmarkCase[], occt: OCCTService, occ: BitbybitOcctModule): BenchmarkReport {
+export function runBenchmark(cases: readonly BenchmarkCase[], occt: OCCTService, och: OccHelper): BenchmarkReport {
     const results: BenchmarkResult[] = [];
     const unbuilt: string[] = [];
     for (const benchmarkCase of cases) {
@@ -176,7 +175,7 @@ export function runBenchmark(cases: readonly BenchmarkCase[], occt: OCCTService,
             let hintedReferences: BenchmarkReference[] | undefined;
             for (const variation of benchmarkCase.variations) {
                 const document = variation.edit === undefined ? benchmarkCase.document : variation.edit(benchmarkCase.document);
-                const { run, report } = runFeatures(document, { overrides: variation.parameters ?? {} }, { occt, occ, base: new BaseBitByBit(), cache, rebind: "report" });
+                const { run, report } = runFeatures(document, { overrides: variation.parameters ?? {} }, { occt, och, occ: och.occ, base: och.base, cache, rebind: "report" });
                 const body = run.bodies.get(benchmarkCase.body);
                 const failed = report.filter(entry => entry.status === "failed");
                 if (body === undefined || failed.length > 0) {

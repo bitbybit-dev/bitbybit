@@ -13,8 +13,8 @@ export function analysisRangeKeyOf(options: Pick<DesignLookOptions, "analysisMin
 // @beta
 export interface AnnotationsDrawing {
     readonly indices: number[];
-    // Warning: (ae-forgotten-export) The symbol "Inputs_7" needs to be exported by the entry point index.d.ts
-    readonly lines: Inputs_7.Base.Point3[][];
+    // Warning: (ae-forgotten-export) The symbol "Inputs_8" needs to be exported by the entry point index.d.ts
+    readonly lines: Inputs_8.Base.Point3[][];
     readonly positions: number[];
 }
 
@@ -29,27 +29,27 @@ export function annotationsInView(annotations: Models_2.OCCT.DocumentAnnotations
 // @public
 export class Asset {
     constructor();
-    arrayBufferToUint8Array(inputs: Inputs_7.Asset.ArrayBufferToUint8ArrayDto): Uint8Array;
+    arrayBufferToUint8Array(inputs: Inputs_8.Asset.ArrayBufferToUint8ArrayDto): Uint8Array;
     // Warning: (ae-forgotten-export) The symbol "AssetManager" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
     assetManager: AssetManager;
-    blobToFile(inputs: Inputs_7.Asset.BlobToFileDto): File;
-    createObjectURL(inputs: Inputs_7.Asset.FileDto): string;
-    createObjectURLs(inputs: Inputs_7.Asset.FilesDto): string[];
-    download(inputs: Inputs_7.Asset.DownloadDto): void;
-    fetchBlob(inputs: Inputs_7.Asset.FetchDto): Promise<Blob>;
-    fetchFile(inputs: Inputs_7.Asset.FetchDto): Promise<File>;
-    fetchJSON(inputs: Inputs_7.Asset.FetchDto): Promise<any>;
-    fetchText(inputs: Inputs_7.Asset.FetchDto): Promise<string>;
-    fileToBlob(inputs: Inputs_7.Asset.FileDto): Blob;
-    getFile(inputs: Inputs_7.Asset.GetAssetDto): Promise<File>;
-    getLocalFile(inputs: Inputs_7.Asset.GetAssetDto): Promise<File | File[]>;
-    getLocalTextFile(inputs: Inputs_7.Asset.GetAssetDto): Promise<string | string[]>;
-    getTextFile(inputs: Inputs_7.Asset.GetAssetDto): Promise<string>;
-    toArrayBuffer(inputs: Inputs_7.Asset.FileDto): Promise<ArrayBuffer>;
-    toUint8Array(inputs: Inputs_7.Asset.FileDto): Promise<Uint8Array>;
-    uint8ArrayToArrayBuffer(inputs: Inputs_7.Asset.Uint8ArrayToArrayBufferDto): ArrayBuffer;
+    blobToFile(inputs: Inputs_8.Asset.BlobToFileDto): File;
+    createObjectURL(inputs: Inputs_8.Asset.FileDto): string;
+    createObjectURLs(inputs: Inputs_8.Asset.FilesDto): string[];
+    download(inputs: Inputs_8.Asset.DownloadDto): void;
+    fetchBlob(inputs: Inputs_8.Asset.FetchDto): Promise<Blob>;
+    fetchFile(inputs: Inputs_8.Asset.FetchDto): Promise<File>;
+    fetchJSON(inputs: Inputs_8.Asset.FetchDto): Promise<any>;
+    fetchText(inputs: Inputs_8.Asset.FetchDto): Promise<string>;
+    fileToBlob(inputs: Inputs_8.Asset.FileDto): Blob;
+    getFile(inputs: Inputs_8.Asset.GetAssetDto): Promise<File>;
+    getLocalFile(inputs: Inputs_8.Asset.GetAssetDto): Promise<File | File[]>;
+    getLocalTextFile(inputs: Inputs_8.Asset.GetAssetDto): Promise<string | string[]>;
+    getTextFile(inputs: Inputs_8.Asset.GetAssetDto): Promise<string>;
+    toArrayBuffer(inputs: Inputs_8.Asset.FileDto): Promise<ArrayBuffer>;
+    toUint8Array(inputs: Inputs_8.Asset.FileDto): Promise<Uint8Array>;
+    uint8ArrayToArrayBuffer(inputs: Inputs_8.Asset.Uint8ArrayToArrayBufferDto): ArrayBuffer;
 }
 
 // @public
@@ -113,33 +113,33 @@ namespace Asset_2 {
 // @public
 namespace Asset_3 {
     // (undocumented)
-    type ArrayBufferToUint8ArrayDto = Inputs_7.Asset.ArrayBufferToUint8ArrayDto;
+    type ArrayBufferToUint8ArrayDto = Inputs_8.Asset.ArrayBufferToUint8ArrayDto;
     // Warning: (ae-forgotten-export) The symbol "WithDefaults" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    type AssetFileByUrlDto = WithDefaults<Inputs_7.Asset.AssetFileByUrlDto, "hidden">;
+    type AssetFileByUrlDto = WithDefaults<Inputs_8.Asset.AssetFileByUrlDto, "hidden">;
     // (undocumented)
-    type AssetFileDto = WithDefaults<Inputs_7.Asset.AssetFileDto, "hidden">;
+    type AssetFileDto = WithDefaults<Inputs_8.Asset.AssetFileDto, "hidden">;
     // (undocumented)
-    type AssetGlbDataDto = WithDefaults<Inputs_7.Asset.AssetGlbDataDto, "fileName" | "hidden">;
+    type AssetGlbDataDto = WithDefaults<Inputs_8.Asset.AssetGlbDataDto, "fileName" | "hidden">;
     // (undocumented)
-    type BlobToFileDto = WithDefaults<Inputs_7.Asset.BlobToFileDto, "fileName">;
+    type BlobToFileDto = WithDefaults<Inputs_8.Asset.BlobToFileDto, "fileName">;
     // (undocumented)
-    type DownloadDto = WithDefaults<Inputs_7.Asset.DownloadDto, "extension" | "contentType">;
+    type DownloadDto = WithDefaults<Inputs_8.Asset.DownloadDto, "extension" | "contentType">;
     // (undocumented)
-    type FetchDto = Inputs_7.Asset.FetchDto;
+    type FetchDto = Inputs_8.Asset.FetchDto;
     // (undocumented)
-    type FileDto = Inputs_7.Asset.FileDto;
+    type FileDto = Inputs_8.Asset.FileDto;
     // (undocumented)
-    type FilesDto = Inputs_7.Asset.FilesDto;
+    type FilesDto = Inputs_8.Asset.FilesDto;
     // (undocumented)
-    type GetAssetDto = Inputs_7.Asset.GetAssetDto;
+    type GetAssetDto = Inputs_8.Asset.GetAssetDto;
     // (undocumented)
-    type Uint8ArrayToArrayBufferDto = Inputs_7.Asset.Uint8ArrayToArrayBufferDto;
+    type Uint8ArrayToArrayBufferDto = Inputs_8.Asset.Uint8ArrayToArrayBufferDto;
 }
 
 // @beta
-export function asShapesWithAppearance(entities: readonly (Inputs_7.OCCT.TopoDSShapePointer | ShapeWithAppearance)[]): ShapeWithAppearance[];
+export function asShapesWithAppearance(entities: readonly (Inputs_8.OCCT.TopoDSShapePointer | ShapeWithAppearance)[]): ShapeWithAppearance[];
 
 // @public
 export namespace Base {
@@ -357,7 +357,7 @@ export function checkDrawableMesh(mesh: DrawableShapeMesh | LookMeshSource): voi
 export function checkedDrawableMeshes(meshes: unknown, count: number): DrawableShapeMesh[];
 
 // @beta
-export function checkIndexedMesh(mesh: Inputs_7.Base.IndexedMesh, name?: string): void;
+export function checkIndexedMesh(mesh: Inputs_8.Base.IndexedMesh, name?: string): void;
 
 // @public
 export function checkKeptDesignMesh(kept: KeptDesignMesh<DrawableShapeMesh>): void;
@@ -458,42 +458,42 @@ namespace Color {
 
 // @public
 namespace Color_2 {
-    // Warning: (ae-forgotten-export) The symbol "Inputs_6" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "Inputs_7" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    type ChannelDto = WithDefaults<Inputs_6.Color.ChannelDto, "channel">;
+    type ChannelDto = WithDefaults<Inputs_7.Color.ChannelDto, "channel">;
     // (undocumented)
-    type HexAlphaDto = WithDefaults<Inputs_6.Color.HexAlphaDto, "color" | "alpha">;
+    type HexAlphaDto = WithDefaults<Inputs_7.Color.HexAlphaDto, "color" | "alpha">;
     // (undocumented)
-    type HexDto = WithDefaults<Inputs_6.Color.HexDto, "color">;
+    type HexDto = WithDefaults<Inputs_7.Color.HexDto, "color">;
     // (undocumented)
-    type HexDtoMapped = WithDefaults<Inputs_6.Color.HexDtoMapped, "color" | "from" | "to">;
+    type HexDtoMapped = WithDefaults<Inputs_7.Color.HexDtoMapped, "color" | "from" | "to">;
     // (undocumented)
-    type HslDto = WithDefaults<Inputs_6.Color.HslDto, "hue" | "saturation" | "lightness">;
+    type HslDto = WithDefaults<Inputs_7.Color.HslDto, "hue" | "saturation" | "lightness">;
     // (undocumented)
-    type InvertHexDto = WithDefaults<Inputs_6.Color.InvertHexDto, "color" | "blackAndWhite">;
+    type InvertHexDto = WithDefaults<Inputs_7.Color.InvertHexDto, "color" | "blackAndWhite">;
     // (undocumented)
-    type Rgb1Dto = WithDefaults<Inputs_6.Color.Rgb1Dto, "colorRgb">;
+    type Rgb1Dto = WithDefaults<Inputs_7.Color.Rgb1Dto, "colorRgb">;
     // (undocumented)
-    type Rgb255Dto = WithDefaults<Inputs_6.Color.Rgb255Dto, "colorRgb">;
+    type Rgb255Dto = WithDefaults<Inputs_7.Color.Rgb255Dto, "colorRgb">;
     // (undocumented)
-    type Rgba1Dto = WithDefaults<Inputs_6.Color.Rgba1Dto, "colorRgba">;
+    type Rgba1Dto = WithDefaults<Inputs_7.Color.Rgba1Dto, "colorRgba">;
     // (undocumented)
-    type Rgba255Dto = WithDefaults<Inputs_6.Color.Rgba255Dto, "colorRgba">;
+    type Rgba255Dto = WithDefaults<Inputs_7.Color.Rgba255Dto, "colorRgba">;
     // (undocumented)
-    type RgbaAttomic1Dto = WithDefaults<Inputs_6.Color.RgbaAttomic1Dto, "r" | "g" | "b" | "a">;
+    type RgbaAttomic1Dto = WithDefaults<Inputs_7.Color.RgbaAttomic1Dto, "r" | "g" | "b" | "a">;
     // (undocumented)
-    type RgbaAttomic255Dto = WithDefaults<Inputs_6.Color.RgbaAttomic255Dto, "r" | "g" | "b" | "a">;
+    type RgbaAttomic255Dto = WithDefaults<Inputs_7.Color.RgbaAttomic255Dto, "r" | "g" | "b" | "a">;
     // (undocumented)
-    type RgbAttomic1Dto = WithDefaults<Inputs_6.Color.RgbAttomic1Dto, "r" | "g" | "b">;
+    type RgbAttomic1Dto = WithDefaults<Inputs_7.Color.RgbAttomic1Dto, "r" | "g" | "b">;
     // (undocumented)
-    type RgbAttomic255Dto = WithDefaults<Inputs_6.Color.RgbAttomic255Dto, "r" | "g" | "b">;
+    type RgbAttomic255Dto = WithDefaults<Inputs_7.Color.RgbAttomic255Dto, "r" | "g" | "b">;
     // (undocumented)
-    type RGBMinMaxDto = WithDefaults<Inputs_6.Color.RGBMinMaxDto, "r" | "g" | "b" | "min" | "max">;
+    type RGBMinMaxDto = WithDefaults<Inputs_7.Color.RGBMinMaxDto, "r" | "g" | "b" | "min" | "max">;
     // (undocumented)
-    type RGBObjectDto = Inputs_6.Color.RGBObjectDto;
+    type RGBObjectDto = Inputs_7.Color.RGBObjectDto;
     // (undocumented)
-    type RGBObjectMaxDto = WithDefaults<Inputs_6.Color.RGBObjectMaxDto, "min" | "max">;
+    type RGBObjectMaxDto = WithDefaults<Inputs_7.Color.RGBObjectMaxDto, "min" | "max">;
 }
 
 // @beta
@@ -690,40 +690,40 @@ namespace CSV {
 // @public
 namespace CSV_2 {
     // (undocumented)
-    type ArrayToCsvDto = WithDefaults<Inputs_7.CSV.ArrayToCsvDto, "array" | "rowSeparator" | "columnSeparator">;
+    type ArrayToCsvDto = WithDefaults<Inputs_8.CSV.ArrayToCsvDto, "array" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type GetHeadersDto = WithDefaults<Inputs_7.CSV.GetHeadersDto, "csv" | "headerRow" | "rowSeparator" | "columnSeparator">;
+    type GetHeadersDto = WithDefaults<Inputs_8.CSV.GetHeadersDto, "csv" | "headerRow" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type GetRowCountDto = WithDefaults<Inputs_7.CSV.GetRowCountDto, "csv" | "hasHeaders" | "rowSeparator" | "columnSeparator">;
+    type GetRowCountDto = WithDefaults<Inputs_8.CSV.GetRowCountDto, "csv" | "hasHeaders" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type JsonToCsvAutoDto<T = Record<string, unknown>> = WithDefaults<Inputs_7.CSV.JsonToCsvAutoDto<T>, "json" | "includeHeaders" | "rowSeparator" | "columnSeparator">;
+    type JsonToCsvAutoDto<T = Record<string, unknown>> = WithDefaults<Inputs_8.CSV.JsonToCsvAutoDto<T>, "json" | "includeHeaders" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type JsonToCsvDto<T = Record<string, unknown>> = WithDefaults<Inputs_7.CSV.JsonToCsvDto<T>, "json" | "headers" | "includeHeaders" | "rowSeparator" | "columnSeparator">;
+    type JsonToCsvDto<T = Record<string, unknown>> = WithDefaults<Inputs_8.CSV.JsonToCsvDto<T>, "json" | "headers" | "includeHeaders" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type ParseToArrayDto = WithDefaults<Inputs_7.CSV.ParseToArrayDto, "csv" | "rowSeparator" | "columnSeparator">;
+    type ParseToArrayDto = WithDefaults<Inputs_8.CSV.ParseToArrayDto, "csv" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type ParseToJsonDto = WithDefaults<Inputs_7.CSV.ParseToJsonDto, "csv" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
+    type ParseToJsonDto = WithDefaults<Inputs_8.CSV.ParseToJsonDto, "csv" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type ParseToJsonWithHeadersDto = WithDefaults<Inputs_7.CSV.ParseToJsonWithHeadersDto, "csv" | "headers" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
+    type ParseToJsonWithHeadersDto = WithDefaults<Inputs_8.CSV.ParseToJsonWithHeadersDto, "csv" | "headers" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
     // (undocumented)
-    type QueryColumnDto = WithDefaults<Inputs_7.CSV.QueryColumnDto, "csv" | "column" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator" | "asNumber">;
+    type QueryColumnDto = WithDefaults<Inputs_8.CSV.QueryColumnDto, "csv" | "column" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator" | "asNumber">;
     // (undocumented)
-    type QueryRowsByValueDto = WithDefaults<Inputs_7.CSV.QueryRowsByValueDto, "csv" | "column" | "value" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
+    type QueryRowsByValueDto = WithDefaults<Inputs_8.CSV.QueryRowsByValueDto, "csv" | "column" | "value" | "headerRow" | "dataStartRow" | "rowSeparator" | "columnSeparator">;
 }
 
 // @public
 export class CSVBitByBit {
-    arrayToCsv(inputs: Inputs_7.CSV.ArrayToCsvDto): string;
-    getColumnCount(inputs: Inputs_7.CSV.ParseToArrayDto): number;
-    getHeaders(inputs: Inputs_7.CSV.GetHeadersDto): string[];
-    getRowCount(inputs: Inputs_7.CSV.GetRowCountDto): number;
-    jsonToCsv<T = Record<string, unknown>>(inputs: Inputs_7.CSV.JsonToCsvDto<T>): string;
-    jsonToCsvAuto<T = Record<string, unknown>>(inputs: Inputs_7.CSV.JsonToCsvAutoDto<T>): string;
-    parseToArray(inputs: Inputs_7.CSV.ParseToArrayDto): string[][];
-    parseToJson<T = Record<string, string | number>>(inputs: Inputs_7.CSV.ParseToJsonDto): T[];
-    parseToJsonWithHeaders<T = Record<string, string | number>>(inputs: Inputs_7.CSV.ParseToJsonWithHeadersDto): T[];
-    queryColumn(inputs: Inputs_7.CSV.QueryColumnDto): (string | number)[];
-    queryRowsByValue<T = Record<string, string | number>>(inputs: Inputs_7.CSV.QueryRowsByValueDto): T[];
+    arrayToCsv(inputs: Inputs_8.CSV.ArrayToCsvDto): string;
+    getColumnCount(inputs: Inputs_8.CSV.ParseToArrayDto): number;
+    getHeaders(inputs: Inputs_8.CSV.GetHeadersDto): string[];
+    getRowCount(inputs: Inputs_8.CSV.GetRowCountDto): number;
+    jsonToCsv<T = Record<string, unknown>>(inputs: Inputs_8.CSV.JsonToCsvDto<T>): string;
+    jsonToCsvAuto<T = Record<string, unknown>>(inputs: Inputs_8.CSV.JsonToCsvAutoDto<T>): string;
+    parseToArray(inputs: Inputs_8.CSV.ParseToArrayDto): string[][];
+    parseToJson<T = Record<string, string | number>>(inputs: Inputs_8.CSV.ParseToJsonDto): T[];
+    parseToJsonWithHeaders<T = Record<string, string | number>>(inputs: Inputs_8.CSV.ParseToJsonWithHeadersDto): T[];
+    queryColumn(inputs: Inputs_8.CSV.QueryColumnDto): (string | number)[];
+    queryRowsByValue<T = Record<string, string | number>>(inputs: Inputs_8.CSV.QueryRowsByValueDto): T[];
 }
 
 // @public
@@ -795,29 +795,29 @@ namespace Dates {
 // @public
 namespace Dates_2 {
     // (undocumented)
-    type CreateDateDto = WithDefaults<Inputs_6.Dates.CreateDateDto, "year" | "month" | "day" | "hours" | "minutes" | "seconds" | "milliseconds">;
+    type CreateDateDto = WithDefaults<Inputs_7.Dates.CreateDateDto, "year" | "month" | "day" | "hours" | "minutes" | "seconds" | "milliseconds">;
     // (undocumented)
-    type CreateFromUnixTimeStampDto = WithDefaults<Inputs_6.Dates.CreateFromUnixTimeStampDto, "unixTimeStamp">;
+    type CreateFromUnixTimeStampDto = WithDefaults<Inputs_7.Dates.CreateFromUnixTimeStampDto, "unixTimeStamp">;
     // (undocumented)
-    type DateDayDto = WithDefaults<Inputs_6.Dates.DateDayDto, "day">;
+    type DateDayDto = WithDefaults<Inputs_7.Dates.DateDayDto, "day">;
     // (undocumented)
-    type DateDto = Inputs_6.Dates.DateDto;
+    type DateDto = Inputs_7.Dates.DateDto;
     // (undocumented)
-    type DateHoursDto = WithDefaults<Inputs_6.Dates.DateHoursDto, "hours">;
+    type DateHoursDto = WithDefaults<Inputs_7.Dates.DateHoursDto, "hours">;
     // (undocumented)
-    type DateMillisecondsDto = WithDefaults<Inputs_6.Dates.DateMillisecondsDto, "milliseconds">;
+    type DateMillisecondsDto = WithDefaults<Inputs_7.Dates.DateMillisecondsDto, "milliseconds">;
     // (undocumented)
-    type DateMinutesDto = WithDefaults<Inputs_6.Dates.DateMinutesDto, "minutes">;
+    type DateMinutesDto = WithDefaults<Inputs_7.Dates.DateMinutesDto, "minutes">;
     // (undocumented)
-    type DateMonthDto = WithDefaults<Inputs_6.Dates.DateMonthDto, "month">;
+    type DateMonthDto = WithDefaults<Inputs_7.Dates.DateMonthDto, "month">;
     // (undocumented)
-    type DateSecondsDto = WithDefaults<Inputs_6.Dates.DateSecondsDto, "seconds">;
+    type DateSecondsDto = WithDefaults<Inputs_7.Dates.DateSecondsDto, "seconds">;
     // (undocumented)
-    type DateStringDto = Inputs_6.Dates.DateStringDto;
+    type DateStringDto = Inputs_7.Dates.DateStringDto;
     // (undocumented)
-    type DateTimeDto = WithDefaults<Inputs_6.Dates.DateTimeDto, "time">;
+    type DateTimeDto = WithDefaults<Inputs_7.Dates.DateTimeDto, "time">;
     // (undocumented)
-    type DateYearDto = WithDefaults<Inputs_6.Dates.DateYearDto, "year">;
+    type DateYearDto = WithDefaults<Inputs_7.Dates.DateYearDto, "year">;
 }
 
 // @beta
@@ -982,7 +982,7 @@ export interface DesignLookOptions {
     // (undocumented)
     faceOpacity: number;
     isoCurvesColour?: string | undefined;
-    shownIn?: Inputs_7.Base.coordinateSystemEnum | undefined;
+    shownIn?: Inputs_8.Base.coordinateSystemEnum | undefined;
     // (undocumented)
     wireColour?: string | undefined;
 }
@@ -1053,13 +1053,13 @@ export interface DesignPlanOptions extends DesignLookOptions {
 export function designSignatureOf(parts: ReadonlyMap<string, DesignDrawnPart>, placed: readonly string[], options: DesignLookOptions): string;
 
 // @beta
-export function designUnwrapsOf(design: Pick<GlbDesign, "parts" | "variants">): Inputs_7.OCCT.UnwrapFacesDto[][];
+export function designUnwrapsOf(design: Pick<GlbDesign, "parts" | "variants">): Inputs_8.OCCT.UnwrapFacesDto[][];
 
 // @beta
 export const DOCUMENT_PART_COLOUR = "#c0c0c0";
 
 // @beta
-export function documentAnnotationsInputs<T>(document: T, meshing: DocumentMeshing): Inputs_7.OCCT.DocumentAnnotationsDto<T>;
+export function documentAnnotationsInputs<T>(document: T, meshing: DocumentMeshing): Inputs_8.OCCT.DocumentAnnotationsDto<T>;
 
 // @beta
 export interface DocumentDrawing extends DocumentMeshing, DrawnEdges {
@@ -1104,7 +1104,7 @@ export interface DocumentDrawing extends DocumentMeshing, DrawnEdges {
     // (undocumented)
     readonly precisionShare: number;
     // (undocumented)
-    readonly surfaceAnalysis: Inputs_7.OCCT.surfaceAnalysisEnum;
+    readonly surfaceAnalysis: Inputs_8.OCCT.surfaceAnalysisEnum;
     // (undocumented)
     readonly wireColour: undefined;
 }
@@ -1127,11 +1127,11 @@ export interface DocumentMeshing {
     // (undocumented)
     readonly relativeDeflection: boolean;
     // (undocumented)
-    readonly upAxis: Inputs_7.Base.upAxisConversionEnum;
+    readonly upAxis: Inputs_8.Base.upAxisConversionEnum;
 }
 
 // @beta
-export function documentMeshInputs<T>(document: T, meshing: DocumentMeshing): Inputs_7.OCCT.DocToMeshDto<T>;
+export function documentMeshInputs<T>(document: T, meshing: DocumentMeshing): Inputs_8.OCCT.DocToMeshDto<T>;
 
 // @beta
 export interface DocumentOptionClasses {
@@ -1304,13 +1304,13 @@ namespace Draw {
 namespace Draw_2.// (undocumented)
 Look {
     // (undocumented)
-    type ApplyToShapeDto<T> = Inputs_7.Draw.Look.ApplyToShapeDto<T>;
+    type ApplyToShapeDto<T> = Inputs_8.Draw.Look.ApplyToShapeDto<T>;
     // (undocumented)
-    type MaterialPresetDto = WithDefaults<Inputs_7.Draw.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
+    type MaterialPresetDto = WithDefaults<Inputs_8.Draw.Look.MaterialPresetDto, "preset" | "unit" | "scale" | "rotation">;
     // (undocumented)
-    type MaterialPresetInfoDto = WithDefaults<Inputs_7.Draw.Look.MaterialPresetInfoDto, "preset" | "unit">;
+    type MaterialPresetInfoDto = WithDefaults<Inputs_8.Draw.Look.MaterialPresetInfoDto, "preset" | "unit">;
     // (undocumented)
-    type PartLookDto = Inputs_7.Draw.Look.PartLookDto;
+    type PartLookDto = Inputs_8.Draw.Look.PartLookDto;
 }
 
 // @public
@@ -1324,7 +1324,7 @@ export interface DrawableKind {
 }
 
 // @public
-export type DrawableShapeMesh = Inputs_7.OCCT.DecomposedMeshDto | Inputs_7.OCCT.DecomposedMeshBuffersDto;
+export type DrawableShapeMesh = Inputs_8.OCCT.DecomposedMeshDto | Inputs_8.OCCT.DecomposedMeshBuffersDto;
 
 // @beta
 export interface DrawableSheetPart {
@@ -1333,7 +1333,7 @@ export interface DrawableSheetPart {
     // (undocumented)
     readonly roles: Record<string, number[]>;
     // (undocumented)
-    readonly shape: Inputs_7.OCCT.TopoDSShapePointer;
+    readonly shape: Inputs_8.OCCT.TopoDSShapePointer;
 }
 
 // @beta
@@ -1359,68 +1359,68 @@ export class DrawCore {
     // (undocumented)
     checkIfElementsInArrayAreNumbers(array: unknown[]): boolean;
     // (undocumented)
-    detectDecomposedMesh(entity: unknown): entity is Inputs_7.OCCT.DecomposedMeshDto;
+    detectDecomposedMesh(entity: unknown): entity is Inputs_8.OCCT.DecomposedMeshDto;
     // (undocumented)
-    detectDecomposedMeshes(entity: unknown): entity is Inputs_7.OCCT.DecomposedMeshDto[];
-    detectDesignBuild(entity: unknown): entity is Models_2.OCCT.DesignBuildResult<Inputs_7.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_7.OCCT.TopoDSShapePointer>;
+    detectDecomposedMeshes(entity: unknown): entity is Inputs_8.OCCT.DecomposedMeshDto[];
+    detectDesignBuild(entity: unknown): entity is Models_2.OCCT.DesignBuildResult<Inputs_8.OCCT.TopoDSShapePointer> | Models_2.OCCT.DesignSection<Inputs_8.OCCT.TopoDSShapePointer>;
     // @beta
     detectDocumentAnnotations(entity: unknown): entity is Models_2.OCCT.DocumentAnnotations;
-    detectFrame(entity: unknown): entity is Inputs_7.Base.Frame;
+    detectFrame(entity: unknown): entity is Inputs_8.Base.Frame;
     // (undocumented)
-    detectFrames(entity: unknown): entity is Inputs_7.Base.Frame[];
+    detectFrames(entity: unknown): entity is Inputs_8.Base.Frame[];
     // @beta
-    detectHatchedSection(entity: unknown): entity is Models_2.OCCT.HatchedSection<Inputs_7.OCCT.TopoDSShapePointer>;
+    detectHatchedSection(entity: unknown): entity is Models_2.OCCT.HatchedSection<Inputs_8.OCCT.TopoDSShapePointer>;
     // @beta
-    detectIndexedMesh(entity: unknown): entity is Inputs_7.Base.IndexedMesh;
+    detectIndexedMesh(entity: unknown): entity is Inputs_8.Base.IndexedMesh;
     // @beta
-    detectIndexedMeshes(entity: unknown): entity is Inputs_7.Base.IndexedMesh[];
+    detectIndexedMeshes(entity: unknown): entity is Inputs_8.Base.IndexedMesh[];
     // (undocumented)
-    detectJscadMesh(entity: unknown): entity is Inputs_7.JSCAD.JSCADGeom2 | Inputs_7.JSCAD.JSCADGeom3;
+    detectJscadMesh(entity: unknown): entity is Inputs_8.JSCAD.JSCADGeom2 | Inputs_8.JSCAD.JSCADGeom3;
     // (undocumented)
-    detectJscadMeshes(entity: unknown): entity is (Inputs_7.JSCAD.JSCADGeom2 | Inputs_7.JSCAD.JSCADGeom3)[];
-    detectJscadPath(entity: unknown): entity is Inputs_7.JSCAD.JSCADPath2;
+    detectJscadMeshes(entity: unknown): entity is (Inputs_8.JSCAD.JSCADGeom2 | Inputs_8.JSCAD.JSCADGeom3)[];
+    detectJscadPath(entity: unknown): entity is Inputs_8.JSCAD.JSCADPath2;
     // (undocumented)
-    detectJscadPaths(entity: unknown): entity is Inputs_7.JSCAD.JSCADPath2[];
+    detectJscadPaths(entity: unknown): entity is Inputs_8.JSCAD.JSCADPath2[];
     // (undocumented)
-    detectLine(entity: unknown): entity is Inputs_7.Base.Line3 | Inputs_7.Base.Segment3;
+    detectLine(entity: unknown): entity is Inputs_8.Base.Line3 | Inputs_8.Base.Segment3;
     // (undocumented)
-    detectLines(entity: unknown): entity is (Inputs_7.Base.Line3 | Inputs_7.Base.Segment3)[];
+    detectLines(entity: unknown): entity is (Inputs_8.Base.Line3 | Inputs_8.Base.Segment3)[];
     // (undocumented)
-    detectManifoldMesh(entity: unknown): entity is Inputs_7.Manifold.DecomposedManifoldMeshDto;
+    detectManifoldMesh(entity: unknown): entity is Inputs_8.Manifold.DecomposedManifoldMeshDto;
     // (undocumented)
-    detectManifoldMeshes(entity: unknown): entity is Inputs_7.Manifold.DecomposedManifoldMeshDto[];
+    detectManifoldMeshes(entity: unknown): entity is Inputs_8.Manifold.DecomposedManifoldMeshDto[];
     // (undocumented)
-    detectManifoldShape(entity: unknown): entity is Inputs_7.Manifold.ManifoldPointer | Inputs_7.Manifold.CrossSectionPointer;
+    detectManifoldShape(entity: unknown): entity is Inputs_8.Manifold.ManifoldPointer | Inputs_8.Manifold.CrossSectionPointer;
     // (undocumented)
-    detectManifoldShapes(entity: unknown): entity is (Inputs_7.Manifold.ManifoldPointer | Inputs_7.Manifold.CrossSectionPointer)[];
+    detectManifoldShapes(entity: unknown): entity is (Inputs_8.Manifold.ManifoldPointer | Inputs_8.Manifold.CrossSectionPointer)[];
     // @beta
-    detectMixedShapes(entity: unknown): entity is (Inputs_7.OCCT.TopoDSShapePointer | ShapeWithAppearance)[];
+    detectMixedShapes(entity: unknown): entity is (Inputs_8.OCCT.TopoDSShapePointer | ShapeWithAppearance)[];
     detectNode(entity: unknown): boolean;
     // (undocumented)
     detectNodes(entity: unknown): boolean;
     // @beta
-    detectOcctDocument(entity: unknown): entity is Inputs_7.OCCT.TDocStdDocumentPointer;
+    detectOcctDocument(entity: unknown): entity is Inputs_8.OCCT.TDocStdDocumentPointer;
     // (undocumented)
-    detectOcctShape(entity: unknown): entity is Inputs_7.OCCT.TopoDSShapePointer;
+    detectOcctShape(entity: unknown): entity is Inputs_8.OCCT.TopoDSShapePointer;
     // (undocumented)
-    detectOcctShapes(entity: unknown): entity is Inputs_7.OCCT.TopoDSShapePointer[];
+    detectOcctShapes(entity: unknown): entity is Inputs_8.OCCT.TopoDSShapePointer[];
     // (undocumented)
-    detectPoint(entity: unknown): entity is Inputs_7.Base.Point3;
+    detectPoint(entity: unknown): entity is Inputs_8.Base.Point3;
     // (undocumented)
-    detectPoints(entity: unknown): entity is Inputs_7.Base.Point3[];
+    detectPoints(entity: unknown): entity is Inputs_8.Base.Point3[];
     detectPolyline(entity: unknown): boolean;
     // (undocumented)
     detectPolylines(entity: unknown): boolean;
-    detectRecipeMeshes(entity: unknown): entity is Inputs_7.Manifold.RecipeMeshesDto;
+    detectRecipeMeshes(entity: unknown): entity is Inputs_8.Manifold.RecipeMeshesDto;
     // (undocumented)
     detectShapesWithAppearance(entity: unknown): entity is ShapeWithAppearance[];
     detectShapeWithAppearance(entity: unknown): entity is ShapeWithAppearance;
     // @beta
     detectSheetPart(entity: unknown): entity is DrawableSheetPart;
     // (undocumented)
-    detectTag(entity: unknown): entity is Inputs_7.Tag.TagDto;
+    detectTag(entity: unknown): entity is Inputs_8.Tag.TagDto;
     // (undocumented)
-    detectTags(entity: unknown): entity is Inputs_7.Tag.TagDto[];
+    detectTags(entity: unknown): entity is Inputs_8.Tag.TagDto[];
     detectVerbCurve(entity: unknown): boolean;
     // (undocumented)
     detectVerbCurves(entity: unknown): boolean;
@@ -1429,11 +1429,11 @@ export class DrawCore {
     detectVerbSurfaces(entity: unknown): boolean;
     // (undocumented)
     protected drawableKinds(): readonly DrawableKind[];
-    protected frameMarkerLines(frames: readonly Inputs_7.Base.Frame[], style: FrameMarkerStyle): FrameMarkerLines;
-    protected isTagDto(value: unknown): value is Inputs_7.Tag.TagDto;
-    protected isTagDtoArray(value: unknown): value is Inputs_7.Tag.TagDto[];
+    protected frameMarkerLines(frames: readonly Inputs_8.Base.Frame[], style: FrameMarkerStyle): FrameMarkerLines;
+    protected isTagDto(value: unknown): value is Inputs_8.Tag.TagDto;
+    protected isTagDtoArray(value: unknown): value is Inputs_8.Tag.TagDto[];
     protected isValidDrawInput(entity: unknown): boolean;
-    protected pathToPolylinePoints(path: Inputs_7.JSCAD.JSCADPath2): Inputs_7.Base.Point3[];
+    protected pathToPolylinePoints(path: Inputs_8.JSCAD.JSCADPath2): Inputs_8.Base.Point3[];
     protected resolveDrawableKind(entity: unknown, phase: DrawPhase, handled: (kind: string) => boolean): string | undefined;
 }
 
@@ -1450,7 +1450,7 @@ export interface DrawDocumentPieces {
     // (undocumented)
     readonly meshing: unknown;
     // (undocumented)
-    readonly upAxis: Inputs_7.Base.upAxisConversionEnum;
+    readonly upAxis: Inputs_8.Base.upAxisConversionEnum;
 }
 
 // @beta
@@ -1594,7 +1594,7 @@ export interface DrawSheetPieces {
     // (undocumented)
     readonly bendLineColour: string;
     // (undocumented)
-    readonly bendLineKind: Inputs_7.OCCT.sheetMetalBendLineEnum;
+    readonly bendLineKind: Inputs_8.OCCT.sheetMetalBendLineEnum;
     // (undocumented)
     readonly bendLineWidth: number;
     // (undocumented)
@@ -2336,123 +2336,123 @@ namespace Engineering {
 // @public
 namespace Engineering_2 {
     // (undocumented)
-    type AnsiBallBearingSizesDto = WithDefaults<Inputs_6.Engineering.AnsiBallBearingSizesDto, "designation" | "shields" | "unit">;
+    type AnsiBallBearingSizesDto = WithDefaults<Inputs_7.Engineering.AnsiBallBearingSizesDto, "designation" | "shields" | "unit">;
     // (undocumented)
-    type AnsiClearanceHoleDto = WithDefaults<Inputs_6.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
+    type AnsiClearanceHoleDto = WithDefaults<Inputs_7.Engineering.AnsiClearanceHoleDto, "fit" | "size" | "unit">;
     // (undocumented)
-    type AnsiFlangeBoltSizesDto = WithDefaults<Inputs_6.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
+    type AnsiFlangeBoltSizesDto = WithDefaults<Inputs_7.Engineering.AnsiFlangeBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
-    type AnsiHexBoltSizesDto = WithDefaults<Inputs_6.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
+    type AnsiHexBoltSizesDto = WithDefaults<Inputs_7.Engineering.AnsiHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
-    type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs_6.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
+    type AnsiInvoluteSplineSizesDto = WithDefaults<Inputs_7.Engineering.AnsiInvoluteSplineSizesDto, "teeth" | "pitch" | "unit">;
     // (undocumented)
-    type AnsiKnurlSizesDto = WithDefaults<Inputs_6.Engineering.AnsiKnurlSizesDto, "diameter" | "diametralPitch" | "pattern" | "unit">;
+    type AnsiKnurlSizesDto = WithDefaults<Inputs_7.Engineering.AnsiKnurlSizesDto, "diameter" | "diametralPitch" | "pattern" | "unit">;
     // (undocumented)
-    type AnsiParallelKeySizesDto = WithDefaults<Inputs_6.Engineering.AnsiParallelKeySizesDto, "shaftDiameter" | "unit">;
+    type AnsiParallelKeySizesDto = WithDefaults<Inputs_7.Engineering.AnsiParallelKeySizesDto, "shaftDiameter" | "unit">;
     // (undocumented)
-    type AnsiRetainingRingDiametersDto = WithDefaults<Inputs_6.Engineering.AnsiRetainingRingDiametersDto, "kind" | "unit">;
+    type AnsiRetainingRingDiametersDto = WithDefaults<Inputs_7.Engineering.AnsiRetainingRingDiametersDto, "kind" | "unit">;
     // (undocumented)
-    type AnsiRetainingRingSizesDto = WithDefaults<Inputs_6.Engineering.AnsiRetainingRingSizesDto, "kind" | "diameter" | "unit">;
+    type AnsiRetainingRingSizesDto = WithDefaults<Inputs_7.Engineering.AnsiRetainingRingSizesDto, "kind" | "diameter" | "unit">;
     // (undocumented)
-    type AnsiSetScrewSizesDto = WithDefaults<Inputs_6.Engineering.AnsiSetScrewSizesDto, "point" | "series" | "size" | "unit">;
+    type AnsiSetScrewSizesDto = WithDefaults<Inputs_7.Engineering.AnsiSetScrewSizesDto, "point" | "series" | "size" | "unit">;
     // (undocumented)
-    type AnsiSizeDto = WithDefaults<Inputs_6.Engineering.AnsiSizeDto, "size" | "unit">;
+    type AnsiSizeDto = WithDefaults<Inputs_7.Engineering.AnsiSizeDto, "size" | "unit">;
     // (undocumented)
-    type AnsiSizeSharedDto = WithDefaults<Inputs_6.Engineering.AnsiSizeSharedDto, "size" | "unit">;
+    type AnsiSizeSharedDto = WithDefaults<Inputs_7.Engineering.AnsiSizeSharedDto, "size" | "unit">;
     // (undocumented)
-    type AnsiThreadDto = WithDefaults<Inputs_6.Engineering.AnsiThreadDto, "series" | "size" | "unit">;
+    type AnsiThreadDto = WithDefaults<Inputs_7.Engineering.AnsiThreadDto, "series" | "size" | "unit">;
     // (undocumented)
-    type AnsiWasherSizesDto = WithDefaults<Inputs_6.Engineering.AnsiWasherSizesDto, "series" | "size" | "unit">;
+    type AnsiWasherSizesDto = WithDefaults<Inputs_7.Engineering.AnsiWasherSizesDto, "series" | "size" | "unit">;
     // (undocumented)
-    type BendSizesDto = WithDefaults<Inputs_6.Engineering.BendSizesDto, "thickness" | "innerRadius" | "angle" | "kFactor">;
+    type BendSizesDto = WithDefaults<Inputs_7.Engineering.BendSizesDto, "thickness" | "innerRadius" | "angle" | "kFactor">;
     // (undocumented)
-    type BevelGearOutlineDto = WithDefaults<Inputs_6.Engineering.BevelGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type BevelGearOutlineDto = WithDefaults<Inputs_7.Engineering.BevelGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type BevelGearSharedDto = WithDefaults<Inputs_6.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type BevelGearSharedDto = WithDefaults<Inputs_7.Engineering.BevelGearSharedDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type BevelGearSizesDto = WithDefaults<Inputs_6.Engineering.BevelGearSizesDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type BevelGearSizesDto = WithDefaults<Inputs_7.Engineering.BevelGearSizesDto, "module" | "teeth" | "mateTeeth" | "shaftAngle" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type CompressionSpringPathDto = WithDefaults<Inputs_6.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
+    type CompressionSpringPathDto = WithDefaults<Inputs_7.Engineering.CompressionSpringPathDto, "wireDiameter" | "diameter" | "activeCoils" | "length">;
     // (undocumented)
-    type DinFlangeLengthDto = WithDefaults<Inputs_6.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
+    type DinFlangeLengthDto = WithDefaults<Inputs_7.Engineering.DinFlangeLengthDto, "thickness" | "innerRadius" | "openingAngle" | "length" | "lengthReference">;
     // (undocumented)
-    type DinInvoluteSplineSizesDto = WithDefaults<Inputs_6.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
+    type DinInvoluteSplineSizesDto = WithDefaults<Inputs_7.Engineering.DinInvoluteSplineSizesDto, "referenceDiameter" | "module" | "unit">;
     // (undocumented)
-    type DinKFactorDto = WithDefaults<Inputs_6.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
+    type DinKFactorDto = WithDefaults<Inputs_7.Engineering.DinKFactorDto, "thickness" | "innerRadius">;
     // (undocumented)
-    type DinKFactorOfCompensationDto = WithDefaults<Inputs_6.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
+    type DinKFactorOfCompensationDto = WithDefaults<Inputs_7.Engineering.DinKFactorOfCompensationDto, "thickness" | "innerRadius" | "openingAngle" | "compensation">;
     // (undocumented)
-    type DinKnurlSizesDto = WithDefaults<Inputs_6.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
+    type DinKnurlSizesDto = WithDefaults<Inputs_7.Engineering.DinKnurlSizesDto, "diameter" | "pitch" | "pattern" | "unit">;
     // (undocumented)
-    type DinParallelKeySizesDto = WithDefaults<Inputs_6.Engineering.DinParallelKeySizesDto, "shaftDiameter" | "unit">;
+    type DinParallelKeySizesDto = WithDefaults<Inputs_7.Engineering.DinParallelKeySizesDto, "shaftDiameter" | "unit">;
     // (undocumented)
-    type DinRetainingRingDiametersDto = WithDefaults<Inputs_6.Engineering.DinRetainingRingDiametersDto, "kind" | "unit">;
+    type DinRetainingRingDiametersDto = WithDefaults<Inputs_7.Engineering.DinRetainingRingDiametersDto, "kind" | "unit">;
     // (undocumented)
-    type DinRetainingRingSizesDto = WithDefaults<Inputs_6.Engineering.DinRetainingRingSizesDto, "kind" | "diameter" | "unit">;
+    type DinRetainingRingSizesDto = WithDefaults<Inputs_7.Engineering.DinRetainingRingSizesDto, "kind" | "diameter" | "unit">;
     // (undocumented)
-    type FlangeSectionDto = WithDefaults<Inputs_6.Engineering.FlangeSectionDto, "thickness" | "innerRadius" | "angle" | "direction" | "length" | "lengthReference" | "position" | "bendSegments">;
+    type FlangeSectionDto = WithDefaults<Inputs_7.Engineering.FlangeSectionDto, "thickness" | "innerRadius" | "angle" | "direction" | "length" | "lengthReference" | "position" | "bendSegments">;
     // (undocumented)
-    type FlangeSectionSegmentDto = WithDefaults<Inputs_6.Engineering.FlangeSectionSegmentDto, "angle" | "length">;
+    type FlangeSectionSegmentDto = WithDefaults<Inputs_7.Engineering.FlangeSectionSegmentDto, "angle" | "length">;
     // (undocumented)
-    type FoldSectionDto = WithDefaults<Inputs_6.Engineering.FoldSectionDto, "thickness" | "innerRadius" | "angle" | "kFactor" | "direction" | "position" | "offset" | "bendSegments">;
+    type FoldSectionDto = WithDefaults<Inputs_7.Engineering.FoldSectionDto, "thickness" | "innerRadius" | "angle" | "kFactor" | "direction" | "position" | "offset" | "bendSegments">;
     // (undocumented)
-    type GearPairDto = WithDefaults<Inputs_6.Engineering.GearPairDto, "module" | "teethA" | "teethB" | "pressureAngle" | "profileShiftA" | "profileShiftB" | "addendum" | "dedendum">;
+    type GearPairDto = WithDefaults<Inputs_7.Engineering.GearPairDto, "module" | "teethA" | "teethB" | "pressureAngle" | "profileShiftA" | "profileShiftB" | "addendum" | "dedendum">;
     // (undocumented)
-    type HelicalGearOutlineDto = WithDefaults<Inputs_6.Engineering.HelicalGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type HelicalGearOutlineDto = WithDefaults<Inputs_7.Engineering.HelicalGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type HelicalGearSharedDto = WithDefaults<Inputs_6.Engineering.HelicalGearSharedDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type HelicalGearSharedDto = WithDefaults<Inputs_7.Engineering.HelicalGearSharedDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type HelicalGearSizesDto = WithDefaults<Inputs_6.Engineering.HelicalGearSizesDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type HelicalGearSizesDto = WithDefaults<Inputs_7.Engineering.HelicalGearSizesDto, "module" | "teeth" | "helixAngle" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type HemSectionDto = WithDefaults<Inputs_6.Engineering.HemSectionDto, "thickness" | "style" | "direction" | "position" | "gap" | "radius" | "angle" | "bendSegments">;
+    type HemSectionDto = WithDefaults<Inputs_7.Engineering.HemSectionDto, "thickness" | "style" | "direction" | "position" | "gap" | "radius" | "angle" | "bendSegments">;
     // (undocumented)
-    type InternalGearPairDto = WithDefaults<Inputs_6.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
+    type InternalGearPairDto = WithDefaults<Inputs_7.Engineering.InternalGearPairDto, "module" | "pinionTeeth" | "ringTeeth" | "pressureAngle" | "addendum">;
     // (undocumented)
-    type IsoBallBearingSizesDto = WithDefaults<Inputs_6.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
+    type IsoBallBearingSizesDto = WithDefaults<Inputs_7.Engineering.IsoBallBearingSizesDto, "designation" | "unit">;
     // (undocumented)
-    type IsoClearanceHoleDto = WithDefaults<Inputs_6.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
+    type IsoClearanceHoleDto = WithDefaults<Inputs_7.Engineering.IsoClearanceHoleDto, "fit" | "size" | "unit">;
     // (undocumented)
-    type IsoFlangeBoltSizesDto = WithDefaults<Inputs_6.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
+    type IsoFlangeBoltSizesDto = WithDefaults<Inputs_7.Engineering.IsoFlangeBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
-    type IsoFlangeNutSizesDto = WithDefaults<Inputs_6.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
+    type IsoFlangeNutSizesDto = WithDefaults<Inputs_7.Engineering.IsoFlangeNutSizesDto, "size" | "unit">;
     // (undocumented)
-    type IsoHexBoltSizesDto = WithDefaults<Inputs_6.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
+    type IsoHexBoltSizesDto = WithDefaults<Inputs_7.Engineering.IsoHexBoltSizesDto, "length" | "size" | "unit">;
     // (undocumented)
-    type IsoSetScrewSizesDto = WithDefaults<Inputs_6.Engineering.IsoSetScrewSizesDto, "point" | "size" | "unit">;
+    type IsoSetScrewSizesDto = WithDefaults<Inputs_7.Engineering.IsoSetScrewSizesDto, "point" | "size" | "unit">;
     // (undocumented)
-    type IsoSizeDto = WithDefaults<Inputs_6.Engineering.IsoSizeDto, "size" | "unit">;
+    type IsoSizeDto = WithDefaults<Inputs_7.Engineering.IsoSizeDto, "size" | "unit">;
     // (undocumented)
-    type IsoSizeSharedDto = WithDefaults<Inputs_6.Engineering.IsoSizeSharedDto, "size" | "unit">;
+    type IsoSizeSharedDto = WithDefaults<Inputs_7.Engineering.IsoSizeSharedDto, "size" | "unit">;
     // (undocumented)
-    type IsoThreadDto = WithDefaults<Inputs_6.Engineering.IsoThreadDto, "size" | "unit">;
+    type IsoThreadDto = WithDefaults<Inputs_7.Engineering.IsoThreadDto, "size" | "unit">;
     // (undocumented)
-    type JogRiseDto = WithDefaults<Inputs_6.Engineering.JogRiseDto, "thickness" | "innerRadius" | "angle">;
+    type JogRiseDto = WithDefaults<Inputs_7.Engineering.JogRiseDto, "thickness" | "innerRadius" | "angle">;
     // (undocumented)
-    type KFactorOfAllowanceDto = WithDefaults<Inputs_6.Engineering.KFactorOfAllowanceDto, "thickness" | "innerRadius" | "angle" | "allowance">;
+    type KFactorOfAllowanceDto = WithDefaults<Inputs_7.Engineering.KFactorOfAllowanceDto, "thickness" | "innerRadius" | "angle" | "allowance">;
     // (undocumented)
-    type KFactorOfDeductionDto = WithDefaults<Inputs_6.Engineering.KFactorOfDeductionDto, "thickness" | "innerRadius" | "angle" | "deduction">;
+    type KFactorOfDeductionDto = WithDefaults<Inputs_7.Engineering.KFactorOfDeductionDto, "thickness" | "innerRadius" | "angle" | "deduction">;
     // (undocumented)
-    type ModuleFromDiametralPitchDto = WithDefaults<Inputs_6.Engineering.ModuleFromDiametralPitchDto, "diametralPitch" | "unit">;
+    type ModuleFromDiametralPitchDto = WithDefaults<Inputs_7.Engineering.ModuleFromDiametralPitchDto, "diametralPitch" | "unit">;
     // (undocumented)
-    type PlanetarySetDto = WithDefaults<Inputs_6.Engineering.PlanetarySetDto, "module" | "sunTeeth" | "planetTeeth" | "planets" | "pressureAngle" | "addendum">;
+    type PlanetarySetDto = WithDefaults<Inputs_7.Engineering.PlanetarySetDto, "module" | "sunTeeth" | "planetTeeth" | "planets" | "pressureAngle" | "addendum">;
     // (undocumented)
-    type RackOutlineDto = WithDefaults<Inputs_6.Engineering.RackOutlineDto, "segments" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
+    type RackOutlineDto = WithDefaults<Inputs_7.Engineering.RackOutlineDto, "segments" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     // (undocumented)
-    type RackSharedDto = WithDefaults<Inputs_6.Engineering.RackSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
+    type RackSharedDto = WithDefaults<Inputs_7.Engineering.RackSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     // (undocumented)
-    type RackSizesDto = WithDefaults<Inputs_6.Engineering.RackSizesDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
+    type RackSizesDto = WithDefaults<Inputs_7.Engineering.RackSizesDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet" | "height">;
     // (undocumented)
-    type RingGearOutlineDto = WithDefaults<Inputs_6.Engineering.RingGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type RingGearOutlineDto = WithDefaults<Inputs_7.Engineering.RingGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type RingGearSharedDto = WithDefaults<Inputs_6.Engineering.RingGearSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type RingGearSharedDto = WithDefaults<Inputs_7.Engineering.RingGearSharedDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type RingGearSizesDto = WithDefaults<Inputs_6.Engineering.RingGearSizesDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type RingGearSizesDto = WithDefaults<Inputs_7.Engineering.RingGearSizesDto, "module" | "teeth" | "pressureAngle" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type SpurGearOutlineDto = WithDefaults<Inputs_6.Engineering.SpurGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type SpurGearOutlineDto = WithDefaults<Inputs_7.Engineering.SpurGearOutlineDto, "rotation" | "segments" | "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type SpurGearSharedDto = WithDefaults<Inputs_6.Engineering.SpurGearSharedDto, "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type SpurGearSharedDto = WithDefaults<Inputs_7.Engineering.SpurGearSharedDto, "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
     // (undocumented)
-    type SpurGearSizesDto = WithDefaults<Inputs_6.Engineering.SpurGearSizesDto, "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
+    type SpurGearSizesDto = WithDefaults<Inputs_7.Engineering.SpurGearSizesDto, "module" | "teeth" | "pressureAngle" | "profileShift" | "backlash" | "addendum" | "dedendum" | "rootFillet">;
 }
 
 // @public
@@ -2660,67 +2660,67 @@ namespace Frame {
 // @public
 namespace Frame_2 {
     // (undocumented)
-    type AimBetweenDto = Inputs_6.Frame.AimBetweenDto;
+    type AimBetweenDto = Inputs_7.Frame.AimBetweenDto;
     // (undocumented)
-    type AimDto = WithDefaults<Inputs_6.Frame.AimDto, "turn" | "tilt" | "distance">;
+    type AimDto = WithDefaults<Inputs_7.Frame.AimDto, "turn" | "tilt" | "distance">;
     // (undocumented)
-    type BestFitDto = Inputs_6.Frame.BestFitDto;
+    type BestFitDto = Inputs_7.Frame.BestFitDto;
     // (undocumented)
-    type ChildFrameDto = Inputs_6.Frame.ChildFrameDto;
+    type ChildFrameDto = Inputs_7.Frame.ChildFrameDto;
     // (undocumented)
-    type ChildFramesDto = Inputs_6.Frame.ChildFramesDto;
+    type ChildFramesDto = Inputs_7.Frame.ChildFramesDto;
     // (undocumented)
-    type ChildFrameSharedDto = Inputs_6.Frame.ChildFrameSharedDto;
+    type ChildFrameSharedDto = Inputs_7.Frame.ChildFrameSharedDto;
     // (undocumented)
-    type CreateFrameDto = WithDefaults<Inputs_6.Frame.CreateFrameDto, "origin" | "normal" | "direction">;
+    type CreateFrameDto = WithDefaults<Inputs_7.Frame.CreateFrameDto, "origin" | "normal" | "direction">;
     // (undocumented)
-    type FrameAimDto = WithDefaults<Inputs_6.Frame.FrameAimDto, "turn" | "tilt" | "distance">;
+    type FrameAimDto = WithDefaults<Inputs_7.Frame.FrameAimDto, "turn" | "tilt" | "distance">;
     // (undocumented)
-    type FrameDto = Inputs_6.Frame.FrameDto;
+    type FrameDto = Inputs_7.Frame.FrameDto;
     // (undocumented)
-    type FramePointDto = Inputs_6.Frame.FramePointDto;
+    type FramePointDto = Inputs_7.Frame.FramePointDto;
     // (undocumented)
-    type FramePointsDto = Inputs_6.Frame.FramePointsDto;
+    type FramePointsDto = Inputs_7.Frame.FramePointsDto;
     // (undocumented)
-    type FramesDto = Inputs_6.Frame.FramesDto;
+    type FramesDto = Inputs_7.Frame.FramesDto;
     // (undocumented)
-    type FrameVectorDto = Inputs_6.Frame.FrameVectorDto;
+    type FrameVectorDto = Inputs_7.Frame.FrameVectorDto;
     // (undocumented)
-    type FromToDto = Inputs_6.Frame.FromToDto;
+    type FromToDto = Inputs_7.Frame.FromToDto;
     // (undocumented)
-    type GridDto = WithDefaults<Inputs_6.Frame.GridDto, "countX" | "countY" | "spacingX" | "spacingY" | "centered">;
+    type GridDto = WithDefaults<Inputs_7.Frame.GridDto, "countX" | "countY" | "spacingX" | "spacingY" | "centered">;
     // (undocumented)
-    type HexGridDto = WithDefaults<Inputs_6.Frame.HexGridDto, "countX" | "countY" | "radius" | "centered">;
+    type HexGridDto = WithDefaults<Inputs_7.Frame.HexGridDto, "countX" | "countY" | "radius" | "centered">;
     // (undocumented)
-    type OffsetDto = WithDefaults<Inputs_6.Frame.OffsetDto, "distance">;
+    type OffsetDto = WithDefaults<Inputs_7.Frame.OffsetDto, "distance">;
     // (undocumented)
-    type OffsetFramesDto = WithDefaults<Inputs_6.Frame.OffsetFramesDto, "distance">;
+    type OffsetFramesDto = WithDefaults<Inputs_7.Frame.OffsetFramesDto, "distance">;
     // (undocumented)
-    type OffsetSharedDto = WithDefaults<Inputs_6.Frame.OffsetSharedDto, "distance">;
+    type OffsetSharedDto = WithDefaults<Inputs_7.Frame.OffsetSharedDto, "distance">;
     // (undocumented)
-    type OriginDto = WithDefaults<Inputs_6.Frame.OriginDto, "origin">;
+    type OriginDto = WithDefaults<Inputs_7.Frame.OriginDto, "origin">;
     // (undocumented)
-    type PointAndNormalDto = WithDefaults<Inputs_6.Frame.PointAndNormalDto, "origin" | "normal">;
+    type PointAndNormalDto = WithDefaults<Inputs_7.Frame.PointAndNormalDto, "origin" | "normal">;
     // (undocumented)
-    type PointAndQuaternionDto = WithDefaults<Inputs_6.Frame.PointAndQuaternionDto, "origin" | "quaternion">;
+    type PointAndQuaternionDto = WithDefaults<Inputs_7.Frame.PointAndQuaternionDto, "origin" | "quaternion">;
     // (undocumented)
-    type PolarDto = WithDefaults<Inputs_6.Frame.PolarDto, "count" | "radius" | "angle" | "startAngle" | "rotate">;
+    type PolarDto = WithDefaults<Inputs_7.Frame.PolarDto, "count" | "radius" | "angle" | "startAngle" | "rotate">;
     // (undocumented)
-    type RotateDto = WithDefaults<Inputs_6.Frame.RotateDto, "axis" | "angle">;
+    type RotateDto = WithDefaults<Inputs_7.Frame.RotateDto, "axis" | "angle">;
     // (undocumented)
-    type RotateFramesDto = WithDefaults<Inputs_6.Frame.RotateFramesDto, "axis" | "angle">;
+    type RotateFramesDto = WithDefaults<Inputs_7.Frame.RotateFramesDto, "axis" | "angle">;
     // (undocumented)
-    type RotateSharedDto = WithDefaults<Inputs_6.Frame.RotateSharedDto, "axis" | "angle">;
+    type RotateSharedDto = WithDefaults<Inputs_7.Frame.RotateSharedDto, "axis" | "angle">;
     // (undocumented)
-    type ThreePointsDto = WithDefaults<Inputs_6.Frame.ThreePointsDto, "origin" | "xPoint" | "planePoint">;
+    type ThreePointsDto = WithDefaults<Inputs_7.Frame.ThreePointsDto, "origin" | "xPoint" | "planePoint">;
     // (undocumented)
-    type TransformationDto = Inputs_6.Frame.TransformationDto;
+    type TransformationDto = Inputs_7.Frame.TransformationDto;
     // (undocumented)
-    type TranslateDto = WithDefaults<Inputs_6.Frame.TranslateDto, "translation">;
+    type TranslateDto = WithDefaults<Inputs_7.Frame.TranslateDto, "translation">;
     // (undocumented)
-    type TranslateFramesDto = WithDefaults<Inputs_6.Frame.TranslateFramesDto, "translation">;
+    type TranslateFramesDto = WithDefaults<Inputs_7.Frame.TranslateFramesDto, "translation">;
     // (undocumented)
-    type TranslateSharedDto = WithDefaults<Inputs_6.Frame.TranslateSharedDto, "translation">;
+    type TranslateSharedDto = WithDefaults<Inputs_7.Frame.TranslateSharedDto, "translation">;
 }
 
 // @public
@@ -2728,7 +2728,7 @@ export interface FrameMarkerLines {
     // (undocumented)
     colours: string[];
     // (undocumented)
-    polylines: Inputs_7.Base.Polyline3[];
+    polylines: Inputs_8.Base.Polyline3[];
 }
 
 // @public
@@ -2881,12 +2881,12 @@ export interface HatchedSectionPieces {
 export interface HatchesDrawing {
     readonly faces: FlatTriangles;
     readonly ink: FlatTriangles;
-    readonly lines: Inputs_7.Base.Point3[][];
-    readonly outlines: Inputs_7.Base.Point3[][];
+    readonly lines: Inputs_8.Base.Point3[][];
+    readonly outlines: Inputs_8.Base.Point3[][];
 }
 
 // @beta
-export function hatchesDrawingOf(hatches: readonly Inputs_7.IO.DrawingHatchDto[], frame: Inputs_7.Base.Frame, tolerance: number): HatchesDrawing;
+export function hatchesDrawingOf(hatches: readonly Inputs_8.IO.DrawingHatchDto[], frame: Inputs_8.Base.Frame, tolerance: number): HatchesDrawing;
 
 // @beta
 export function holdsLookUnwraps(mesh: Pick<LookMeshSource, "unwraps">, appearance: Models_2.OCCT.DesignBuiltAppearance | undefined): boolean;
@@ -3540,136 +3540,136 @@ namespace IFC {
 
 // @public
 namespace IFC_2 {
-    // Warning: (ae-forgotten-export) The symbol "Inputs_5" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "Inputs_6" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    type AddAssemblyDto<T> = WithDefaults<Inputs_5.IFC.AddAssemblyDto<T>, "predefinedType">;
+    type AddAssemblyDto<T> = WithDefaults<Inputs_6.IFC.AddAssemblyDto<T>, "predefinedType">;
     // (undocumented)
-    type AddBeamDto<T> = WithDefaults<Inputs_5.IFC.AddBeamDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
+    type AddBeamDto<T> = WithDefaults<Inputs_6.IFC.AddBeamDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddColumnDto<T> = WithDefaults<Inputs_5.IFC.AddColumnDto<T>, "position" | "height" | "baseOffset" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
+    type AddColumnDto<T> = WithDefaults<Inputs_6.IFC.AddColumnDto<T>, "position" | "height" | "baseOffset" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddDoorDto<T> = WithDefaults<Inputs_5.IFC.AddDoorDto<T>, "offset" | "sill">;
+    type AddDoorDto<T> = WithDefaults<Inputs_6.IFC.AddDoorDto<T>, "offset" | "sill">;
     // (undocumented)
-    type AddDoorTypeDto<T> = WithDefaults<Inputs_5.IFC.AddDoorTypeDto<T>, "name" | "width" | "height" | "liningThickness" | "liningDepth" | "panelThickness" | "operation" | "handle">;
+    type AddDoorTypeDto<T> = WithDefaults<Inputs_6.IFC.AddDoorTypeDto<T>, "name" | "width" | "height" | "liningThickness" | "liningDepth" | "panelThickness" | "operation" | "handle">;
     // (undocumented)
-    type AddElementDto<T> = WithDefaults<Inputs_5.IFC.AddElementDto<T>, "name" | "type" | "position" | "rotation">;
+    type AddElementDto<T> = WithDefaults<Inputs_6.IFC.AddElementDto<T>, "name" | "type" | "position" | "rotation">;
     // (undocumented)
-    type AddLayerSetDto<T> = WithDefaults<Inputs_5.IFC.AddLayerSetDto<T>, "name">;
+    type AddLayerSetDto<T> = WithDefaults<Inputs_6.IFC.AddLayerSetDto<T>, "name">;
     // (undocumented)
-    type AddMaterialDto<T> = WithDefaults<Inputs_5.IFC.AddMaterialDto<T>, "name" | "transparency">;
+    type AddMaterialDto<T> = WithDefaults<Inputs_6.IFC.AddMaterialDto<T>, "name" | "transparency">;
     // (undocumented)
-    type AddMemberDto<T> = WithDefaults<Inputs_5.IFC.AddMemberDto<T>, "predefinedType" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
+    type AddMemberDto<T> = WithDefaults<Inputs_6.IFC.AddMemberDto<T>, "predefinedType" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddOpeningDto<T> = WithDefaults<Inputs_5.IFC.AddOpeningDto<T>, "offset" | "sill" | "width" | "height">;
+    type AddOpeningDto<T> = WithDefaults<Inputs_6.IFC.AddOpeningDto<T>, "offset" | "sill" | "width" | "height">;
     // (undocumented)
-    type AddPropertySetDto<T> = WithDefaults<Inputs_5.IFC.AddPropertySetDto<T>, "name">;
+    type AddPropertySetDto<T> = WithDefaults<Inputs_6.IFC.AddPropertySetDto<T>, "name">;
     // (undocumented)
-    type AddRoofDto<T> = WithDefaults<Inputs_5.IFC.AddRoofDto<T>, "kind" | "pitch" | "thickness" | "overhang" | "baseOffset">;
+    type AddRoofDto<T> = WithDefaults<Inputs_6.IFC.AddRoofDto<T>, "kind" | "pitch" | "thickness" | "overhang" | "baseOffset">;
     // (undocumented)
-    type AddShapeElementDto<T, S> = WithDefaults<Inputs_5.IFC.AddShapeElementDto<T, S>, "millimetresPerUnit" | "name" | "type" | "position" | "rotation">;
+    type AddShapeElementDto<T, S> = WithDefaults<Inputs_6.IFC.AddShapeElementDto<T, S>, "millimetresPerUnit" | "name" | "type" | "position" | "rotation">;
     // (undocumented)
-    type AddSlabDto<T> = WithDefaults<Inputs_5.IFC.AddSlabDto<T>, "thickness" | "topOffset" | "predefinedType">;
+    type AddSlabDto<T> = WithDefaults<Inputs_6.IFC.AddSlabDto<T>, "thickness" | "topOffset" | "predefinedType">;
     // (undocumented)
-    type AddSlabOpeningDto<T> = Inputs_5.IFC.AddSlabOpeningDto<T>;
+    type AddSlabOpeningDto<T> = Inputs_6.IFC.AddSlabOpeningDto<T>;
     // (undocumented)
-    type AddSpaceDto<T> = WithDefaults<Inputs_5.IFC.AddSpaceDto<T>, "height" | "baseOffset" | "predefinedType">;
+    type AddSpaceDto<T> = WithDefaults<Inputs_6.IFC.AddSpaceDto<T>, "height" | "baseOffset" | "predefinedType">;
     // (undocumented)
-    type AddStoreyDto<T> = WithDefaults<Inputs_5.IFC.AddStoreyDto<T>, "name" | "elevation">;
+    type AddStoreyDto<T> = WithDefaults<Inputs_6.IFC.AddStoreyDto<T>, "name" | "elevation">;
     // (undocumented)
-    type AddTerrainDto<T> = WithDefaults<Inputs_5.IFC.AddTerrainDto<T>, "name" | "depth" | "elevation">;
+    type AddTerrainDto<T> = WithDefaults<Inputs_6.IFC.AddTerrainDto<T>, "name" | "depth" | "elevation">;
     // (undocumented)
-    type AddTreeDto<T> = WithDefaults<Inputs_5.IFC.AddTreeDto<T>, "name" | "species" | "position" | "elevation" | "height" | "crownRadius" | "trunkRadius">;
+    type AddTreeDto<T> = WithDefaults<Inputs_6.IFC.AddTreeDto<T>, "name" | "species" | "position" | "elevation" | "height" | "crownRadius" | "trunkRadius">;
     // (undocumented)
-    type AddWallDto<T> = WithDefaults<Inputs_5.IFC.AddWallDto<T>, "height" | "thickness" | "alignment" | "baseOffset" | "predefinedType">;
+    type AddWallDto<T> = WithDefaults<Inputs_6.IFC.AddWallDto<T>, "height" | "thickness" | "alignment" | "baseOffset" | "predefinedType">;
     // (undocumented)
-    type AddWallTypeDto<T> = WithDefaults<Inputs_5.IFC.AddWallTypeDto<T>, "name" | "predefinedType">;
+    type AddWallTypeDto<T> = WithDefaults<Inputs_6.IFC.AddWallTypeDto<T>, "name" | "predefinedType">;
     // (undocumented)
-    type AddWindowDto<T> = WithDefaults<Inputs_5.IFC.AddWindowDto<T>, "offset" | "sill">;
+    type AddWindowDto<T> = WithDefaults<Inputs_6.IFC.AddWindowDto<T>, "offset" | "sill">;
     // (undocumented)
-    type AddWindowTypeDto<T> = WithDefaults<Inputs_5.IFC.AddWindowTypeDto<T>, "name" | "width" | "height" | "frameThickness" | "frameDepth" | "glassThickness">;
+    type AddWindowTypeDto<T> = WithDefaults<Inputs_6.IFC.AddWindowTypeDto<T>, "name" | "width" | "height" | "frameThickness" | "frameDepth" | "glassThickness">;
     // (undocumented)
-    type ClipWallByRoofDto<T> = Inputs_5.IFC.ClipWallByRoofDto<T>;
+    type ClipWallByRoofDto<T> = Inputs_6.IFC.ClipWallByRoofDto<T>;
     // (undocumented)
-    type ClipWallDto<T> = WithDefaults<Inputs_5.IFC.ClipWallDto<T>, "normal">;
+    type ClipWallDto<T> = WithDefaults<Inputs_6.IFC.ClipWallDto<T>, "normal">;
     // (undocumented)
-    type ComputeQuantitiesDto<T> = Inputs_5.IFC.ComputeQuantitiesDto<T>;
+    type ComputeQuantitiesDto<T> = Inputs_6.IFC.ComputeQuantitiesDto<T>;
     // (undocumented)
-    type ConnectWallsDto<T> = Inputs_5.IFC.ConnectWallsDto<T>;
+    type ConnectWallsDto<T> = Inputs_6.IFC.ConnectWallsDto<T>;
     // (undocumented)
-    type CreateModelDto = WithDefaults<Inputs_5.IFC.CreateModelDto, "name" | "siteName" | "buildingName" | "lengthUnit">;
+    type CreateModelDto = WithDefaults<Inputs_6.IFC.CreateModelDto, "name" | "siteName" | "buildingName" | "lengthUnit">;
     // (undocumented)
-    type EditOpeningDto<T> = Inputs_5.IFC.EditOpeningDto<T>;
+    type EditOpeningDto<T> = Inputs_6.IFC.EditOpeningDto<T>;
     // (undocumented)
-    type EditWallDto<T> = Inputs_5.IFC.EditWallDto<T>;
+    type EditWallDto<T> = Inputs_6.IFC.EditWallDto<T>;
     // (undocumented)
-    type ElementDto<T> = Inputs_5.IFC.ElementDto<T>;
+    type ElementDto<T> = Inputs_6.IFC.ElementDto<T>;
     // (undocumented)
-    type ElementInfoDto = WithDefaults<Inputs_5.IFC.ElementInfoDto, "globalId" | "type" | "name" | "storey">;
+    type ElementInfoDto = WithDefaults<Inputs_6.IFC.ElementInfoDto, "globalId" | "type" | "name" | "storey">;
     // (undocumented)
-    type ElementsDto<T> = WithDefaults<Inputs_5.IFC.ElementsDto<T>, "type">;
+    type ElementsDto<T> = WithDefaults<Inputs_6.IFC.ElementsDto<T>, "type">;
     // (undocumented)
-    type ElementSharedDto<T> = WithDefaults<Inputs_5.IFC.ElementSharedDto<T>, "name" | "type" | "position" | "rotation">;
+    type ElementSharedDto<T> = WithDefaults<Inputs_6.IFC.ElementSharedDto<T>, "name" | "type" | "position" | "rotation">;
     // (undocumented)
-    type GeometryDto<T> = WithDefaults<Inputs_5.IFC.GeometryDto<T>, "groupByClass" | "propertySets">;
+    type GeometryDto<T> = WithDefaults<Inputs_6.IFC.GeometryDto<T>, "groupByClass" | "propertySets">;
     // (undocumented)
-    type GeometryElementsDto<T> = Inputs_5.IFC.GeometryElementsDto<T>;
+    type GeometryElementsDto<T> = Inputs_6.IFC.GeometryElementsDto<T>;
     // (undocumented)
-    type GeometryProblemDto = WithDefaults<Inputs_5.IFC.GeometryProblemDto, "globalId" | "type" | "message">;
+    type GeometryProblemDto = WithDefaults<Inputs_6.IFC.GeometryProblemDto, "globalId" | "type" | "message">;
     // (undocumented)
-    type GeometryToDocumentDto<T> = WithDefaults<Inputs_5.IFC.GeometryToDocumentDto<T>, "name" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles" | "groupByClass" | "propertySets">;
+    type GeometryToDocumentDto<T> = WithDefaults<Inputs_6.IFC.GeometryToDocumentDto<T>, "name" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles" | "groupByClass" | "propertySets">;
     // (undocumented)
-    type GeometryToShapesDto<T> = WithDefaults<Inputs_5.IFC.GeometryToShapesDto<T>, "upAxis" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles">;
+    type GeometryToShapesDto<T> = WithDefaults<Inputs_6.IFC.GeometryToShapesDto<T>, "upAxis" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles">;
     // (undocumented)
-    type GeometryToStepDto<T> = WithDefaults<Inputs_5.IFC.GeometryToStepDto<T>, "name" | "fileName" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles" | "compress" | "tryDownload" | "groupByClass" | "propertySets">;
+    type GeometryToStepDto<T> = WithDefaults<Inputs_6.IFC.GeometryToStepDto<T>, "name" | "fileName" | "emptyWhenFailed" | "facetedMeshes" | "maxTriangles" | "compress" | "tryDownload" | "groupByClass" | "propertySets">;
     // (undocumented)
-    type GeoreferenceDto = WithDefaults<Inputs_5.IFC.GeoreferenceDto, "mapped" | "crs" | "eastings" | "northings" | "orthogonalHeight" | "xAxisAbscissa" | "xAxisOrdinate" | "scale" | "located" | "latitude" | "longitude" | "elevation">;
+    type GeoreferenceDto = WithDefaults<Inputs_6.IFC.GeoreferenceDto, "mapped" | "crs" | "eastings" | "northings" | "orthogonalHeight" | "xAxisAbscissa" | "xAxisOrdinate" | "scale" | "located" | "latitude" | "longitude" | "elevation">;
     // (undocumented)
-    type GetAttributeDto<T> = WithDefaults<Inputs_5.IFC.GetAttributeDto<T>, "attribute">;
+    type GetAttributeDto<T> = WithDefaults<Inputs_6.IFC.GetAttributeDto<T>, "attribute">;
     // (undocumented)
-    type GlobalIdOfDto<T> = Inputs_5.IFC.GlobalIdOfDto<T>;
+    type GlobalIdOfDto<T> = Inputs_6.IFC.GlobalIdOfDto<T>;
     // (undocumented)
-    type MaterialLayerDto = WithDefaults<Inputs_5.IFC.MaterialLayerDto, "thickness">;
+    type MaterialLayerDto = WithDefaults<Inputs_6.IFC.MaterialLayerDto, "thickness">;
     // (undocumented)
-    type MemberSharedDto<T> = WithDefaults<Inputs_5.IFC.MemberSharedDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
+    type MemberSharedDto<T> = WithDefaults<Inputs_6.IFC.MemberSharedDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type ModelDto<T> = Inputs_5.IFC.ModelDto<T>;
+    type ModelDto<T> = Inputs_6.IFC.ModelDto<T>;
     // (undocumented)
-    type ModelSummaryDto = WithDefaults<Inputs_5.IFC.ModelSummaryDto, "schema" | "editable" | "project" | "millimetresPerUnit" | "entities" | "storeys" | "elementCounts">;
+    type ModelSummaryDto = WithDefaults<Inputs_6.IFC.ModelSummaryDto, "schema" | "editable" | "project" | "millimetresPerUnit" | "entities" | "storeys" | "elementCounts">;
     // (undocumented)
-    type MoveElementDto<T> = WithDefaults<Inputs_5.IFC.MoveElementDto<T>, "translation" | "rotation">;
+    type MoveElementDto<T> = WithDefaults<Inputs_6.IFC.MoveElementDto<T>, "translation" | "rotation">;
     // (undocumented)
-    type PropertyDto = WithDefaults<Inputs_5.IFC.PropertyDto, "name">;
+    type PropertyDto = WithDefaults<Inputs_6.IFC.PropertyDto, "name">;
     // (undocumented)
-    type PropertySetInfoDto = WithDefaults<Inputs_5.IFC.PropertySetInfoDto, "name" | "properties">;
+    type PropertySetInfoDto = WithDefaults<Inputs_6.IFC.PropertySetInfoDto, "name" | "properties">;
     // (undocumented)
-    type QuantitySetInfoDto = WithDefaults<Inputs_5.IFC.QuantitySetInfoDto, "name" | "quantities">;
+    type QuantitySetInfoDto = WithDefaults<Inputs_6.IFC.QuantitySetInfoDto, "name" | "quantities">;
     // (undocumented)
-    type ReadModelDto = Inputs_5.IFC.ReadModelDto;
+    type ReadModelDto = Inputs_6.IFC.ReadModelDto;
     // (undocumented)
-    type RemovePropertySetDto<T> = WithDefaults<Inputs_5.IFC.RemovePropertySetDto<T>, "name">;
+    type RemovePropertySetDto<T> = WithDefaults<Inputs_6.IFC.RemovePropertySetDto<T>, "name">;
     // (undocumented)
-    type RemovePropertyValuesDto<T> = WithDefaults<Inputs_5.IFC.RemovePropertyValuesDto<T>, "name">;
+    type RemovePropertyValuesDto<T> = WithDefaults<Inputs_6.IFC.RemovePropertyValuesDto<T>, "name">;
     // (undocumented)
-    type SetAttributeDto<T> = WithDefaults<Inputs_5.IFC.SetAttributeDto<T>, "attribute">;
+    type SetAttributeDto<T> = WithDefaults<Inputs_6.IFC.SetAttributeDto<T>, "attribute">;
     // (undocumented)
-    type SetPropertyValuesDto<T> = WithDefaults<Inputs_5.IFC.SetPropertyValuesDto<T>, "name">;
+    type SetPropertyValuesDto<T> = WithDefaults<Inputs_6.IFC.SetPropertyValuesDto<T>, "name">;
     // (undocumented)
-    type SetStoreyElevationDto<T> = WithDefaults<Inputs_5.IFC.SetStoreyElevationDto<T>, "elevation">;
+    type SetStoreyElevationDto<T> = WithDefaults<Inputs_6.IFC.SetStoreyElevationDto<T>, "elevation">;
     // (undocumented)
-    type SpaceInfoDto = WithDefaults<Inputs_5.IFC.SpaceInfoDto, "globalId" | "name" | "longName" | "storey" | "area" | "height">;
+    type SpaceInfoDto = WithDefaults<Inputs_6.IFC.SpaceInfoDto, "globalId" | "name" | "longName" | "storey" | "area" | "height">;
     // (undocumented)
-    type SpacesDto<T> = Inputs_5.IFC.SpacesDto<T>;
+    type SpacesDto<T> = Inputs_6.IFC.SpacesDto<T>;
     // (undocumented)
-    type StoreyInfoDto = WithDefaults<Inputs_5.IFC.StoreyInfoDto, "globalId" | "name" | "elevation">;
+    type StoreyInfoDto = WithDefaults<Inputs_6.IFC.StoreyInfoDto, "globalId" | "name" | "elevation">;
     // (undocumented)
-    type WallDto<T> = Inputs_5.IFC.WallDto<T>;
+    type WallDto<T> = Inputs_6.IFC.WallDto<T>;
     // (undocumented)
-    type WallJoinInfoDto = WithDefaults<Inputs_5.IFC.WallJoinInfoDto, "other" | "at" | "otherAt">;
+    type WallJoinInfoDto = WithDefaults<Inputs_6.IFC.WallJoinInfoDto, "other" | "at" | "otherAt">;
     // (undocumented)
-    type WallParametersDto = WithDefaults<Inputs_5.IFC.WallParametersDto, "globalId" | "name" | "storey" | "start" | "end" | "height" | "baseOffset" | "thickness" | "offset" | "alignment" | "layerSet" | "wallType" | "joins" | "openings" | "clippings">;
+    type WallParametersDto = WithDefaults<Inputs_6.IFC.WallParametersDto, "globalId" | "name" | "storey" | "start" | "end" | "height" | "baseOffset" | "thickness" | "offset" | "alignment" | "layerSet" | "wallType" | "joins" | "openings" | "clippings">;
     // (undocumented)
-    type WriteModelDto<T> = WithDefaults<Inputs_5.IFC.WriteModelDto<T>, "fileName">;
+    type WriteModelDto<T> = WithDefaults<Inputs_6.IFC.WriteModelDto<T>, "fileName">;
 }
 
 // Warning: (ae-forgotten-export) The symbol "IFCBitByBit" needs to be exported by the entry point index.d.ts
@@ -3689,7 +3689,7 @@ export class IFCW extends IFCBitByBit {
 // @beta
 export class IFCWElements extends IFCElements {
     constructor(ifcWorkerManager: IFCWorkerManager, occt: OCCT_4);
-    addShape(inputs: Inputs_7.IFC.AddShapeElementDto<Inputs_7.IFC.IfcModelPointer, Inputs_7.OCCT.TopoDSShapePointer>): Promise<Inputs_7.IFC.IfcModelPointer>;
+    addShape(inputs: Inputs_8.IFC.AddShapeElementDto<Inputs_8.IFC.IfcModelPointer, Inputs_8.OCCT.TopoDSShapePointer>): Promise<Inputs_8.IFC.IfcModelPointer>;
 }
 
 // Warning: (ae-forgotten-export) The symbol "IFCGeometry" needs to be exported by the entry point index.d.ts
@@ -3697,9 +3697,9 @@ export class IFCWElements extends IFCElements {
 // @beta
 export class IFCWGeometry extends IFCGeometry {
     constructor(ifcWorkerManager: IFCWorkerManager, occt: OCCT_4);
-    toDocument(inputs: Inputs_7.IFC.GeometryToDocumentDto<Inputs_7.IFC.IfcModelPointer>): Promise<Inputs_7.OCCT.TDocStdDocumentPointer>;
-    toShapes(inputs: Inputs_7.IFC.GeometryToShapesDto<Inputs_7.IFC.IfcModelPointer>): Promise<Inputs_7.OCCT.TopoDSShapePointer[]>;
-    toStep(inputs: Inputs_7.IFC.GeometryToStepDto<Inputs_7.IFC.IfcModelPointer>): Promise<Uint8Array>;
+    toDocument(inputs: Inputs_8.IFC.GeometryToDocumentDto<Inputs_8.IFC.IfcModelPointer>): Promise<Inputs_8.OCCT.TDocStdDocumentPointer>;
+    toShapes(inputs: Inputs_8.IFC.GeometryToShapesDto<Inputs_8.IFC.IfcModelPointer>): Promise<Inputs_8.OCCT.TopoDSShapePointer[]>;
+    toStep(inputs: Inputs_8.IFC.GeometryToStepDto<Inputs_8.IFC.IfcModelPointer>): Promise<Uint8Array>;
 }
 
 // @beta
@@ -4034,75 +4034,75 @@ namespace IO {
 // @public
 namespace IO_2 {
     // (undocumented)
-    type DrawingArcSegmentDto = Inputs_6.IO.DrawingArcSegmentDto;
+    type DrawingArcSegmentDto = Inputs_7.IO.DrawingArcSegmentDto;
     // (undocumented)
-    type DrawingCircleSegmentDto = Inputs_6.IO.DrawingCircleSegmentDto;
+    type DrawingCircleSegmentDto = Inputs_7.IO.DrawingCircleSegmentDto;
     // (undocumented)
-    type DrawingDimensionDto = WithDefaults<Inputs_6.IO.DrawingDimensionDto, "kind" | "offset" | "angle" | "decimalPlaces" | "textHeight">;
+    type DrawingDimensionDto = WithDefaults<Inputs_7.IO.DrawingDimensionDto, "kind" | "offset" | "angle" | "decimalPlaces" | "textHeight">;
     // (undocumented)
-    type DrawingDimensionPictureDto = Inputs_6.IO.DrawingDimensionPictureDto;
+    type DrawingDimensionPictureDto = Inputs_7.IO.DrawingDimensionPictureDto;
     // (undocumented)
-    type DrawingEllipseSegmentDto = WithDefaults<Inputs_6.IO.DrawingEllipseSegmentDto, "startParameter" | "endParameter">;
+    type DrawingEllipseSegmentDto = WithDefaults<Inputs_7.IO.DrawingEllipseSegmentDto, "startParameter" | "endParameter">;
     // (undocumented)
-    type DrawingExtentDto = Inputs_6.IO.DrawingExtentDto;
+    type DrawingExtentDto = Inputs_7.IO.DrawingExtentDto;
     // (undocumented)
-    type DrawingHatchDto = WithDefaults<Inputs_6.IO.DrawingHatchDto, "pattern" | "angle" | "spacing">;
+    type DrawingHatchDto = WithDefaults<Inputs_7.IO.DrawingHatchDto, "pattern" | "angle" | "spacing">;
     // (undocumented)
-    type DrawingHatchRegionDto = WithDefaults<Inputs_6.IO.DrawingHatchRegionDto, "pattern" | "angle" | "spacing" | "tolerance">;
+    type DrawingHatchRegionDto = WithDefaults<Inputs_7.IO.DrawingHatchRegionDto, "pattern" | "angle" | "spacing" | "tolerance">;
     // (undocumented)
-    type DrawingLineSegmentDto = Inputs_6.IO.DrawingLineSegmentDto;
+    type DrawingLineSegmentDto = Inputs_7.IO.DrawingLineSegmentDto;
     // (undocumented)
-    type DrawingPartDto = WithDefaults<Inputs_6.IO.DrawingPartDto, "layer" | "color" | "lineType">;
+    type DrawingPartDto = WithDefaults<Inputs_7.IO.DrawingPartDto, "layer" | "color" | "lineType">;
     // (undocumented)
-    type DrawingPathDto = Inputs_6.IO.DrawingPathDto;
+    type DrawingPathDto = Inputs_7.IO.DrawingPathDto;
     // (undocumented)
-    type DrawingPolylineSegmentDto = WithDefaults<Inputs_6.IO.DrawingPolylineSegmentDto, "closed">;
+    type DrawingPolylineSegmentDto = WithDefaults<Inputs_7.IO.DrawingPolylineSegmentDto, "closed">;
     // (undocumented)
-    type DrawingScalePartsDto = WithDefaults<Inputs_6.IO.DrawingScalePartsDto, "factor">;
+    type DrawingScalePartsDto = WithDefaults<Inputs_7.IO.DrawingScalePartsDto, "factor">;
     // (undocumented)
-    type DrawingSplineSegmentDto = WithDefaults<Inputs_6.IO.DrawingSplineSegmentDto, "degree" | "closed">;
+    type DrawingSplineSegmentDto = WithDefaults<Inputs_7.IO.DrawingSplineSegmentDto, "degree" | "closed">;
     // (undocumented)
-    type DrawingTextDto = WithDefaults<Inputs_6.IO.DrawingTextDto, "height" | "anchor" | "rotation" | "widthFactor">;
+    type DrawingTextDto = WithDefaults<Inputs_7.IO.DrawingTextDto, "height" | "anchor" | "rotation" | "widthFactor">;
     // (undocumented)
-    type DrawingTextSizeDto = Inputs_6.IO.DrawingTextSizeDto;
+    type DrawingTextSizeDto = Inputs_7.IO.DrawingTextSizeDto;
     // (undocumented)
-    type DxfArcSegmentDto = Inputs_6.IO.DxfArcSegmentDto;
+    type DxfArcSegmentDto = Inputs_7.IO.DxfArcSegmentDto;
     // (undocumented)
-    type DxfCircleSegmentDto = Inputs_6.IO.DxfCircleSegmentDto;
+    type DxfCircleSegmentDto = Inputs_7.IO.DxfCircleSegmentDto;
     // (undocumented)
-    type DxfDrawingDto = Inputs_6.IO.DxfDrawingDto;
+    type DxfDrawingDto = Inputs_7.IO.DxfDrawingDto;
     // (undocumented)
-    type DxfEllipseSegmentDto = WithDefaults<Inputs_6.IO.DxfEllipseSegmentDto, "startParameter" | "endParameter">;
+    type DxfEllipseSegmentDto = WithDefaults<Inputs_7.IO.DxfEllipseSegmentDto, "startParameter" | "endParameter">;
     // (undocumented)
-    type DxfLineSegmentDto = Inputs_6.IO.DxfLineSegmentDto;
+    type DxfLineSegmentDto = Inputs_7.IO.DxfLineSegmentDto;
     // (undocumented)
-    type DxfModelDto = WithDefaults<Inputs_6.IO.DxfModelDto, "colorFormat" | "acadVersion" | "curveTolerance">;
+    type DxfModelDto = WithDefaults<Inputs_7.IO.DxfModelDto, "colorFormat" | "acadVersion" | "curveTolerance">;
     // (undocumented)
-    type DxfPathDto = Inputs_6.IO.DxfPathDto;
+    type DxfPathDto = Inputs_7.IO.DxfPathDto;
     // (undocumented)
-    type DxfPathsPartDto = WithDefaults<Inputs_6.IO.DxfPathsPartDto, "layer" | "color" | "lineType">;
+    type DxfPathsPartDto = WithDefaults<Inputs_7.IO.DxfPathsPartDto, "layer" | "color" | "lineType">;
     // (undocumented)
-    type DxfPolylineSegmentDto = WithDefaults<Inputs_6.IO.DxfPolylineSegmentDto, "closed">;
+    type DxfPolylineSegmentDto = WithDefaults<Inputs_7.IO.DxfPolylineSegmentDto, "closed">;
     // (undocumented)
-    type DxfReadDto = WithDefaults<Inputs_6.IO.DxfReadDto, "includeHiddenLayers">;
+    type DxfReadDto = WithDefaults<Inputs_7.IO.DxfReadDto, "includeHiddenLayers">;
     // (undocumented)
-    type DxfSplineSegmentDto = WithDefaults<Inputs_6.IO.DxfSplineSegmentDto, "degree" | "closed">;
+    type DxfSplineSegmentDto = WithDefaults<Inputs_7.IO.DxfSplineSegmentDto, "degree" | "closed">;
     // (undocumented)
-    type DxfToSvgDto = WithDefaults<Inputs_6.IO.DxfToSvgDto, "includeHiddenLayers" | "tolerance">;
+    type DxfToSvgDto = WithDefaults<Inputs_7.IO.DxfToSvgDto, "includeHiddenLayers" | "tolerance">;
     // (undocumented)
-    type DxfToSvgResultDto = Inputs_6.IO.DxfToSvgResultDto;
+    type DxfToSvgResultDto = Inputs_7.IO.DxfToSvgResultDto;
     // (undocumented)
-    type SvgDrawingDto = Inputs_6.IO.SvgDrawingDto;
+    type SvgDrawingDto = Inputs_7.IO.SvgDrawingDto;
     // (undocumented)
-    type SvgModelDto = WithDefaults<Inputs_6.IO.SvgModelDto, "tolerance">;
+    type SvgModelDto = WithDefaults<Inputs_7.IO.SvgModelDto, "tolerance">;
     // (undocumented)
-    type SvgPathDataDto = WithDefaults<Inputs_6.IO.SvgPathDataDto, "flipY" | "tolerance" | "cubicsOnly">;
+    type SvgPathDataDto = WithDefaults<Inputs_7.IO.SvgPathDataDto, "flipY" | "tolerance" | "cubicsOnly">;
     // (undocumented)
-    type SvgReadDto = WithDefaults<Inputs_6.IO.SvgReadDto, "includeInvisible">;
+    type SvgReadDto = WithDefaults<Inputs_7.IO.SvgReadDto, "includeInvisible">;
     // (undocumented)
-    type SvgToDxfDto = WithDefaults<Inputs_6.IO.SvgToDxfDto, "includeInvisible" | "colorFormat" | "acadVersion" | "curveTolerance">;
+    type SvgToDxfDto = WithDefaults<Inputs_7.IO.SvgToDxfDto, "includeInvisible" | "colorFormat" | "acadVersion" | "curveTolerance">;
     // (undocumented)
-    type SvgToDxfResultDto = Inputs_6.IO.SvgToDxfResultDto;
+    type SvgToDxfResultDto = Inputs_7.IO.SvgToDxfResultDto;
 }
 
 // @public
@@ -4133,7 +4133,7 @@ export interface IsoCurveSource {
 }
 
 // @beta
-export function isShapeReferences(value: unknown): value is Inputs_7.OCCT.TopoDSShapePointer[];
+export function isShapeReferences(value: unknown): value is Inputs_8.OCCT.TopoDSShapePointer[];
 
 // @beta
 export function isShapeWithAppearance(value: unknown): value is ShapeWithAppearance;
@@ -4613,150 +4613,150 @@ namespace JSCAD {
 
 // @public
 namespace JSCAD_2 {
-    // Warning: (ae-forgotten-export) The symbol "Inputs_3" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "Inputs_4" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    type BooleanObjectsDto = Inputs_3.JSCAD.BooleanObjectsDto;
+    type BooleanObjectsDto = Inputs_4.JSCAD.BooleanObjectsDto;
     // (undocumented)
-    type BooleanObjectsFromDto = Inputs_3.JSCAD.BooleanObjectsFromDto;
+    type BooleanObjectsFromDto = Inputs_4.JSCAD.BooleanObjectsFromDto;
     // (undocumented)
-    type BooleanTwoObjectsDto = Inputs_3.JSCAD.BooleanTwoObjectsDto;
+    type BooleanTwoObjectsDto = Inputs_4.JSCAD.BooleanTwoObjectsDto;
     // (undocumented)
-    type CircleDto = WithDefaults<Inputs_3.JSCAD.CircleDto, "center" | "radius" | "segments">;
+    type CircleDto = WithDefaults<Inputs_4.JSCAD.CircleDto, "center" | "radius" | "segments">;
     // (undocumented)
-    type ColorizeDto = WithDefaults<Inputs_3.JSCAD.ColorizeDto, "color">;
+    type ColorizeDto = WithDefaults<Inputs_4.JSCAD.ColorizeDto, "color">;
     // (undocumented)
-    type CubeCentersDto = WithDefaults<Inputs_3.JSCAD.CubeCentersDto, "size">;
+    type CubeCentersDto = WithDefaults<Inputs_4.JSCAD.CubeCentersDto, "size">;
     // (undocumented)
-    type CubeDto = WithDefaults<Inputs_3.JSCAD.CubeDto, "center" | "size">;
+    type CubeDto = WithDefaults<Inputs_4.JSCAD.CubeDto, "center" | "size">;
     // (undocumented)
-    type CuboidCentersDto = WithDefaults<Inputs_3.JSCAD.CuboidCentersDto, "width" | "length" | "height">;
+    type CuboidCentersDto = WithDefaults<Inputs_4.JSCAD.CuboidCentersDto, "width" | "length" | "height">;
     // (undocumented)
-    type CuboidDto = WithDefaults<Inputs_3.JSCAD.CuboidDto, "center" | "width" | "length" | "height">;
+    type CuboidDto = WithDefaults<Inputs_4.JSCAD.CuboidDto, "center" | "width" | "length" | "height">;
     // (undocumented)
-    type CuboidSharedDto = WithDefaults<Inputs_3.JSCAD.CuboidSharedDto, "width" | "length" | "height">;
+    type CuboidSharedDto = WithDefaults<Inputs_4.JSCAD.CuboidSharedDto, "width" | "length" | "height">;
     // (undocumented)
-    type CurveDto = Inputs_3.JSCAD.CurveDto;
+    type CurveDto = Inputs_4.JSCAD.CurveDto;
     // (undocumented)
-    type CylidnerCentersDto = WithDefaults<Inputs_3.JSCAD.CylidnerCentersDto, "height" | "radius" | "segments">;
+    type CylidnerCentersDto = WithDefaults<Inputs_4.JSCAD.CylidnerCentersDto, "height" | "radius" | "segments">;
     // (undocumented)
-    type CylidnerCentersEllipticDto = WithDefaults<Inputs_3.JSCAD.CylidnerCentersEllipticDto, "height" | "startRadius" | "endRadius" | "segments">;
+    type CylidnerCentersEllipticDto = WithDefaults<Inputs_4.JSCAD.CylidnerCentersEllipticDto, "height" | "startRadius" | "endRadius" | "segments">;
     // (undocumented)
-    type CylidnerDto = WithDefaults<Inputs_3.JSCAD.CylidnerDto, "center" | "height" | "radius" | "segments">;
+    type CylidnerDto = WithDefaults<Inputs_4.JSCAD.CylidnerDto, "center" | "height" | "radius" | "segments">;
     // (undocumented)
-    type CylidnerEllipticDto = WithDefaults<Inputs_3.JSCAD.CylidnerEllipticDto, "center" | "height" | "startRadius" | "endRadius" | "segments">;
+    type CylidnerEllipticDto = WithDefaults<Inputs_4.JSCAD.CylidnerEllipticDto, "center" | "height" | "startRadius" | "endRadius" | "segments">;
     // (undocumented)
-    type CylinderSharedDto = WithDefaults<Inputs_3.JSCAD.CylinderSharedDto, "height" | "radius" | "segments">;
+    type CylinderSharedDto = WithDefaults<Inputs_4.JSCAD.CylinderSharedDto, "height" | "radius" | "segments">;
     // (undocumented)
-    type CylinderTextDto = WithDefaults<Inputs_3.JSCAD.CylinderTextDto, "text" | "extrusionHeight" | "extrusionSize" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
+    type CylinderTextDto = WithDefaults<Inputs_4.JSCAD.CylinderTextDto, "text" | "extrusionHeight" | "extrusionSize" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
     // (undocumented)
-    type DownloadGeometryDto = WithDefaults<Inputs_3.JSCAD.DownloadGeometryDto, "fileName">;
+    type DownloadGeometryDto = WithDefaults<Inputs_4.JSCAD.DownloadGeometryDto, "fileName">;
     // (undocumented)
-    type DownloadSolidDto = Inputs_3.JSCAD.DownloadSolidDto;
+    type DownloadSolidDto = Inputs_4.JSCAD.DownloadSolidDto;
     // (undocumented)
-    type DownloadSolidsDto = Inputs_3.JSCAD.DownloadSolidsDto;
+    type DownloadSolidsDto = Inputs_4.JSCAD.DownloadSolidsDto;
     // (undocumented)
-    type DrawPathDto<T> = WithDefaults<Inputs_3.JSCAD.DrawPathDto<T>, "colour" | "opacity" | "width" | "updatable">;
+    type DrawPathDto<T> = WithDefaults<Inputs_4.JSCAD.DrawPathDto<T>, "colour" | "opacity" | "width" | "updatable">;
     // (undocumented)
-    type DrawSolidMeshDto<T> = WithDefaults<Inputs_3.JSCAD.DrawSolidMeshDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawSolidMeshDto<T> = WithDefaults<Inputs_4.JSCAD.DrawSolidMeshDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type DrawSolidMeshesDto<T> = WithDefaults<Inputs_3.JSCAD.DrawSolidMeshesDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawSolidMeshesDto<T> = WithDefaults<Inputs_4.JSCAD.DrawSolidMeshesDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type EllipseDto = WithDefaults<Inputs_3.JSCAD.EllipseDto, "center" | "radius" | "segments">;
+    type EllipseDto = WithDefaults<Inputs_4.JSCAD.EllipseDto, "center" | "radius" | "segments">;
     // (undocumented)
-    type EllipsoidCentersDto = WithDefaults<Inputs_3.JSCAD.EllipsoidCentersDto, "radius" | "segments">;
+    type EllipsoidCentersDto = WithDefaults<Inputs_4.JSCAD.EllipsoidCentersDto, "radius" | "segments">;
     // (undocumented)
-    type EllipsoidDto = WithDefaults<Inputs_3.JSCAD.EllipsoidDto, "center" | "radius" | "segments">;
+    type EllipsoidDto = WithDefaults<Inputs_4.JSCAD.EllipsoidDto, "center" | "radius" | "segments">;
     // (undocumented)
-    type EllipsoidSharedDto = WithDefaults<Inputs_3.JSCAD.EllipsoidSharedDto, "radius" | "segments">;
+    type EllipsoidSharedDto = WithDefaults<Inputs_4.JSCAD.EllipsoidSharedDto, "radius" | "segments">;
     // (undocumented)
-    type ExpandDto = WithDefaults<Inputs_3.JSCAD.ExpandDto, "delta" | "corners" | "segments">;
+    type ExpandDto = WithDefaults<Inputs_4.JSCAD.ExpandDto, "delta" | "corners" | "segments">;
     // (undocumented)
-    type ExpansionDto = WithDefaults<Inputs_3.JSCAD.ExpansionDto, "delta" | "corners" | "segments">;
+    type ExpansionDto = WithDefaults<Inputs_4.JSCAD.ExpansionDto, "delta" | "corners" | "segments">;
     // (undocumented)
-    type ExtrudeLinearDto = WithDefaults<Inputs_3.JSCAD.ExtrudeLinearDto, "height" | "twistAngle" | "twistSteps">;
+    type ExtrudeLinearDto = WithDefaults<Inputs_4.JSCAD.ExtrudeLinearDto, "height" | "twistAngle" | "twistSteps">;
     // (undocumented)
-    type ExtrudeRectangularDto = WithDefaults<Inputs_3.JSCAD.ExtrudeRectangularDto, "height" | "size">;
+    type ExtrudeRectangularDto = WithDefaults<Inputs_4.JSCAD.ExtrudeRectangularDto, "height" | "size">;
     // (undocumented)
-    type ExtrudeRectangularPointsDto = WithDefaults<Inputs_3.JSCAD.ExtrudeRectangularPointsDto, "height" | "size">;
+    type ExtrudeRectangularPointsDto = WithDefaults<Inputs_4.JSCAD.ExtrudeRectangularPointsDto, "height" | "size">;
     // (undocumented)
-    type ExtrudeRectangularSharedDto = WithDefaults<Inputs_3.JSCAD.ExtrudeRectangularSharedDto, "height" | "size">;
+    type ExtrudeRectangularSharedDto = WithDefaults<Inputs_4.JSCAD.ExtrudeRectangularSharedDto, "height" | "size">;
     // (undocumented)
-    type ExtrudeRotateDto = WithDefaults<Inputs_3.JSCAD.ExtrudeRotateDto, "angle" | "startAngle" | "segments">;
+    type ExtrudeRotateDto = WithDefaults<Inputs_4.JSCAD.ExtrudeRotateDto, "angle" | "startAngle" | "segments">;
     // (undocumented)
-    type FromPolygonPoints = Inputs_3.JSCAD.FromPolygonPoints;
+    type FromPolygonPoints = Inputs_4.JSCAD.FromPolygonPoints;
     // (undocumented)
-    type GeodesicSphereCentersDto = WithDefaults<Inputs_3.JSCAD.GeodesicSphereCentersDto, "radius" | "frequency">;
+    type GeodesicSphereCentersDto = WithDefaults<Inputs_4.JSCAD.GeodesicSphereCentersDto, "radius" | "frequency">;
     // (undocumented)
-    type GeodesicSphereDto = WithDefaults<Inputs_3.JSCAD.GeodesicSphereDto, "center" | "radius" | "frequency">;
+    type GeodesicSphereDto = WithDefaults<Inputs_4.JSCAD.GeodesicSphereDto, "center" | "radius" | "frequency">;
     // (undocumented)
-    type GeodesicSphereSharedDto = WithDefaults<Inputs_3.JSCAD.GeodesicSphereSharedDto, "radius" | "frequency">;
+    type GeodesicSphereSharedDto = WithDefaults<Inputs_4.JSCAD.GeodesicSphereSharedDto, "radius" | "frequency">;
     // (undocumented)
-    type HullDto = Inputs_3.JSCAD.HullDto;
+    type HullDto = Inputs_4.JSCAD.HullDto;
     // (undocumented)
-    type MeshDto = Inputs_3.JSCAD.MeshDto;
+    type MeshDto = Inputs_4.JSCAD.MeshDto;
     // (undocumented)
-    type MeshesDto = Inputs_3.JSCAD.MeshesDto;
+    type MeshesDto = Inputs_4.JSCAD.MeshesDto;
     // (undocumented)
-    type MinkowskiSumDto = Inputs_3.JSCAD.MinkowskiSumDto;
+    type MinkowskiSumDto = Inputs_4.JSCAD.MinkowskiSumDto;
     // (undocumented)
-    type PathAppendArcDto = WithDefaults<Inputs_3.JSCAD.PathAppendArcDto, "endPoint" | "xAxisRotation" | "clockwise" | "large" | "segments" | "radiusX" | "radiusY">;
+    type PathAppendArcDto = WithDefaults<Inputs_4.JSCAD.PathAppendArcDto, "endPoint" | "xAxisRotation" | "clockwise" | "large" | "segments" | "radiusX" | "radiusY">;
     // (undocumented)
-    type PathAppendPointsDto = Inputs_3.JSCAD.PathAppendPointsDto;
+    type PathAppendPointsDto = Inputs_4.JSCAD.PathAppendPointsDto;
     // (undocumented)
-    type PathAppendPolylineDto = Inputs_3.JSCAD.PathAppendPolylineDto;
+    type PathAppendPolylineDto = Inputs_4.JSCAD.PathAppendPolylineDto;
     // (undocumented)
-    type PathDto = Inputs_3.JSCAD.PathDto;
+    type PathDto = Inputs_4.JSCAD.PathDto;
     // (undocumented)
-    type PathFromPointsDto = WithDefaults<Inputs_3.JSCAD.PathFromPointsDto, "closed">;
+    type PathFromPointsDto = WithDefaults<Inputs_4.JSCAD.PathFromPointsDto, "closed">;
     // (undocumented)
-    type PathFromPolylineDto = WithDefaults<Inputs_3.JSCAD.PathFromPolylineDto, "closed">;
+    type PathFromPolylineDto = WithDefaults<Inputs_4.JSCAD.PathFromPolylineDto, "closed">;
     // (undocumented)
-    type PathsFromPointsDto = Inputs_3.JSCAD.PathsFromPointsDto;
+    type PathsFromPointsDto = Inputs_4.JSCAD.PathsFromPointsDto;
     // (undocumented)
-    type PointsDto = Inputs_3.JSCAD.PointsDto;
+    type PointsDto = Inputs_4.JSCAD.PointsDto;
     // (undocumented)
-    type PolylineDto = Inputs_3.JSCAD.PolylineDto;
+    type PolylineDto = Inputs_4.JSCAD.PolylineDto;
     // (undocumented)
-    type PolylinePropertiesDto = WithDefaults<Inputs_3.JSCAD.PolylinePropertiesDto, "isClosed">;
+    type PolylinePropertiesDto = WithDefaults<Inputs_4.JSCAD.PolylinePropertiesDto, "isClosed">;
     // (undocumented)
-    type RectangleDto = WithDefaults<Inputs_3.JSCAD.RectangleDto, "center" | "width" | "length">;
+    type RectangleDto = WithDefaults<Inputs_4.JSCAD.RectangleDto, "center" | "width" | "length">;
     // (undocumented)
-    type RoundedCuboidCentersDto = WithDefaults<Inputs_3.JSCAD.RoundedCuboidCentersDto, "roundRadius" | "width" | "length" | "height" | "segments">;
+    type RoundedCuboidCentersDto = WithDefaults<Inputs_4.JSCAD.RoundedCuboidCentersDto, "roundRadius" | "width" | "length" | "height" | "segments">;
     // (undocumented)
-    type RoundedCuboidDto = WithDefaults<Inputs_3.JSCAD.RoundedCuboidDto, "center" | "roundRadius" | "width" | "length" | "height" | "segments">;
+    type RoundedCuboidDto = WithDefaults<Inputs_4.JSCAD.RoundedCuboidDto, "center" | "roundRadius" | "width" | "length" | "height" | "segments">;
     // (undocumented)
-    type RoundedCuboidSharedDto = WithDefaults<Inputs_3.JSCAD.RoundedCuboidSharedDto, "roundRadius" | "width" | "length" | "height" | "segments">;
+    type RoundedCuboidSharedDto = WithDefaults<Inputs_4.JSCAD.RoundedCuboidSharedDto, "roundRadius" | "width" | "length" | "height" | "segments">;
     // (undocumented)
-    type RoundedCylidnerCentersDto = WithDefaults<Inputs_3.JSCAD.RoundedCylidnerCentersDto, "roundRadius" | "height" | "radius" | "segments">;
+    type RoundedCylidnerCentersDto = WithDefaults<Inputs_4.JSCAD.RoundedCylidnerCentersDto, "roundRadius" | "height" | "radius" | "segments">;
     // (undocumented)
-    type RoundedCylidnerDto = WithDefaults<Inputs_3.JSCAD.RoundedCylidnerDto, "center" | "roundRadius" | "height" | "radius" | "segments">;
+    type RoundedCylidnerDto = WithDefaults<Inputs_4.JSCAD.RoundedCylidnerDto, "center" | "roundRadius" | "height" | "radius" | "segments">;
     // (undocumented)
-    type RoundedCylinderSharedDto = WithDefaults<Inputs_3.JSCAD.RoundedCylinderSharedDto, "roundRadius" | "height" | "radius" | "segments">;
+    type RoundedCylinderSharedDto = WithDefaults<Inputs_4.JSCAD.RoundedCylinderSharedDto, "roundRadius" | "height" | "radius" | "segments">;
     // (undocumented)
-    type RoundedRectangleDto = WithDefaults<Inputs_3.JSCAD.RoundedRectangleDto, "center" | "roundRadius" | "segments" | "width" | "length">;
+    type RoundedRectangleDto = WithDefaults<Inputs_4.JSCAD.RoundedRectangleDto, "center" | "roundRadius" | "segments" | "width" | "length">;
     // (undocumented)
-    type SolidDto = Inputs_3.JSCAD.SolidDto;
+    type SolidDto = Inputs_4.JSCAD.SolidDto;
     // (undocumented)
-    type SphereCentersDto = WithDefaults<Inputs_3.JSCAD.SphereCentersDto, "radius" | "segments">;
+    type SphereCentersDto = WithDefaults<Inputs_4.JSCAD.SphereCentersDto, "radius" | "segments">;
     // (undocumented)
-    type SphereDto = WithDefaults<Inputs_3.JSCAD.SphereDto, "center" | "radius" | "segments">;
+    type SphereDto = WithDefaults<Inputs_4.JSCAD.SphereDto, "center" | "radius" | "segments">;
     // (undocumented)
-    type SphereSharedDto = WithDefaults<Inputs_3.JSCAD.SphereSharedDto, "radius" | "segments">;
+    type SphereSharedDto = WithDefaults<Inputs_4.JSCAD.SphereSharedDto, "radius" | "segments">;
     // (undocumented)
-    type SphereTextDto = WithDefaults<Inputs_3.JSCAD.SphereTextDto, "text" | "radius" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
+    type SphereTextDto = WithDefaults<Inputs_4.JSCAD.SphereTextDto, "text" | "radius" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
     // (undocumented)
-    type SquareDto = WithDefaults<Inputs_3.JSCAD.SquareDto, "center" | "size">;
+    type SquareDto = WithDefaults<Inputs_4.JSCAD.SquareDto, "center" | "size">;
     // (undocumented)
-    type StarDto = WithDefaults<Inputs_3.JSCAD.StarDto, "center" | "vertices" | "density" | "outerRadius" | "innerRadius" | "startAngle">;
+    type StarDto = WithDefaults<Inputs_4.JSCAD.StarDto, "center" | "vertices" | "density" | "outerRadius" | "innerRadius" | "startAngle">;
     // (undocumented)
-    type TextDto = WithDefaults<Inputs_3.JSCAD.TextDto, "text" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
+    type TextDto = WithDefaults<Inputs_4.JSCAD.TextDto, "text" | "segments" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset">;
     // (undocumented)
-    type TorusDto = WithDefaults<Inputs_3.JSCAD.TorusDto, "center" | "innerRadius" | "outerRadius" | "innerSegments" | "outerSegments" | "innerRotation" | "outerRotation" | "startAngle">;
+    type TorusDto = WithDefaults<Inputs_4.JSCAD.TorusDto, "center" | "innerRadius" | "outerRadius" | "innerSegments" | "outerSegments" | "innerRotation" | "outerRotation" | "startAngle">;
     // (undocumented)
-    type TransformSolidDto = Inputs_3.JSCAD.TransformSolidDto;
+    type TransformSolidDto = Inputs_4.JSCAD.TransformSolidDto;
     // (undocumented)
-    type TransformSolidsDto = Inputs_3.JSCAD.TransformSolidsDto;
+    type TransformSolidsDto = Inputs_4.JSCAD.TransformSolidsDto;
 }
 
 // @public
@@ -4819,42 +4819,42 @@ namespace JSON_2 {
 // @public
 namespace JSON_3 {
     // (undocumented)
-    type GetJsonFromArrayByFirstPropMatchDto = WithDefaults<Inputs_7.JSON.GetJsonFromArrayByFirstPropMatchDto, "property">;
+    type GetJsonFromArrayByFirstPropMatchDto = WithDefaults<Inputs_8.JSON.GetJsonFromArrayByFirstPropMatchDto, "property">;
     // (undocumented)
-    type GetValueOnPropDto = WithDefaults<Inputs_7.JSON.GetValueOnPropDto, "property">;
+    type GetValueOnPropDto = WithDefaults<Inputs_8.JSON.GetValueOnPropDto, "property">;
     // (undocumented)
-    type JsonDto = Inputs_7.JSON.JsonDto;
+    type JsonDto = Inputs_8.JSON.JsonDto;
     // (undocumented)
-    type ParseDto = WithDefaults<Inputs_7.JSON.ParseDto, "text">;
+    type ParseDto = WithDefaults<Inputs_8.JSON.ParseDto, "text">;
     // (undocumented)
-    type PathsDto = Inputs_7.JSON.PathsDto;
+    type PathsDto = Inputs_8.JSON.PathsDto;
     // (undocumented)
-    type QueryDto = Inputs_7.JSON.QueryDto;
+    type QueryDto = Inputs_8.JSON.QueryDto;
     // (undocumented)
-    type SetValueDto = WithDefaults<Inputs_7.JSON.SetValueDto, "path" | "prop">;
+    type SetValueDto = WithDefaults<Inputs_8.JSON.SetValueDto, "path" | "prop">;
     // (undocumented)
-    type SetValueOnPropDto = WithDefaults<Inputs_7.JSON.SetValueOnPropDto, "property">;
+    type SetValueOnPropDto = WithDefaults<Inputs_8.JSON.SetValueOnPropDto, "property">;
     // (undocumented)
-    type SetValuesOnPathsDto = Inputs_7.JSON.SetValuesOnPathsDto;
+    type SetValuesOnPathsDto = Inputs_8.JSON.SetValuesOnPathsDto;
     // (undocumented)
-    type StringifyDto = Inputs_7.JSON.StringifyDto;
+    type StringifyDto = Inputs_8.JSON.StringifyDto;
 }
 
 // @public
 export class JSONBitByBit {
     constructor(context: ContextBase);
     createEmpty(): any;
-    getJsonFromArrayByFirstPropMatch(inputs: Inputs_7.JSON.GetJsonFromArrayByFirstPropMatchDto): any;
-    getValueOnProp(inputs: Inputs_7.JSON.GetValueOnPropDto): any;
-    parse(inputs: Inputs_7.JSON.ParseDto): any;
-    paths(inputs: Inputs_7.JSON.PathsDto): any;
-    previewAndSaveJson(inputs: Inputs_7.JSON.JsonDto): void;
-    previewJson(inputs: Inputs_7.JSON.JsonDto): void;
-    query(inputs: Inputs_7.JSON.QueryDto): any;
-    setValue(inputs: Inputs_7.JSON.SetValueDto): any;
-    setValueOnProp(inputs: Inputs_7.JSON.SetValueOnPropDto): any;
-    setValuesOnPaths(inputs: Inputs_7.JSON.SetValuesOnPathsDto): any;
-    stringify(inputs: Inputs_7.JSON.StringifyDto): string;
+    getJsonFromArrayByFirstPropMatch(inputs: Inputs_8.JSON.GetJsonFromArrayByFirstPropMatchDto): any;
+    getValueOnProp(inputs: Inputs_8.JSON.GetValueOnPropDto): any;
+    parse(inputs: Inputs_8.JSON.ParseDto): any;
+    paths(inputs: Inputs_8.JSON.PathsDto): any;
+    previewAndSaveJson(inputs: Inputs_8.JSON.JsonDto): void;
+    previewJson(inputs: Inputs_8.JSON.JsonDto): void;
+    query(inputs: Inputs_8.JSON.QueryDto): any;
+    setValue(inputs: Inputs_8.JSON.SetValueDto): any;
+    setValueOnProp(inputs: Inputs_8.JSON.SetValueOnPropDto): any;
+    setValuesOnPaths(inputs: Inputs_8.JSON.SetValuesOnPathsDto): any;
+    stringify(inputs: Inputs_8.JSON.StringifyDto): string;
 }
 
 // @public
@@ -4971,37 +4971,37 @@ namespace Line {
 // @public
 namespace Line_2 {
     // (undocumented)
-    type DrawLineDto<T> = WithDefaults<Inputs_6.Line.DrawLineDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawLineDto<T> = WithDefaults<Inputs_7.Line.DrawLineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type DrawLinesDto<T> = WithDefaults<Inputs_6.Line.DrawLinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawLinesDto<T> = WithDefaults<Inputs_7.Line.DrawLinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type LineDto = Inputs_6.Line.LineDto;
+    type LineDto = Inputs_7.Line.LineDto;
     // (undocumented)
-    type LineLineIntersectionDto = WithDefaults<Inputs_6.Line.LineLineIntersectionDto, "checkSegmentsOnly" | "tolerance">;
+    type LineLineIntersectionDto = WithDefaults<Inputs_7.Line.LineLineIntersectionDto, "checkSegmentsOnly" | "tolerance">;
     // (undocumented)
-    type LinePointDistanceDto = Inputs_6.Line.LinePointDistanceDto;
+    type LinePointDistanceDto = Inputs_7.Line.LinePointDistanceDto;
     // (undocumented)
-    type LinePointsDto = Inputs_6.Line.LinePointsDto;
+    type LinePointsDto = Inputs_7.Line.LinePointsDto;
     // (undocumented)
-    type LinesDto = Inputs_6.Line.LinesDto;
+    type LinesDto = Inputs_7.Line.LinesDto;
     // (undocumented)
-    type LineStartEndPointsDto = Inputs_6.Line.LineStartEndPointsDto;
+    type LineStartEndPointsDto = Inputs_7.Line.LineStartEndPointsDto;
     // (undocumented)
-    type PointOnLineDto = WithDefaults<Inputs_6.Line.PointOnLineDto, "param">;
+    type PointOnLineDto = WithDefaults<Inputs_7.Line.PointOnLineDto, "param">;
     // (undocumented)
-    type PointsLinesDto = Inputs_6.Line.PointsLinesDto;
+    type PointsLinesDto = Inputs_7.Line.PointsLinesDto;
     // (undocumented)
-    type SegmentDto = Inputs_6.Line.SegmentDto;
+    type SegmentDto = Inputs_7.Line.SegmentDto;
     // (undocumented)
-    type SegmentsDto = Inputs_6.Line.SegmentsDto;
+    type SegmentsDto = Inputs_7.Line.SegmentsDto;
     // (undocumented)
-    type TransformLineDto = Inputs_6.Line.TransformLineDto;
+    type TransformLineDto = Inputs_7.Line.TransformLineDto;
     // (undocumented)
-    type TransformLinesDto = Inputs_6.Line.TransformLinesDto;
+    type TransformLinesDto = Inputs_7.Line.TransformLinesDto;
     // (undocumented)
-    type TransformsLinesDto = Inputs_6.Line.TransformsLinesDto;
+    type TransformsLinesDto = Inputs_7.Line.TransformsLinesDto;
     // (undocumented)
-    type TwoLinesDto = Inputs_6.Line.TwoLinesDto;
+    type TwoLinesDto = Inputs_7.Line.TwoLinesDto;
 }
 
 // @public
@@ -5175,59 +5175,59 @@ namespace Lists {
 // @public
 namespace Lists_2 {
     // (undocumented)
-    type AddItemAtIndexDto<T> = WithDefaults<Inputs_6.Lists.AddItemAtIndexDto<T>, "index" | "clone">;
+    type AddItemAtIndexDto<T> = WithDefaults<Inputs_7.Lists.AddItemAtIndexDto<T>, "index" | "clone">;
     // (undocumented)
-    type AddItemAtIndexesDto<T> = WithDefaults<Inputs_6.Lists.AddItemAtIndexesDto<T>, "indexes" | "clone">;
+    type AddItemAtIndexesDto<T> = WithDefaults<Inputs_7.Lists.AddItemAtIndexesDto<T>, "indexes" | "clone">;
     // (undocumented)
-    type AddItemDto<T> = WithDefaults<Inputs_6.Lists.AddItemDto<T>, "clone">;
+    type AddItemDto<T> = WithDefaults<Inputs_7.Lists.AddItemDto<T>, "clone">;
     // (undocumented)
-    type AddItemFirstLastDto<T> = WithDefaults<Inputs_6.Lists.AddItemFirstLastDto<T>, "position" | "clone">;
+    type AddItemFirstLastDto<T> = WithDefaults<Inputs_7.Lists.AddItemFirstLastDto<T>, "position" | "clone">;
     // (undocumented)
-    type AddItemsAtIndexesDto<T> = WithDefaults<Inputs_6.Lists.AddItemsAtIndexesDto<T>, "indexes" | "clone">;
+    type AddItemsAtIndexesDto<T> = WithDefaults<Inputs_7.Lists.AddItemsAtIndexesDto<T>, "indexes" | "clone">;
     // (undocumented)
-    type ConcatenateDto<T> = WithDefaults<Inputs_6.Lists.ConcatenateDto<T>, "clone">;
+    type ConcatenateDto<T> = WithDefaults<Inputs_7.Lists.ConcatenateDto<T>, "clone">;
     // (undocumented)
-    type GetByPatternDto<T> = WithDefaults<Inputs_6.Lists.GetByPatternDto<T>, "pattern">;
+    type GetByPatternDto<T> = WithDefaults<Inputs_7.Lists.GetByPatternDto<T>, "pattern">;
     // (undocumented)
-    type GetLongestListLength<T> = Inputs_6.Lists.GetLongestListLength<T>;
+    type GetLongestListLength<T> = Inputs_7.Lists.GetLongestListLength<T>;
     // (undocumented)
-    type GetNthItemDto<T> = WithDefaults<Inputs_6.Lists.GetNthItemDto<T>, "nth" | "offset" | "clone">;
+    type GetNthItemDto<T> = WithDefaults<Inputs_7.Lists.GetNthItemDto<T>, "nth" | "offset" | "clone">;
     // (undocumented)
-    type GroupListDto<T> = WithDefaults<Inputs_6.Lists.GroupListDto<T>, "nrElements" | "keepRemainder">;
+    type GroupListDto<T> = WithDefaults<Inputs_7.Lists.GroupListDto<T>, "nrElements" | "keepRemainder">;
     // (undocumented)
-    type IncludesDto<T> = Inputs_6.Lists.IncludesDto<T>;
+    type IncludesDto<T> = Inputs_7.Lists.IncludesDto<T>;
     // (undocumented)
-    type InterleaveDto<T> = WithDefaults<Inputs_6.Lists.InterleaveDto<T>, "clone">;
+    type InterleaveDto<T> = WithDefaults<Inputs_7.Lists.InterleaveDto<T>, "clone">;
     // (undocumented)
-    type ListCloneDto<T> = WithDefaults<Inputs_6.Lists.ListCloneDto<T>, "clone">;
+    type ListCloneDto<T> = WithDefaults<Inputs_7.Lists.ListCloneDto<T>, "clone">;
     // (undocumented)
-    type ListDto<T> = Inputs_6.Lists.ListDto<T>;
+    type ListDto<T> = Inputs_7.Lists.ListDto<T>;
     // (undocumented)
-    type ListItemDto<T> = WithDefaults<Inputs_6.Lists.ListItemDto<T>, "index" | "clone">;
+    type ListItemDto<T> = WithDefaults<Inputs_7.Lists.ListItemDto<T>, "index" | "clone">;
     // (undocumented)
-    type MergeElementsOfLists<T> = WithDefaults<Inputs_6.Lists.MergeElementsOfLists<T>, "level">;
+    type MergeElementsOfLists<T> = WithDefaults<Inputs_7.Lists.MergeElementsOfLists<T>, "level">;
     // (undocumented)
-    type MultiplyItemDto<T> = WithDefaults<Inputs_6.Lists.MultiplyItemDto<T>, "times">;
+    type MultiplyItemDto<T> = WithDefaults<Inputs_7.Lists.MultiplyItemDto<T>, "times">;
     // (undocumented)
-    type RandomThresholdDto<T> = WithDefaults<Inputs_6.Lists.RandomThresholdDto<T>, "threshold" | "clone">;
+    type RandomThresholdDto<T> = WithDefaults<Inputs_7.Lists.RandomThresholdDto<T>, "threshold" | "clone">;
     // (undocumented)
-    type RemoveDuplicatesDto<T> = WithDefaults<Inputs_6.Lists.RemoveDuplicatesDto<T>, "clone">;
+    type RemoveDuplicatesDto<T> = WithDefaults<Inputs_7.Lists.RemoveDuplicatesDto<T>, "clone">;
     // (undocumented)
-    type RemoveDuplicatesToleranceDto<T> = WithDefaults<Inputs_6.Lists.RemoveDuplicatesToleranceDto<T>, "tolerance" | "clone">;
+    type RemoveDuplicatesToleranceDto<T> = WithDefaults<Inputs_7.Lists.RemoveDuplicatesToleranceDto<T>, "tolerance" | "clone">;
     // (undocumented)
-    type RemoveItemAtIndexDto<T> = WithDefaults<Inputs_6.Lists.RemoveItemAtIndexDto<T>, "index" | "clone">;
+    type RemoveItemAtIndexDto<T> = WithDefaults<Inputs_7.Lists.RemoveItemAtIndexDto<T>, "index" | "clone">;
     // (undocumented)
-    type RemoveItemsAtIndexesDto<T> = WithDefaults<Inputs_6.Lists.RemoveItemsAtIndexesDto<T>, "clone">;
+    type RemoveItemsAtIndexesDto<T> = WithDefaults<Inputs_7.Lists.RemoveItemsAtIndexesDto<T>, "clone">;
     // (undocumented)
-    type RemoveNthItemDto<T> = WithDefaults<Inputs_6.Lists.RemoveNthItemDto<T>, "nth" | "offset" | "clone">;
+    type RemoveNthItemDto<T> = WithDefaults<Inputs_7.Lists.RemoveNthItemDto<T>, "nth" | "offset" | "clone">;
     // (undocumented)
-    type RepeatInPatternDto<T> = WithDefaults<Inputs_6.Lists.RepeatInPatternDto<T>, "clone" | "lengthLimit">;
+    type RepeatInPatternDto<T> = WithDefaults<Inputs_7.Lists.RepeatInPatternDto<T>, "clone" | "lengthLimit">;
     // (undocumented)
-    type SortDto<T> = WithDefaults<Inputs_6.Lists.SortDto<T>, "clone" | "orderAsc">;
+    type SortDto<T> = WithDefaults<Inputs_7.Lists.SortDto<T>, "clone" | "orderAsc">;
     // (undocumented)
-    type SortJsonDto<T> = WithDefaults<Inputs_6.Lists.SortJsonDto<T>, "clone" | "orderAsc" | "property">;
+    type SortJsonDto<T> = WithDefaults<Inputs_7.Lists.SortJsonDto<T>, "clone" | "orderAsc" | "property">;
     // (undocumented)
-    type SubListDto<T> = WithDefaults<Inputs_6.Lists.SubListDto<T>, "indexStart" | "indexEnd" | "clone">;
+    type SubListDto<T> = WithDefaults<Inputs_7.Lists.SubListDto<T>, "indexStart" | "indexEnd" | "clone">;
 }
 
 // @beta
@@ -5306,23 +5306,23 @@ namespace Logic {
 // @public
 namespace Logic_2 {
     // (undocumented)
-    type BooleanDto = WithDefaults<Inputs_6.Logic.BooleanDto, "boolean">;
+    type BooleanDto = WithDefaults<Inputs_7.Logic.BooleanDto, "boolean">;
     // (undocumented)
-    type BooleanListDto = Inputs_6.Logic.BooleanListDto;
+    type BooleanListDto = Inputs_7.Logic.BooleanListDto;
     // (undocumented)
-    type ComparisonDto<T> = WithDefaults<Inputs_6.Logic.ComparisonDto<T>, "operator">;
+    type ComparisonDto<T> = WithDefaults<Inputs_7.Logic.ComparisonDto<T>, "operator">;
     // (undocumented)
-    type RandomBooleansDto = WithDefaults<Inputs_6.Logic.RandomBooleansDto, "length" | "trueThreshold">;
+    type RandomBooleansDto = WithDefaults<Inputs_7.Logic.RandomBooleansDto, "length" | "trueThreshold">;
     // (undocumented)
-    type ThresholdBooleanListDto = WithDefaults<Inputs_6.Logic.ThresholdBooleanListDto, "threshold" | "inverse">;
+    type ThresholdBooleanListDto = WithDefaults<Inputs_7.Logic.ThresholdBooleanListDto, "threshold" | "inverse">;
     // (undocumented)
-    type ThresholdGapsBooleanListDto = WithDefaults<Inputs_6.Logic.ThresholdGapsBooleanListDto, "inverse">;
+    type ThresholdGapsBooleanListDto = WithDefaults<Inputs_7.Logic.ThresholdGapsBooleanListDto, "inverse">;
     // (undocumented)
-    type TwoThresholdRandomGradientDto = WithDefaults<Inputs_6.Logic.TwoThresholdRandomGradientDto, "thresholdTotalTrue" | "thresholdTotalFalse" | "nrLevels">;
+    type TwoThresholdRandomGradientDto = WithDefaults<Inputs_7.Logic.TwoThresholdRandomGradientDto, "thresholdTotalTrue" | "thresholdTotalFalse" | "nrLevels">;
     // (undocumented)
-    type TwoValueGateDto<T, U> = Inputs_6.Logic.TwoValueGateDto<T, U>;
+    type TwoValueGateDto<T, U> = Inputs_7.Logic.TwoValueGateDto<T, U>;
     // (undocumented)
-    type ValueGateDto<T> = WithDefaults<Inputs_6.Logic.ValueGateDto<T>, "boolean">;
+    type ValueGateDto<T> = WithDefaults<Inputs_7.Logic.ValueGateDto<T>, "boolean">;
 }
 
 // @public
@@ -5343,10 +5343,10 @@ export enum LogLevel {
 export class Look {
     // Warning: (ae-forgotten-export) The symbol "MathBitByBit" needs to be exported by the entry point index.d.ts
     constructor(math: MathBitByBit, vector: Vector_3);
-    applyToShape(inputs: Inputs_7.Draw.Look.ApplyToShapeDto<Inputs_7.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
-    forPart(inputs: Inputs_7.Draw.Look.PartLookDto): Inputs_7.Draw.Look.PartLookDto;
-    materialPreset(inputs: Inputs_7.Draw.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
-    materialPresetInfo(inputs: Inputs_7.Draw.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
+    applyToShape(inputs: Inputs_8.Draw.Look.ApplyToShapeDto<Inputs_8.OCCT.TopoDSShapePointer>): ShapeWithAppearance;
+    forPart(inputs: Inputs_8.Draw.Look.PartLookDto): Inputs_8.Draw.Look.PartLookDto;
+    materialPreset(inputs: Inputs_8.Draw.Look.MaterialPresetDto): Models_2.OCCT.DesignBuiltAppearance;
+    materialPresetInfo(inputs: Inputs_8.Draw.Look.MaterialPresetInfoDto): LookMaterialPresetInfo;
 }
 
 // @public
@@ -5432,13 +5432,13 @@ export function lookMaterialKeyOf(look: FaceLook): string;
 // @beta
 export interface LookMaterialPresetInfo {
     // (undocumented)
-    category: `${Inputs_7.Draw.Look.materialCategoryEnum}`;
+    category: `${Inputs_8.Draw.Look.materialCategoryEnum}`;
     // (undocumented)
     name: string;
     // (undocumented)
-    preset: `${Inputs_7.Draw.Look.materialPresetEnum}`;
+    preset: `${Inputs_8.Draw.Look.materialPresetEnum}`;
     // (undocumented)
-    size: Inputs_7.Base.Vector2;
+    size: Inputs_8.Base.Vector2;
     // (undocumented)
     source: string;
     // (undocumented)
@@ -5510,10 +5510,10 @@ export interface LookSpan {
 }
 
 // @beta
-export function lookUnwrapsInputsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Pick<Inputs_7.OCCT.ShapesToMeshesDto<unknown>, "unwraps">;
+export function lookUnwrapsInputsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Pick<Inputs_8.OCCT.ShapesToMeshesDto<unknown>, "unwraps">;
 
 // @beta
-export function lookUnwrapsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Inputs_7.OCCT.UnwrapFacesDto[];
+export function lookUnwrapsOf(appearances: readonly (Models_2.OCCT.DesignBuiltAppearance | undefined)[]): Inputs_8.OCCT.UnwrapFacesDto[];
 
 // @beta
 export function lookUvsOf(looks: readonly MappedFaces[], leftHanded: boolean): Float32Array | undefined;
@@ -6042,170 +6042,170 @@ namespace Manifold {
 
 // @public
 namespace Manifold_2 {
-    // Warning: (ae-forgotten-export) The symbol "Inputs_4" needs to be exported by the entry point index.d.ts
+    // Warning: (ae-forgotten-export) The symbol "Inputs_5" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
-    type BuildRecipeDto = WithDefaults<Inputs_4.Manifold.BuildRecipeDto, "circularSegments" | "upAxis" | "emptyWhenFailed">;
+    type BuildRecipeDto = WithDefaults<Inputs_5.Manifold.BuildRecipeDto, "circularSegments" | "upAxis" | "emptyWhenFailed">;
     // (undocumented)
-    type BuildRecipeMeshesDto = WithDefaults<Inputs_4.Manifold.BuildRecipeMeshesDto, "circularSegments" | "upAxis" | "emptyWhenFailed" | "minSharpAngle">;
+    type BuildRecipeMeshesDto = WithDefaults<Inputs_5.Manifold.BuildRecipeMeshesDto, "circularSegments" | "upAxis" | "emptyWhenFailed" | "minSharpAngle">;
     // (undocumented)
-    type CalculateCurvatureDto<T> = WithDefaults<Inputs_4.Manifold.CalculateCurvatureDto<T>, "gaussianIdx" | "meanIdx">;
+    type CalculateCurvatureDto<T> = WithDefaults<Inputs_5.Manifold.CalculateCurvatureDto<T>, "gaussianIdx" | "meanIdx">;
     // (undocumented)
-    type CalculateNormalsDto<T> = WithDefaults<Inputs_4.Manifold.CalculateNormalsDto<T>, "normalIdx" | "minSharpAngle">;
+    type CalculateNormalsDto<T> = WithDefaults<Inputs_5.Manifold.CalculateNormalsDto<T>, "normalIdx" | "minSharpAngle">;
     // (undocumented)
-    type CircleDto = WithDefaults<Inputs_4.Manifold.CircleDto, "radius" | "circularSegments">;
+    type CircleDto = WithDefaults<Inputs_5.Manifold.CircleDto, "radius" | "circularSegments">;
     // (undocumented)
-    type ComposeDto<T> = Inputs_4.Manifold.ComposeDto<T>;
+    type ComposeDto<T> = Inputs_5.Manifold.ComposeDto<T>;
     // (undocumented)
-    type CountDto = Inputs_4.Manifold.CountDto;
+    type CountDto = Inputs_5.Manifold.CountDto;
     // (undocumented)
-    type CreateContourSectionDto = WithDefaults<Inputs_4.Manifold.CreateContourSectionDto, "fillRule">;
+    type CreateContourSectionDto = WithDefaults<Inputs_5.Manifold.CreateContourSectionDto, "fillRule">;
     // (undocumented)
-    type CreateFromMeshDto = Inputs_4.Manifold.CreateFromMeshDto;
+    type CreateFromMeshDto = Inputs_5.Manifold.CreateFromMeshDto;
     // (undocumented)
-    type CrossSectionDto<T> = Inputs_4.Manifold.CrossSectionDto<T>;
+    type CrossSectionDto<T> = Inputs_5.Manifold.CrossSectionDto<T>;
     // (undocumented)
-    type CrossSectionFromPolygonPointsDto = WithDefaults<Inputs_4.Manifold.CrossSectionFromPolygonPointsDto, "fillRule" | "removeDuplicates" | "tolerance">;
+    type CrossSectionFromPolygonPointsDto = WithDefaults<Inputs_5.Manifold.CrossSectionFromPolygonPointsDto, "fillRule" | "removeDuplicates" | "tolerance">;
     // (undocumented)
-    type CrossSectionFromPolygonsPointsDto = WithDefaults<Inputs_4.Manifold.CrossSectionFromPolygonsPointsDto, "fillRule" | "removeDuplicates" | "tolerance">;
+    type CrossSectionFromPolygonsPointsDto = WithDefaults<Inputs_5.Manifold.CrossSectionFromPolygonsPointsDto, "fillRule" | "removeDuplicates" | "tolerance">;
     // (undocumented)
-    type CrossSectionsDto<T> = Inputs_4.Manifold.CrossSectionsDto<T>;
+    type CrossSectionsDto<T> = Inputs_5.Manifold.CrossSectionsDto<T>;
     // (undocumented)
-    type CrossSectionWarpDto<T> = Inputs_4.Manifold.CrossSectionWarpDto<T>;
+    type CrossSectionWarpDto<T> = Inputs_5.Manifold.CrossSectionWarpDto<T>;
     // (undocumented)
-    type CubeDto = WithDefaults<Inputs_4.Manifold.CubeDto, "center" | "size">;
+    type CubeDto = WithDefaults<Inputs_5.Manifold.CubeDto, "center" | "size">;
     // (undocumented)
-    type CylinderDto = WithDefaults<Inputs_4.Manifold.CylinderDto, "height" | "radiusLow" | "radiusHigh" | "circularSegments" | "center">;
+    type CylinderDto = WithDefaults<Inputs_5.Manifold.CylinderDto, "height" | "radiusLow" | "radiusHigh" | "circularSegments" | "center">;
     // (undocumented)
-    type DecomposedManifoldMeshDto = Inputs_4.Manifold.DecomposedManifoldMeshDto;
+    type DecomposedManifoldMeshDto = Inputs_5.Manifold.DecomposedManifoldMeshDto;
     // (undocumented)
-    type DecomposeManifoldOrCrossSectionDto<T> = Inputs_4.Manifold.DecomposeManifoldOrCrossSectionDto<T>;
+    type DecomposeManifoldOrCrossSectionDto<T> = Inputs_5.Manifold.DecomposeManifoldOrCrossSectionDto<T>;
     // (undocumented)
-    type DecomposeManifoldsOrCrossSectionsDto<T> = Inputs_4.Manifold.DecomposeManifoldsOrCrossSectionsDto<T>;
+    type DecomposeManifoldsOrCrossSectionsDto<T> = Inputs_5.Manifold.DecomposeManifoldsOrCrossSectionsDto<T>;
     // (undocumented)
-    type DrawManifoldOrCrossSectionDto<T, M> = WithDefaults<Inputs_4.Manifold.DrawManifoldOrCrossSectionDto<T, M>, "faceOpacity" | "faceColour" | "crossSectionColour" | "crossSectionWidth" | "crossSectionOpacity" | "computeNormals" | "minSharpAngle" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawManifoldOrCrossSectionDto<T, M> = WithDefaults<Inputs_5.Manifold.DrawManifoldOrCrossSectionDto<T, M>, "faceOpacity" | "faceColour" | "crossSectionColour" | "crossSectionWidth" | "crossSectionOpacity" | "computeNormals" | "minSharpAngle" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type DrawManifoldsOrCrossSectionsDto<T, M> = WithDefaults<Inputs_4.Manifold.DrawManifoldsOrCrossSectionsDto<T, M>, "faceColour" | "faceOpacity" | "crossSectionColour" | "crossSectionWidth" | "crossSectionOpacity" | "computeNormals" | "minSharpAngle" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawManifoldsOrCrossSectionsDto<T, M> = WithDefaults<Inputs_5.Manifold.DrawManifoldsOrCrossSectionsDto<T, M>, "faceColour" | "faceOpacity" | "crossSectionColour" | "crossSectionWidth" | "crossSectionOpacity" | "computeNormals" | "minSharpAngle" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type ExtrudeDto<T> = WithDefaults<Inputs_4.Manifold.ExtrudeDto<T>, "height" | "nDivisions" | "twistDegrees" | "scaleTopX" | "scaleTopY" | "center">;
+    type ExtrudeDto<T> = WithDefaults<Inputs_5.Manifold.ExtrudeDto<T>, "height" | "nDivisions" | "twistDegrees" | "scaleTopX" | "scaleTopY" | "center">;
     // (undocumented)
-    type FromPolygonPointsDto = Inputs_4.Manifold.FromPolygonPointsDto;
+    type FromPolygonPointsDto = Inputs_5.Manifold.FromPolygonPointsDto;
     // (undocumented)
-    type HullPointsDto<T> = Inputs_4.Manifold.HullPointsDto<T>;
+    type HullPointsDto<T> = Inputs_5.Manifold.HullPointsDto<T>;
     // (undocumented)
-    type LoftDto<T> = Inputs_4.Manifold.LoftDto<T>;
+    type LoftDto<T> = Inputs_5.Manifold.LoftDto<T>;
     // (undocumented)
-    type ManifoldDto<T> = Inputs_4.Manifold.ManifoldDto<T>;
+    type ManifoldDto<T> = Inputs_5.Manifold.ManifoldDto<T>;
     // (undocumented)
-    type ManifoldOrCrossSectionDto<T> = Inputs_4.Manifold.ManifoldOrCrossSectionDto<T>;
+    type ManifoldOrCrossSectionDto<T> = Inputs_5.Manifold.ManifoldOrCrossSectionDto<T>;
     // (undocumented)
-    type ManifoldRefineDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldRefineDto<T>, "number">;
+    type ManifoldRefineDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldRefineDto<T>, "number">;
     // (undocumented)
-    type ManifoldRefineLengthDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldRefineLengthDto<T>, "length">;
+    type ManifoldRefineLengthDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldRefineLengthDto<T>, "length">;
     // (undocumented)
-    type ManifoldRefineToleranceDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldRefineToleranceDto<T>, "tolerance">;
+    type ManifoldRefineToleranceDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldRefineToleranceDto<T>, "tolerance">;
     // (undocumented)
-    type ManifoldsDto<T> = Inputs_4.Manifold.ManifoldsDto<T>;
+    type ManifoldsDto<T> = Inputs_5.Manifold.ManifoldsDto<T>;
     // (undocumented)
-    type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
+    type ManifoldSetPropertiesDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldSetPropertiesDto<T>, "numProp">;
     // (undocumented)
-    type ManifoldSetUvsDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
+    type ManifoldSetUvsDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldSetUvsDto<T>, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
-    type ManifoldSimplifyDto<T> = Inputs_4.Manifold.ManifoldSimplifyDto<T>;
+    type ManifoldSimplifyDto<T> = Inputs_5.Manifold.ManifoldSimplifyDto<T>;
     // (undocumented)
-    type ManifoldsMinGapDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldsMinGapDto<T>, "searchLength">;
+    type ManifoldsMinGapDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldsMinGapDto<T>, "searchLength">;
     // (undocumented)
-    type ManifoldSmoothByNormalsDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSmoothByNormalsDto<T>, "normalIdx">;
+    type ManifoldSmoothByNormalsDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldSmoothByNormalsDto<T>, "normalIdx">;
     // (undocumented)
-    type ManifoldSmoothOutDto<T> = WithDefaults<Inputs_4.Manifold.ManifoldSmoothOutDto<T>, "minSharpAngle" | "minSmoothness">;
+    type ManifoldSmoothOutDto<T> = WithDefaults<Inputs_5.Manifold.ManifoldSmoothOutDto<T>, "minSharpAngle" | "minSmoothness">;
     // (undocumented)
-    type ManifoldsOrCrossSectionsDto<T> = Inputs_4.Manifold.ManifoldsOrCrossSectionsDto<T>;
+    type ManifoldsOrCrossSectionsDto<T> = Inputs_5.Manifold.ManifoldsOrCrossSectionsDto<T>;
     // (undocumented)
-    type ManifoldsToMeshesDto<T> = Inputs_4.Manifold.ManifoldsToMeshesDto<T>;
+    type ManifoldsToMeshesDto<T> = Inputs_5.Manifold.ManifoldsToMeshesDto<T>;
     // (undocumented)
-    type ManifoldToMeshDto<T> = Inputs_4.Manifold.ManifoldToMeshDto<T>;
+    type ManifoldToMeshDto<T> = Inputs_5.Manifold.ManifoldToMeshDto<T>;
     // (undocumented)
-    type ManifoldWarpDto<T> = Inputs_4.Manifold.ManifoldWarpDto<T>;
+    type ManifoldWarpDto<T> = Inputs_5.Manifold.ManifoldWarpDto<T>;
     // (undocumented)
-    type MeshDto<T> = Inputs_4.Manifold.MeshDto<T>;
+    type MeshDto<T> = Inputs_5.Manifold.MeshDto<T>;
     // (undocumented)
-    type MeshHalfEdgeIndexDto<T> = WithDefaults<Inputs_4.Manifold.MeshHalfEdgeIndexDto<T>, "halfEdgeIndex">;
+    type MeshHalfEdgeIndexDto<T> = WithDefaults<Inputs_5.Manifold.MeshHalfEdgeIndexDto<T>, "halfEdgeIndex">;
     // (undocumented)
-    type MeshTriangleIndexDto<T> = WithDefaults<Inputs_4.Manifold.MeshTriangleIndexDto<T>, "triangleIndex">;
+    type MeshTriangleIndexDto<T> = WithDefaults<Inputs_5.Manifold.MeshTriangleIndexDto<T>, "triangleIndex">;
     // (undocumented)
-    type MeshTriangleRunIndexDto<T> = WithDefaults<Inputs_4.Manifold.MeshTriangleRunIndexDto<T>, "triangleRunIndex">;
+    type MeshTriangleRunIndexDto<T> = WithDefaults<Inputs_5.Manifold.MeshTriangleRunIndexDto<T>, "triangleRunIndex">;
     // (undocumented)
-    type MeshVertexIndexDto<T> = WithDefaults<Inputs_4.Manifold.MeshVertexIndexDto<T>, "vertexIndex">;
+    type MeshVertexIndexDto<T> = WithDefaults<Inputs_5.Manifold.MeshVertexIndexDto<T>, "vertexIndex">;
     // (undocumented)
-    type MirrorCrossSectionDto<T> = WithDefaults<Inputs_4.Manifold.MirrorCrossSectionDto<T>, "normal">;
+    type MirrorCrossSectionDto<T> = WithDefaults<Inputs_5.Manifold.MirrorCrossSectionDto<T>, "normal">;
     // (undocumented)
-    type MirrorDto<T> = WithDefaults<Inputs_4.Manifold.MirrorDto<T>, "normal">;
+    type MirrorDto<T> = WithDefaults<Inputs_5.Manifold.MirrorDto<T>, "normal">;
     // (undocumented)
-    type OffsetDto<T> = WithDefaults<Inputs_4.Manifold.OffsetDto<T>, "delta" | "joinType" | "miterLimit" | "circularSegments">;
+    type OffsetDto<T> = WithDefaults<Inputs_5.Manifold.OffsetDto<T>, "delta" | "joinType" | "miterLimit" | "circularSegments">;
     // (undocumented)
-    type RayCastDto<T> = WithDefaults<Inputs_4.Manifold.RayCastDto<T>, "origin" | "endpoint">;
+    type RayCastDto<T> = WithDefaults<Inputs_5.Manifold.RayCastDto<T>, "origin" | "endpoint">;
     // (undocumented)
-    type RecipeMeshesDto = Inputs_4.Manifold.RecipeMeshesDto;
+    type RecipeMeshesDto = Inputs_5.Manifold.RecipeMeshesDto;
     // (undocumented)
-    type RecipeMeshPlacementDto = Inputs_4.Manifold.RecipeMeshPlacementDto;
+    type RecipeMeshPlacementDto = Inputs_5.Manifold.RecipeMeshPlacementDto;
     // (undocumented)
-    type RecipeSurfaceMeshesDto = WithDefaults<Inputs_4.Manifold.RecipeSurfaceMeshesDto, "upAxis">;
+    type RecipeSurfaceMeshesDto = WithDefaults<Inputs_5.Manifold.RecipeSurfaceMeshesDto, "upAxis">;
     // (undocumented)
-    type RectangleDto = WithDefaults<Inputs_4.Manifold.RectangleDto, "length" | "height" | "center">;
+    type RectangleDto = WithDefaults<Inputs_5.Manifold.RectangleDto, "length" | "height" | "center">;
     // (undocumented)
-    type RevolveDto<T> = WithDefaults<Inputs_4.Manifold.RevolveDto<T>, "revolveDegrees" | "matchProfile" | "circularSegments">;
+    type RevolveDto<T> = WithDefaults<Inputs_5.Manifold.RevolveDto<T>, "revolveDegrees" | "matchProfile" | "circularSegments">;
     // (undocumented)
-    type RotateCrossSectionDto<T> = WithDefaults<Inputs_4.Manifold.RotateCrossSectionDto<T>, "degrees">;
+    type RotateCrossSectionDto<T> = WithDefaults<Inputs_5.Manifold.RotateCrossSectionDto<T>, "degrees">;
     // (undocumented)
-    type RotateDto<T> = Inputs_4.Manifold.RotateDto<T>;
+    type RotateDto<T> = Inputs_5.Manifold.RotateDto<T>;
     // (undocumented)
-    type RotateXYZDto<T> = WithDefaults<Inputs_4.Manifold.RotateXYZDto<T>, "x" | "y" | "z">;
+    type RotateXYZDto<T> = WithDefaults<Inputs_5.Manifold.RotateXYZDto<T>, "x" | "y" | "z">;
     // (undocumented)
-    type Scale2DCrossSectionDto<T> = WithDefaults<Inputs_4.Manifold.Scale2DCrossSectionDto<T>, "vector">;
+    type Scale2DCrossSectionDto<T> = WithDefaults<Inputs_5.Manifold.Scale2DCrossSectionDto<T>, "vector">;
     // (undocumented)
-    type Scale3DDto<T> = WithDefaults<Inputs_4.Manifold.Scale3DDto<T>, "vector">;
+    type Scale3DDto<T> = WithDefaults<Inputs_5.Manifold.Scale3DDto<T>, "vector">;
     // (undocumented)
-    type ScaleCrossSectionDto<T> = WithDefaults<Inputs_4.Manifold.ScaleCrossSectionDto<T>, "factor">;
+    type ScaleCrossSectionDto<T> = WithDefaults<Inputs_5.Manifold.ScaleCrossSectionDto<T>, "factor">;
     // (undocumented)
-    type ScaleDto<T> = WithDefaults<Inputs_4.Manifold.ScaleDto<T>, "factor">;
+    type ScaleDto<T> = WithDefaults<Inputs_5.Manifold.ScaleDto<T>, "factor">;
     // (undocumented)
-    type SimplifyDto<T> = WithDefaults<Inputs_4.Manifold.SimplifyDto<T>, "epsilon">;
+    type SimplifyDto<T> = WithDefaults<Inputs_5.Manifold.SimplifyDto<T>, "epsilon">;
     // (undocumented)
-    type SliceDto<T> = WithDefaults<Inputs_4.Manifold.SliceDto<T>, "height">;
+    type SliceDto<T> = WithDefaults<Inputs_5.Manifold.SliceDto<T>, "height">;
     // (undocumented)
-    type SphereDto = WithDefaults<Inputs_4.Manifold.SphereDto, "radius" | "circularSegments">;
+    type SphereDto = WithDefaults<Inputs_5.Manifold.SphereDto, "radius" | "circularSegments">;
     // (undocumented)
-    type SplitByPlaneDto<T> = WithDefaults<Inputs_4.Manifold.SplitByPlaneDto<T>, "normal" | "originOffset">;
+    type SplitByPlaneDto<T> = WithDefaults<Inputs_5.Manifold.SplitByPlaneDto<T>, "normal" | "originOffset">;
     // (undocumented)
-    type SplitByPlaneOnOffsetsDto<T> = WithDefaults<Inputs_4.Manifold.SplitByPlaneOnOffsetsDto<T>, "normal" | "originOffsets">;
+    type SplitByPlaneOnOffsetsDto<T> = WithDefaults<Inputs_5.Manifold.SplitByPlaneOnOffsetsDto<T>, "normal" | "originOffsets">;
     // (undocumented)
-    type SplitManifoldsDto<T> = Inputs_4.Manifold.SplitManifoldsDto<T>;
+    type SplitManifoldsDto<T> = Inputs_5.Manifold.SplitManifoldsDto<T>;
     // (undocumented)
-    type SquareDto = WithDefaults<Inputs_4.Manifold.SquareDto, "center" | "size">;
+    type SquareDto = WithDefaults<Inputs_5.Manifold.SquareDto, "center" | "size">;
     // (undocumented)
-    type SweepDto<T> = WithDefaults<Inputs_4.Manifold.SweepDto<T>, "cornerRadius" | "circularSegments">;
+    type SweepDto<T> = WithDefaults<Inputs_5.Manifold.SweepDto<T>, "cornerRadius" | "circularSegments">;
     // (undocumented)
-    type TransformCrossSectionDto<T> = Inputs_4.Manifold.TransformCrossSectionDto<T>;
+    type TransformCrossSectionDto<T> = Inputs_5.Manifold.TransformCrossSectionDto<T>;
     // (undocumented)
-    type TransformDto<T> = Inputs_4.Manifold.TransformDto<T>;
+    type TransformDto<T> = Inputs_5.Manifold.TransformDto<T>;
     // (undocumented)
-    type TransformsDto<T> = Inputs_4.Manifold.TransformsDto<T>;
+    type TransformsDto<T> = Inputs_5.Manifold.TransformsDto<T>;
     // (undocumented)
-    type TranslateByVectorsDto<T> = Inputs_4.Manifold.TranslateByVectorsDto<T>;
+    type TranslateByVectorsDto<T> = Inputs_5.Manifold.TranslateByVectorsDto<T>;
     // (undocumented)
-    type TranslateCrossSectionDto<T> = Inputs_4.Manifold.TranslateCrossSectionDto<T>;
+    type TranslateCrossSectionDto<T> = Inputs_5.Manifold.TranslateCrossSectionDto<T>;
     // (undocumented)
-    type TranslateDto<T> = Inputs_4.Manifold.TranslateDto<T>;
+    type TranslateDto<T> = Inputs_5.Manifold.TranslateDto<T>;
     // (undocumented)
-    type TranslateXYCrossSectionDto<T> = WithDefaults<Inputs_4.Manifold.TranslateXYCrossSectionDto<T>, "x" | "y">;
+    type TranslateXYCrossSectionDto<T> = WithDefaults<Inputs_5.Manifold.TranslateXYCrossSectionDto<T>, "x" | "y">;
     // (undocumented)
-    type TranslateXYZDto<T> = WithDefaults<Inputs_4.Manifold.TranslateXYZDto<T>, "x" | "y" | "z">;
+    type TranslateXYZDto<T> = WithDefaults<Inputs_5.Manifold.TranslateXYZDto<T>, "x" | "y" | "z">;
     // (undocumented)
-    type TrimByPlaneDto<T> = WithDefaults<Inputs_4.Manifold.TrimByPlaneDto<T>, "normal" | "originOffset">;
+    type TrimByPlaneDto<T> = WithDefaults<Inputs_5.Manifold.TrimByPlaneDto<T>, "normal" | "originOffset">;
     // (undocumented)
-    type TwoCrossSectionsDto<T> = Inputs_4.Manifold.TwoCrossSectionsDto<T>;
+    type TwoCrossSectionsDto<T> = Inputs_5.Manifold.TwoCrossSectionsDto<T>;
     // (undocumented)
-    type TwoManifoldsDto<T> = Inputs_4.Manifold.TwoManifoldsDto<T>;
+    type TwoManifoldsDto<T> = Inputs_5.Manifold.TwoManifoldsDto<T>;
 }
 
 // @public
@@ -6629,63 +6629,63 @@ namespace Math_2 {
 // @public
 namespace Math_3 {
     // (undocumented)
-    type ActionOnOneNumberDto = WithDefaults<Inputs_6.Math.ActionOnOneNumberDto, "number" | "operation">;
+    type ActionOnOneNumberDto = WithDefaults<Inputs_7.Math.ActionOnOneNumberDto, "number" | "operation">;
     // (undocumented)
-    type ActionOnTwoNumbersDto = WithDefaults<Inputs_6.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
+    type ActionOnTwoNumbersDto = WithDefaults<Inputs_7.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
     // (undocumented)
-    type BinomialDto = WithDefaults<Inputs_6.Math.BinomialDto, "n" | "k">;
+    type BinomialDto = WithDefaults<Inputs_7.Math.BinomialDto, "n" | "k">;
     // (undocumented)
-    type ClampDto = WithDefaults<Inputs_6.Math.ClampDto, "number" | "min" | "max">;
+    type ClampDto = WithDefaults<Inputs_7.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
-    type ClosestValuesDto = WithDefaults<Inputs_6.Math.ClosestValuesDto, "passes" | "tolerance">;
+    type ClosestValuesDto = WithDefaults<Inputs_7.Math.ClosestValuesDto, "passes" | "tolerance">;
     // (undocumented)
-    type ConvertLengthDto = WithDefaults<Inputs_6.Math.ConvertLengthDto, "value" | "from" | "to">;
+    type ConvertLengthDto = WithDefaults<Inputs_7.Math.ConvertLengthDto, "value" | "from" | "to">;
     // (undocumented)
-    type EaseDto = WithDefaults<Inputs_6.Math.EaseDto, "x" | "min" | "max" | "ease">;
+    type EaseDto = WithDefaults<Inputs_7.Math.EaseDto, "x" | "min" | "max" | "ease">;
     // (undocumented)
-    type EvalArithmeticDto = WithDefaults<Inputs_6.Math.EvalArithmeticDto, "expression">;
+    type EvalArithmeticDto = WithDefaults<Inputs_7.Math.EvalArithmeticDto, "expression">;
     // (undocumented)
-    type FractionTextDto = WithDefaults<Inputs_6.Math.FractionTextDto, "number" | "denominator">;
+    type FractionTextDto = WithDefaults<Inputs_7.Math.FractionTextDto, "number" | "denominator">;
     // (undocumented)
-    type HaltonNumbersDto = WithDefaults<Inputs_6.Math.HaltonNumbersDto, "count" | "base" | "skip">;
+    type HaltonNumbersDto = WithDefaults<Inputs_7.Math.HaltonNumbersDto, "count" | "base" | "skip">;
     // (undocumented)
-    type InverseLerpDto = WithDefaults<Inputs_6.Math.InverseLerpDto, "start" | "end" | "value">;
+    type InverseLerpDto = WithDefaults<Inputs_7.Math.InverseLerpDto, "start" | "end" | "value">;
     // (undocumented)
-    type LerpDto = WithDefaults<Inputs_6.Math.LerpDto, "start" | "end" | "t">;
+    type LerpDto = WithDefaults<Inputs_7.Math.LerpDto, "start" | "end" | "t">;
     // (undocumented)
-    type ModulusDto = WithDefaults<Inputs_6.Math.ModulusDto, "number" | "modulus">;
+    type ModulusDto = WithDefaults<Inputs_7.Math.ModulusDto, "number" | "modulus">;
     // (undocumented)
-    type MoveTowardsDto = WithDefaults<Inputs_6.Math.MoveTowardsDto, "current" | "target" | "maxDelta">;
+    type MoveTowardsDto = WithDefaults<Inputs_7.Math.MoveTowardsDto, "current" | "target" | "maxDelta">;
     // (undocumented)
-    type NiceStepDto = WithDefaults<Inputs_6.Math.NiceStepDto, "number" | "direction">;
+    type NiceStepDto = WithDefaults<Inputs_7.Math.NiceStepDto, "number" | "direction">;
     // (undocumented)
-    type NumberDto = WithDefaults<Inputs_6.Math.NumberDto, "number">;
+    type NumberDto = WithDefaults<Inputs_7.Math.NumberDto, "number">;
     // (undocumented)
-    type PingPongDto = WithDefaults<Inputs_6.Math.PingPongDto, "t" | "length">;
+    type PingPongDto = WithDefaults<Inputs_7.Math.PingPongDto, "t" | "length">;
     // (undocumented)
-    type RandomNumberDto = WithDefaults<Inputs_6.Math.RandomNumberDto, "low" | "high">;
+    type RandomNumberDto = WithDefaults<Inputs_7.Math.RandomNumberDto, "low" | "high">;
     // (undocumented)
-    type RandomNumbersDto = WithDefaults<Inputs_6.Math.RandomNumbersDto, "low" | "high" | "count">;
+    type RandomNumbersDto = WithDefaults<Inputs_7.Math.RandomNumbersDto, "low" | "high" | "count">;
     // (undocumented)
-    type RemapNumberDto = WithDefaults<Inputs_6.Math.RemapNumberDto, "number" | "fromLow" | "fromHigh" | "toLow" | "toHigh">;
+    type RemapNumberDto = WithDefaults<Inputs_7.Math.RemapNumberDto, "number" | "fromLow" | "fromHigh" | "toLow" | "toHigh">;
     // (undocumented)
-    type RoundToDecimalsDto = WithDefaults<Inputs_6.Math.RoundToDecimalsDto, "number" | "decimalPlaces">;
+    type RoundToDecimalsDto = WithDefaults<Inputs_7.Math.RoundToDecimalsDto, "number" | "decimalPlaces">;
     // (undocumented)
-    type RoundToSignificantDigitsDto = WithDefaults<Inputs_6.Math.RoundToSignificantDigitsDto, "number" | "digits">;
+    type RoundToSignificantDigitsDto = WithDefaults<Inputs_7.Math.RoundToSignificantDigitsDto, "number" | "digits">;
     // (undocumented)
-    type RoundToStepDto = WithDefaults<Inputs_6.Math.RoundToStepDto, "number" | "step" | "start">;
+    type RoundToStepDto = WithDefaults<Inputs_7.Math.RoundToStepDto, "number" | "step" | "start">;
     // (undocumented)
-    type ShortestAngleDto = WithDefaults<Inputs_6.Math.ShortestAngleDto, "from" | "to" | "fullTurn">;
+    type ShortestAngleDto = WithDefaults<Inputs_7.Math.ShortestAngleDto, "from" | "to" | "fullTurn">;
     // (undocumented)
-    type SingularValuesDto = Inputs_6.Math.SingularValuesDto;
+    type SingularValuesDto = Inputs_7.Math.SingularValuesDto;
     // (undocumented)
-    type ToFixedDto = WithDefaults<Inputs_6.Math.ToFixedDto, "decimalPlaces">;
+    type ToFixedDto = WithDefaults<Inputs_7.Math.ToFixedDto, "decimalPlaces">;
     // (undocumented)
-    type TwoNumbersDto = WithDefaults<Inputs_6.Math.TwoNumbersDto, "first" | "second">;
+    type TwoNumbersDto = WithDefaults<Inputs_7.Math.TwoNumbersDto, "first" | "second">;
     // (undocumented)
-    type UnitOfLengthDto = WithDefaults<Inputs_6.Math.UnitOfLengthDto, "unit">;
+    type UnitOfLengthDto = WithDefaults<Inputs_7.Math.UnitOfLengthDto, "unit">;
     // (undocumented)
-    type WrapDto = WithDefaults<Inputs_6.Math.WrapDto, "number" | "min" | "max">;
+    type WrapDto = WithDefaults<Inputs_7.Math.WrapDto, "number" | "min" | "max">;
 }
 
 // @public
@@ -6921,71 +6921,71 @@ namespace Mesh {
 // @public
 namespace Mesh_2 {
     // (undocumented)
-    type ConvexHullDto = Inputs_6.Mesh.ConvexHullDto;
+    type ConvexHullDto = Inputs_7.Mesh.ConvexHullDto;
     // (undocumented)
-    type CreasedNormalsDto = WithDefaults<Inputs_6.Mesh.CreasedNormalsDto, "angle" | "keepFlat">;
+    type CreasedNormalsDto = WithDefaults<Inputs_7.Mesh.CreasedNormalsDto, "angle" | "keepFlat">;
     // (undocumented)
-    type CrossingLinesDto = Inputs_6.Mesh.CrossingLinesDto;
+    type CrossingLinesDto = Inputs_7.Mesh.CrossingLinesDto;
     // (undocumented)
-    type DecalMeshDto = WithDefaults<Inputs_6.Mesh.DecalMeshDto, "rotation" | "lift">;
+    type DecalMeshDto = WithDefaults<Inputs_7.Mesh.DecalMeshDto, "rotation" | "lift">;
     // (undocumented)
-    type ExtrudeDto = WithDefaults<Inputs_6.Mesh.ExtrudeDto, "depth" | "cornerRadius" | "rounding" | "twist" | "segments">;
+    type ExtrudeDto = WithDefaults<Inputs_7.Mesh.ExtrudeDto, "depth" | "cornerRadius" | "rounding" | "twist" | "segments">;
     // (undocumented)
-    type FrustumDto = WithDefaults<Inputs_6.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
+    type FrustumDto = WithDefaults<Inputs_7.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
-    type IcosphereDto = WithDefaults<Inputs_6.Mesh.IcosphereDto, "center" | "radius" | "detail">;
+    type IcosphereDto = WithDefaults<Inputs_7.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     // (undocumented)
-    type IndexedMeshDto = Inputs_6.Mesh.IndexedMeshDto;
+    type IndexedMeshDto = Inputs_7.Mesh.IndexedMeshDto;
     // (undocumented)
-    type JoinMassPropertiesDto = Inputs_6.Mesh.JoinMassPropertiesDto;
+    type JoinMassPropertiesDto = Inputs_7.Mesh.JoinMassPropertiesDto;
     // (undocumented)
-    type JoinMeshesDto = Inputs_6.Mesh.JoinMeshesDto;
+    type JoinMeshesDto = Inputs_7.Mesh.JoinMeshesDto;
     // (undocumented)
-    type MappedMeshDto = WithDefaults<Inputs_6.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
+    type MappedMeshDto = WithDefaults<Inputs_7.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
-    type MappedUvsDto = WithDefaults<Inputs_6.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
+    type MappedUvsDto = WithDefaults<Inputs_7.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
     // (undocumented)
-    type MassPropertiesDto = WithDefaults<Inputs_6.Mesh.MassPropertiesDto, "density">;
+    type MassPropertiesDto = WithDefaults<Inputs_7.Mesh.MassPropertiesDto, "density">;
     // (undocumented)
-    type MeshClearanceDto = Inputs_6.Mesh.MeshClearanceDto;
+    type MeshClearanceDto = Inputs_7.Mesh.MeshClearanceDto;
     // (undocumented)
-    type MeshDto = Inputs_6.Mesh.MeshDto;
+    type MeshDto = Inputs_7.Mesh.MeshDto;
     // (undocumented)
-    type MeshesWithinDto = WithDefaults<Inputs_6.Mesh.MeshesWithinDto, "distance">;
+    type MeshesWithinDto = WithDefaults<Inputs_7.Mesh.MeshesWithinDto, "distance">;
     // (undocumented)
-    type MeshMeshToleranceDto = WithDefaults<Inputs_6.Mesh.MeshMeshToleranceDto, "tolerance">;
+    type MeshMeshToleranceDto = WithDefaults<Inputs_7.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
-    type MeshPlaneDto = Inputs_6.Mesh.MeshPlaneDto;
+    type MeshPlaneDto = Inputs_7.Mesh.MeshPlaneDto;
     // (undocumented)
-    type MeshPointDto = Inputs_6.Mesh.MeshPointDto;
+    type MeshPointDto = Inputs_7.Mesh.MeshPointDto;
     // (undocumented)
-    type MeshPointsDto = Inputs_6.Mesh.MeshPointsDto;
+    type MeshPointsDto = Inputs_7.Mesh.MeshPointsDto;
     // (undocumented)
-    type MeshRayDto = Inputs_6.Mesh.MeshRayDto;
+    type MeshRayDto = Inputs_7.Mesh.MeshRayDto;
     // (undocumented)
-    type MeshToIndexedDto = WithDefaults<Inputs_6.Mesh.MeshToIndexedDto, "tolerance">;
+    type MeshToIndexedDto = WithDefaults<Inputs_7.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
-    type PointGridDto = Inputs_6.Mesh.PointGridDto;
+    type PointGridDto = Inputs_7.Mesh.PointGridDto;
     // (undocumented)
-    type PointTriangleDto = Inputs_6.Mesh.PointTriangleDto;
+    type PointTriangleDto = Inputs_7.Mesh.PointTriangleDto;
     // (undocumented)
-    type PolygonWithHolesDto = Inputs_6.Mesh.PolygonWithHolesDto;
+    type PolygonWithHolesDto = Inputs_7.Mesh.PolygonWithHolesDto;
     // (undocumented)
-    type RevolveDto = WithDefaults<Inputs_6.Mesh.RevolveDto, "rounding" | "segments">;
+    type RevolveDto = WithDefaults<Inputs_7.Mesh.RevolveDto, "rounding" | "segments">;
     // (undocumented)
-    type SignedDistanceFromPlaneToPointDto = Inputs_6.Mesh.SignedDistanceFromPlaneToPointDto;
+    type SignedDistanceFromPlaneToPointDto = Inputs_7.Mesh.SignedDistanceFromPlaneToPointDto;
     // (undocumented)
-    type TransformMassPropertiesDto = Inputs_6.Mesh.TransformMassPropertiesDto;
+    type TransformMassPropertiesDto = Inputs_7.Mesh.TransformMassPropertiesDto;
     // (undocumented)
-    type TransformMeshDto = Inputs_6.Mesh.TransformMeshDto;
+    type TransformMeshDto = Inputs_7.Mesh.TransformMeshDto;
     // (undocumented)
-    type TriangleDto = Inputs_6.Mesh.TriangleDto;
+    type TriangleDto = Inputs_7.Mesh.TriangleDto;
     // (undocumented)
-    type TriangleToleranceDto = WithDefaults<Inputs_6.Mesh.TriangleToleranceDto, "tolerance">;
+    type TriangleToleranceDto = WithDefaults<Inputs_7.Mesh.TriangleToleranceDto, "tolerance">;
     // (undocumented)
-    type TriangleTriangleToleranceDto = WithDefaults<Inputs_6.Mesh.TriangleTriangleToleranceDto, "tolerance">;
+    type TriangleTriangleToleranceDto = WithDefaults<Inputs_7.Mesh.TriangleTriangleToleranceDto, "tolerance">;
     // (undocumented)
-    type TriangulateLoopsDto = WithDefaults<Inputs_6.Mesh.TriangulateLoopsDto, "fillRule">;
+    type TriangulateLoopsDto = WithDefaults<Inputs_7.Mesh.TriangulateLoopsDto, "fillRule">;
 }
 
 // @public
@@ -8039,6 +8039,19 @@ namespace OCCT {
         step: string | Uint8Array | ArrayBuffer;
         unit?: Base_2.unitOfLengthEnum | undefined;
     }
+    // @beta
+    class DesignFromStructureDto {
+        constructor(parts?: Models.OCCT.DesignStructurePart[], placements?: Models.OCCT.DesignStructurePlacement[], assemblies?: Models.OCCT.DesignStructureAssembly[], name?: string, seed?: string, folder?: string, millimetresPerUnit?: number, unit?: Base_2.unitOfLengthEnum, parameters?: Record<string, Models.OCCT.DesignNumber | boolean | Models.OCCT.DesignParameter>);
+        assemblies?: Models.OCCT.DesignStructureAssembly[] | undefined;
+        folder?: string | undefined;
+        millimetresPerUnit?: number | undefined;
+        name?: string | undefined;
+        parameters?: Record<string, Models.OCCT.DesignNumber | boolean | Models.OCCT.DesignParameter> | undefined;
+        parts: Models.OCCT.DesignStructurePart[];
+        placements: Models.OCCT.DesignStructurePlacement[];
+        seed?: string | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
+    }
     class DesignProbeFilletDto {
         constructor(document?: Models.OCCT.DesignDocument, feature?: string, configuration?: string, parameters?: Record<string, number | string | boolean>, assets?: Record<string, string | Uint8Array | ArrayBuffer>, maxAttempts?: number);
         assets?: Record<string, string | Uint8Array | ArrayBuffer> | undefined;
@@ -8071,6 +8084,14 @@ namespace OCCT {
         cut?: boolean | undefined;
         frame: Base_2.Frame;
         tolerance?: number | undefined;
+    }
+    // @beta
+    class DesignSolveSketchDto {
+        constructor(document?: Models.OCCT.DesignDocument, sketch?: string, configuration?: string, parameters?: Record<string, number | string | boolean>);
+        configuration?: string | undefined;
+        document: Models.OCCT.DesignDocument;
+        parameters?: Record<string, number | string | boolean> | undefined;
+        sketch: string;
     }
     class DifferenceDto<T> {
         constructor(shape?: T, shapes?: T[], keepEdges?: boolean, strategy?: booleanStrategyEnum);
@@ -12260,11 +12281,15 @@ namespace OCCT_3 {
     // (undocumented)
     type DesignFromStepDto = WithDefaults<Inputs_2.OCCT.DesignFromStepDto, "name" | "seed" | "folder" | "unit">;
     // (undocumented)
+    type DesignFromStructureDto = WithDefaults<Inputs_2.OCCT.DesignFromStructureDto, "name" | "seed" | "folder" | "millimetresPerUnit" | "unit">;
+    // (undocumented)
     type DesignProbeFilletDto = WithDefaults<Inputs_2.OCCT.DesignProbeFilletDto, "maxAttempts">;
     // (undocumented)
     type DesignReferenceForDto = WithDefaults<Inputs_2.OCCT.DesignReferenceForDto, "nudge">;
     // (undocumented)
     type DesignSectionDto<T> = WithDefaults<Inputs_2.OCCT.DesignSectionDto<T>, "cut" | "tolerance">;
+    // (undocumented)
+    type DesignSolveSketchDto = Inputs_2.OCCT.DesignSolveSketchDto;
     // (undocumented)
     type DifferenceDto<T> = WithDefaults<Inputs_2.OCCT.DifferenceDto<T>, "keepEdges" | "strategy">;
     // (undocumented)
@@ -13139,8 +13164,8 @@ export class OCCTW extends OCCT_4 {
 // @public
 export class OCCTWIO extends OCCTIO {
     constructor(occWorkerManager: OCCTWorkerManager, context: ContextBase);
-    loadSTEPorIGES(inputs: Inputs_7.OCCT.ImportStepIgesDto): Promise<Inputs_7.OCCT.TopoDSShapePointer>;
-    loadSTEPorIGESFromText(inputs: Inputs_7.OCCT.ImportStepIgesFromTextDto): Promise<Inputs_7.OCCT.TopoDSShapePointer>;
+    loadSTEPorIGES(inputs: Inputs_8.OCCT.ImportStepIgesDto): Promise<Inputs_8.OCCT.TopoDSShapePointer>;
+    loadSTEPorIGESFromText(inputs: Inputs_8.OCCT.ImportStepIgesFromTextDto): Promise<Inputs_8.OCCT.TopoDSShapePointer>;
     // (undocumented)
     readonly occWorkerManager: OCCTWorkerManager;
 }
@@ -13376,67 +13401,67 @@ namespace Point {
 // @public
 namespace Point_3 {
     // (undocumented)
-    type ArcThroughThreePointsDto = WithDefaults<Inputs_6.Point.ArcThroughThreePointsDto, "segments">;
+    type ArcThroughThreePointsDto = WithDefaults<Inputs_7.Point.ArcThroughThreePointsDto, "segments">;
     // (undocumented)
-    type ClosestIndexesWithinDto = WithDefaults<Inputs_6.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
+    type ClosestIndexesWithinDto = WithDefaults<Inputs_7.Point.ClosestIndexesWithinDto, "radius" | "tolerance">;
     // (undocumented)
-    type ClosestPointFromPointsDto = Inputs_6.Point.ClosestPointFromPointsDto;
+    type ClosestPointFromPointsDto = Inputs_7.Point.ClosestPointFromPointsDto;
     // (undocumented)
-    type DrawPointDto<T> = WithDefaults<Inputs_6.Point.DrawPointDto<T>, "opacity" | "size" | "colours" | "updatable">;
+    type DrawPointDto<T> = WithDefaults<Inputs_7.Point.DrawPointDto<T>, "opacity" | "size" | "colours" | "updatable">;
     // (undocumented)
-    type DrawPointsDto<T> = WithDefaults<Inputs_6.Point.DrawPointsDto<T>, "opacity" | "size" | "colours" | "updatable">;
+    type DrawPointsDto<T> = WithDefaults<Inputs_7.Point.DrawPointsDto<T>, "opacity" | "size" | "colours" | "updatable">;
     // (undocumented)
-    type HexGridCentersDto = WithDefaults<Inputs_6.Point.HexGridCentersDto, "nrHexagonsY" | "nrHexagonsX" | "radiusHexagon" | "orientOnCenter" | "pointsOnGround">;
+    type HexGridCentersDto = WithDefaults<Inputs_7.Point.HexGridCentersDto, "nrHexagonsY" | "nrHexagonsX" | "radiusHexagon" | "orientOnCenter" | "pointsOnGround">;
     // (undocumented)
-    type HexGridScaledToFitDto = WithDefaults<Inputs_6.Point.HexGridScaledToFitDto, "width" | "height" | "nrHexagonsInWidth" | "nrHexagonsInHeight" | "flatTop" | "extendTop" | "extendBottom" | "extendLeft" | "extendRight" | "centerGrid" | "pointsOnGround">;
+    type HexGridScaledToFitDto = WithDefaults<Inputs_7.Point.HexGridScaledToFitDto, "width" | "height" | "nrHexagonsInWidth" | "nrHexagonsInHeight" | "flatTop" | "extendTop" | "extendBottom" | "extendLeft" | "extendRight" | "centerGrid" | "pointsOnGround">;
     // (undocumented)
-    type MultiplyPointDto = Inputs_6.Point.MultiplyPointDto;
+    type MultiplyPointDto = Inputs_7.Point.MultiplyPointDto;
     // (undocumented)
-    type PointDto = Inputs_6.Point.PointDto;
+    type PointDto = Inputs_7.Point.PointDto;
     // (undocumented)
-    type PointsDto = Inputs_6.Point.PointsDto;
+    type PointsDto = Inputs_7.Point.PointsDto;
     // (undocumented)
-    type PointsMaxFilletsHalfLineDto = WithDefaults<Inputs_6.Point.PointsMaxFilletsHalfLineDto, "checkLastWithFirst" | "tolerance">;
+    type PointsMaxFilletsHalfLineDto = WithDefaults<Inputs_7.Point.PointsMaxFilletsHalfLineDto, "checkLastWithFirst" | "tolerance">;
     // (undocumented)
-    type PointXYDto = WithDefaults<Inputs_6.Point.PointXYDto, "x" | "y">;
+    type PointXYDto = WithDefaults<Inputs_7.Point.PointXYDto, "x" | "y">;
     // (undocumented)
-    type PointXYZDto = WithDefaults<Inputs_6.Point.PointXYZDto, "x" | "y" | "z">;
+    type PointXYZDto = WithDefaults<Inputs_7.Point.PointXYZDto, "x" | "y" | "z">;
     // (undocumented)
-    type RemoveConsecutiveDuplicatesDto = WithDefaults<Inputs_6.Point.RemoveConsecutiveDuplicatesDto, "tolerance" | "checkFirstAndLast">;
+    type RemoveConsecutiveDuplicatesDto = WithDefaults<Inputs_7.Point.RemoveConsecutiveDuplicatesDto, "tolerance" | "checkFirstAndLast">;
     // (undocumented)
-    type RotatePointsCenterAxisDto = WithDefaults<Inputs_6.Point.RotatePointsCenterAxisDto, "angle" | "axis" | "center">;
+    type RotatePointsCenterAxisDto = WithDefaults<Inputs_7.Point.RotatePointsCenterAxisDto, "angle" | "axis" | "center">;
     // (undocumented)
-    type ScalePointsCenterXYZDto = WithDefaults<Inputs_6.Point.ScalePointsCenterXYZDto, "center" | "scaleXyz">;
+    type ScalePointsCenterXYZDto = WithDefaults<Inputs_7.Point.ScalePointsCenterXYZDto, "center" | "scaleXyz">;
     // (undocumented)
-    type SpiralDto = WithDefaults<Inputs_6.Point.SpiralDto, "phi" | "numberPoints" | "widening" | "radius" | "factor">;
+    type SpiralDto = WithDefaults<Inputs_7.Point.SpiralDto, "phi" | "numberPoints" | "widening" | "radius" | "factor">;
     // (undocumented)
-    type StartEndPointsDto = Inputs_6.Point.StartEndPointsDto;
+    type StartEndPointsDto = Inputs_7.Point.StartEndPointsDto;
     // (undocumented)
-    type StartEndPointsListDto = Inputs_6.Point.StartEndPointsListDto;
+    type StartEndPointsListDto = Inputs_7.Point.StartEndPointsListDto;
     // (undocumented)
-    type StretchPointsDirFromCenterDto = WithDefaults<Inputs_6.Point.StretchPointsDirFromCenterDto, "center" | "direction" | "scale">;
+    type StretchPointsDirFromCenterDto = WithDefaults<Inputs_7.Point.StretchPointsDirFromCenterDto, "center" | "direction" | "scale">;
     // (undocumented)
-    type ThreePointsNormalDto = WithDefaults<Inputs_6.Point.ThreePointsNormalDto, "reverseNormal">;
+    type ThreePointsNormalDto = WithDefaults<Inputs_7.Point.ThreePointsNormalDto, "reverseNormal">;
     // (undocumented)
-    type ThreePointsToleranceDto = WithDefaults<Inputs_6.Point.ThreePointsToleranceDto, "tolerance">;
+    type ThreePointsToleranceDto = WithDefaults<Inputs_7.Point.ThreePointsToleranceDto, "tolerance">;
     // (undocumented)
-    type TransformPointDto = Inputs_6.Point.TransformPointDto;
+    type TransformPointDto = Inputs_7.Point.TransformPointDto;
     // (undocumented)
-    type TransformPointsDto = Inputs_6.Point.TransformPointsDto;
+    type TransformPointsDto = Inputs_7.Point.TransformPointsDto;
     // (undocumented)
-    type TransformsForPointsDto = Inputs_6.Point.TransformsForPointsDto;
+    type TransformsForPointsDto = Inputs_7.Point.TransformsForPointsDto;
     // (undocumented)
-    type TranslatePointsDto = Inputs_6.Point.TranslatePointsDto;
+    type TranslatePointsDto = Inputs_7.Point.TranslatePointsDto;
     // (undocumented)
-    type TranslatePointsWithVectorsDto = Inputs_6.Point.TranslatePointsWithVectorsDto;
+    type TranslatePointsWithVectorsDto = Inputs_7.Point.TranslatePointsWithVectorsDto;
     // (undocumented)
-    type TranslateXYZPointsDto = WithDefaults<Inputs_6.Point.TranslateXYZPointsDto, "x" | "y" | "z">;
+    type TranslateXYZPointsDto = WithDefaults<Inputs_7.Point.TranslateXYZPointsDto, "x" | "y" | "z">;
     // (undocumented)
-    type TwoPointsDto = Inputs_6.Point.TwoPointsDto;
+    type TwoPointsDto = Inputs_7.Point.TwoPointsDto;
     // (undocumented)
-    type TwoPointsToleranceDto = WithDefaults<Inputs_6.Point.TwoPointsToleranceDto, "tolerance">;
+    type TwoPointsToleranceDto = WithDefaults<Inputs_7.Point.TwoPointsToleranceDto, "tolerance">;
     // (undocumented)
-    type WeightedPointsDto = Inputs_6.Point.WeightedPointsDto;
+    type WeightedPointsDto = Inputs_7.Point.WeightedPointsDto;
 }
 
 // @public
@@ -13572,47 +13597,47 @@ namespace Polyline {
 // @public
 namespace Polyline_2 {
     // (undocumented)
-    type CheckOutline2Dto = WithDefaults<Inputs_6.Polyline.CheckOutline2Dto, "cornerRadius" | "segments">;
+    type CheckOutline2Dto = WithDefaults<Inputs_7.Polyline.CheckOutline2Dto, "cornerRadius" | "segments">;
     // (undocumented)
-    type ClipPolygonByLine2Dto = WithDefaults<Inputs_6.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
+    type ClipPolygonByLine2Dto = WithDefaults<Inputs_7.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     // (undocumented)
-    type DrawPolylineDto<T> = WithDefaults<Inputs_6.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawPolylineDto<T> = WithDefaults<Inputs_7.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type DrawPolylinesDto<T> = WithDefaults<Inputs_6.Polyline.DrawPolylinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawPolylinesDto<T> = WithDefaults<Inputs_7.Polyline.DrawPolylinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type OrientPolygon2Dto = WithDefaults<Inputs_6.Polyline.OrientPolygon2Dto, "counterClockwise">;
+    type OrientPolygon2Dto = WithDefaults<Inputs_7.Polyline.OrientPolygon2Dto, "counterClockwise">;
     // (undocumented)
-    type PointInPolygon2Dto = Inputs_6.Polyline.PointInPolygon2Dto;
+    type PointInPolygon2Dto = Inputs_7.Polyline.PointInPolygon2Dto;
     // (undocumented)
-    type Points2Dto = Inputs_6.Polyline.Points2Dto;
+    type Points2Dto = Inputs_7.Polyline.Points2Dto;
     // (undocumented)
-    type Polygon2Dto = Inputs_6.Polyline.Polygon2Dto;
+    type Polygon2Dto = Inputs_7.Polyline.Polygon2Dto;
     // (undocumented)
-    type PolylineCreateDto = WithDefaults<Inputs_6.Polyline.PolylineCreateDto, "isClosed">;
+    type PolylineCreateDto = WithDefaults<Inputs_7.Polyline.PolylineCreateDto, "isClosed">;
     // (undocumented)
-    type PolylineDto = Inputs_6.Polyline.PolylineDto;
+    type PolylineDto = Inputs_7.Polyline.PolylineDto;
     // (undocumented)
-    type PolylineLengthDto = WithDefaults<Inputs_6.Polyline.PolylineLengthDto, "length">;
+    type PolylineLengthDto = WithDefaults<Inputs_7.Polyline.PolylineLengthDto, "length">;
     // (undocumented)
-    type PolylinePropertiesDto = WithDefaults<Inputs_6.Polyline.PolylinePropertiesDto, "isClosed">;
+    type PolylinePropertiesDto = WithDefaults<Inputs_7.Polyline.PolylinePropertiesDto, "isClosed">;
     // (undocumented)
-    type PolylinesDto = Inputs_6.Polyline.PolylinesDto;
+    type PolylinesDto = Inputs_7.Polyline.PolylinesDto;
     // (undocumented)
-    type PolylineSweepDto = WithDefaults<Inputs_6.Polyline.PolylineSweepDto, "firstDirection">;
+    type PolylineSweepDto = WithDefaults<Inputs_7.Polyline.PolylineSweepDto, "firstDirection">;
     // (undocumented)
-    type PolylineTangentsDto = Inputs_6.Polyline.PolylineTangentsDto;
+    type PolylineTangentsDto = Inputs_7.Polyline.PolylineTangentsDto;
     // (undocumented)
-    type PolylineToleranceDto = WithDefaults<Inputs_6.Polyline.PolylineToleranceDto, "tolerance">;
+    type PolylineToleranceDto = WithDefaults<Inputs_7.Polyline.PolylineToleranceDto, "tolerance">;
     // (undocumented)
-    type RoundPolygon2Dto = WithDefaults<Inputs_6.Polyline.RoundPolygon2Dto, "radius" | "segments">;
+    type RoundPolygon2Dto = WithDefaults<Inputs_7.Polyline.RoundPolygon2Dto, "radius" | "segments">;
     // (undocumented)
-    type RoundPolylineDto = WithDefaults<Inputs_6.Polyline.RoundPolylineDto, "radius" | "segments">;
+    type RoundPolylineDto = WithDefaults<Inputs_7.Polyline.RoundPolylineDto, "radius" | "segments">;
     // (undocumented)
-    type SegmentsToleranceDto = WithDefaults<Inputs_6.Polyline.SegmentsToleranceDto, "tolerance">;
+    type SegmentsToleranceDto = WithDefaults<Inputs_7.Polyline.SegmentsToleranceDto, "tolerance">;
     // (undocumented)
-    type TransformPolylineDto = Inputs_6.Polyline.TransformPolylineDto;
+    type TransformPolylineDto = Inputs_7.Polyline.TransformPolylineDto;
     // (undocumented)
-    type TwoPolylinesToleranceDto = WithDefaults<Inputs_6.Polyline.TwoPolylinesToleranceDto, "tolerance">;
+    type TwoPolylinesToleranceDto = WithDefaults<Inputs_7.Polyline.TwoPolylinesToleranceDto, "tolerance">;
 }
 
 // @public (undocumented)
@@ -13725,7 +13750,7 @@ export interface RecipeDrawPlan {
 }
 
 // @public
-export function recipeDrawPlanOf(meshes: Inputs_7.Manifold.RecipeMeshesDto, options?: Partial<RecipeDrawOptions>): RecipeDrawPlan;
+export function recipeDrawPlanOf(meshes: Inputs_8.Manifold.RecipeMeshesDto, options?: Partial<RecipeDrawOptions>): RecipeDrawPlan;
 
 // @public
 export interface RecipeDrawRange {
@@ -13767,11 +13792,11 @@ namespace Recipes {
 // @public
 namespace Recipes_2 {
     // (undocumented)
-    type RecipeDto = Inputs_6.Recipes.RecipeDto;
+    type RecipeDto = Inputs_7.Recipes.RecipeDto;
     // (undocumented)
-    type RecipeSourceDto = WithDefaults<Inputs_6.Recipes.RecipeSourceDto, "node">;
+    type RecipeSourceDto = WithDefaults<Inputs_7.Recipes.RecipeSourceDto, "node">;
     // (undocumented)
-    type RecipeSurfaceMeshesDto = WithDefaults<Inputs_6.Recipes.RecipeSurfaceMeshesDto, "upAxis">;
+    type RecipeSurfaceMeshesDto = WithDefaults<Inputs_7.Recipes.RecipeSurfaceMeshesDto, "upAxis">;
 }
 
 declare namespace Resolved {
@@ -13812,7 +13837,7 @@ export function samePlacements(first: ReadonlyMap<string, readonly PartPlacement
 // @public
 export interface ShapeWithAppearance {
     appearance?: Models_2.OCCT.DesignBuiltAppearance | undefined;
-    shape: Inputs_7.OCCT.TopoDSShapePointer;
+    shape: Inputs_8.OCCT.TopoDSShapePointer;
 }
 
 // @beta
@@ -13928,15 +13953,15 @@ export interface SurfaceAnalysisRange {
 export interface SurfaceAnalysisRangeOptions {
     analysisMax?: number | undefined;
     analysisMin?: number | undefined;
-    surfaceAnalysis?: Inputs_7.OCCT.surfaceAnalysisEnum | undefined;
+    surfaceAnalysis?: Inputs_8.OCCT.surfaceAnalysisEnum | undefined;
 }
 
 // @public
 export class Tag {
     constructor(context: ContextBase);
-    create(inputs: Inputs_7.Tag.TagDto): Inputs_7.Tag.TagDto;
-    drawTag(inputs: Inputs_7.Tag.DrawTagDto): Inputs_7.Tag.TagDto;
-    drawTags(inputs: Inputs_7.Tag.DrawTagsDto): Inputs_7.Tag.TagDto[];
+    create(inputs: Inputs_8.Tag.TagDto): Inputs_8.Tag.TagDto;
+    drawTag(inputs: Inputs_8.Tag.DrawTagDto): Inputs_8.Tag.TagDto;
+    drawTags(inputs: Inputs_8.Tag.DrawTagsDto): Inputs_8.Tag.TagDto[];
 }
 
 // @public
@@ -13968,11 +13993,11 @@ namespace Tag_2 {
 // @public
 namespace Tag_3 {
     // (undocumented)
-    type DrawTagDto = WithDefaults<Inputs_7.Tag.DrawTagDto, "updatable">;
+    type DrawTagDto = WithDefaults<Inputs_8.Tag.DrawTagDto, "updatable">;
     // (undocumented)
-    type DrawTagsDto = WithDefaults<Inputs_7.Tag.DrawTagsDto, "updatable">;
+    type DrawTagsDto = WithDefaults<Inputs_8.Tag.DrawTagsDto, "updatable">;
     // (undocumented)
-    type TagDto = WithDefaults<Inputs_7.Tag.TagDto, "position" | "colour" | "size" | "adaptDepth">;
+    type TagDto = WithDefaults<Inputs_8.Tag.TagDto, "position" | "colour" | "size" | "adaptDepth">;
 }
 
 // @public (undocumented)
@@ -14131,43 +14156,43 @@ namespace Text_2 {
 // @public
 namespace Text_4 {
     // (undocumented)
-    type ReadXmlDto = Inputs_6.Text.ReadXmlDto;
+    type ReadXmlDto = Inputs_7.Text.ReadXmlDto;
     // (undocumented)
-    type TextConcatDto = WithDefaults<Inputs_6.Text.TextConcatDto, "texts">;
+    type TextConcatDto = WithDefaults<Inputs_7.Text.TextConcatDto, "texts">;
     // (undocumented)
-    type TextDto = WithDefaults<Inputs_6.Text.TextDto, "text">;
+    type TextDto = WithDefaults<Inputs_7.Text.TextDto, "text">;
     // (undocumented)
-    type TextFormatDto = WithDefaults<Inputs_6.Text.TextFormatDto, "text" | "values">;
+    type TextFormatDto = WithDefaults<Inputs_7.Text.TextFormatDto, "text" | "values">;
     // (undocumented)
-    type TextImageDto = WithDefaults<Inputs_6.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
+    type TextImageDto = WithDefaults<Inputs_7.Text.TextImageDto, "text" | "width" | "height" | "color" | "background" | "backgroundOpacity" | "align" | "lineSpacing" | "letterSpacing" | "padding" | "fit" | "letterHeight" | "strokeWidth">;
     // (undocumented)
-    type TextIndexDto = WithDefaults<Inputs_6.Text.TextIndexDto, "text" | "index">;
+    type TextIndexDto = WithDefaults<Inputs_7.Text.TextIndexDto, "text" | "index">;
     // (undocumented)
-    type TextJoinDto = WithDefaults<Inputs_6.Text.TextJoinDto, "separator">;
+    type TextJoinDto = WithDefaults<Inputs_7.Text.TextJoinDto, "separator">;
     // (undocumented)
-    type TextPadDto = WithDefaults<Inputs_6.Text.TextPadDto, "text" | "length" | "padString">;
+    type TextPadDto = WithDefaults<Inputs_7.Text.TextPadDto, "text" | "length" | "padString">;
     // (undocumented)
-    type TextRegexDto = WithDefaults<Inputs_6.Text.TextRegexDto, "text" | "pattern" | "flags">;
+    type TextRegexDto = WithDefaults<Inputs_7.Text.TextRegexDto, "text" | "pattern" | "flags">;
     // (undocumented)
-    type TextRegexReplaceDto = WithDefaults<Inputs_6.Text.TextRegexReplaceDto, "text" | "pattern" | "flags" | "replaceWith">;
+    type TextRegexReplaceDto = WithDefaults<Inputs_7.Text.TextRegexReplaceDto, "text" | "pattern" | "flags" | "replaceWith">;
     // (undocumented)
-    type TextRepeatDto = WithDefaults<Inputs_6.Text.TextRepeatDto, "text" | "count">;
+    type TextRepeatDto = WithDefaults<Inputs_7.Text.TextRepeatDto, "text" | "count">;
     // (undocumented)
-    type TextReplaceDto = WithDefaults<Inputs_6.Text.TextReplaceDto, "text" | "search" | "replaceWith">;
+    type TextReplaceDto = WithDefaults<Inputs_7.Text.TextReplaceDto, "text" | "search" | "replaceWith">;
     // (undocumented)
-    type TextSearchDto = WithDefaults<Inputs_6.Text.TextSearchDto, "text" | "search">;
+    type TextSearchDto = WithDefaults<Inputs_7.Text.TextSearchDto, "text" | "search">;
     // (undocumented)
-    type TextSplitDto = WithDefaults<Inputs_6.Text.TextSplitDto, "text" | "separator">;
+    type TextSplitDto = WithDefaults<Inputs_7.Text.TextSplitDto, "text" | "separator">;
     // (undocumented)
-    type TextSubstringDto = WithDefaults<Inputs_6.Text.TextSubstringDto, "text" | "start">;
+    type TextSubstringDto = WithDefaults<Inputs_7.Text.TextSubstringDto, "text" | "start">;
     // (undocumented)
-    type ToStringDto<T> = Inputs_6.Text.ToStringDto<T>;
+    type ToStringDto<T> = Inputs_7.Text.ToStringDto<T>;
     // (undocumented)
-    type ToStringEachDto<T> = Inputs_6.Text.ToStringEachDto<T>;
+    type ToStringEachDto<T> = Inputs_7.Text.ToStringEachDto<T>;
     // (undocumented)
-    type VectorCharDto = WithDefaults<Inputs_6.Text.VectorCharDto, "char" | "xOffset" | "yOffset" | "height" | "extrudeOffset">;
+    type VectorCharDto = WithDefaults<Inputs_7.Text.VectorCharDto, "char" | "xOffset" | "yOffset" | "height" | "extrudeOffset">;
     // (undocumented)
-    type VectorTextDto = WithDefaults<Inputs_6.Text.VectorTextDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
+    type VectorTextDto = WithDefaults<Inputs_7.Text.VectorTextDto, "text" | "xOffset" | "yOffset" | "height" | "lineSpacing" | "letterSpacing" | "align" | "extrudeOffset" | "centerOnOrigin">;
 }
 
 // @beta
@@ -14213,7 +14238,7 @@ namespace Time_2 {
 // @public
 namespace Time_3 {
     // (undocumented)
-    type PostFromIframe = Inputs_7.Time.PostFromIframe;
+    type PostFromIframe = Inputs_8.Time.PostFromIframe;
 }
 
 // @public
@@ -14316,43 +14341,43 @@ namespace Transforms {
 // @public
 namespace Transforms_2 {
     // (undocumented)
-    type AxisAngleDto = WithDefaults<Inputs_6.Transforms.AxisAngleDto, "axis" | "angle">;
+    type AxisAngleDto = WithDefaults<Inputs_7.Transforms.AxisAngleDto, "axis" | "angle">;
     // (undocumented)
-    type EulerAnglesDto = WithDefaults<Inputs_6.Transforms.EulerAnglesDto, "angles">;
+    type EulerAnglesDto = WithDefaults<Inputs_7.Transforms.EulerAnglesDto, "angles">;
     // (undocumented)
-    type QuaternionBlendDto = WithDefaults<Inputs_6.Transforms.QuaternionBlendDto, "fraction">;
+    type QuaternionBlendDto = WithDefaults<Inputs_7.Transforms.QuaternionBlendDto, "fraction">;
     // (undocumented)
-    type QuaternionDto = Inputs_6.Transforms.QuaternionDto;
+    type QuaternionDto = Inputs_7.Transforms.QuaternionDto;
     // (undocumented)
-    type QuaternionVectorDto = Inputs_6.Transforms.QuaternionVectorDto;
+    type QuaternionVectorDto = Inputs_7.Transforms.QuaternionVectorDto;
     // (undocumented)
-    type RotationCenterAxisDto = WithDefaults<Inputs_6.Transforms.RotationCenterAxisDto, "angle" | "axis" | "center">;
+    type RotationCenterAxisDto = WithDefaults<Inputs_7.Transforms.RotationCenterAxisDto, "angle" | "axis" | "center">;
     // (undocumented)
-    type RotationCenterDto = WithDefaults<Inputs_6.Transforms.RotationCenterDto, "angle" | "center">;
+    type RotationCenterDto = WithDefaults<Inputs_7.Transforms.RotationCenterDto, "angle" | "center">;
     // (undocumented)
-    type RotationCenterYawPitchRollDto = WithDefaults<Inputs_6.Transforms.RotationCenterYawPitchRollDto, "yaw" | "pitch" | "roll" | "center">;
+    type RotationCenterYawPitchRollDto = WithDefaults<Inputs_7.Transforms.RotationCenterYawPitchRollDto, "yaw" | "pitch" | "roll" | "center">;
     // (undocumented)
-    type ScaleCenterXYZDto = WithDefaults<Inputs_6.Transforms.ScaleCenterXYZDto, "center" | "scaleXyz">;
+    type ScaleCenterXYZDto = WithDefaults<Inputs_7.Transforms.ScaleCenterXYZDto, "center" | "scaleXyz">;
     // (undocumented)
-    type ScaleXYZDto = WithDefaults<Inputs_6.Transforms.ScaleXYZDto, "scaleXyz">;
+    type ScaleXYZDto = WithDefaults<Inputs_7.Transforms.ScaleXYZDto, "scaleXyz">;
     // (undocumented)
-    type StretchDirCenterDto = WithDefaults<Inputs_6.Transforms.StretchDirCenterDto, "center" | "direction" | "scale">;
+    type StretchDirCenterDto = WithDefaults<Inputs_7.Transforms.StretchDirCenterDto, "center" | "direction" | "scale">;
     // (undocumented)
-    type TransformationDto = Inputs_6.Transforms.TransformationDto;
+    type TransformationDto = Inputs_7.Transforms.TransformationDto;
     // (undocumented)
-    type TransformationToleranceDto = WithDefaults<Inputs_6.Transforms.TransformationToleranceDto, "tolerance">;
+    type TransformationToleranceDto = WithDefaults<Inputs_7.Transforms.TransformationToleranceDto, "tolerance">;
     // (undocumented)
-    type TranslationsXYZDto = Inputs_6.Transforms.TranslationsXYZDto;
+    type TranslationsXYZDto = Inputs_7.Transforms.TranslationsXYZDto;
     // (undocumented)
-    type TranslationXYZDto = WithDefaults<Inputs_6.Transforms.TranslationXYZDto, "translation">;
+    type TranslationXYZDto = WithDefaults<Inputs_7.Transforms.TranslationXYZDto, "translation">;
     // (undocumented)
-    type TwoDirectionsDto = WithDefaults<Inputs_6.Transforms.TwoDirectionsDto, "from" | "to">;
+    type TwoDirectionsDto = WithDefaults<Inputs_7.Transforms.TwoDirectionsDto, "from" | "to">;
     // (undocumented)
-    type TwoQuaternionsDto = Inputs_6.Transforms.TwoQuaternionsDto;
+    type TwoQuaternionsDto = Inputs_7.Transforms.TwoQuaternionsDto;
     // (undocumented)
-    type UniformScaleDto = WithDefaults<Inputs_6.Transforms.UniformScaleDto, "scale">;
+    type UniformScaleDto = WithDefaults<Inputs_7.Transforms.UniformScaleDto, "scale">;
     // (undocumented)
-    type UniformScaleFromCenterDto = WithDefaults<Inputs_6.Transforms.UniformScaleFromCenterDto, "scale" | "center">;
+    type UniformScaleFromCenterDto = WithDefaults<Inputs_7.Transforms.UniformScaleFromCenterDto, "scale" | "center">;
 }
 
 // @beta
@@ -14368,7 +14393,7 @@ export interface UnwrappedMeshFaces {
 }
 
 // @beta
-export function unwrapsOfLooks(looks: LooksOfFaces): Map<string, Inputs_7.OCCT.UnwrapFacesDto>;
+export function unwrapsOfLooks(looks: LooksOfFaces): Map<string, Inputs_8.OCCT.UnwrapFacesDto>;
 
 // @public
 namespace Vector {
@@ -14483,45 +14508,45 @@ namespace Vector {
 // @public
 namespace Vector_2 {
     // (undocumented)
-    type AngleAroundAxisDto = Inputs_6.Vector.AngleAroundAxisDto;
+    type AngleAroundAxisDto = Inputs_7.Vector.AngleAroundAxisDto;
     // (undocumented)
-    type FractionTwoVectorsDto = WithDefaults<Inputs_6.Vector.FractionTwoVectorsDto, "fraction">;
+    type FractionTwoVectorsDto = WithDefaults<Inputs_7.Vector.FractionTwoVectorsDto, "fraction">;
     // (undocumented)
-    type RangeMaxDto = WithDefaults<Inputs_6.Vector.RangeMaxDto, "max">;
+    type RangeMaxDto = WithDefaults<Inputs_7.Vector.RangeMaxDto, "max">;
     // (undocumented)
-    type RayPointDto = WithDefaults<Inputs_6.Vector.RayPointDto, "distance">;
+    type RayPointDto = WithDefaults<Inputs_7.Vector.RayPointDto, "distance">;
     // (undocumented)
-    type RemoveAllDuplicateVectorsDto = WithDefaults<Inputs_6.Vector.RemoveAllDuplicateVectorsDto, "tolerance">;
+    type RemoveAllDuplicateVectorsDto = WithDefaults<Inputs_7.Vector.RemoveAllDuplicateVectorsDto, "tolerance">;
     // (undocumented)
-    type RemoveConsecutiveDuplicateVectorsDto = WithDefaults<Inputs_6.Vector.RemoveConsecutiveDuplicateVectorsDto, "checkFirstAndLast" | "tolerance">;
+    type RemoveConsecutiveDuplicateVectorsDto = WithDefaults<Inputs_7.Vector.RemoveConsecutiveDuplicateVectorsDto, "checkFirstAndLast" | "tolerance">;
     // (undocumented)
-    type SpanDto = WithDefaults<Inputs_6.Vector.SpanDto, "step" | "min" | "max">;
+    type SpanDto = WithDefaults<Inputs_7.Vector.SpanDto, "step" | "min" | "max">;
     // (undocumented)
-    type SpanEaseItemsDto = WithDefaults<Inputs_6.Vector.SpanEaseItemsDto, "nrItems" | "min" | "max" | "ease" | "intervals">;
+    type SpanEaseItemsDto = WithDefaults<Inputs_7.Vector.SpanEaseItemsDto, "nrItems" | "min" | "max" | "ease" | "intervals">;
     // (undocumented)
-    type SpanLinearItemsDto = WithDefaults<Inputs_6.Vector.SpanLinearItemsDto, "nrItems" | "min" | "max">;
+    type SpanLinearItemsDto = WithDefaults<Inputs_7.Vector.SpanLinearItemsDto, "nrItems" | "min" | "max">;
     // (undocumented)
-    type TwoVectorsDto = Inputs_6.Vector.TwoVectorsDto;
+    type TwoVectorsDto = Inputs_7.Vector.TwoVectorsDto;
     // (undocumented)
-    type TwoVectorsReferenceDto = Inputs_6.Vector.TwoVectorsReferenceDto;
+    type TwoVectorsReferenceDto = Inputs_7.Vector.TwoVectorsReferenceDto;
     // (undocumented)
-    type Vector3Dto = Inputs_6.Vector.Vector3Dto;
+    type Vector3Dto = Inputs_7.Vector.Vector3Dto;
     // (undocumented)
-    type VectorBoolDto = Inputs_6.Vector.VectorBoolDto;
+    type VectorBoolDto = Inputs_7.Vector.VectorBoolDto;
     // (undocumented)
-    type VectorDto = Inputs_6.Vector.VectorDto;
+    type VectorDto = Inputs_7.Vector.VectorDto;
     // (undocumented)
-    type VectorScalarDto = WithDefaults<Inputs_6.Vector.VectorScalarDto, "scalar">;
+    type VectorScalarDto = WithDefaults<Inputs_7.Vector.VectorScalarDto, "scalar">;
     // (undocumented)
-    type VectorsDto = Inputs_6.Vector.VectorsDto;
+    type VectorsDto = Inputs_7.Vector.VectorsDto;
     // (undocumented)
-    type VectorsTheSameDto = WithDefaults<Inputs_6.Vector.VectorsTheSameDto, "tolerance">;
+    type VectorsTheSameDto = WithDefaults<Inputs_7.Vector.VectorsTheSameDto, "tolerance">;
     // (undocumented)
-    type VectorStringDto = Inputs_6.Vector.VectorStringDto;
+    type VectorStringDto = Inputs_7.Vector.VectorStringDto;
     // (undocumented)
-    type VectorXYDto = WithDefaults<Inputs_6.Vector.VectorXYDto, "x" | "y">;
+    type VectorXYDto = WithDefaults<Inputs_7.Vector.VectorXYDto, "x" | "y">;
     // (undocumented)
-    type VectorXYZDto = WithDefaults<Inputs_6.Vector.VectorXYZDto, "x" | "y" | "z">;
+    type VectorXYZDto = WithDefaults<Inputs_7.Vector.VectorXYZDto, "x" | "y" | "z">;
 }
 
 // @public @deprecated
@@ -14956,127 +14981,127 @@ namespace Verb_2 {
 // @public
 namespace Verb_3 {
     // (undocumented)
-    type ArcDto = Inputs_7.Verb.ArcDto;
+    type ArcDto = Inputs_8.Verb.ArcDto;
     // (undocumented)
-    type ArcParametersDto = Inputs_7.Verb.ArcParametersDto;
+    type ArcParametersDto = Inputs_8.Verb.ArcParametersDto;
     // (undocumented)
-    type BezierCurveDto = Inputs_7.Verb.BezierCurveDto;
+    type BezierCurveDto = Inputs_8.Verb.BezierCurveDto;
     // (undocumented)
-    type CircleDto = Inputs_7.Verb.CircleDto;
+    type CircleDto = Inputs_8.Verb.CircleDto;
     // (undocumented)
-    type CircleParametersDto = Inputs_7.Verb.CircleParametersDto;
+    type CircleParametersDto = Inputs_8.Verb.CircleParametersDto;
     // (undocumented)
-    type ClosestPointDto = Inputs_7.Verb.ClosestPointDto;
+    type ClosestPointDto = Inputs_8.Verb.ClosestPointDto;
     // (undocumented)
-    type ClosestPointsDto = Inputs_7.Verb.ClosestPointsDto;
+    type ClosestPointsDto = Inputs_8.Verb.ClosestPointsDto;
     // (undocumented)
-    type ConeAndCylinderParametersDto = WithDefaults<Inputs_7.Verb.ConeAndCylinderParametersDto, "axis" | "xAxis" | "base" | "height" | "radius">;
+    type ConeAndCylinderParametersDto = WithDefaults<Inputs_8.Verb.ConeAndCylinderParametersDto, "axis" | "xAxis" | "base" | "height" | "radius">;
     // (undocumented)
-    type ConeDto = Inputs_7.Verb.ConeDto;
+    type ConeDto = Inputs_8.Verb.ConeDto;
     // (undocumented)
-    type CornersDto = Inputs_7.Verb.CornersDto;
+    type CornersDto = Inputs_8.Verb.CornersDto;
     // (undocumented)
-    type CurveCurveDto = Inputs_7.Verb.CurveCurveDto;
+    type CurveCurveDto = Inputs_8.Verb.CurveCurveDto;
     // (undocumented)
-    type CurveCurveIntersectionsDto = Inputs_7.Verb.CurveCurveIntersectionsDto;
+    type CurveCurveIntersectionsDto = Inputs_8.Verb.CurveCurveIntersectionsDto;
     // (undocumented)
-    type CurveDerivativesDto = Inputs_7.Verb.CurveDerivativesDto;
+    type CurveDerivativesDto = Inputs_8.Verb.CurveDerivativesDto;
     // (undocumented)
-    type CurveDivideLengthDto = Inputs_7.Verb.CurveDivideLengthDto;
+    type CurveDivideLengthDto = Inputs_8.Verb.CurveDivideLengthDto;
     // (undocumented)
-    type CurveDto = Inputs_7.Verb.CurveDto;
+    type CurveDto = Inputs_8.Verb.CurveDto;
     // (undocumented)
-    type CurveLengthToleranceDto = Inputs_7.Verb.CurveLengthToleranceDto;
+    type CurveLengthToleranceDto = Inputs_8.Verb.CurveLengthToleranceDto;
     // (undocumented)
-    type CurveNurbsDataDto = Inputs_7.Verb.CurveNurbsDataDto;
+    type CurveNurbsDataDto = Inputs_8.Verb.CurveNurbsDataDto;
     // (undocumented)
-    type CurveParameterDto = Inputs_7.Verb.CurveParameterDto;
+    type CurveParameterDto = Inputs_8.Verb.CurveParameterDto;
     // (undocumented)
-    type CurvePathDataDto = Inputs_7.Verb.CurvePathDataDto;
+    type CurvePathDataDto = Inputs_8.Verb.CurvePathDataDto;
     // (undocumented)
-    type CurvesDivideLengthDto = Inputs_7.Verb.CurvesDivideLengthDto;
+    type CurvesDivideLengthDto = Inputs_8.Verb.CurvesDivideLengthDto;
     // (undocumented)
-    type CurvesDto = Inputs_7.Verb.CurvesDto;
+    type CurvesDto = Inputs_8.Verb.CurvesDto;
     // (undocumented)
-    type CurvesParameterDto = Inputs_7.Verb.CurvesParameterDto;
+    type CurvesParameterDto = Inputs_8.Verb.CurvesParameterDto;
     // (undocumented)
-    type CurvesSubdivisionsDto = Inputs_7.Verb.CurvesSubdivisionsDto;
+    type CurvesSubdivisionsDto = Inputs_8.Verb.CurvesSubdivisionsDto;
     // (undocumented)
-    type CurvesTransformDto = Inputs_7.Verb.CurvesTransformDto;
+    type CurvesTransformDto = Inputs_8.Verb.CurvesTransformDto;
     // (undocumented)
-    type CurveSubdivisionsDto = Inputs_7.Verb.CurveSubdivisionsDto;
+    type CurveSubdivisionsDto = Inputs_8.Verb.CurveSubdivisionsDto;
     // (undocumented)
-    type CurveSurfaceDto = Inputs_7.Verb.CurveSurfaceDto;
+    type CurveSurfaceDto = Inputs_8.Verb.CurveSurfaceDto;
     // (undocumented)
-    type CurveSurfaceIntersectionsDto = Inputs_7.Verb.CurveSurfaceIntersectionsDto;
+    type CurveSurfaceIntersectionsDto = Inputs_8.Verb.CurveSurfaceIntersectionsDto;
     // (undocumented)
-    type CurveToleranceDto = Inputs_7.Verb.CurveToleranceDto;
+    type CurveToleranceDto = Inputs_8.Verb.CurveToleranceDto;
     // (undocumented)
-    type CurveTransformDto = Inputs_7.Verb.CurveTransformDto;
+    type CurveTransformDto = Inputs_8.Verb.CurveTransformDto;
     // (undocumented)
-    type CylinderDto = Inputs_7.Verb.CylinderDto;
+    type CylinderDto = Inputs_8.Verb.CylinderDto;
     // (undocumented)
-    type DerivativesDto = Inputs_7.Verb.DerivativesDto;
+    type DerivativesDto = Inputs_8.Verb.DerivativesDto;
     // (undocumented)
-    type DrawCurveDto<T> = WithDefaults<Inputs_7.Verb.DrawCurveDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawCurveDto<T> = WithDefaults<Inputs_8.Verb.DrawCurveDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type DrawCurvesDto<T> = WithDefaults<Inputs_7.Verb.DrawCurvesDto<T>, "opacity" | "colours" | "size" | "updatable">;
+    type DrawCurvesDto<T> = WithDefaults<Inputs_8.Verb.DrawCurvesDto<T>, "opacity" | "colours" | "size" | "updatable">;
     // (undocumented)
-    type DrawSurfaceDto<T> = WithDefaults<Inputs_7.Verb.DrawSurfaceDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawSurfaceDto<T> = WithDefaults<Inputs_8.Verb.DrawSurfaceDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type DrawSurfacesColoursDto<T> = WithDefaults<Inputs_7.Verb.DrawSurfacesColoursDto<T>, "opacity" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawSurfacesColoursDto<T> = WithDefaults<Inputs_8.Verb.DrawSurfacesColoursDto<T>, "opacity" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type DrawSurfacesDto<T> = WithDefaults<Inputs_7.Verb.DrawSurfacesDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
+    type DrawSurfacesDto<T> = WithDefaults<Inputs_8.Verb.DrawSurfacesDto<T>, "opacity" | "colours" | "updatable" | "hidden" | "drawTwoSided" | "backFaceColour" | "backFaceOpacity">;
     // (undocumented)
-    type EllipseArcParametersDto = Inputs_7.Verb.EllipseArcParametersDto;
+    type EllipseArcParametersDto = Inputs_8.Verb.EllipseArcParametersDto;
     // (undocumented)
-    type EllipseDto = Inputs_7.Verb.EllipseDto;
+    type EllipseDto = Inputs_8.Verb.EllipseDto;
     // (undocumented)
-    type EllipseParametersDto = Inputs_7.Verb.EllipseParametersDto;
+    type EllipseParametersDto = Inputs_8.Verb.EllipseParametersDto;
     // (undocumented)
-    type ExtrusionDto = Inputs_7.Verb.ExtrusionDto;
+    type ExtrusionDto = Inputs_8.Verb.ExtrusionDto;
     // (undocumented)
-    type ExtrusionParametersDto = Inputs_7.Verb.ExtrusionParametersDto;
+    type ExtrusionParametersDto = Inputs_8.Verb.ExtrusionParametersDto;
     // (undocumented)
-    type IsocurvesParametersDto = Inputs_7.Verb.IsocurvesParametersDto;
+    type IsocurvesParametersDto = Inputs_8.Verb.IsocurvesParametersDto;
     // (undocumented)
-    type IsocurveSubdivisionDto = WithDefaults<Inputs_7.Verb.IsocurveSubdivisionDto, "useV" | "includeLast" | "includeFirst">;
+    type IsocurveSubdivisionDto = WithDefaults<Inputs_8.Verb.IsocurveSubdivisionDto, "useV" | "includeLast" | "includeFirst">;
     // (undocumented)
-    type KnotsControlPointsWeightsDto = Inputs_7.Verb.KnotsControlPointsWeightsDto;
+    type KnotsControlPointsWeightsDto = Inputs_8.Verb.KnotsControlPointsWeightsDto;
     // (undocumented)
-    type LineDto = Inputs_7.Verb.LineDto;
+    type LineDto = Inputs_8.Verb.LineDto;
     // (undocumented)
-    type LinesDto = Inputs_7.Verb.LinesDto;
+    type LinesDto = Inputs_8.Verb.LinesDto;
     // (undocumented)
-    type LoftCurvesDto = Inputs_7.Verb.LoftCurvesDto;
+    type LoftCurvesDto = Inputs_8.Verb.LoftCurvesDto;
     // (undocumented)
-    type PolylineDto = Inputs_7.Verb.PolylineDto;
+    type PolylineDto = Inputs_8.Verb.PolylineDto;
     // (undocumented)
-    type PolylinesDto = Inputs_7.Verb.PolylinesDto;
+    type PolylinesDto = Inputs_8.Verb.PolylinesDto;
     // (undocumented)
-    type RevolutionDto = Inputs_7.Verb.RevolutionDto;
+    type RevolutionDto = Inputs_8.Verb.RevolutionDto;
     // (undocumented)
-    type RevolutionParametersDto = Inputs_7.Verb.RevolutionParametersDto;
+    type RevolutionParametersDto = Inputs_8.Verb.RevolutionParametersDto;
     // (undocumented)
-    type SphereDto = Inputs_7.Verb.SphereDto;
+    type SphereDto = Inputs_8.Verb.SphereDto;
     // (undocumented)
-    type SphericalParametersDto = Inputs_7.Verb.SphericalParametersDto;
+    type SphericalParametersDto = Inputs_8.Verb.SphericalParametersDto;
     // (undocumented)
-    type SurfaceDto = Inputs_7.Verb.SurfaceDto;
+    type SurfaceDto = Inputs_8.Verb.SurfaceDto;
     // (undocumented)
-    type SurfaceLocationDto = Inputs_7.Verb.SurfaceLocationDto;
+    type SurfaceLocationDto = Inputs_8.Verb.SurfaceLocationDto;
     // (undocumented)
-    type SurfaceParamDto = Inputs_7.Verb.SurfaceParamDto;
+    type SurfaceParamDto = Inputs_8.Verb.SurfaceParamDto;
     // (undocumented)
-    type SurfaceParameterDto = Inputs_7.Verb.SurfaceParameterDto;
+    type SurfaceParameterDto = Inputs_8.Verb.SurfaceParameterDto;
     // (undocumented)
-    type SurfaceSurfaceDto = Inputs_7.Verb.SurfaceSurfaceDto;
+    type SurfaceSurfaceDto = Inputs_8.Verb.SurfaceSurfaceDto;
     // (undocumented)
-    type SurfaceTransformDto = Inputs_7.Verb.SurfaceTransformDto;
+    type SurfaceTransformDto = Inputs_8.Verb.SurfaceTransformDto;
     // (undocumented)
-    type SweepDto = Inputs_7.Verb.SweepDto;
+    type SweepDto = Inputs_8.Verb.SweepDto;
     // (undocumented)
-    type SweepParametersDto = Inputs_7.Verb.SweepParametersDto;
+    type SweepParametersDto = Inputs_8.Verb.SweepParametersDto;
 }
 
 // @public @deprecated
@@ -15084,185 +15109,185 @@ export class VerbCurve {
     constructor(context: ContextBase, geometryHelper: GeometryHelper, math: MathBitByBit);
     // (undocumented)
     readonly circle: VerbCurveCircle;
-    clone(inputs: Inputs_7.Verb.CurveDto): any;
-    closestParam(inputs: Inputs_7.Verb.ClosestPointDto): number;
-    closestParams(inputs: Inputs_7.Verb.ClosestPointsDto): number[];
-    closestPoint(inputs: Inputs_7.Verb.ClosestPointDto): Inputs_7.Base.Point3;
-    closestPoints(inputs: Inputs_7.Verb.ClosestPointsDto): Inputs_7.Base.Point3[];
-    controlPoints(inputs: Inputs_7.Verb.CurveDto): Inputs_7.Base.Point3[];
-    convertLinesToNurbsCurves(inputs: Inputs_7.Verb.LinesDto): any[];
-    convertLineToNurbsCurve(inputs: Inputs_7.Verb.LineDto): any;
-    convertPolylinesToNurbsCurves(inputs: Inputs_7.Verb.PolylinesDto): any[];
-    convertPolylineToNurbsCurve(inputs: Inputs_7.Verb.PolylineDto): any;
-    createBezierCurve(inputs: Inputs_7.Verb.BezierCurveDto): any;
-    createCurveByKnotsControlPointsWeights(inputs: Inputs_7.Verb.CurveNurbsDataDto): any;
-    createCurveByPoints(inputs: Inputs_7.Verb.CurvePathDataDto): any;
-    degree(inputs: Inputs_7.Verb.CurveDto): number;
-    derivatives(inputs: Inputs_7.Verb.CurveDerivativesDto): number[];
-    divideByArcLengthToParams(inputs: Inputs_7.Verb.CurveDivideLengthDto): number[];
-    divideByArcLengthToPoints(inputs: Inputs_7.Verb.CurveDivideLengthDto): Inputs_7.Base.Point3[];
-    divideByEqualArcLengthToParams(inputs: Inputs_7.Verb.CurveSubdivisionsDto): number[];
-    divideByEqualArcLengthToPoints(inputs: Inputs_7.Verb.CurveSubdivisionsDto): Inputs_7.Base.Point3[];
-    divideCurvesByArcLengthToPoints(inputs: Inputs_7.Verb.CurvesDivideLengthDto): Inputs_7.Base.Point3[][];
-    divideCurvesByEqualArcLengthToPoints(inputs: Inputs_7.Verb.CurvesSubdivisionsDto): Inputs_7.Base.Point3[][];
-    domain(inputs: Inputs_7.Verb.CurveDto): BaseTypes.IntervalDto;
+    clone(inputs: Inputs_8.Verb.CurveDto): any;
+    closestParam(inputs: Inputs_8.Verb.ClosestPointDto): number;
+    closestParams(inputs: Inputs_8.Verb.ClosestPointsDto): number[];
+    closestPoint(inputs: Inputs_8.Verb.ClosestPointDto): Inputs_8.Base.Point3;
+    closestPoints(inputs: Inputs_8.Verb.ClosestPointsDto): Inputs_8.Base.Point3[];
+    controlPoints(inputs: Inputs_8.Verb.CurveDto): Inputs_8.Base.Point3[];
+    convertLinesToNurbsCurves(inputs: Inputs_8.Verb.LinesDto): any[];
+    convertLineToNurbsCurve(inputs: Inputs_8.Verb.LineDto): any;
+    convertPolylinesToNurbsCurves(inputs: Inputs_8.Verb.PolylinesDto): any[];
+    convertPolylineToNurbsCurve(inputs: Inputs_8.Verb.PolylineDto): any;
+    createBezierCurve(inputs: Inputs_8.Verb.BezierCurveDto): any;
+    createCurveByKnotsControlPointsWeights(inputs: Inputs_8.Verb.CurveNurbsDataDto): any;
+    createCurveByPoints(inputs: Inputs_8.Verb.CurvePathDataDto): any;
+    degree(inputs: Inputs_8.Verb.CurveDto): number;
+    derivatives(inputs: Inputs_8.Verb.CurveDerivativesDto): number[];
+    divideByArcLengthToParams(inputs: Inputs_8.Verb.CurveDivideLengthDto): number[];
+    divideByArcLengthToPoints(inputs: Inputs_8.Verb.CurveDivideLengthDto): Inputs_8.Base.Point3[];
+    divideByEqualArcLengthToParams(inputs: Inputs_8.Verb.CurveSubdivisionsDto): number[];
+    divideByEqualArcLengthToPoints(inputs: Inputs_8.Verb.CurveSubdivisionsDto): Inputs_8.Base.Point3[];
+    divideCurvesByArcLengthToPoints(inputs: Inputs_8.Verb.CurvesDivideLengthDto): Inputs_8.Base.Point3[][];
+    divideCurvesByEqualArcLengthToPoints(inputs: Inputs_8.Verb.CurvesSubdivisionsDto): Inputs_8.Base.Point3[][];
+    domain(inputs: Inputs_8.Verb.CurveDto): BaseTypes.IntervalDto;
     // (undocumented)
     readonly ellipse: VerbCurveEllipse;
-    endPoint(inputs: Inputs_7.Verb.CurveDto): Inputs_7.Base.Point3;
-    endPoints(inputs: Inputs_7.Verb.CurvesDto): Inputs_7.Base.Point3[];
-    knots(inputs: Inputs_7.Verb.CurveDto): number[];
-    length(inputs: Inputs_7.Verb.CurveDto): number;
-    lengthAtParam(inputs: Inputs_7.Verb.CurveParameterDto): number;
-    paramAtLength(inputs: Inputs_7.Verb.CurveLengthToleranceDto): number;
-    pointAtParam(inputs: Inputs_7.Verb.CurveParameterDto): Inputs_7.Base.Point3;
-    pointsAtParam(inputs: Inputs_7.Verb.CurvesParameterDto): Inputs_7.Base.Point3[];
-    reverse(inputs: Inputs_7.Verb.CurveDto): any;
-    split(inputs: Inputs_7.Verb.CurveParameterDto): any[];
-    startPoint(inputs: Inputs_7.Verb.CurveDto): Inputs_7.Base.Point3;
-    startPoints(inputs: Inputs_7.Verb.CurvesDto): Inputs_7.Base.Point3[];
-    tangent(inputs: Inputs_7.Verb.CurveParameterDto): Inputs_7.Base.Vector3;
-    tessellate(inputs: Inputs_7.Verb.CurveToleranceDto): Inputs_7.Base.Point3[];
-    transform(inputs: Inputs_7.Verb.CurveTransformDto): any;
-    transformCurves(inputs: Inputs_7.Verb.CurvesTransformDto): any[];
-    weights(inputs: Inputs_7.Verb.CurveDto): number[];
+    endPoint(inputs: Inputs_8.Verb.CurveDto): Inputs_8.Base.Point3;
+    endPoints(inputs: Inputs_8.Verb.CurvesDto): Inputs_8.Base.Point3[];
+    knots(inputs: Inputs_8.Verb.CurveDto): number[];
+    length(inputs: Inputs_8.Verb.CurveDto): number;
+    lengthAtParam(inputs: Inputs_8.Verb.CurveParameterDto): number;
+    paramAtLength(inputs: Inputs_8.Verb.CurveLengthToleranceDto): number;
+    pointAtParam(inputs: Inputs_8.Verb.CurveParameterDto): Inputs_8.Base.Point3;
+    pointsAtParam(inputs: Inputs_8.Verb.CurvesParameterDto): Inputs_8.Base.Point3[];
+    reverse(inputs: Inputs_8.Verb.CurveDto): any;
+    split(inputs: Inputs_8.Verb.CurveParameterDto): any[];
+    startPoint(inputs: Inputs_8.Verb.CurveDto): Inputs_8.Base.Point3;
+    startPoints(inputs: Inputs_8.Verb.CurvesDto): Inputs_8.Base.Point3[];
+    tangent(inputs: Inputs_8.Verb.CurveParameterDto): Inputs_8.Base.Vector3;
+    tessellate(inputs: Inputs_8.Verb.CurveToleranceDto): Inputs_8.Base.Point3[];
+    transform(inputs: Inputs_8.Verb.CurveTransformDto): any;
+    transformCurves(inputs: Inputs_8.Verb.CurvesTransformDto): any[];
+    weights(inputs: Inputs_8.Verb.CurveDto): number[];
 }
 
 // @public @deprecated
 export class VerbCurveCircle {
     constructor(context: ContextBase, math: MathBitByBit);
-    center(inputs: Inputs_7.Verb.CircleDto): number[];
-    createArc(inputs: Inputs_7.Verb.ArcParametersDto): any;
-    createCircle(inputs: Inputs_7.Verb.CircleParametersDto): any;
-    maxAngle(inputs: Inputs_7.Verb.CircleDto): number;
-    minAngle(inputs: Inputs_7.Verb.CircleDto): number;
-    radius(inputs: Inputs_7.Verb.CircleDto): number;
-    xAxis(inputs: Inputs_7.Verb.CircleDto): number[];
-    yAxis(inputs: Inputs_7.Verb.CircleDto): number[];
+    center(inputs: Inputs_8.Verb.CircleDto): number[];
+    createArc(inputs: Inputs_8.Verb.ArcParametersDto): any;
+    createCircle(inputs: Inputs_8.Verb.CircleParametersDto): any;
+    maxAngle(inputs: Inputs_8.Verb.CircleDto): number;
+    minAngle(inputs: Inputs_8.Verb.CircleDto): number;
+    radius(inputs: Inputs_8.Verb.CircleDto): number;
+    xAxis(inputs: Inputs_8.Verb.CircleDto): number[];
+    yAxis(inputs: Inputs_8.Verb.CircleDto): number[];
 }
 
 // @public @deprecated
 export class VerbCurveEllipse {
     constructor(context: ContextBase, math: MathBitByBit);
-    center(inputs: Inputs_7.Verb.EllipseDto): number[];
-    createArc(inputs: Inputs_7.Verb.EllipseArcParametersDto): any;
-    createEllipse(inputs: Inputs_7.Verb.EllipseParametersDto): any;
-    maxAngle(inputs: Inputs_7.Verb.EllipseDto): number;
-    minAngle(inputs: Inputs_7.Verb.EllipseDto): number;
-    xAxis(inputs: Inputs_7.Verb.EllipseDto): number[];
-    yAxis(inputs: Inputs_7.Verb.EllipseDto): number[];
+    center(inputs: Inputs_8.Verb.EllipseDto): number[];
+    createArc(inputs: Inputs_8.Verb.EllipseArcParametersDto): any;
+    createEllipse(inputs: Inputs_8.Verb.EllipseParametersDto): any;
+    maxAngle(inputs: Inputs_8.Verb.EllipseDto): number;
+    minAngle(inputs: Inputs_8.Verb.EllipseDto): number;
+    xAxis(inputs: Inputs_8.Verb.EllipseDto): number[];
+    yAxis(inputs: Inputs_8.Verb.EllipseDto): number[];
 }
 
 // @public @deprecated
 export class VerbIntersect {
     constructor(context: ContextBase, _geometryHelper: GeometryHelper);
-    curveAndSurface(inputs: Inputs_7.Verb.CurveSurfaceDto): BaseTypes.CurveSurfaceIntersection[];
-    curveCurveFirstParams(inputs: Inputs_7.Verb.CurveCurveIntersectionsDto): number[];
-    curveCurveFirstPoints(inputs: Inputs_7.Verb.CurveCurveIntersectionsDto): number[][];
-    curveCurveSecondParams(inputs: Inputs_7.Verb.CurveCurveIntersectionsDto): number[];
-    curveCurveSecondPoints(inputs: Inputs_7.Verb.CurveCurveIntersectionsDto): number[][];
-    curves(inputs: Inputs_7.Verb.CurveCurveDto): BaseTypes.CurveCurveIntersection[];
-    curveSurfaceCurveParams(inputs: Inputs_7.Verb.CurveSurfaceIntersectionsDto): number[];
-    curveSurfaceCurvePoints(inputs: Inputs_7.Verb.CurveSurfaceIntersectionsDto): number[][];
-    curveSurfaceSurfaceParams(inputs: Inputs_7.Verb.CurveSurfaceIntersectionsDto): BaseTypes.UVDto[];
-    curveSurfaceSurfacePoints(inputs: Inputs_7.Verb.CurveSurfaceIntersectionsDto): number[][];
-    surfaces(inputs: Inputs_7.Verb.SurfaceSurfaceDto): any[];
+    curveAndSurface(inputs: Inputs_8.Verb.CurveSurfaceDto): BaseTypes.CurveSurfaceIntersection[];
+    curveCurveFirstParams(inputs: Inputs_8.Verb.CurveCurveIntersectionsDto): number[];
+    curveCurveFirstPoints(inputs: Inputs_8.Verb.CurveCurveIntersectionsDto): number[][];
+    curveCurveSecondParams(inputs: Inputs_8.Verb.CurveCurveIntersectionsDto): number[];
+    curveCurveSecondPoints(inputs: Inputs_8.Verb.CurveCurveIntersectionsDto): number[][];
+    curves(inputs: Inputs_8.Verb.CurveCurveDto): BaseTypes.CurveCurveIntersection[];
+    curveSurfaceCurveParams(inputs: Inputs_8.Verb.CurveSurfaceIntersectionsDto): number[];
+    curveSurfaceCurvePoints(inputs: Inputs_8.Verb.CurveSurfaceIntersectionsDto): number[][];
+    curveSurfaceSurfaceParams(inputs: Inputs_8.Verb.CurveSurfaceIntersectionsDto): BaseTypes.UVDto[];
+    curveSurfaceSurfacePoints(inputs: Inputs_8.Verb.CurveSurfaceIntersectionsDto): number[][];
+    surfaces(inputs: Inputs_8.Verb.SurfaceSurfaceDto): any[];
 }
 
 // @public @deprecated
 export class VerbSurface {
     constructor(context: ContextBase, geometryHelper: GeometryHelper, math: MathBitByBit);
-    boundaries(inputs: Inputs_7.Verb.SurfaceDto): any[];
-    clone(inputs: Inputs_7.Verb.SurfaceDto): any;
-    closestParam(inputs: Inputs_7.Verb.SurfaceParamDto): BaseTypes.UVDto;
-    closestPoint(inputs: Inputs_7.Verb.SurfaceParamDto): number[];
+    boundaries(inputs: Inputs_8.Verb.SurfaceDto): any[];
+    clone(inputs: Inputs_8.Verb.SurfaceDto): any;
+    closestParam(inputs: Inputs_8.Verb.SurfaceParamDto): BaseTypes.UVDto;
+    closestPoint(inputs: Inputs_8.Verb.SurfaceParamDto): number[];
     // (undocumented)
     readonly cone: VerbSurfaceConical;
-    controlPoints(inputs: Inputs_7.Verb.SurfaceDto): number[][][];
-    createSurfaceByCorners(inputs: Inputs_7.Verb.CornersDto): any;
-    createSurfaceByKnotsControlPointsWeights(inputs: Inputs_7.Verb.KnotsControlPointsWeightsDto): any;
-    createSurfaceByLoftingCurves(inputs: Inputs_7.Verb.LoftCurvesDto): any;
+    controlPoints(inputs: Inputs_8.Verb.SurfaceDto): number[][][];
+    createSurfaceByCorners(inputs: Inputs_8.Verb.CornersDto): any;
+    createSurfaceByKnotsControlPointsWeights(inputs: Inputs_8.Verb.KnotsControlPointsWeightsDto): any;
+    createSurfaceByLoftingCurves(inputs: Inputs_8.Verb.LoftCurvesDto): any;
     // (undocumented)
     readonly cylinder: VerbSurfaceCylindrical;
-    degreeU(inputs: Inputs_7.Verb.SurfaceDto): number;
-    degreeV(inputs: Inputs_7.Verb.SurfaceDto): number;
-    derivatives(inputs: Inputs_7.Verb.DerivativesDto): number[][][];
-    domainU(inputs: Inputs_7.Verb.SurfaceDto): BaseTypes.IntervalDto;
-    domainV(inputs: Inputs_7.Verb.SurfaceDto): BaseTypes.IntervalDto;
+    degreeU(inputs: Inputs_8.Verb.SurfaceDto): number;
+    degreeV(inputs: Inputs_8.Verb.SurfaceDto): number;
+    derivatives(inputs: Inputs_8.Verb.DerivativesDto): number[][][];
+    domainU(inputs: Inputs_8.Verb.SurfaceDto): BaseTypes.IntervalDto;
+    domainV(inputs: Inputs_8.Verb.SurfaceDto): BaseTypes.IntervalDto;
     // (undocumented)
     readonly extrusion: VerbSurfaceExtrusion;
-    isocurve(inputs: Inputs_7.Verb.SurfaceParameterDto): any;
-    isocurvesAtParams(inputs: Inputs_7.Verb.IsocurvesParametersDto): any[];
-    isocurvesSubdivision(inputs: Inputs_7.Verb.IsocurveSubdivisionDto): any[];
-    knotsU(inputs: Inputs_7.Verb.SurfaceDto): number[];
-    knotsV(inputs: Inputs_7.Verb.SurfaceDto): number[];
-    normal(inputs: Inputs_7.Verb.SurfaceLocationDto): number[];
-    point(inputs: Inputs_7.Verb.SurfaceLocationDto): number[];
-    reverse(inputs: Inputs_7.Verb.SurfaceDto): any;
+    isocurve(inputs: Inputs_8.Verb.SurfaceParameterDto): any;
+    isocurvesAtParams(inputs: Inputs_8.Verb.IsocurvesParametersDto): any[];
+    isocurvesSubdivision(inputs: Inputs_8.Verb.IsocurveSubdivisionDto): any[];
+    knotsU(inputs: Inputs_8.Verb.SurfaceDto): number[];
+    knotsV(inputs: Inputs_8.Verb.SurfaceDto): number[];
+    normal(inputs: Inputs_8.Verb.SurfaceLocationDto): number[];
+    point(inputs: Inputs_8.Verb.SurfaceLocationDto): number[];
+    reverse(inputs: Inputs_8.Verb.SurfaceDto): any;
     // (undocumented)
     readonly revolved: VerbSurfaceRevolved;
     // (undocumented)
     readonly sphere: VerbSurfaceSpherical;
-    split(inputs: Inputs_7.Verb.SurfaceParameterDto): any[];
+    split(inputs: Inputs_8.Verb.SurfaceParameterDto): any[];
     // (undocumented)
     readonly sweep: VerbSurfaceSweep;
-    transformSurface(inputs: Inputs_7.Verb.SurfaceTransformDto): any;
-    weights(inputs: Inputs_7.Verb.SurfaceDto): number[][];
+    transformSurface(inputs: Inputs_8.Verb.SurfaceTransformDto): any;
+    weights(inputs: Inputs_8.Verb.SurfaceDto): number[][];
 }
 
 // @public @deprecated
 export class VerbSurfaceConical {
     constructor(context: ContextBase);
-    axis(inputs: Inputs_7.Verb.ConeDto): number[];
-    base(inputs: Inputs_7.Verb.ConeDto): number[];
-    create(inputs: Inputs_7.Verb.ConeAndCylinderParametersDto): any;
-    height(inputs: Inputs_7.Verb.ConeDto): number;
-    radius(inputs: Inputs_7.Verb.ConeDto): number;
-    xAxis(inputs: Inputs_7.Verb.ConeDto): number[];
+    axis(inputs: Inputs_8.Verb.ConeDto): number[];
+    base(inputs: Inputs_8.Verb.ConeDto): number[];
+    create(inputs: Inputs_8.Verb.ConeAndCylinderParametersDto): any;
+    height(inputs: Inputs_8.Verb.ConeDto): number;
+    radius(inputs: Inputs_8.Verb.ConeDto): number;
+    xAxis(inputs: Inputs_8.Verb.ConeDto): number[];
 }
 
 // @public @deprecated
 export class VerbSurfaceCylindrical {
     constructor(context: ContextBase);
-    axis(inputs: Inputs_7.Verb.CylinderDto): number[];
-    base(inputs: Inputs_7.Verb.CylinderDto): number[];
-    create(inputs: Inputs_7.Verb.ConeAndCylinderParametersDto): any;
-    height(inputs: Inputs_7.Verb.CylinderDto): number;
-    radius(inputs: Inputs_7.Verb.CylinderDto): number;
-    xAxis(inputs: Inputs_7.Verb.CylinderDto): number[];
+    axis(inputs: Inputs_8.Verb.CylinderDto): number[];
+    base(inputs: Inputs_8.Verb.CylinderDto): number[];
+    create(inputs: Inputs_8.Verb.ConeAndCylinderParametersDto): any;
+    height(inputs: Inputs_8.Verb.CylinderDto): number;
+    radius(inputs: Inputs_8.Verb.CylinderDto): number;
+    xAxis(inputs: Inputs_8.Verb.CylinderDto): number[];
 }
 
 // @public @deprecated
 export class VerbSurfaceExtrusion {
     constructor(context: ContextBase);
-    create(inputs: Inputs_7.Verb.ExtrusionParametersDto): any;
-    direction(inputs: Inputs_7.Verb.ExtrusionDto): number[];
-    profile(inputs: Inputs_7.Verb.ExtrusionDto): number[];
+    create(inputs: Inputs_8.Verb.ExtrusionParametersDto): any;
+    direction(inputs: Inputs_8.Verb.ExtrusionDto): number[];
+    profile(inputs: Inputs_8.Verb.ExtrusionDto): number[];
 }
 
 // @public @deprecated
 export class VerbSurfaceRevolved {
     constructor(context: ContextBase, math: MathBitByBit);
-    angle(inputs: Inputs_7.Verb.RevolutionDto): number;
-    axis(inputs: Inputs_7.Verb.RevolutionDto): number[];
-    center(inputs: Inputs_7.Verb.RevolutionDto): number[];
-    create(inputs: Inputs_7.Verb.RevolutionParametersDto): any;
-    profile(inputs: Inputs_7.Verb.RevolutionDto): any;
+    angle(inputs: Inputs_8.Verb.RevolutionDto): number;
+    axis(inputs: Inputs_8.Verb.RevolutionDto): number[];
+    center(inputs: Inputs_8.Verb.RevolutionDto): number[];
+    create(inputs: Inputs_8.Verb.RevolutionParametersDto): any;
+    profile(inputs: Inputs_8.Verb.RevolutionDto): any;
 }
 
 // @public @deprecated
 export class VerbSurfaceSpherical {
     constructor(context: ContextBase);
-    center(inputs: Inputs_7.Verb.SphereDto): number[];
-    create(inputs: Inputs_7.Verb.SphericalParametersDto): any;
-    radius(inputs: Inputs_7.Verb.SphereDto): number;
+    center(inputs: Inputs_8.Verb.SphereDto): number[];
+    create(inputs: Inputs_8.Verb.SphericalParametersDto): any;
+    radius(inputs: Inputs_8.Verb.SphereDto): number;
 }
 
 // @public @deprecated
 export class VerbSurfaceSweep {
     constructor(context: ContextBase);
-    create(inputs: Inputs_7.Verb.SweepParametersDto): any;
-    profile(inputs: Inputs_7.Verb.SweepDto): any;
-    rail(inputs: Inputs_7.Verb.SweepDto): any;
+    create(inputs: Inputs_8.Verb.SweepParametersDto): any;
+    profile(inputs: Inputs_8.Verb.SweepDto): any;
+    rail(inputs: Inputs_8.Verb.SweepDto): any;
 }
 
 // @public

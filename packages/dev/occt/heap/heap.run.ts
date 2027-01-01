@@ -8,12 +8,13 @@ import { OccHelper } from "../lib/occ-helper";
 import { OCCTService } from "../lib/occ-service";
 import { OCCT_LEDGER } from "../lib/__test__/kernel-ledger";
 import { lifetimeCases } from "../lib/__test__/lifetime-cases";
+import { partsWithHistories } from "../lib/__test__/parts-with-histories";
 import type { Act, Arranged } from "../lib/__test__/lifetime-cases-types";
 import { handlesIn, openWindow, watchModule } from "../../__test__/embind-ledger";
 import { readKernelException } from "../lib/kernel-exception";
 import { releaseDesignCaches } from "../lib/release-design-caches";
-import type { ChosenCase, HeapAllowList, HeapCounter, HeapReport, HeapRow, KernelGlue, LoadedKernel } from "./heap-types";
-import { DRILLED_BRACKET, PAST_CAPACITY_EDITS, SESSION_EDITS } from "./sessions";
+import type { ChosenCase, HeapAllowList, HeapCounter, HeapReport, HeapRow, KernelGlue, LoadedKernel, SessionStep } from "./heap-types";
+import { DRILLED_BRACKET, IMPORTS, PAST_CAPACITY_EDITS, SESSION_EDITS, STEPS_KEPT } from "./sessions";
 import { growsTheHeap, growthFailure, meanOfWindows } from "./heap-verdict";
 
 const WARM_UP_CALLS = 5;
@@ -153,30 +154,40 @@ it("measures the heap across repeated calls of every lifetime case", async () =>
     }
 }, 3_600_000);
 
-const session = async (name: string, edits: number, parameters: (edit: number) => Record<string, number>): Promise<void> => {
+const editing = (parameters: (edit: number) => Record<string, number>) => (occt: OCCTService): SessionStep => edit => {
+    const result = occt.design.build({ document: DRILLED_BRACKET, parameters: parameters(edit) });
+    freed(result);
+    return result.report.filter(feature => feature.status !== "ok").map(feature => `edit ${edit}, ${feature.id}: ${feature.messages.join("; ")}`);
+};
+
+const importing = (occt: OCCTService): SessionStep => {
+    const inputs = partsWithHistories(occt);
+    return edit => {
+        const kept = occt.design.fromStructure(inputs).report.histories?.map(history => history.kept).join();
+        releaseDesignCaches(occt);
+        return kept === STEPS_KEPT ? [] : [`import ${edit} kept ${kept} steps, not ${STEPS_KEPT}`];
+    };
+};
+
+const session = async (name: string, edits: number, stepsOf: (occt: OCCTService) => SessionStep): Promise<void> => {
     const { occ } = await loadKernel();
     watchModule(occ, OCCT_LEDGER);
     occ.SetMeshRetention(0);
     occ.ReleaseKeptMeshes();
     const counter = counterOf(occ);
     const occt = new OCCTService(occ, new OccHelper(occ));
-    const failedBuilds: string[] = [];
-    const built = (edit: number): void => {
-        const result = occt.design.build({ document: DRILLED_BRACKET, parameters: parameters(edit) });
-        result.report.filter(feature => feature.status !== "ok").forEach(feature => failedBuilds.push(`edit ${edit}, ${feature.id}: ${feature.messages.join("; ")}`));
-        freed(result);
-    };
-    built(0);
+    const step = stepsOf(occt);
+    const failures = [...step(0)];
     releaseDesignCaches(occt);
     const before = counter.read();
     for (let edit = 1; edit <= edits; edit++) {
-        built(edit);
+        failures.push(...step(edit));
     }
     releaseDesignCaches(occt);
     const grownPerEdit = Math.round((counter.read() - before) / edits);
     console.log(JSON.stringify({ session: name, edits, counter: counter.name, grownPerEdit }, null, 2));
-    if (failedBuilds.length > 0) {
-        throw new Error(`${failedBuilds.length} feature(s) of the session's builds did not build: ${failedBuilds.slice(0, 3).join(" | ")}`);
+    if (failures.length > 0) {
+        throw new Error(`${failures.length} step(s) of the session did not go as they should: ${failures.slice(0, 3).join(" | ")}`);
     }
     if (grownPerEdit > THRESHOLD && process.env["HEAP_REPORT_ONLY"] !== "1") {
         throw new Error(`a design session (${name}) of ${edits} edits keeps ${grownPerEdit} bytes an edit after its caches are released`);
@@ -184,9 +195,13 @@ const session = async (name: string, edits: number, parameters: (edit: number) =
 };
 
 it("comes back to the heap a design session started from once its caches are released", async () => {
-    await session("drilled bracket", SESSION_EDITS, edit => ({ width: 40 + edit % 7, radius: 1 + (edit % 5) / 2, hole: 3 + (edit % 3) / 2 }));
+    await session("drilled bracket", SESSION_EDITS, editing(edit => ({ width: 40 + edit % 7, radius: 1 + (edit % 5) / 2, hole: 3 + (edit % 3) / 2 })));
 }, 3_600_000);
 
 it("comes back to the heap a design session started from when it makes more outcomes than its cache holds", async () => {
-    await session("drilled bracket, every edit new", PAST_CAPACITY_EDITS, edit => ({ width: 40 + edit / 100 }));
+    await session("drilled bracket, every edit new", PAST_CAPACITY_EDITS, editing(edit => ({ width: 40 + edit / 100 })));
+}, 3_600_000);
+
+it("comes back to the heap it started from when parts are imported with their features again and again", async () => {
+    await session("imports of parts with features", IMPORTS, importing);
 }, 3_600_000);

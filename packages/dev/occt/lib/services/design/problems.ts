@@ -13,6 +13,12 @@ export class DesignProblem extends Error {
     }
 }
 
+/** A problem as a sentence that starts with the place it is about. */
+export function sentenceOf({ path, message }: DesignProblem): string {
+    const words = message.replace(/\.$/, "");
+    return path === "" ? `${words.charAt(0).toUpperCase()}${words.slice(1)}.` : `${path}: ${words}.`;
+}
+
 export { isKernelTrap };
 
 const CRASHED: OcctFailureCode = "occt.design.crashed";

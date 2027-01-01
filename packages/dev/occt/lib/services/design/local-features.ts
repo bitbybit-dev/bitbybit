@@ -3,15 +3,16 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type { DesignOutcome } from "./cache";
 import { stableJson } from "./cache";
-import { release, releasedOnError } from "../base/release";
+import { release } from "../base/release";
+import { SHARP_CORNERS_NOTE } from "./constants";
 import { sha256 } from "./digest";
-import { bodyOf, contextOf, faceCount, faceFrame, faceSignatures, notedBoolean, oneFaceOf, oneOutline, profileNames } from "./helpers";
-import { holeSizeOf, tappedWallsOf } from "./hole-fastener";
+import { bodyOf, contextOf, faceCount, faceSignatures, notedBoolean, oneFaceOf, oneOutline, profileNames } from "./helpers";
+import { holePlan } from "./holes";
 import { tripleOf } from "./placement";
 import type { FaceNames } from "./names";
 import { carryNames, give, nameOf } from "./names";
 import { cleanedUp, cleanedUpOnError, DesignProblem, failedWith, pointer, unlessTrapped } from "./problems";
-import { resolveFaces } from "./references";
+import { resolveFacePicks, resolveFaces } from "./references";
 import type { BodyState, DesignPlan, DesignRun, DesignShellLid } from "./state";
 import { bodyKey, sketchKey } from "./state";
 import { ownValue } from "./structure";
@@ -25,17 +26,23 @@ function shelled(feature: Models.OCCT.DesignShellFeature, path: string, run: Des
     if (thickness === 0) {
         throw new DesignProblem(pointer(path, "thickness"), "the thickness is 0");
     }
-    const open = resolveFaces(feature.open, contextOf(body, run), pointer(path, "open"));
+    const open = resolveFacePicks(feature.open, contextOf(body, run), pointer(path, "open"));
     const reasons: string[] = [];
-    const made = byJoins(feature.id, body, open, -thickness, reasons, run) ?? (thickness > 0 ? byCutting(feature.id, body, open, thickness, reasons, run) : undefined);
+    const made = byJoins(feature.id, body, open, -thickness, SHELL_JOINS[feature.corners ?? "round"], reasons, run) ?? (thickness > 0 ? byCutting(feature.id, body, open, thickness, reasons, run) : undefined);
     if (made === undefined) {
         throw new DesignProblem(pointer(path, "thickness"), `the shell could not be built (${reasons.join("; ")})`);
+    }
+    if (made.join !== Inputs.OCCT.joinTypeEnum.arc && (feature.corners === "round" || (feature.corners === undefined && thickness < 0))) {
+        run.notes.push(SHARP_CORNERS_NOTE);
     }
     run.trace?.set(path, { indexes: open, join: made.join, ...(made.lids === undefined ? {} : { lids: made.lids }) });
     return { kind: "body", shape: made.shape, names: made.names };
 }
 
-const SHELL_JOINS = [Inputs.OCCT.joinTypeEnum.arc, Inputs.OCCT.joinTypeEnum.intersection] as const;
+const SHELL_JOINS: Readonly<Record<Models.OCCT.DesignShellCorners, readonly Inputs.OCCT.joinTypeEnum[]>> = {
+    round: [Inputs.OCCT.joinTypeEnum.arc, Inputs.OCCT.joinTypeEnum.intersection],
+    sharp: [Inputs.OCCT.joinTypeEnum.intersection],
+};
 
 const LID_REACH = 2;
 
@@ -48,7 +55,7 @@ const LID_TOLERANCE = 1e-6;
 interface Shelled {
     shape: TopoDS_Shape;
     names: FaceNames;
-    join: string;
+    join: Inputs.OCCT.joinTypeEnum | "cut";
     lids?: DesignShellLid[];
 }
 
@@ -73,10 +80,10 @@ function facesOf(shape: TopoDS_Shape, indexes: readonly number[], run: DesignRun
     }, () => faces.forEach(release));
 }
 
-function byJoins(id: string, body: BodyState, open: number[], offset: number, reasons: string[], run: DesignRun): Shelled | undefined {
+function byJoins(id: string, body: BodyState, open: number[], offset: number, joins: readonly Inputs.OCCT.joinTypeEnum[], reasons: string[], run: DesignRun): Shelled | undefined {
     const faces = facesOf(body.shape, open, run);
     return cleanedUp(() => {
-        for (const joinType of SHELL_JOINS) {
+        for (const joinType of joins) {
             const tried = unlessTrapped(run.occ, () => joined(id, body, open, faces, offset, joinType, run), failedWith(`with ${joinType} joins`));
             if (typeof tried !== "string") {
                 return tried;
@@ -176,53 +183,6 @@ function byCutting(id: string, body: BodyState, open: number[], thickness: numbe
     return tried;
 }
 
-function drilled(feature: Models.OCCT.DesignHoleFeature, path: string, run: DesignRun): DesignOutcome {
-    const body = bodyOf(feature.body, run);
-    const frame = faceFrame(feature.on, feature.origin, feature.direction, body, path, "on", run);
-    run.trace?.set(path, { frame });
-    const frames = feature.at.map((position, index): Inputs.Base.Frame => {
-        const x = Array.isArray(position) ? numberOf(position[0], run.parameters, pointer(path, "at", index, 0)) : numberOf(position.x, run.parameters, pointer(path, "at", index, "x"));
-        const y = Array.isArray(position) ? numberOf(position[1], run.parameters, pointer(path, "at", index, 1)) : numberOf(position.y, run.parameters, pointer(path, "at", index, "y"));
-        return { origin: run.base.frame.pointToWorld({ frame, point: [x, y, 0] }), normal: frame.normal, direction: frame.direction };
-    });
-    const sized = feature.fastener === undefined ? undefined : holeSizeOf(feature.fastener, run.parameters, pointer(path, "fastener"), run.unit);
-    const common = {
-        shape: body.shape,
-        frames,
-        diameter: sized?.diameter ?? numberOf(feature.diameter, run.parameters, pointer(path, "diameter")),
-        depth: feature.depth === undefined ? 0 : numberOf(feature.depth, run.parameters, pointer(path, "depth")),
-        tipAngle: feature.tipAngle === undefined ? 0 : numberOf(feature.tipAngle, run.parameters, pointer(path, "tipAngle")),
-    };
-    const { counterbore, countersink } = feature;
-    const made = sized?.counterbore !== undefined
-        ? run.occt.features.counterboredHolesWithHistory({ ...common, counterboreDiameter: sized.counterbore.diameter, counterboreDepth: sized.counterbore.depth })
-        : counterbore !== undefined
-        ? run.occt.features.counterboredHolesWithHistory({
-            ...common,
-            counterboreDiameter: numberOf(counterbore.diameter, run.parameters, pointer(path, "counterbore", "diameter")),
-            counterboreDepth: numberOf(counterbore.depth, run.parameters, pointer(path, "counterbore", "depth")),
-        })
-        : sized?.countersink !== undefined
-        ? run.occt.features.countersunkHolesWithHistory({ ...common, countersinkDiameter: sized.countersink.diameter, countersinkAngle: sized.countersink.angle })
-        : countersink !== undefined
-            ? run.occt.features.countersunkHolesWithHistory({
-                ...common,
-                countersinkDiameter: numberOf(countersink.diameter, run.parameters, pointer(path, "countersink", "diameter")),
-                countersinkAngle: numberOf(countersink.angle, run.parameters, pointer(path, "countersink", "angle")),
-            })
-            : run.occt.features.holesWithHistory(common);
-    const given = new Map<number, string[]>();
-    made.histories.slice(1).forEach((hole, index) => {
-        const position = feature.at[index]!;
-        const faces = hole.faces.flat();
-        give(given, faces, nameOf(feature.id, "wall"), ...(Array.isArray(position) ? [] : [nameOf(feature.id, "wall", position.id)]));
-        if (sized?.tapped === true) {
-            give(given, releasedOnError([made.shape], () => tappedWallsOf(made.shape, faces, frames[index]!, common.diameter / 2, run)), nameOf(feature.id, "thread"));
-        }
-    });
-    return { kind: "body", shape: made.shape, names: carryNames(faceCount(made.shape, run), [{ names: body.names, history: made.histories[0]! }], given) };
-}
-
 function extentOf(feature: Prism, path: string, run: DesignRun): Pick<Inputs.OCCT.PrismFeatureDto<TopoDS_Shape, TopoDS_Face>, "extent" | "length" | "untilFaceIndex"> {
     if (feature.distance !== undefined) {
         const length = numberOf(feature.distance, run.parameters, pointer(path, "distance"));
@@ -237,9 +197,11 @@ function extentOf(feature: Prism, path: string, run: DesignRun): Pick<Inputs.OCC
     return { extent: Inputs.OCCT.featureExtentEnum.throughAll };
 }
 
+const EXTRUDE_INSTEAD = ", or use an extrude, which takes them all";
+
 function prismed(feature: Prism, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
-    const sketch = oneOutline(feature.profile, pointer(path, "profile"), run);
+    const sketch = oneOutline(feature.profile, pointer(path, "profile"), run, EXTRUDE_INSTEAD);
     const sketchFaceIndex = oneFaceOf(sketch.face!, bodyOf(feature.body, run), pointer(path, "profile"), run);
     const direction = feature.type === "boss" ? sketch.normal : tripleOf(run.base.vector.neg({ vector: sketch.normal }));
     const extent = extentOf(feature, path, run);
@@ -303,7 +265,7 @@ function offsetFaces(id: string, body: BodyState, indexes: number[], distance: n
 
 function removed(feature: Models.OCCT.DesignRemoveFacesFeature, path: string, run: DesignRun): DesignOutcome {
     const body = bodyOf(feature.body, run);
-    const indexes = resolveFaces(feature.faces, contextOf(body, run), pointer(path, "faces"));
+    const indexes = resolveFacePicks(feature.faces, contextOf(body, run), pointer(path, "faces"));
     run.trace?.set(path, { indexes });
     const made = run.occt.features.removeFacesWithHistory({ shape: body.shape, indexes });
     return { kind: "body", shape: made.shape, names: carryNames(faceCount(made.shape, run), made.histories.map(history => ({ names: body.names, history })), new Map()) };
@@ -317,7 +279,7 @@ export function localPlan(feature: LocalFeature, path: string, run: DesignRun): 
         case "shell":
             return { reads: [bodyKey(feature.body)], make: () => shelled(feature, path, run) };
         case "hole":
-            return { reads: [bodyKey(feature.body)], make: () => drilled(feature, path, run) };
+            return holePlan(feature, path, run);
         case "pushPull":
             return { reads: [bodyKey(feature.body)], make: () => pushedOrPulled(feature, path, run) };
         case "removeFaces":

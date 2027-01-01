@@ -81,22 +81,23 @@ const withBrokenBoss = (bossSuppressed: boolean): Models.OCCT.DesignPartDocument
 
 describe("design runner", () => {
     let kernel: BitbybitOcctModule;
+    let och: OccHelper;
     let occt: OCCTService;
 
     beforeAll(async () => {
         kernel = await createBitbybitOcct();
-        const helper = new OccHelper(kernel);
-        occt = new OCCTService(kernel, helper);
+        och = new OccHelper(kernel);
+        occt = new OCCTService(kernel, och);
     }, 120_000);
 
     it("should keep its own handle on a shape an operation hands back unchanged, so freeing one outcome never frees another", () => {
         // Arrange
         const cache = new DesignCache(0);
-        runDesign(withPurge("first"), {}, { occt, occ: kernel, base, cache });
+        runDesign(withPurge("first"), {}, { occt, occ: kernel, och, base, cache });
 
         // Act
-        const second = runDesign(withPurge("second"), {}, { occt, occ: kernel, base, cache });
-        const third = runDesign(withPurge("third"), {}, { occt, occ: kernel, base, cache });
+        const second = runDesign(withPurge("second"), {}, { occt, occ: kernel, och, base, cache });
+        const third = runDesign(withPurge("third"), {}, { occt, occ: kernel, och, base, cache });
 
         // Assert
         expect(second.report.map(entry => [entry.status, entry.cached])).toEqual([["ok", true], ["ok", true], ["ok", false]]);
@@ -120,7 +121,7 @@ describe("design runner", () => {
 
         // Act
         const normals = [true, false].map(clockwise => {
-            const { run } = runFeatures(framed(clockwise), {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+            const { run } = runFeatures(framed(clockwise), {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
             return occt.analysis.signatures({ shape: run.sketches.get("s")!.shape }).faces.map(face => face.normal.map(value => value + 0));
         });
 
@@ -130,12 +131,12 @@ describe("design runner", () => {
 
     it("should make nothing before the outcome the caller supplies for a part's last feature, and build the same part from it", () => {
         // Arrange
-        const first = runDesign(rounded, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(rounded, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
         const cache = new KeepingCache(256);
 
         // Act
-        const again = runDesign(rounded, {}, { occt, occ: kernel, base, cache, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(rounded, {}, { occt, occ: kernel, och, base, cache, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(again.report.map(entry => [entry.id, entry.status, entry.cached])).toEqual([["base", "ok", true], ["block", "ok", true], ["round", "ok", false]]);
@@ -149,11 +150,11 @@ describe("design runner", () => {
         // Arrange
         const [sketch, block, round] = rounded.features;
         const document: Models.OCCT.DesignPartDocument = { schemaVersion: 1, features: [sketch!, block!, { id: "mark", type: "sketch", on: { face: { of: "block", role: "end", count: 1 } }, pen: SQUARE }, round!, { id: "stray", type: "sketch", on: { face: { of: "block", role: "end", count: 3 } }, pen: SQUARE }] };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(again.report.map(entry => [entry.id, entry.status, entry.cached])).toEqual([["base", "ok", false], ["block", "ok", false], ["mark", "ok", false], ["round", "ok", false], ["stray", "failed", false]]);
@@ -162,11 +163,11 @@ describe("design runner", () => {
     it("should make the sketches a build hands back, and what they are drawn on, but nothing only the supplied part needs", () => {
         // Arrange
         const document: Models.OCCT.DesignPartDocument = { ...rounded, features: [...rounded.features, { id: "top", type: "sketch", on: { face: { of: "block", role: "end", count: 1 } }, pen: SQUARE }] };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(256), sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(again.report.map(entry => [entry.id, entry.status, entry.cached])).toEqual([["base", "ok", false], ["block", "ok", true], ["round", "ok", false], ["top", "ok", false]]);
@@ -178,12 +179,12 @@ describe("design runner", () => {
         const [sketch, block, round] = rounded.features;
         const document: Models.OCCT.DesignPartDocument = { schemaVersion: 1, features: [sketch!, block!, topSketch, round!] };
         const cache = new KeepingCache(3);
-        runDesign(document, {}, { occt, occ: kernel, base, cache });
-        runDesign({ schemaVersion: 1, features: [{ id: "other", type: "sketch", on: { plane: "XZ" }, pen: SQUARE }] }, {}, { occt, occ: kernel, base, cache });
+        runDesign(document, {}, { occt, occ: kernel, och, base, cache });
+        runDesign({ schemaVersion: 1, features: [{ id: "other", type: "sketch", on: { plane: "XZ" }, pen: SQUARE }] }, {}, { occt, occ: kernel, och, base, cache });
         const keptBefore = cache.kept.length;
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache });
 
         // Assert
         expect(cache.kept.length).toBe(keptBefore);
@@ -195,11 +196,11 @@ describe("design runner", () => {
         const [sketch, block, round] = rounded.features;
         const soft: Models.OCCT.DesignFeature = { id: "soft", type: "fillet", body: "block", radius: 0.2, edges: { between: [{ of: "block", role: "end" }, { of: "block", role: "side" }], count: 4 }, suppressed: "!plain" };
         const document: Models.OCCT.DesignPartDocument = { schemaVersion: 1, parameters: { plain: false }, features: [sketch!, block!, soft, round!] };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(again.report.map(entry => [entry.status, entry.cached])).toEqual([["ok", true], ["ok", true], ["suppressed", false], ["ok", false]]);
@@ -210,11 +211,11 @@ describe("design runner", () => {
         // Arrange
         const [sketch, block, round] = rounded.features;
         const document: Models.OCCT.DesignPartDocument = { schemaVersion: 1, features: [sketch!, block!, topSketch, round!, purgedInPlace] };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(256), sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(again.report.map(entry => [entry.id, entry.cached])).toEqual([["base", false], ["block", false], ["top", false], ["round", true], ["purged", false]]);
@@ -225,12 +226,12 @@ describe("design runner", () => {
         // Arrange
         const [sketch, block, round] = rounded.features;
         const document: Models.OCCT.DesignPartDocument = { schemaVersion: 1, features: [sketch!, block!, round!, topSketch, purgedAside] };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
-        const prefix = runDesign(rounded, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
+        const prefix = runDesign(rounded, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const outcomes = [...first.parts, ...prefix.parts].map(part => ({ hash: part.shapeHash, shape: part.shape, names: part.faceNames }));
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(256), sketches: true, outcomes });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), sketches: true, outcomes });
 
         // Assert
         expect(again.report.map(entry => [entry.id, entry.cached])).toEqual([["base", false], ["block", true], ["round", false], ["top", false], ["aside", false]]);
@@ -249,12 +250,12 @@ describe("design runner", () => {
                 { id: "cut", type: "boolean", operation: "difference", body: "block", tools: ["pin"] },
             ],
         };
-        const first = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
         const cache = new KeepingCache(256);
 
         // Act
-        const again = runDesign(document, {}, { occt, occ: kernel, base, cache, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+        const again = runDesign(document, {}, { occt, occ: kernel, och, base, cache, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
         // Assert
         expect(first.parts.map(each => each.id)).toEqual(["block"]);
@@ -264,12 +265,12 @@ describe("design runner", () => {
 
     it("should make every feature when a build traces, whatever it is given", () => {
         // Arrange
-        const first = runDesign(rounded, {}, { occt, occ: kernel, base, cache: new DesignCache(0) });
+        const first = runDesign(rounded, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
         const part = first.parts[0]!;
         const trace = new Map();
 
         // Act
-        const { report } = runFeatures(rounded, {}, { occt, occ: kernel, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] }, trace);
+        const { report } = runFeatures(rounded, {}, { occt, occ: kernel, och, base, cache: new DesignCache(256), outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] }, trace);
 
         // Assert
         expect(report.map(entry => entry.cached)).toEqual([false, false, false]);
@@ -279,10 +280,10 @@ describe("design runner", () => {
     it("should free what the last build did not use beyond the capacity", () => {
         // Arrange
         const cache = new DesignCache(0);
-        runDesign(withPurge("first"), {}, { occt, occ: kernel, base, cache });
+        runDesign(withPurge("first"), {}, { occt, occ: kernel, och, base, cache });
 
         // Act
-        runDesign({ schemaVersion: 1, features: [] }, {}, { occt, occ: kernel, base, cache });
+        runDesign({ schemaVersion: 1, features: [] }, {}, { occt, occ: kernel, och, base, cache });
 
         // Assert
         expect(cache.size).toBe(0);
@@ -291,7 +292,7 @@ describe("design runner", () => {
     it("should free the shapes a waiting script was given when the parts or the sketches after the features throw", () => {
         // Arrange
         const cache = new DesignCache(0);
-        const context = { occt, occ: kernel, base, cache, assets: { lugScript: LUG_CODE } };
+        const context = { occt, occ: kernel, och, base, cache, assets: { lugScript: LUG_CODE } };
         const counted = kernel.CountSubShapes.bind(kernel);
         const opened = openWindow();
         const thrownBy = (build: () => unknown): string => {
@@ -304,7 +305,7 @@ describe("design runner", () => {
         };
 
         // Act
-        const volumes = vi.spyOn(occt.shapes.solid, "getSolidVolume").mockImplementation(() => { throw new Error("no volume"); });
+        const volumes = vi.spyOn(kernel, "VolumePropertiesOfEach").mockImplementation(() => { throw new Error("no volume"); });
         const parts = thrownBy(() => runDesign(scriptedBlock, {}, context));
         volumes.mockRestore();
         const faces = vi.spyOn(kernel, "CountSubShapes").mockImplementation((shape, type, flag) => {

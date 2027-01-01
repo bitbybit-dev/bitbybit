@@ -5,3 +5,5 @@ export type AsyncFunctionConstructor = new (...parameters: string[]) => (...valu
 export type Pointer = Inputs.OCCT.TopoDSShapePointer;
 
 export type CountedPointer = Pointer & { answers: number };
+
+export type ScriptAnswer = { shape?: unknown; roles?: unknown };

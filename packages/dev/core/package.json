@@ -138,6 +138,7 @@
         "@bitbybit-dev/manifold-worker": "1.8.3",
         "@bitbybit-dev/ifc-worker": "1.8.3",
         "@bitbybit-dev/ifc": "1.8.3",
+        "@bitbybit-dev/simulation": "1.8.3",
         "@bitbybit-dev/jscad-worker": "1.8.3",
         "@bitbybit-dev/occt": "1.8.3",
         "@bitbybit-dev/jscad": "1.8.3",

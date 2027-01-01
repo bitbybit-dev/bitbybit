@@ -52,5 +52,3 @@ export interface TextPiece {
 export interface ExpressionPiece {
     expression: string;
 }
-
-export type ReadMode = "expression" | "template" | "literal";

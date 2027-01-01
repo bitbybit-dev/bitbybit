@@ -456,6 +456,58 @@ describe("the parameters a part of a document reads", () => {
         expect([fromSet, fromMap]).toEqual([["size"], ["size"]]);
     });
 
+    it("should read no parameter from the names of a sketch's points, where a hole drills at them or a constraint goes by them", () => {
+        // Arrange
+        const hole = { id: "bolts", type: "hole", body: "red", on: { sketch: "size", points: ["mm", "count"] }, diameter: 6 };
+        const sketch = { id: "marks", type: "sketch", points: [{ id: "count", at: ["size", 0] }], constraints: [{ type: "distance", of: ["mm", "count"], far: ["red"], value: 4 }] };
+        const form = { id: "louvre", type: "sheetForm", points: [["count", 0]] };
+
+        // Act
+        const reads = [hole, sketch, form].map(feature => [...parametersIn(feature, declared)]);
+
+        // Assert
+        expect(reads).toEqual([[], ["size"], ["count"]]);
+    });
+
+    it("should read what a script's params compute whatever the script calls them, and nothing from their plain words", () => {
+        // Arrange
+        const script = { id: "lug", type: "script", params: { sketch: "red", points: [{ expr: "size" }, 0], note: "mm", cage: { corners: [{ expr: "count" }] } } };
+
+        // Act
+        const reads = [...parametersIn(script, declared)].sort();
+
+        // Assert
+        expect(reads).toEqual(["count", "size"]);
+    });
+
+    it("should read the filter of the faces and edges a script is given, as it reads any other reference's", () => {
+        // Arrange
+        const faces = { id: "lug", type: "script", params: { top: { faces: { of: "mm", filter: { byArea: { minArea: "size * 2" } } } } } };
+        const edges = { id: "lug", type: "script", params: { rim: { edges: { between: [{ of: "mm" }, { of: "red" }], filter: { byLength: { minLength: "count" } } } } } };
+
+        // Act
+        const reads = [faces, edges].map(feature => [...parametersIn(feature, declared)]);
+
+        // Assert
+        expect(reads).toEqual([["size"], ["count"]]);
+    });
+
+    it.each(["features", "about", "sketch", "far", "description", "material", "params", "properties", "expr"])("should read the template of a property named %s", name => {
+        // Act
+        const reads = [...parametersIn({ properties: { [name]: "{count} holes" } }, declared)];
+
+        // Assert
+        expect(reads).toEqual(["count"]);
+    });
+
+    it("should read a property an expression gives, and no parameter from a property's plain words", () => {
+        // Act
+        const reads = [...parametersIn({ properties: { sketch: "red", points: { expr: "size" }, note: "count" } }, declared)];
+
+        // Assert
+        expect(reads).toEqual(["size"]);
+    });
+
     it("should read a subd cage's points, crease sharpness and symmetry, and none of its ids, corners or tags", () => {
         // Arrange
         const cage = {

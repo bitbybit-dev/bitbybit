@@ -18,11 +18,13 @@ import { operationPlan } from "./operation-steps";
 import { machiningPlan } from "./machining-features";
 import { sheetPlan } from "./sheet-features";
 import { isSheetType, keepsSheet, maySheet } from "./sheet-kinds";
+import { repeatPlan } from "./repeats";
 import { bodyPlan, sketchPlan, sweepPlan } from "./steps";
 import { cleanedUpOnError, DesignPending, DesignProblem, isKernelTrap, pointer, tagTrap } from "./problems";
 import { readKernelException } from "../../kernel-exception";
 import { buildParts } from "./parts";
 import { releasePending } from "./release-build";
+import { builtSketches } from "./built-sketches";
 import { release } from "../base/release";
 import type { ParameterChoice } from "./values";
 import { parameterValues, parametersIn, truthOf } from "./values";
@@ -34,11 +36,24 @@ type StepMode = "make" | "plan" | "skip";
 interface Planned {
     writes: string;
     reads: string[];
+    drills: readonly string[];
     ready: boolean;
 }
 
-function drawsNothing(sketch: SketchState | undefined, run: DesignRun): boolean {
+function drawsNothing(sketch: SketchState | undefined, run: DesignRun): sketch is SketchState {
     return sketch !== undefined && run.occ.CountSubShapes(sketch.shape, run.occ.TopAbs_ShapeEnum.EDGE, false) === 0;
+}
+
+function refuseBlank(feature: Feature, plan: DesignPlan, path: string, run: DesignRun): void {
+    if (feature.type === "hole") {
+        return;
+    }
+    for (const key of plan.reads.filter(isSketchKey)) {
+        const sketch = run.sketches.get(nameInKey(key));
+        if (drawsNothing(sketch, run)) {
+            throw new DesignProblem(path, `${describeKey(key)} ${sketch.points.length === 0 ? "draws nothing yet" : "has only points, and nothing can be made of those: draw an outline in it"}`);
+        }
+    }
 }
 
 function describeKey(key: string): string {
@@ -111,11 +126,12 @@ function planOf(feature: Feature, path: string, run: DesignRun): DesignPlan {
         case "boolean":
         case "fillet":
         case "chamfer":
+        case "transform":
+            return bodyPlan(feature, path, run);
         case "linearPattern":
         case "polarPattern":
         case "mirror":
-        case "transform":
-            return bodyPlan(feature, path, run);
+            return repeatPlan(feature, path, run);
         default:
             return sheetPlan(feature, path, run);
     }
@@ -240,7 +256,7 @@ function apply(feature: Feature, writes: string, outcome: DesignOutcome | undefi
     }
     if (outcome?.kind === "sketch") {
         const face = feature.type === "sketch" && "face" in feature.on ? feature.on.face : undefined;
-        run.sketches.set(feature.id, { shape: outcome.shape, commands: outcome.commands, normal: outcome.normal, frame: outcome.frame, hash, reads, face });
+        run.sketches.set(feature.id, { shape: outcome.shape, commands: outcome.commands, normal: outcome.normal, frame: outcome.frame, points: outcome.points, hash, reads, face });
         return;
     }
     if (isSketchKey(writes)) {
@@ -292,6 +308,7 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
     const report: Models.OCCT.DesignFeatureReport = { id: feature.id, type: feature.type, status: "ok", ms: 0, cached: false, messages: [] };
     const writes = writesOf(feature);
     let hash = "";
+    run.features.set(feature.id, { feature, path });
     try {
         if (feature.suppressed !== undefined && truthOf(feature.suppressed, run.parameters, pointer(path, "suppressed"))) {
             report.status = "suppressed";
@@ -310,13 +327,12 @@ function step(feature: Feature, path: string, run: DesignRun, mode: StepMode, no
             const plan = planOf(feature, path, run);
             const unbuilt = plan.reads.filter(key => run.failed.has(key) && run.failed.get(key) !== "unread");
             const missing = unbuilt[0];
-            const blank = plan.reads.find(key => isSketchKey(key) && drawsNothing(run.sketches.get(nameInKey(key)), run));
-            if (missing === undefined && blank !== undefined) {
-                throw new DesignProblem(path, `${describeKey(blank)} draws nothing yet`);
+            if (missing === undefined) {
+                refuseBlank(feature, plan, path, run);
             }
             if (missing === undefined && mode !== "make") {
                 hash = hashOf(feature, plan, run);
-                noted?.({ writes, reads: plan.reads, ready: run.cache.has(hash) || (isBodyKey(writes) && suppliedFor(feature, plan, hash, run) !== undefined) });
+                noted?.({ writes, reads: plan.reads, drills: plan.drills ?? [], ready: run.cache.has(hash) || (isBodyKey(writes) && suppliedFor(feature, plan, hash, run) !== undefined) });
                 const kept = mode === "skip" ? run.cache.take(hash) : undefined;
                 if (kept !== undefined) {
                     run.used.add(hash);
@@ -445,6 +461,16 @@ export function runFeatures(document: Models.OCCT.DesignPartDocument, choice: Pa
     return { run, report };
 }
 
+export interface GrowingRun {
+    run: DesignRun;
+    add(feature: Models.OCCT.DesignFeature, index: number): Models.OCCT.DesignFeatureReport;
+}
+
+export function growingRun(document: Models.OCCT.DesignPartDocument, context: DesignRunContext): GrowingRun {
+    const run = newRun(document, {}, context, undefined);
+    return { run, add: (feature, index) => step(feature, pointer("/features", index), run, "make") };
+}
+
 interface Planning {
     entries: (Planned | undefined)[];
     made: string[];
@@ -500,6 +526,7 @@ function modesOf(planning: Planning, context: DesignRunContext, features: readon
     const listed = (index: number): boolean => isListed(features[index]!, context.nets === true, context.cages === true);
     const required = new Set(planning.made.filter(key => isBodyKey(key) || context.sketches === true));
     const shadowed = new Set<string>();
+    const drilledAgain = new Set<string>();
     const modes = planned.map((): StepMode => "make");
     for (let index = planned.length - 1; index >= 0; index--) {
         const entry = planned[index];
@@ -513,6 +540,12 @@ function modesOf(planning: Planning, context: DesignRunContext, features: readon
             entry.reads.forEach(key => shadowed.add(key));
         } else {
             entry.reads.forEach(key => (entry.ready ? shadowed : required).add(key));
+            if (!entry.ready) {
+                entry.drills.forEach(id => drilledAgain.add(id));
+            }
+        }
+        if (drilledAgain.has(features[index]!.id)) {
+            entry.reads.forEach(key => required.add(key));
         }
     }
     return modes;
@@ -543,6 +576,8 @@ function newRun(document: Models.OCCT.DesignPartDocument, choice: ParameterChoic
         materials: document.materials ?? [],
         sheetDefaults: document.sheet,
         sheetOutcomes: sheetOutcomesOf(document.features),
+        features: new Map(),
+        drillings: new Map(),
         cageFeatures: cageFeaturesOf(document),
         cageStates: new Map(),
         cageValues: new Map(),
@@ -617,18 +652,4 @@ function inDocumentOrder<T>(document: Models.OCCT.DesignPartDocument, listed: Re
         const entry = listed.get(feature.id);
         return entry === undefined ? [] : [structuredClone(entry)];
     });
-}
-
-function builtSketches(document: Models.OCCT.DesignPartDocument, run: DesignRun): Models.OCCT.DesignBuiltSketch<TopoDS_Shape>[] {
-    const built: Models.OCCT.DesignBuiltSketch<TopoDS_Shape>[] = [];
-    return cleanedUpOnError(() => {
-        document.features.forEach(feature => {
-            const state = feature.type === "sketch" ? run.sketches.get(feature.id) : undefined;
-            if (state !== undefined) {
-                const face = run.occ.CountSubShapes(state.shape, run.occ.TopAbs_ShapeEnum.FACE, false) > 0;
-                built.push({ id: feature.id, shape: state.shape.clone(), face, frame: state.frame, commands: state.commands.map(command => command ?? null) });
-            }
-        });
-        return built;
-    }, () => built.forEach(sketch => release(sketch.shape)));
 }

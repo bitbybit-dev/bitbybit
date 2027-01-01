@@ -34,6 +34,8 @@ The format is experimental: each release publishes its own schema, for this one 
 
 Fillets fail most often, and one tool helps with them: `design.probeFillet` reports which edges a fillet's reference finds and the largest radius that builds.
 
+A finished part can also become a program: `await bitbybit.occt.design.toTypeScript({ document })` writes TypeScript that builds the same parts, with the parameters as constants. It refuses what it cannot write yet, naming the feature: an assembly (write its parts one by one), a script feature, a sketch with `loops`, `constraints`, a circle, a gear or a rack, and a hole whose `fastener` has an expression as its `size`.
+
 ## A first document
 
 A plate with two holes and rounded top edges, made of aluminium, with a part number written from its size:
@@ -108,36 +110,117 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 
 ## Sketches
 
-- `on` places the sketch: `{ "plane": "XY" }` (or `XZ`, `YZ`, with an `offset`), `{ "frame": { "origin", "normal", "direction" } }`, or `{ "face": <face reference>, "origin": [...], "direction": [...] }` on a flat face of a body. A sketch on a face follows the face when parameters move it.
+- `on` places the sketch: `{ "plane": "XY" }` (or `XZ`, `YZ`, with an `offset`), `{ "frame": { "origin", "normal", "direction" } }`, or `{ "face": <face reference>, "origin": [...], "direction": [...] }` on a flat face of a body. A sketch on a face follows the face when parameters move it, and with an `offset` it keeps that distance from the face, out of the body or, below 0, into it. A `boss` and a `pocket` start on the face itself, so their sketch has no offset.
 - `pen` draws one outline from `start`: `line` (to a point), `hLine` and `vLine` (a length along x or y, negative for the other way), `polarLine`, `tangentLine`, `threePointArc`, `tangentArc`, `sagittaArc`, `bulgeArc`, `quadratic`, `cubic`, `close`, and `filletCorner` and `chamferCorner`, which round or bevel the corner between the commands before and after them.
 - A sketch with no `pen` and no `loops` draws nothing yet: it is only its plane, which an editor draws on, and a feature that uses it fails until it draws something.
 - An outline that ends with `close`, or back at its `start`, is closed, and a closed outline is a face. `"face": false` keeps it a wire, such as a closed path to sweep along; an open outline is always a wire.
 - `circle` draws an exact circle as one closed edge: `{ "type": "circle", "id": "bore", "centre": [0, 0], "radius": 5 }`.
 - `gear` draws an involute spur gear's outline as `occt.parts.mechanical.gears.spurGearProfile` does: `{ "type": "gear", "id": "teeth", "centre": [0, 0], "module": 2, "teeth": 24 }`, with `pressureAngle`, `profileShift`, `backlash`, `addendum`, `dedendum`, `rootFillet` and `rotation` (in degrees) when the defaults do not fit. Like a circle it is a loop by itself. Its side faces are named by its id and their part: `"from": "profile.teeth.tip"`, `"profile.teeth.flank"` or `"profile.teeth.root"`. Two gears mesh when they share `module` and `pressureAngle` and stand `module * (teeth + otherTeeth) / 2` apart. With `"internal": true` it draws the teeth of a ring gear instead, pointing in toward `centre` as `occt.parts.mechanical.gears.ringGearProfile` draws them, so it belongs in a hole loop inside a larger circle; a ring takes no `profileShift`, needs about 34 teeth or more at 20 degrees, and holds a gear `module * (teeth - otherTeeth) / 2` from its centre.
 - `rack` draws an involute rack as `occt.parts.mechanical.gears.rackProfile` does: `{ "type": "rack", "id": "rack", "start": [0, 0], "module": 2, "teeth": 12, "height": 6 }`, with `angle` (in degrees, turning it from running along +x), `pressureAngle`, `backlash`, `addendum`, `dedendum` and `rootFillet` when the defaults do not fit. `start` is where the first tooth's middle sits on the pitch line, and the teeth point to the left of the rack's run. It is a loop by itself, and its side faces are named by its id and their part: `"profile.rack.tip"`, `.flank`, `.root`, `.back` and `.side` (its two ends). A gear of the same module meshes with its centre `module * teeth / 2` from the pitch line, and turning it by `a` degrees moves the rack `pi * module * teeth / 2 * a / 180`.
-- `loops` draws several closed outlines in one sketch, nested by where they lie and in any order: a loop inside another is a hole in it, so one sketch makes a washer: `"loops": [{ "start": [-15, -15], "pen": [...] }, { "pen": [{ "type": "circle", ... }] }]`. Loops apart from each other make faces of their own, such as an opening and the bolt holes round it: a `sheetCut` or `sheetForm` takes them all at once, and every other feature refuses a sketch of several faces.
+- `loops` draws several closed outlines in one sketch, nested by where they lie and in any order: a loop inside another is a hole in it, so one sketch makes a washer: `"loops": [{ "start": [-15, -15], "pen": [...] }, { "pen": [{ "type": "circle", ... }] }]`. Loops apart from each other make faces of their own, such as an opening and the bolt holes round it: an `extrude`, a `revolve`, a `sweep`, a `loft`, a `sheetCut` or a `sheetForm` takes them all at once, and every other feature refuses a sketch of several faces. So four bolt holes are one sketch and one cut, with one depth to change. Outlines that share an edge are swept as one solid; outlines that cross are refused, so draw their union as one loop.
 - **Give an id to every command a later feature refers to.** A side face is named after the command it was swept from; a command without an id has no name a reference can use.
+
+### Sketches held by constraints
+
+Expressions are enough where every place follows from the parameters by a short formula, as in the plate above. Where places follow from each other, such as a line touching two arcs, draw the sketch roughly with plain numbers and say what has to hold in `constraints`. This lever's straight sides touch both of its round ends, whatever their sizes:
+
+```json title="lever.design.json"
+{
+  "$schema": "https://git-cdn.bitbybit.dev/v1.8.3/schemas/design-document/experimental.json",
+  "schemaVersion": 1,
+  "id": "6b0e4d52-91c7-4f3a-8a65-2e7d1c9f4b38",
+  "meta": { "name": "Lever" },
+  "parameters": {
+    "reach": { "value": 80, "min": 40, "unit": "mm" },
+    "hub": { "value": 40, "min": 20, "unit": "mm" },
+    "tip": { "value": 24, "min": 12, "unit": "mm" }
+  },
+  "features": [
+    {
+      "id": "profile", "type": "sketch", "on": { "plane": "XY" },
+      "loops": [
+        {
+          "start": [3, -19],
+          "pen": [
+            { "type": "line", "id": "under", "to": [78, -10] },
+            { "type": "threePointArc", "id": "nose", "through": [91, 1], "to": [79, 11] },
+            { "type": "line", "id": "over", "to": [2, 20] },
+            { "type": "threePointArc", "id": "heel", "through": [-19, 0], "to": [3, -19] }
+          ]
+        },
+        { "pen": [{ "type": "circle", "id": "pivot", "centre": [1, 1], "radius": "hub / 4" }] },
+        { "pen": [{ "type": "circle", "id": "pin", "centre": [78, 1], "radius": "tip / 4" }] }
+      ],
+      "constraints": [
+        { "type": "coincident", "of": ["heel.centre", "origin"] },
+        { "type": "diameter", "of": ["heel"], "value": "hub" },
+        { "type": "horizontal", "of": ["heel.centre", "nose.centre"] },
+        { "id": "reach", "type": "distanceX", "of": ["heel.centre", "nose.centre"], "value": "reach" },
+        { "type": "diameter", "of": ["nose"], "value": "tip" },
+        { "type": "tangent", "of": ["heel", "under"] },
+        { "type": "tangent", "of": ["under", "nose"] },
+        { "type": "tangent", "of": ["nose", "over"] },
+        { "type": "tangent", "of": ["over", "heel"] },
+        { "type": "concentric", "of": ["pivot", "heel"] },
+        { "type": "concentric", "of": ["pin", "nose"] }
+      ]
+    },
+    { "id": "lever", "type": "extrude", "profile": "profile", "distance": 10 }
+  ],
+  "parts": [{ "id": "lever", "name": "Lever", "body": "lever" }]
+}
+```
+
+- **A build moves the plain numbers and nothing else.** They say where the sketch was drawn, and the nearest place where every constraint holds is built. An expression keeps its value, a start left out stays at the origin, an `hLine` stays level, a `vLine` upright and a tangent command tangent. The sizes of rounded corners, gears and racks never move.
+- `of` lists the parts a constraint is about. A line, an arc or a circle goes by its command's id, an end by `<id>.start` or `<id>.end`, and the middle of a circle, an arc or a gear by `<id>.centre`. A rack has `<id>.start`, a Bezier curve `<id>.control`, or `<id>.control1` and `<id>.control2`. A point of `points` goes by its own id. Every sketch has an `origin`, an `xAxis` and a `yAxis` of its own. A rounded or beveled corner is where its two sides would meet.
+- A command starts where the one before it ends, and `close` ends where the pen started, so those ends are one point already and need no `coincident`.
+- Relations take one line or two parts: `horizontal`, `vertical`, `parallel`, `perpendicular` (two lines, or a line that goes through the middle of a round), `collinear`, `equal`, `tangent`, `coincident`, `concentric`, `on` (a point, then the line or the round it lies on) and `midpoint` (a point, then the line). `fixed` holds a point where it is, or `at` a place, or a whole line, arc or circle where it was drawn. `symmetric` mirrors two points, lines, arcs or circles `about` a line or a point.
+- Sizes add a `value`, a number or an expression: `length` (a line, or an arc along its bend), `distance`, `distanceX` and `distanceY` (from the first part to the second, below 0 the other way), `radius`, `diameter` and `angle`. An angle is in degrees: counterclockwise from the first line to the second, of three points at the second from the first to the third, of one line from X, and of one arc how far it goes round. `diameter` of a line and an axis, or of a point and an axis, is twice their distance, for the half profile of a turned part.
+- **A distance to a circle goes to its edge when `of` names the circle, and to its middle when it names `<id>.centre`.** `{ "type": "distance", "of": ["base", "hole"], "value": 5 }` keeps a wall of 5 whatever the hole's size. The edge is the near one; `"far": ["hole"]` measures over the hole to its far edge. A circle drawn inside another keeps its wall to it the same way; with `far` it counts as inside only when it lies wholly within the other. An arc counts as the whole circle it is part of.
+- **`"holds": false` keeps a constraint without holding it.** A size then only measures: it needs no `value`, and `solveSketch` says how large it is in `measured`. A relation is switched off.
+- `guides` are pens for helper lines, arcs and circles that constraints name, such as the circle bolt holes lie on: `"guides": [{ "pen": [{ "type": "circle", "id": "bolts", "centre": [0, 0], "radius": 30 }] }]`. No face or edge is made of them.
+- `points` are places of their own, that no line has to end at: `"points": [{ "id": "left", "at": [-20, 0] }, { "id": "right", "at": [20, 0] }]`. Constraints hold them as they hold an end of a line, and a `hole` is drilled at them (see [Where holes start](#where-holes-start)). A sketch may have nothing but points, and then only holes can use it. Each needs an id that no command of the sketch has.
+- **Draw close to what you mean.** Many constraints have more than one answer, such as a circle on either side of a line, and the one nearest to the drawing is built. Draw every arc bent to the side it should bend to.
+- A sketch that cannot hold its constraints fails, and the report names those that contradict each other. One that only repeats others is built with a note. `solveSketch({ document, sketch: "profile" })` tells more without building: `free`, the ways the sketch can still move, `loose`, the parts that can, `repeated`, `conflicts`, `measured`, the sizes that only measure, and the `feature` with its numbers solved, ready to store in the document. Give ids to constraints, so these name them.
+
+Sketchers call the same things by different names:
+
+| In other programs | Here |
+| --- | --- |
+| Fix, Lock, Block | `fixed` |
+| Coincident of a point and a curve, Point on object | `on` |
+| Coincident of two centers, Concentric | `concentric`, or `coincident` of the two `.centre` points |
+| Coradial | `concentric` and `equal` |
+| Sketch point, construction point, hole center | an entry of `points` |
+| Normal of a line and a circle | `perpendicular` |
+| Tangent or Perpendicular at a shared end | the shared end is one point, or `coincident`; then `tangent` or `perpendicular` |
+| Symmetric, Symmetry | `symmetric` with `about` |
+| Minimum, center and maximum of a dimension to a circle | the circle, its `.centre`, and the circle with `far` |
+| Arc length | `length` of an arc |
+| Diameter to a center line | `diameter` of a line or a point and the center line |
+| Driven, reference or measured dimension | a size with `"holds": false` |
+| Suppressed or deactivated constraint | `"holds": false` |
 
 ## Features
 
 | Feature | What it does | Faces it names |
 |---|---|---|
-| `extrude` | sweeps a sketch `distance` along its normal | `start`, `end`, `side` (per command) |
-| `revolve` | turns a sketch about an `axis` | `start`, `end`, `side` |
-| `sweep` | sweeps a profile along a `path` sketch | `start`, `end`, `side` |
-| `loft` | skins two or more sketches in order | `start`, `end`, `side` |
+| `extrude` | sweeps a sketch `distance` along its normal, below 0 the other way, or half of it to each side with `symmetric`; `through` in place of `distance` cuts through the whole body, and `until` or `untilNext` ends it at a face: see [How far an extrude goes](#how-far-an-extrude-goes) | `start`, `end`, `side` (per command) |
+| `revolve` | turns a sketch about an `axis`, a whole turn or `angle` degrees: half of them to each side of the sketch with `symmetric`, or `secondAngle` more to the other side | `start`, `end`, `side` |
+| `sweep` | sweeps a profile, holes included, along a `path` sketch, open or closed, mitring its sharp corners, or rounding their outer side where no mitre can be made | `start`, `end`, `side` |
+| `loft` | skins two or more sketches in order, each with as many holes and separate outlines as the first; they are paired by where they lie, and each is turned to the corner nearest the one before | `start`, `end`, `side` |
 | `boolean` | `union`, `difference` or `intersection` of `body` with `tools` | `new` for faces no input had |
-| `fillet` | rounds the `edges` a reference names | `round` |
+| `fillet` | rounds the `edges` a reference, or a list of them, names | `round` |
 | `chamfer` | bevels them | `bevel` |
-| `shell` | hollows a body, leaving the `open` faces open, including bodies rounded all round when the open faces are flat | `rim`, `inner` |
-| `hole` | drills holes `at` positions on a face, `diameter` across or sized by a `fastener` such as `{ "size": "M6", "fit": "tapped" }` or, for an inch screw, `{ "standard": "ansi", "size": "1/4", "series": "UNC", "fit": "tapped" }` (`close`, `normal`, `loose` or `tapped`; `"head": "socket"` adds the counterbore for a socket head cap screw, `"head": "flat"` the countersink a flat head screw sits flush in), in the document's unit whichever standard it is, with counterbores or countersinks | `wall` (per position id); a tapped hole's walls are also `thread`, and `design.clashes` leaves out a fastener's thread resting on them |
+| `shell` | hollows a body, leaving open the `open` faces a reference, or a list of them, names, including bodies rounded all round when the open faces are flat; a `thickness` below 0 puts the walls outside, with `corners` that are `round`, the default, or `sharp` | `rim`, `inner` |
+| `hole` | drills holes `at` positions on a face, or from a plane or a frame, or at the points of a sketch (see [Where holes start](#where-holes-start)), `diameter` across or sized by a `fastener` such as `{ "size": "M6", "fit": "tapped" }` or, for an inch screw, `{ "standard": "ansi", "size": "1/4", "series": "UNC", "fit": "tapped" }` (`close`, `normal`, `loose` or `tapped`; `"head": "socket"` adds the counterbore for a socket head cap screw, `"head": "flat"` the countersink a flat head screw sits flush in), in the document's unit whichever standard it is, with counterbores or countersinks | `wall` (per position id, or the id of the sketch's point); a tapped hole's walls are also `thread`, and `design.clashes` leaves out a fastener's thread resting on them |
 | `boss` | raises a sketch on a face | `side`, `end` |
 | `pocket` | sinks a sketch into a face, a `distance`, `until` a face or `through` | `side`, `end` |
 | `keyway`, `flat`, `ringGroove`, `knurl`, `spline`, `thread` | machine the one cylindrical face `on` names, `at` a distance along its axis from its start (the end the nearest world axis points away from; `flip` starts from the other): a `keyway` in a shaft or through a hub's bore, a `flat` `depth` deep, the groove a retaining ring sits in, a `knurl` (`straight`, `left`, `right` or `diamond`), `spline` teeth in a bore, a `thread` outside a shaft of its size or inside a bore drilled for its tap (`size` such as `"M8"` or `"1/4"` is found from the diameter when left out). `standard` picks the tables: `din` (DIN 6885 keys, DIN 471 and 472 rings, DIN 82 knurls by `pitch`, DIN 5480 splines by `module`) or `ansi` (B17.1 keys, B18.27 rings, B94.6 knurls by `diametralPitch`, B92.1 splines by `pitch` such as `"16/32"` and `teeth`), and for a thread `iso` or `ansi` (Unified, with `series` `UNC` or `UNF`, or `threadsPerInch`); `angle` turns a keyway or flat about the axis from world X (world Y on an axis along X); all sized for the face's diameter | `keyway`, `flat`, `groove`, `knurl`, `spline`, `thread` |
-| `linearPattern`, `polarPattern` | repeats a body `count` times | copies picked with `copy` |
-| `mirror` | mirrors a body across a plane | the image is copy 1 |
+| `linearPattern`, `polarPattern` | repeats a body `count` times, or only the `features` it lists: see [Repeating chosen features](#repeating-chosen-features) | copies picked with `copy` |
+| `mirror` | mirrors a body across a plane, or only the `features` it lists | the image is copy 1 |
 | `pushPull` | moves a face of a body along its normal: out when `distance` is above 0, in when below; `mode` `extrude`, the default, sweeps one flat face straight and adds or cuts the swept solid, `offset` moves the faces themselves, flat or curved, the faces around them stretching to follow, and with a `count` the reference may name several faces | `end` (the moved faces, which keep their names), `side` (the faces an extrude sweeps out) |
-| `removeFaces` | removes the `count` faces a reference names and closes the gap from the faces around them: a hole's wall fills the hole, a round sharpens its edge | keeps every name the faces that stay had |
+| `removeFaces` | removes the faces a reference, or a list of them, names and closes the gap from the faces around them: a hole's wall fills the hole, a round sharpens its edge | keeps every name the faces that stay had |
 | `freeformFace` | reshapes one face of a body by moving the control points of its surface, its edges and every other face staying where they are: see [Freeform faces](#freeform-faces) | `face`, beside the names the face had |
 | `subd` | makes a smooth body from a subdivision cage: a solid from a cage that closes on itself, a surface body from one with a border: see [Subdivision bodies](#subdivision-bodies) | the cage's tags, `surface` where no tag holds the face (per cage face id) |
 | `subdThicken` | makes a solid shell `thickness` thick of the cage of an earlier subd feature, `source`, which follows that cage as it changes: see [Thickened subdivision bodies](#thickened-subdivision-bodies) | `outer`, `inner`, `rim`, and the source cage's tags (per cage face id) |
@@ -149,15 +232,43 @@ A plate with two holes and rounded top edges, made of aluminium, with a part num
 
 Features that make a solid start a body named by their id, or join the body they name with `"body": "<id>"` and `"join": "add"`, `"cut"` or `"intersect"`.
 
+### How far an extrude goes
+
+- **A distance** sweeps along the sketch's normal, or along `direction`; below 0 it goes the other way. `"symmetric": true` puts half of it on each side of the sketch, so a rib stays centred on its plane as it grows.
+- **Through** needs no number: `"through": true` goes past the far side of the body, however large the body becomes. It is for an extrude that cuts or intersects a body, so `body` and `join` go with it.
+- **Which way through goes.** It goes along the sketch's normal. A sketch on a face looks out of the body, so a cut into it is flipped: `{ "id": "bolts", "type": "extrude", "profile": "holes", "through": true, "flip": true, "body": "plate", "join": "cut" }`. With `"symmetric": true` it goes both ways.
+- **A length of its own to each side:** `secondDistance`, above 0, makes a `distance` or a `through` also go that far to the other side of the sketch. It takes the place of `symmetric`.
+- **Until a face.** `"until": { "of": "cover", "role": "start", "count": 1 }` ends the extrude where it meets that face, of any body made before it, and it follows the face when that moves. The face may be flat or curved, and it goes on past its own edges where the sketch is wider, so a rib can end at a slanted wall narrower than itself; a freeform face goes on only as far as its surface does. A round face stops the extrude where the body has it: a pin set down into a groove goes to the bottom of the groove.
+- **Until the next faces.** `"untilNext": true` names no face: the extrude ends at the first faces of `body` that stop the whole of it, which can be several at once. It goes on round a face that stops only a part of it, such as a narrow shelf on the way to a wall. An extrude that adds to the body has to be stopped everywhere; one that cuts leaves out the parts of its sketch with nothing ahead.
+- **Which way to a face goes.** Along the sketch's normal, as through does, and the other way with `flip`. An extrude that ends at a face goes one way only, so `symmetric` and `secondDistance` do not go with it.
+
+### Where holes start
+
+- **On a face:** `"on"` names one flat face of the body, and `at` gives x and y as a sketch on that face reads them. The holes go into the body, and each mouth opens clear of it.
+- **On a plane or a frame:** `"on": { "plane": "XY", "offset": 20 }` or `"on": { "frame": { "origin": [0, 0, 20], "normal": [0, 0, 1], "direction": [1, 0, 0] } }`, for a hole no flat face can hold, such as one across a shaft. The holes start exactly there, against the normal, and leave what stands on the other side. `"flip": true` drills along the normal instead.
+- This hole crosses a shaft lying along X, starting above it: `{ "id": "pin", "type": "hole", "body": "shaft", "on": { "plane": "XY", "offset": "radius + 1" }, "at": [[30, 0]], "diameter": 4 }`.
+- **At the points of a sketch:** `"on": { "sketch": "places" }` drills at every one of the sketch's `points`, and `"on": { "sketch": "places", "points": ["left", "right"] }` only at those, so one sketch can place holes of several sizes and hold helper points too. The hole then takes no `at`. The holes go against the sketch's normal: into the body when the sketch lies on a face of it, where each mouth opens clear of the body unless that face has moved since. `"flip": true` drills along the normal.
+- **Use a sketch when the places depend on each other.** These two holes stay level and `pitch` apart, one on each side of the origin, whatever `pitch` becomes: `{ "id": "places", "type": "sketch", "on": { "plane": "XY", "offset": 10 }, "points": [{ "id": "left", "at": [-20, 0] }, { "id": "right", "at": [20, 0] }], "constraints": [{ "type": "symmetric", "of": ["left", "right"], "about": "origin" }, { "type": "horizontal", "of": ["left", "right"] }, { "type": "distance", "of": ["left", "right"], "value": "pitch" }] }`, then `{ "id": "bolts", "type": "hole", "body": "plate", "on": { "sketch": "places" }, "fastener": { "size": "M6" } }`.
+
+### Repeating chosen features
+
+A pattern or a mirror repeats the whole body, copies fused together. With `features` it repeats only what those features did to the body: what they added is added again at each place, and what they cut away is cut again. This row of five slots leaves the plate itself as it is: `{ "id": "slots", "type": "linearPattern", "body": "plate", "features": ["slot"], "direction": [1, 0, 0], "spacing": "pitch", "count": 5 }`.
+
+- **What can be listed:** earlier `extrude`, `revolve`, `sweep`, `loft`, `boss`, `pocket` and `hole` features of the same body that add to it or cut it, the one the body starts from included. One that ends at a face (`until`, `untilNext`) or intersects the body is refused: give it a distance. So is one the body was moved after, by a `transform` or a mirror that does not keep the original: repeat it first, then move.
+- **List them in the order they were made.** The copies are added and cut in the order of the list, so a stud listed before the bore through it keeps the bore in each copy.
+- **A grid is a row of a row:** list a pattern that has `features` itself. `{ "id": "grid", "type": "linearPattern", "body": "plate", "features": ["slot", "slots"], "direction": [0, 1, 0], "spacing": 12, "count": 3 }` repeats the first slot and its row, 15 slots in all.
+- **Change the original, never a copy.** The copies follow the features listed, so a deeper slot is five deeper slots.
+- **Holes repeat as they were drilled**, sinks and threads included. A copy of a hole on a face also opens everything above its mouth, so a copy that lands under something taller cuts up through it: start such a hole on a plane or a frame, which leaves what stands above. For holes of one size on one face, a single `hole` with many positions in `at` is simpler.
+
 ## References: naming faces and edges
 
 A feature that acts on faces or edges stores a reference, never an index. Indexes change whenever the model changes; references follow the faces through every later feature.
 
-- **A face reference** names the feature that made the faces and the role it made them in: `{ "of": "plate", "role": "side", "from": "base.east" }` is the side of `plate` swept from the sketch command `east` of the sketch `base`. `from` also takes a hole position's id (`{ "of": "holes", "role": "wall", "from": "left" }`) or an imported face's index as text.
+- **A face reference** names the feature that made the faces and the role it made them in: `{ "of": "plate", "role": "side", "from": "base.east" }` is the side of `plate` swept from the sketch command `east` of the sketch `base`. `from` also takes the id of a hole's position, or of the sketch's point it is drilled at (`{ "of": "holes", "role": "wall", "from": "left" }`), or an imported face's index as text.
 - **`count`** says how many faces the reference must find. A different number is an error, never a guess, so give it whenever you know it.
 - **`copy`** picks copies of a pattern or a mirror: `{ "of": "row", "index": 2 }`, or `"index": "all"` for every copy and the original.
 - **`filter`** narrows what the lineage found with a selector of `occt.select`: `{ "select": "facing", "direction": [0, 0, 1] }`, or `{ "select": "extreme", "direction": [1, 0, 0] }`. A filter's numbers and points may be expressions, like any other number in the document: `{ "select": "inBox", "corner": [0, "-length - 1", 0], "oppositeCorner": ["width", 1, "height"] }`. Prefer names over filters: a filter can move to a face that comes to win it after an edit.
-- **An edge reference** names the edges between two sets of faces, and always has a `count`: `{ "between": [{ "of": "plate", "role": "end" }, { "of": "plate", "role": "side" }], "count": 4 }`.
+- **An edge reference** names the edges between two sets of faces, and always has a `count`: `{ "between": [{ "of": "plate", "role": "end" }, { "of": "plate", "role": "side" }], "count": 4 }`. A `fillet` or a `chamfer` also takes a list of them, `"edges": [{ "between": ... }, { "between": ... }]`, for edges no two sets of faces have in common: one feature rounds them all with one radius, and rounds that meet at a corner blend there.
 
 **Hints.** `design.withHints({ document })` writes onto every face reference what its faces are like (surface type, area, position and normal relative to the body, and the names of their neighbours). Hints change nothing while names resolve. When an edit loses a reference's faces (a sketch redrawn without its ids, an operation that keeps no history), `build({ document, rebind: "report" })` takes the faces most like the hint, when they stand clear of every other face, and reports the feature `rebound`; the default, `rebind: "never"`, fails the feature and lists those faces as `repairs`. Write them when a document is saved; an agent writing a document by hand can leave them out.
 
@@ -686,7 +797,9 @@ An assembly places parts of other documents. The documents are given to the buil
 ```
 
 - Build it with the documents it places: `build({ document: hinge, documents: [bracket] })`. The result has the parts, every placed occurrence with its matrix, the bill of materials, and the structure that `assembly.manager.buildAssemblyDocument` exports to STEP and glTF.
-- **Joints** put a component's connector against another's, faces meeting and facing each other: `fastened` moves nothing, `revolute` turns by `angle` about the shared axis, `slider` moves by `offset` along it, `cylindrical` does both. `flip` makes the faces face the same way, `limits` bound what may move, and joints form a tree.
+- **Joints** put a component's connector against another's, faces meeting and facing each other: `fastened` moves nothing, `revolute` turns by `angle` about the shared axis, `slider` moves by `offset` along it, `cylindrical` does both, `planar` slides across the face by `x` and `y` and turns by `angle`, and `ball` turns any way about the point where they meet, by the one turn `turnX`, `turnY` and `turnZ` make together. `flip` makes the faces face the same way, `limits` bound what may move (`swing` for a ball, the most it turns altogether), and each component is moved by one joint at most.
+- **A closed loop**, such as a four-bar linkage or a piston on a crank: join the parts one after the other from what stands, mark the joints that follow with `"passive": true`, and add the last joint with `"closesLoop": true` and no value of its own. The build turns the passive joints until the loop closes; their values say where it starts looking, and so which way round the linkage goes. `issues` says when a loop cannot close and how far apart it stays, or where a joint had to stand instead of the value you gave it.
+- **Moving it without building again:** the result of an assembly with a joint that can move has a `mechanism`. Give it to `simulation.mechanisms.pose` with other values, or to `reach` with a point for one of its connectors, and move each component by the matrix of the link that has the component's `path` as its name.
 - **`replicate`** places a component on every member of a connector set, such as a bolt in every hole of a flange: `"replicate": { "connector": "seat", "to": { "component": "flange", "connector": "bolts" } }`.
 - **`pattern`** places copies of a component where it is placed, turned about an axis or stepped along a direction, such as the blades of a fan: `"pattern": { "polar": { "axis": { "origin": [0, 0, 0], "direction": [1, 0, 0] }, "count": "blades" } }`, or `{ "linear": { "direction": [1, 0, 0], "spacing": 25, "count": 4 } }`. A polar pattern spaces its copies as the `polarPattern` feature does: a whole turn shared out, a part of one (`angle`) with both ends included, the first turned by `start`. A helical pattern turns each copy `angle` degrees about the axis and moves it `rise` along it from the one before, past a whole turn if `count` takes it there, as the treads of a spiral stair: `{ "helical": { "axis": { "origin": [0, 0, 0], "direction": [0, 0, 1] }, "count": 16, "angle": 22.5, "rise": 180 } }`. Each copy is an occurrence of its own, `blade.1`, `blade.2` and so on, counted in the bill of materials. A patterned component is not moved by a joint or joined to; to turn a row of blades, pattern them inside a sub-assembly and join that.
 - A component's `source.parameters` drive the placed document's values from the assembly's own, so one parameter can size several parts.
@@ -694,13 +807,15 @@ An assembly places parts of other documents. The documents are given to the buil
 - **A standard part document** is one `operation` feature of `occt.parts` sized by its parameters, such as `{ "id": "screw", "type": "operation", "operation": "occt.parts.mechanical.fasteners.iso.socketHeadCapScrew", "params": { "size": { "expr": "size" }, "length": { "expr": "length" } } }` with `size` a choice parameter of `"M3"`, `"M4"` and so on (`fasteners.ansi` takes `"#10"`, `"1/4"` and a `series`), built in the document's unit, and connectors on the roles it names: a screw's `{ "on": { "of": "screw", "role": "seat" }, "axis": { "of": "screw", "role": "thread" } }` (a `flatHeadScrew` seats on a cone, so its connector goes `on` its `top`, which a replicate or joint brings flush with `"flip": true`), a nut's or a washer's `seat` and `top`, a bearing's `innerStart` or `outerStart` with the `bore` or `outside` axis, a spring's `bottom` and `top`. Each component sets its own size, so one document places every screw of an assembly, and `replicate` puts one in every hole of a set.
 - An assembly may publish `connectors` of its components, so a larger assembly can join it as one unit.
 - **Check the fit:** `occt.design.clashes({ document, documents, clearance })` lists the placed parts that overlap, touch or come within `clearance`. Parts that only touch still cost a full measurement of their faces, which adds up in an assembly of sheet parts laid against each other: `minimumVolume` lists only overlaps of at least that volume and skips every pair whose boxes share less, and `allowed: [["bracket", "panel"]]` skips pairs that may meet, a name covering its pattern's copies and the components under it.
-- **From a STEP file:** `occt.design.fromStep({ step, name })` writes an assembly document per assembly and a part document per part, placed `at` the file's frames, with names and colours, every part importing one shapes file by `child`. The documents are in `unit`, millimetres unless you choose centimetres, metres or inches, the shapes and placements scaled from the file's own. Store `assets[0].data` at its `uri`, then build the `root` document with `documents` and `assets: { [assets[0].id]: assets[0].data }`; `report.notes` says what changed on the way, such as a mirrored placement built into a part of its own.
+- **From a STEP file:** `occt.design.fromStep({ step, name })` writes an assembly document per assembly and a part document per part, placed `at` the file's frames, with names and colours, every part importing one shapes file by `child`. The documents are in `unit`, millimetres unless you choose centimetres, metres or inches, the shapes and placements scaled from the file's own. Store the `data` of each of `assets` at its `uri`, then build the `root` document with `documents` and `assets: { [asset.id]: asset.data }` for each; `report.notes` says what changed on the way, such as a mirrored placement built into a part of its own.
+- **From parts of your own:** `occt.design.fromStructure({ parts, assemblies, placements })` writes the same documents from shapes you already have, such as those of another file format: each part's `id`, `name`, colours and `shape` (a BREP file), each assembly's `placements`, and what stands at the top level. A placement names its `source` by id and may carry a column-major `matrix`; give `millimetresPerUnit` when the shapes are not in millimetres. A part may bring the `history` of features that made it, `{ body, steps: [{ features, picks, shape }] }` with each step's `shape` the body after it (a step that names another `body` makes a tool, which a later step's `boolean` uses up): its document then keeps the features that build that shape, on a body called `history.body`, and `report.histories` says how many it kept and why it left the others. Give `parameters` too, and the sizes in a history can be expressions over them, and so can a placement's `origin`, which then says where it stands in place of the matrix's position: each document declares the ones it reads, and a value several documents read is declared once more in the assemblies above them, which hand it down. The result is stored and built as `fromStep`'s is, but `assets` is empty when every part keeps all its features.
 - **Section a build:** `occt.design.section({ build, frame })` cuts what `build` returned with the plane of a frame, taking away what lies on the side its normal points to, and gives a cap for each part the plane passes through, the faces it cuts with their `area`. With `cut: true` the pieces behind the plane and the parts wholly behind it come too, each with its `volume`. The result is placed like the build's parts, so `draw.drawAnyAsync({ entity: section })` draws it, and the same frame given to `operations.hiddenLines` looks at the cut.
 
 ## Mistakes to avoid
 
 - **Indexes in references.** Never write a face or edge by its number. Name it by the feature and role that made it.
 - **Missing command and position ids.** A side or a hole wall that a later feature names needs an id where it was drawn.
+- **More constraints than a sketch needs.** Stop when `free` is 0. A size that follows from the others only repeats them, and fails the sketch as soon as a parameter makes it say something else. Give it `"holds": false` to read it all the same.
 - **Edge references without `count`.** They are refused; count the edges you mean.
 - **Operations without the kernel.** An `operation` path starts with the kernel: `"occt.fillets.filletEdges"`, not `"fillets.filletEdges"`. Look its inputs up with the MCP's `describe` before writing them, and pass bodies as `{ "body": "<id>" }`.
 - **Guessed units.** Lengths are in the document's `units.length` (`mm`, `cm`, `m` or `in`), millimetres when left out, and angles in degrees. An inch document holds inch numbers: a 1/4 inch plate is `0.25` thick, and its standard parts and fastener holes are sized in inches, ISO and ANSI alike. A STEP export states the document's unit; a glTF one holds the numbers as they are unless it is given the unit (`unit` on `exportDocumentToGltf`, `outputs.unit` on CAD Cloud), when it is written in metres, the unit glTF viewers assume, as a CAD Cloud glTF of a design that draws images always is.

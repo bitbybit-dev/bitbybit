@@ -1,3 +1,4 @@
+import type * as Inputs from "@bitbybit-dev/simulation/lib/api/inputs";
 import type { Base } from "../../inputs";
 import type { AssemblyStructureDef } from "../assembly/assembly-structure-def";
 import type { DesignJointType, DesignUnits } from "./document";
@@ -250,7 +251,8 @@ export interface DesignBuiltMaterial {
  * A part a design built: its `id`, `name` and the `body` it is, its shape and per face the names
  * references find it by, its evaluated properties, material and appearance, its `volume` in the
  * document's length unit cubed when the body is solid, and its `mass` in kilograms when it is solid
- * and its material has a density. `shapeHash` is a digest of the features and values that made the
+ * and its material has a density. `center` is the middle of that volume, in the part's own
+ * coordinates. `shapeHash` is a digest of the features and values that made the
  * shape: the same in every build that makes the same shape and new when the shape changes, so a
  * viewer keeps a mesh exactly as long as the shape it shows.
  *
@@ -285,6 +287,7 @@ export interface DesignBuiltPart<T> {
     appearance?: DesignBuiltAppearance;
     volume?: number;
     mass?: number;
+    center?: Base.Point3;
     connectors: DesignBuiltConnector[];
     document?: string;
     parameters: Record<string, number | string>;
@@ -314,7 +317,8 @@ export interface DesignBuiltConnector {
  * One placed occurrence in a built assembly: its `path` of component ids from the top (`frame/bolt`),
  * the `parent` path it sits under, the built `part` it places or `assembly` true for a
  * sub-assembly, its placement `matrix` relative to its parent and `world` from the top, both
- * column-major 4 x 4, and its evaluated properties.
+ * column-major 4 x 4, and its evaluated properties. Its `path` is also its link in the build's
+ * `mechanism`.
  */
 export interface DesignBuiltComponent {
     path: string;
@@ -331,7 +335,9 @@ export interface DesignBuiltComponent {
  * A joint as built: its `path` (the joint's id, below the sub-assembly it belongs to), its type,
  * the `component` path it moves and the one it is joined `to` (none for a frame), its `angle` and
  * `offset`, its limits, and the `frame` of its axis in world coordinates: the joint turns about the
- * frame's normal and slides along it.
+ * frame's normal and slides along it. A planar joint adds `x` and `y`, a ball joint `turnX`, `turnY`
+ * and `turnZ`. The values are those the joint stands at: a passive joint's are where closing the
+ * loops left it, and the angle and offset of one that closes a loop are measured there.
  */
 export interface DesignBuiltJoint {
     path: string;
@@ -340,8 +346,28 @@ export interface DesignBuiltJoint {
     to?: string;
     angle: number;
     offset: number;
-    limits: { angle?: [number, number]; offset?: [number, number] };
+    x?: number;
+    y?: number;
+    turnX?: number;
+    turnY?: number;
+    turnZ?: number;
+    limits: DesignBuiltJointLimits;
+    closesLoop?: true;
+    passive?: true;
     frame: Base.Frame;
+}
+
+/**
+ * How far a built joint may go: the least and the most of each value that is limited, and the most a
+ * ball joint may turn altogether.
+ * @beta
+ */
+export interface DesignBuiltJointLimits {
+    angle?: [number, number];
+    offset?: [number, number];
+    x?: [number, number];
+    y?: [number, number];
+    swing?: number;
 }
 
 /**
@@ -392,9 +418,11 @@ export interface DesignPendingScript<T> {
  * that could not be evaluated), the configuration used, the value of every parameter, and the
  * `structure` that `assembly.manager.buildAssemblyDocument` turns into a document for STEP and glTF:
  * each part once under the document, or an assembly's placements. An assembly adds its
- * `components`, its `joints` and its bill of materials. `units` and `up`
- * are the built document's, filled in where it leaves them out, for the exports and views that read
- * them. `pending` lists the features whose outcomes the caller has still to make, such as scripts.
+ * `components`, its `joints` and its bill of materials, and when a joint can move, its `mechanism`:
+ * every component as a link, with its mass where its part has one and hidden where it is a
+ * sub-assembly, its joints with their limits, and the connectors it publishes, for
+ * `simulation.mechanisms` to pose and to reach with. `units` and `up` are the built document's,
+ * filled in where it leaves them out, for the exports and views that read them. `pending` lists the features whose outcomes the caller has still to make, such as scripts.
  */
 export interface DesignBuildResult<T> {
     parts: DesignBuiltPart<T>[];
@@ -404,6 +432,11 @@ export interface DesignBuildResult<T> {
     parameters: Record<string, number | string>;
     components?: DesignBuiltComponent[];
     joints?: DesignBuiltJoint[];
+    /**
+     * How the assembly moves, as the simulation takes it, when one of its joints can move.
+     * @beta
+     */
+    mechanism?: Inputs.Simulation.Mechanism;
     bom?: DesignBomLine[];
     structure?: AssemblyStructureDef<T>;
     properties?: Record<string, string | number | boolean>;
@@ -427,7 +460,8 @@ export interface DesignBuildResult<T> {
  * A sketch a build drew, listed when the build is asked for its sketches: the sketch feature's `id`,
  * its outline as a face (`face` true), a compound of faces when its loops make several, or as a wire when it is open or its `face` is false, the `frame` it was
  * drawn in, and per edge of the outline, in `shapes.edge.getEdges` order, the command that drew it as
- * `"<sketch id>.<command id>"`, or null for a command without an id.
+ * `"<sketch id>.<command id>"`, or null for a command without an id. A sketch with points of its own lists
+ * them as `points`; they are no part of the shape.
  */
 export interface DesignBuiltSketch<T> {
     id: string;
@@ -435,6 +469,20 @@ export interface DesignBuiltSketch<T> {
     face: boolean;
     frame: Base.Frame;
     commands: (string | null)[];
+    /**
+     * The sketch's own points, where its constraints put them.
+     * @beta
+     */
+    points?: DesignBuiltSketchPoint[];
+}
+
+/**
+ * A point of a built sketch: the `id` the sketch gives it and where it lies in the part.
+ * @beta
+ */
+export interface DesignBuiltSketchPoint {
+    id: string;
+    position: Base.Point3;
 }
 
 /**

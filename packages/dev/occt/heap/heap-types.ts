@@ -50,3 +50,5 @@ export interface HeapReport {
     readonly overgrown: string[];
     readonly rows: HeapRow[];
 }
+
+export type SessionStep = (edit: number) => string[];

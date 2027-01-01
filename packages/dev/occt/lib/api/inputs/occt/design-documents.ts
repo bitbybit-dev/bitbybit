@@ -121,6 +121,44 @@ export class DesignBuildDto<T> {
 }
 
 /**
+ * A part document with the sketch feature to solve and the configuration and parameter values to
+ * solve it with, for `design.solveSketch`.
+ * @beta
+ */
+export class DesignSolveSketchDto {
+    constructor(document?: Models.OCCT.DesignDocument, sketch?: string, configuration?: string, parameters?: Record<string, number | string | boolean>) {
+        if (document !== undefined) { this.document = document; }
+        if (sketch !== undefined) { this.sketch = sketch; }
+        if (configuration !== undefined) { this.configuration = configuration; }
+        if (parameters !== undefined) { this.parameters = parameters; }
+    }
+    /**
+     * The part document with its `parameters`, `features` and `parts`.
+     * @default undefined
+     */
+    document!: Models.OCCT.DesignDocument;
+    /**
+     * The id of the sketch feature to solve.
+     * @default undefined
+     */
+    sketch!: string;
+    /**
+     * The id of one of the document's `configurations`, whose values replace the parameters' own;
+     * left out or empty, none is used.
+     * @default undefined
+     * @optional true
+     */
+    configuration?: string | undefined;
+    /**
+     * Values that replace the parameters of the same names after the configuration's, each read as
+     * the parameter's own value is, such as `{ width: 40 }`.
+     * @default undefined
+     * @optional true
+     */
+    parameters?: Record<string, number | string | boolean> | undefined;
+}
+
+/**
  * A part document with the configuration, parameter values and asset contents to build it with, the
  * fillet or chamfer feature to probe and how many values to try, for `design.probeFillet`.
  */
@@ -360,6 +398,81 @@ export class DesignFromStepDto {
      * @default millimetre
      */
     unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+}
+
+/**
+ * Parts, the assemblies that hold them and where they stand, for `design.fromStructure`, which turns
+ * what a file format's reader found into design documents.
+ * @beta
+ */
+export class DesignFromStructureDto {
+    constructor(parts?: Models.OCCT.DesignStructurePart[], placements?: Models.OCCT.DesignStructurePlacement[], assemblies?: Models.OCCT.DesignStructureAssembly[], name?: string, seed?: string, folder?: string, millimetresPerUnit?: number, unit?: Base.unitOfLengthEnum, parameters?: Record<string, Models.OCCT.DesignNumber | boolean | Models.OCCT.DesignParameter>) {
+        if (parts !== undefined) { this.parts = parts; }
+        if (placements !== undefined) { this.placements = placements; }
+        if (assemblies !== undefined) { this.assemblies = assemblies; }
+        if (name !== undefined) { this.name = name; }
+        if (seed !== undefined) { this.seed = seed; }
+        if (folder !== undefined) { this.folder = folder; }
+        if (millimetresPerUnit !== undefined) { this.millimetresPerUnit = millimetresPerUnit; }
+        if (unit !== undefined) { this.unit = unit; }
+        if (parameters !== undefined) { this.parameters = parameters; }
+    }
+    /**
+     * The parts, each once however often it is placed, with its shape as a BREP file and, when it is
+     * known, the `history` of features that made it.
+     * @default undefined
+     */
+    parts!: Models.OCCT.DesignStructurePart[];
+    /**
+     * What stands at the top level: placements of `parts` and `assemblies` by their ids. One part
+     * alone, unmoved, becomes a part document with no assembly around it.
+     * @default undefined
+     */
+    placements!: Models.OCCT.DesignStructurePlacement[];
+    /**
+     * The assemblies the placements name, which may hold one another but never themselves.
+     * @default undefined
+     * @optional true
+     */
+    assemblies?: Models.OCCT.DesignStructureAssembly[] | undefined;
+    /**
+     * The source file's name, which names the shapes file, a lone part or assembly without a name,
+     * and the assembly that places several things side by side.
+     * @default model
+     */
+    name?: string | undefined = "model";
+    /**
+     * Text mixed into the documents' ids: the same content and seed give the same ids, so a second
+     * import replaces the first; another seed makes a copy.
+     * @default
+     */
+    seed?: string | undefined = "";
+    /**
+     * The folder of the shapes file's `uri`, relative to the documents, such as `assets`; empty
+     * keeps the file beside them.
+     * @default
+     */
+    folder?: string | undefined = "";
+    /**
+     * How many millimetres one unit of the shapes and the matrices is, such as 25.4 for inches.
+     * @default 1
+     * @minimum 0
+     * @maximum Infinity
+     * @exclusiveMinimum true
+     */
+    millimetresPerUnit?: number | undefined = 1;
+    /**
+     * The unit the documents are in: the shapes and the placements are scaled into it.
+     * @default millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.millimetre;
+    /**
+     * The parameters that the histories' features and the placements' origins read, by name. Those nothing
+     * kept reads are left out, and where the shapes are scaled all of them are.
+     * @default undefined
+     * @optional true
+     */
+    parameters?: Record<string, Models.OCCT.DesignNumber | boolean | Models.OCCT.DesignParameter> | undefined;
 }
 
 /**

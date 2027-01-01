@@ -66,12 +66,10 @@ describe("naming picked faces and edges", () => {
         return plain;
     };
     const unhinted = (inputs: Inputs.OCCT.DesignReferenceForDto): Models.OCCT.DesignReferenceFound => {
-        const found = occt.design.referenceFor(inputs);
-        const reference = found.reference;
-        if (reference === undefined) {
-            return found;
-        }
-        return { ...found, reference: "between" in reference ? { ...reference, between: [withoutHint(reference.between[0]), withoutHint(reference.between[1])] } : withoutHint(reference) };
+        const { reference, references, ...rest } = occt.design.referenceFor(inputs);
+        const bare = (hinted: Models.OCCT.DesignFaceReference | Models.OCCT.DesignEdgeReference): Models.OCCT.DesignFaceReference | Models.OCCT.DesignEdgeReference =>
+            "between" in hinted ? { ...hinted, between: [withoutHint(hinted.between[0]), withoutHint(hinted.between[1])] } : withoutHint(hinted);
+        return { ...rest, ...reference === undefined ? {} : { reference: bare(reference) }, ...references === undefined ? {} : { references: references.map(bare) } };
     };
 
     const facesNamed = (document: Document, name: string): number[] => {
@@ -193,7 +191,7 @@ describe("naming picked faces and edges", () => {
         expect(found).toEqual({ reference: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 }, nudged: ["height", "width"], lost: [] });
     });
 
-    it("should narrow edges between two sets of faces by a filter, and refuse edges no such pair holds exactly", () => {
+    it("should narrow edges between two sets of faces by a filter, and refuse edges no such pair holds exactly, naming them one by one", () => {
         // Arrange
         const document = plate(anonymous("base"));
         const body = bodyOf(document);
@@ -208,7 +206,9 @@ describe("naming picked faces and edges", () => {
 
         // Assert
         expect(filtered.reference).toEqual({ between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], filter: { select: "extreme", direction: [1, 0, 0] }, count: 1 });
-        expect(apart).toEqual({ refused: "no two named sets of faces have exactly the 2 picked edges between them; pick edges along the same faces", nudged: [], lost: [] });
+        expect(apart).toMatchObject({ refused: "no two named sets of faces have exactly the 2 picked edges between them; pick edges along the same faces", nudged: [], lost: [] });
+        expect(apart).not.toHaveProperty("reference");
+        expect(apart.references?.map(reference => reference.count)).toEqual([1, 1]);
     });
 
     it("should name every edge and face of a plate with rounded corners, the alike ones by the corner they lie at", () => {
@@ -313,7 +313,7 @@ describe("naming picked faces and edges", () => {
         expect(found).toEqual({ reference: { of: "plate", role: "start", count: 1 }, nudged: ["height"], lost: [] });
     });
 
-    it("should list a number whose nudge takes the picked faces away as lost, and refuse picks no name covers", () => {
+    it("should list a number whose nudge takes the picked faces away as lost, and name each picked face alone where no name covers them all", () => {
         // Arrange
         const rounded = plate(named("base"), { id: "round", type: "fillet", body: "plate", radius: 1, suppressed: "width > 40", edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 } });
         const rounds = occt.select.faces.ofType({ shape: bodyOf(rounded), type: Inputs.OCCT.surfaceTypeEnum.cylinder });
@@ -329,7 +329,24 @@ describe("naming picked faces and edges", () => {
         expect(fragile.reference).toEqual({ of: "round", role: "round", count: 4 });
         expect(fragile.lost).toEqual(["width"]);
         expect(fragile.nudged).toEqual(["height", "width"]);
-        expect(unnamed).toEqual({ refused: "no name covers exactly the 2 picked faces; pick faces one feature made", nudged: [], lost: [] });
+        expect(unnamed).toEqual({
+            refused: "no name covers exactly the 2 picked faces; pick faces one feature made",
+            references: [{ of: "plate", role: "end", count: 1 }, { of: "plate", role: "start", count: 1 }], nudged: [], lost: [],
+        });
+    });
+
+    it("should hint each of several face references with its own face, and check them all against the nudges", () => {
+        // Arrange
+        const document = plate(named("base"), { id: "round", type: "fillet", body: "plate", radius: 1, suppressed: "width > 40", edges: { between: [{ of: "plate", role: "end" }, { of: "plate", role: "side" }], count: 4 } });
+        const rounds = occt.select.faces.ofType({ shape: bodyOf(document), type: Inputs.OCCT.surfaceTypeEnum.cylinder });
+
+        // Act
+        const found = occt.design.referenceFor({ document, body: "plate", faces: [facing(document, [0, 0, -1])[0]!, rounds[0]!] });
+
+        // Assert
+        const references = found.references as Models.OCCT.DesignFaceReference[];
+        expect(references.map(({ of, hint }) => [of, hint?.faces.map(({ type }) => type)])).toEqual([["plate", ["plane"]], ["round", ["cylinder"]]]);
+        expect(found).toMatchObject({ nudged: ["height", "width"], lost: ["width"] });
     });
 
     it("should list a number whose nudge suppresses the feature that made the picked faces as lost, though that feature draws its own sketch", () => {

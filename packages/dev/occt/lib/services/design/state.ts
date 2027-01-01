@@ -1,4 +1,5 @@
 import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
+import type { OccHelper } from "../../occ-helper";
 import type { OCCTService } from "../../occ-service";
 import type { DesignCache, DesignOutcome } from "./cache";
 import type * as Inputs from "../../api/inputs";
@@ -9,6 +10,7 @@ import type { Rebinding } from "./hints";
 import type { DesignProgress } from "./progress";
 import type { BaseBitByBit } from "@bitbybit-dev/base";
 import type { CageSource } from "./subd-types";
+import type { Drilling } from "./hole-types";
 
 /** Why a key has no outcome: its feature failed, waits for a script, was suppressed, was skipped while the body it changes stood, or makes what nothing reads. */
 export type FailReason = "failed" | "pending" | "skipped" | "suppressed" | "unread";
@@ -31,12 +33,20 @@ export interface BodyState {
     sheet?: SheetState | undefined;
 }
 
-/** A sketch as the build holds it: per edge the command that drew it, and the way it faces. */
+/** A point of a sketch as the build holds it: its coordinates in the sketch and where it lies in the part. */
+export interface SketchPointState {
+    id: string;
+    at: Inputs.Base.Point2;
+    position: Inputs.Base.Point3;
+}
+
+/** A sketch as the build holds it: per edge the command that drew it, the way it faces, and its own points. */
 export interface SketchState {
     shape: TopoDS_Shape;
     commands: (string | undefined)[];
     normal: [number, number, number];
     frame: Inputs.Base.Frame;
+    points: readonly SketchPointState[];
     hash: string;
     reads: Set<string>;
     face?: Models.OCCT.DesignFaceReference | undefined;
@@ -52,11 +62,13 @@ export interface HollowState {
 /** What a feature resolved while it was made, kept for code that has to repeat it without the names. */
 export interface DesignTrace {
     frame?: Inputs.Base.Frame;
+    startsAtFrame?: boolean;
     face?: boolean;
     indexes?: number[];
     sketchFace?: number;
     pull?: boolean;
     untilFace?: number;
+    ending?: DesignEndingTrace;
     format?: string;
     join?: string;
     lids?: DesignShellLid[];
@@ -64,6 +76,12 @@ export interface DesignTrace {
     sheet?: DesignSheetTrace;
     periodic?: [boolean, boolean];
     closed?: boolean;
+}
+
+/** Where an extrude stopped: the body, and the face of it when one was named. */
+export interface DesignEndingTrace {
+    readonly body: string;
+    readonly face?: number;
 }
 
 /** The `occt.fabrication.sheetMetal` call a sheet feature made: the method, its inputs as values, the faces and edges it took by index, and the position among the materials of the gauge a start feature named. */
@@ -90,10 +108,16 @@ export interface DesignShellLid {
 /** The bytes or text of a document's assets, by asset id, as a build is given them. */
 export type DesignAssetData = Readonly<Record<string, string | Uint8Array | ArrayBuffer>>;
 
+export interface FeatureSource {
+    feature: Models.OCCT.DesignFeature;
+    path: string;
+}
+
 /** What a build knows while it runs the features in order. */
 export interface DesignRun {
     occt: OCCTService;
     occ: BitbybitOcctModule;
+    och: OccHelper;
     base: BaseBitByBit;
     cache: DesignCache;
     unit: Inputs.Base.unitOfLengthEnum;
@@ -112,6 +136,8 @@ export interface DesignRun {
     materials: readonly Models.OCCT.DesignMaterial[];
     sheetDefaults?: Models.OCCT.DesignSheetSettings | undefined;
     sheetOutcomes: ReadonlySet<string>;
+    features: Map<string, FeatureSource>;
+    drillings: Map<string, () => Drilling>;
     cageFeatures: ReadonlyMap<string, CageSource>;
     cageStates: Map<string, HollowState>;
     cageValues: Map<string, Inputs.Base.SubdCage>;
@@ -132,10 +158,11 @@ export interface DesignListing {
     cage: Models.OCCT.DesignBuiltCage;
 }
 
-/** What a feature reads, by key, and how it makes what it makes from them. `inherited` is what it reads of the document outside itself, such as the sheet settings a sheet takes from the document and its gauge: hashed with the feature, and the parameters it reads count as the feature's. `listing` is what a build that lists cages lists for the feature from the document alone, beside an outcome the caller supplies; a listed feature without one is made, never taken from the caller. */
+/** What a feature reads, by key, and how it makes what it makes from them. `drills` lists the hole features it drills again, each of which has to know the body as it was before it. `inherited` is what it reads of the document outside itself, such as the sheet settings a sheet takes from the document and its gauge: hashed with the feature, and the parameters it reads count as the feature's. `listing` is what a build that lists cages lists for the feature from the document alone, beside an outcome the caller supplies; a listed feature without one is made, never taken from the caller. */
 export interface DesignPlan {
     reads: string[];
     make: () => DesignOutcome;
+    drills?: readonly string[];
     listing?: () => DesignListing;
     salt?: string;
     inherited?: unknown;
@@ -145,6 +172,7 @@ export interface DesignPlan {
 export interface DesignRunContext {
     occt: OCCTService;
     occ: BitbybitOcctModule;
+    och: OccHelper;
     base: BaseBitByBit;
     cache: DesignCache;
     assets?: DesignAssetData | undefined;

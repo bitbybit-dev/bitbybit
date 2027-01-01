@@ -136,12 +136,13 @@ const POST_9 = `post-${itemKeyOf(POST_ID, "post", { height: 9, size: 4 })}`;
 
 describe("design assemblies", () => {
     let kernel: BitbybitOcctModule;
+    let och: OccHelper;
     let occt: OCCTService;
 
     beforeAll(async () => {
         kernel = await createBitbybitOcct();
-        const helper = new OccHelper(kernel);
-        occt = new OCCTService(kernel, helper);
+        och = new OccHelper(kernel);
+        occt = new OCCTService(kernel, och);
     }, 120_000);
 
     const placedBox = (built: Models.OCCT.DesignBuildResult<TopoDS_Shape>, path: string): { min: number[]; max: number[] } => {
@@ -726,6 +727,18 @@ describe("design assemblies", () => {
             expect(short.itemKey).not.toBe(tall.itemKey);
             expect(keyOf(railed, { pos: 10 })).not.toBe(keyOf(railed, { pos: 50 }));
             expect(keyOf(named, { extrude: 1 })).toBe(keyOf(named, { extrude: 2 }));
+        });
+
+        it.each(["features", "description"])("should list two parts apart in the bill of materials when only their property %s tells them apart", property => {
+            // Arrange
+            const drilled: Part = { ...plate, parameters: { count: 3 }, parts: [{ ...plate.parts![0]!, properties: { [property]: "{count} holes" } }] };
+            const both: Assembly = { schemaVersion: 1, kind: "assembly", components: [{ id: "a", source: { document: PLATE_ID, part: "plate" } }, { id: "b", source: { document: PLATE_ID, part: "plate", parameters: { count: 5 } } }] };
+
+            // Act
+            const built = occt.design.build({ document: both, documents: [drilled] });
+
+            // Assert
+            expect(built.bom!.map(line => [line.quantity, line.properties])).toEqual([[1, { [property]: "3 holes" }], [1, { [property]: "5 holes" }]]);
         });
 
         it("should give a part a build key that tells revisions apart where the item key does not", () => {
@@ -1322,11 +1335,11 @@ describe("design assemblies", () => {
             };
             const cache = new CountingCache(256);
             const library = libraryOf<Models.OCCT.DesignDocument>([post]).library;
-            runAssembly(variants, {}, library, { occt, occ: kernel, base, cache });
+            runAssembly(variants, {}, library, { occt, occ: kernel, och, base, cache });
             const before = cache.hits;
 
             // Act
-            runAssembly(variants, {}, library, { occt, occ: kernel, base, cache });
+            runAssembly(variants, {}, library, { occt, occ: kernel, och, base, cache });
 
             // Assert
             expect(before).toBe(0);
@@ -1345,12 +1358,12 @@ describe("design assemblies", () => {
             }
             const one: Assembly = { schemaVersion: 1, kind: "assembly", components: [{ id: "p", source: { document: POST_ID, part: "post" } }] };
             const library = libraryOf<Models.OCCT.DesignDocument>([post]).library;
-            const first = runAssembly(one, {}, library, { occt, occ: kernel, base, cache: new DesignCache(0) });
+            const first = runAssembly(one, {}, library, { occt, occ: kernel, och, base, cache: new DesignCache(0) });
             const part = first.parts[0]!;
             const cache = new KeepingCache(256);
 
             // Act
-            const again = runAssembly(one, {}, library, { occt, occ: kernel, base, cache, sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
+            const again = runAssembly(one, {}, library, { occt, occ: kernel, och, base, cache, sketches: true, outcomes: [{ hash: part.shapeHash, shape: part.shape, names: part.faceNames }] });
 
             // Assert
             expect(cache.kept).toBe(1);
@@ -1369,23 +1382,23 @@ describe("design assemblies", () => {
                 return made;
             };
             let volumes = 0;
-            occt.shapes.solid.getSolidVolume = (): number => {
+            const measure = vi.spyOn(kernel, "VolumePropertiesOfEach").mockImplementation((): Float64Array<ArrayBuffer> => {
                 volumes++;
                 if (volumes === 3) {
                     throw new Error("the kernel gave up");
                 }
-                return 1;
-            };
+                return new Float64Array([1, 0, 0, 0]);
+            });
 
             // Act
             let thrown: unknown;
             try {
-                runAssembly(variants, {}, libraryOf<Models.OCCT.DesignDocument>([post]).library, { occt, occ: kernel, base, cache: new DesignCache(256) });
+                runAssembly(variants, {}, libraryOf<Models.OCCT.DesignDocument>([post]).library, { occt, occ: kernel, och, base, cache: new DesignCache(256) });
             } catch (error) {
                 thrown = error;
             } finally {
                 prototype.clone = clone;
-                Reflect.deleteProperty(occt.shapes.solid, "getSolidVolume");
+                measure.mockRestore();
             }
 
             // Assert
@@ -1399,10 +1412,10 @@ describe("design assemblies", () => {
             const of = (heights: number[]): Assembly => ({ schemaVersion: 1, kind: "assembly", components: heights.map(height => ({ id: `p${height}`, source: { document: POST_ID, part: "post", parameters: { height, size: height } } })) });
             const cache = new DesignCache(4);
             const library = libraryOf<Models.OCCT.DesignDocument>([post]).library;
-            runAssembly(of([1, 2, 3]), {}, library, { occt, occ: kernel, base, cache });
+            runAssembly(of([1, 2, 3]), {}, library, { occt, occ: kernel, och, base, cache });
 
             // Act
-            runAssembly(of([4, 5, 6]), {}, library, { occt, occ: kernel, base, cache });
+            runAssembly(of([4, 5, 6]), {}, library, { occt, occ: kernel, och, base, cache });
 
             // Assert
             expect(cache.size).toBe(6);

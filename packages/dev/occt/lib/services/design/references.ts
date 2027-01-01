@@ -14,6 +14,7 @@ import type { DesignValues } from "./values";
 import { hasOnlyKey, numberOf, valueOf } from "./values";
 import { FILTER_POINT_KINDS } from "./constants";
 import type { BodyAnswers } from "./cache";
+import type { ReferencePick } from "./reference-types";
 
 /**
  * What a reference is resolved against: a body's shape and its face names, the package to filter
@@ -149,6 +150,18 @@ export function resolveEdgesWithFaces(reference: Models.OCCT.DesignEdgeReference
     const first = resolveFaces(reference.between[0], context, pointer(path, "between", 0));
     const second = resolveFaces(reference.between[1], context, pointer(path, "between", 1));
     return { edges: checkedCount(edgesBetween(reference, first, second, context, path), reference.count, "edge", path), first, second };
+}
+
+export function referencePicks<T extends object>(references: T | T[], path: string): ReferencePick<T>[] {
+    return Array.isArray(references) ? references.map((reference, index) => ({ reference, path: pointer(path, index) })) : [{ reference: references, path }];
+}
+
+export function resolveEdgePicks(edges: Models.OCCT.DesignEdgeReference | Models.OCCT.DesignEdgeReference[], context: ResolveContext, path: string): number[] {
+    return [...new Set(referencePicks(edges, path).flatMap(pick => resolveEdges(pick.reference, context, pick.path)))];
+}
+
+export function resolveFacePicks(faces: Models.OCCT.DesignFaceReference | Models.OCCT.DesignFaceReference[], context: ResolveContext, path: string): number[] {
+    return [...new Set(referencePicks(faces, path).flatMap(pick => resolveFaces(pick.reference, context, pick.path)))];
 }
 
 /** The edges an edge reference names: those between its two sets of faces, then its filter, then its count. */

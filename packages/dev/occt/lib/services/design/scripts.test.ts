@@ -156,6 +156,20 @@ describe("design script features", () => {
         expect(changed.pending![0]!.hash).not.toBe(first.pending![0]!.hash);
     });
 
+    it("should run again when a parameter its params compute changes, even where they name a sketch and points as a hole does", () => {
+        // Arrange
+        const placed: Document = { schemaVersion: 1, parameters: { width: 10 }, assets: [{ id: "lugScript", uri: "lug.js", sha256: digest(CODE) }], features: [{ id: "lug", type: "script", script: "lugScript", params: { sketch: "a", points: [{ expr: "width" }, 0] } }] };
+        const hash = occt.design.build({ document: placed, assets: { lugScript: CODE } }).pending![0]!.hash;
+        const { shape } = box();
+
+        // Act
+        const wider = occt.design.build({ document: placed, parameters: { width: 20 }, assets: { lugScript: CODE }, outcomes: [{ hash, shape }] });
+        shape.delete();
+
+        // Assert
+        expect(wider.pending!.map(pending => pending.inputs)).toEqual([{ sketch: "a", points: [20, 0] }]);
+    });
+
     it("should fail the feature when its code differs from what the document pins, or its outcome names faces its shape has not", () => {
         // Arrange
         const document = lugDocument(CODE, 12);

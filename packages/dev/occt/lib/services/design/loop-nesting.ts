@@ -4,6 +4,7 @@ import type { NestedOutline } from "./loop-types";
 import { DesignProblem, pointer } from "./problems";
 import type { DesignRun } from "./state";
 import { LOOP_SAMPLES } from "./constants";
+import { boxesApart } from "../analysis/clash-candidates";
 
 function liesIn(points: Inputs.Base.Point3[], face: TopoDS_Shape, loop: number, other: number, path: string, run: DesignRun): boolean {
     const kept = (inside: boolean): number => run.occt.shapes.face.filterFacePoints({ shape: face, points, keepIn: inside, keepOn: false, keepOut: !inside, keepUnknown: false }).length;
@@ -28,7 +29,8 @@ export function nestedLoops(wires: readonly TopoDS_Shape[], faces: readonly Topo
         return [{ outline: 0, holes: [] }];
     }
     const samples = wires.map(wire => run.occt.shapes.wire.divideWireByEqualDistanceToPoints({ shape: wire, nrOfDivisions: LOOP_SAMPLES, removeStartPoint: false, removeEndPoint: true }));
-    const within = samples.map((points, loop) => faces.flatMap((face, other) => other !== loop && liesIn(points, face, loop, other, path, run) ? [other] : []));
+    const boxes = wires.map(shape => run.occt.operations.boundingBoxOfShape({ shape }));
+    const within = samples.map((points, loop) => faces.flatMap((face, other) => other !== loop && !boxesApart(boxes[loop], boxes[other], 0) && liesIn(points, face, loop, other, path, run) ? [other] : []));
     const depths = within.map(containers => containers.length);
     const parents = within.map(containers => containers.reduce<number | undefined>((deepest, container) => deepest === undefined || depths[container]! > depths[deepest]! ? container : deepest, undefined));
     return depths.flatMap((depth, loop) => isOutlineDepth(depth)

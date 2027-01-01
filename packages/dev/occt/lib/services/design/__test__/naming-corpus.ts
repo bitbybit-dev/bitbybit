@@ -120,9 +120,9 @@ const holePositions: BenchmarkCase = {
     variations: [
         { id: "as written" },
         { id: "b moved", parameters: { bx: 15 } },
-        { id: "a removed", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: feature.at.slice(1) } : feature) },
-        { id: "d inserted first", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: [{ id: "d", x: 14, y: 4 }, ...feature.at] } : feature) },
-        { id: "b removed", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: feature.at.filter(position => Array.isArray(position) || position.id !== "b") } : feature) },
+        { id: "a removed", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: feature.at!.slice(1) } : feature) },
+        { id: "d inserted first", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: [{ id: "d", x: 14, y: 4 }, ...feature.at!] } : feature) },
+        { id: "b removed", edit: document => replaced(document, "holes", feature => feature.type === "hole" ? { ...feature, at: feature.at!.filter(position => Array.isArray(position) || position.id !== "b") } : feature) },
     ],
 };
 

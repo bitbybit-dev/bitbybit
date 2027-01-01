@@ -1,11 +1,9 @@
 import { InputError } from "@bitbybit-dev/base";
 import type * as Models from "../../api/models";
-import { DesignProblem, pointer } from "./problems";
+import { DesignProblem, pointer, sentenceOf } from "./problems";
+import { checkSketchBeingDrawn } from "./sketch-constraint-check";
+import { solvedSketchOf } from "./solved-sketch";
 import { numberOf, parameterValues } from "./values";
-
-function sentenceOf(problem: DesignProblem): string {
-    return problem.path === "" ? `${problem.message.charAt(0).toUpperCase()}${problem.message.slice(1)}.` : `${problem.path}: ${problem.message}.`;
-}
 
 function asInputError<T>(read: () => T, propertyOf: (path: string) => string): T {
     try {
@@ -57,4 +55,25 @@ export function designParameterValues(document: Models.OCCT.DesignDocument, conf
  */
 export function designNumber(value: Models.OCCT.DesignNumber, parameters: Readonly<Record<string, number | string>>): number {
     return asInputError(() => numberOf(value, new Map(Object.entries(parameters)), ""), () => "value");
+}
+
+/**
+ * Solves the constraints of one sketch feature as `design.solveSketch` does, without a kernel, so a
+ * page can solve a sketch while it is being drawn. Only this sketch and the parameters are read; a
+ * document that is wrong elsewhere is not refused. A value that is not valid throws an input error that
+ * starts with the JSON pointer of where it sits and names `sketch`, `configuration`, `overrides`,
+ * `pulled` or `document` as its property.
+ *
+ * To let someone drag a part of the sketch, give its place under the pointer in `pulled` and solve again
+ * from the feature of the last answer.
+ * @param document - The part document
+ * @param sketch - The id of the sketch feature to solve
+ * @param choice - The configuration, the values and the places parts are pulled to
+ * @returns The solved feature, whether every constraint holds, what can still move, and the same in words
+ * @beta
+ */
+export function designSolvedSketch(document: Models.OCCT.DesignDocument, sketch: string, choice: Models.OCCT.DesignSketchChoice = {}): Models.OCCT.DesignSolvedSketch {
+    return asInputError(() => solvedSketchOf(document, sketch, choice, (feature, path, values) => {
+        checkSketchBeingDrawn({ ...feature }, path, { parameters: new Set(values.keys()), functions: new Map([...values.functions].map(([name, { args }]) => [name, args.length])) });
+    }), path => valuePropertyOf(path, choice.overrides));
 }

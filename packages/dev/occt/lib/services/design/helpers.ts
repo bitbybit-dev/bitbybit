@@ -4,13 +4,15 @@ import * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import { give, giveByCommand, nameOf } from "./names";
 import { DesignProblem, pointer } from "./problems";
+import { DESIGN_SKETCH_PLANES } from "./constants";
+import type { DesignPlanePlacement, FacePlace } from "./hole-types";
 import { release } from "../base/release";
 import { isKeptNotValid } from "../base/booleans.service";
 import type { ResolveContext } from "./references";
 import { resolveEdges, resolveEdgesWithFaces, resolveFaces } from "./references";
 import type { BodyState, DesignRun, SketchState } from "./state";
-import { directionOf, pointOf } from "./values";
-import { squaredFrame, tripleOf, unitVector } from "./placement";
+import { directionOf, numberOf, pointOf } from "./values";
+import { designFrameOf, squaredFrame, tripleOf, unitVector } from "./placement";
 
 const UNITS_OF_LENGTH: readonly Inputs.Base.unitOfLengthEnum[] = Object.values(Inputs.Base.unitOfLengthEnum);
 
@@ -28,11 +30,11 @@ export function faceCount(shape: TopoDS_Shape, run: DesignRun): number {
     return run.occ.CountSubShapes(shape, run.occ.TopAbs_ShapeEnum.FACE, false);
 }
 
-export function oneOutline(id: string, path: string, run: DesignRun): SketchState {
+export function oneOutline(id: string, path: string, run: DesignRun, instead = ""): SketchState {
     const sketch = run.sketches.get(id)!;
     const outlines = faceCount(sketch.shape, run);
     if (outlines > 1) {
-        throw new DesignProblem(path, `the sketch "${id}" draws ${outlines} separate outlines and this feature takes one: draw the others in sketches of their own`);
+        throw new DesignProblem(path, `the sketch "${id}" draws ${outlines} separate outlines and this feature takes one: draw the others in sketches of their own${instead}`);
     }
     return sketch;
 }
@@ -43,6 +45,19 @@ export const UNREAD_SKETCH_NOTE = "only suppressed features read it, so it was n
 
 export const IDLE_CUT_NOTE = "its tool removed nothing from the body: the tool does not reach it, or lies wholly in a hole";
 export const IDLE_ADD_NOTE = "its tool added nothing to the body: the tool lies wholly inside it";
+export const NOTHING_LEFT_NOTE = "it leaves nothing of the body: a cut took all of it, or an intersection missed it";
+
+function idleSomeNote(join: Models.OCCT.DesignJoin, some: string, one: string): string {
+    return `${some} ${join === "cut" ? `removed nothing from the body: such a ${one} does not reach it, or lies wholly in a hole` : `added nothing to the body: such a ${one} lies wholly inside it`}`;
+}
+
+export function idlePiecesNote(join: Models.OCCT.DesignJoin, idle: number, pieces: number): string {
+    return idleSomeNote(join, `${idle} of its tool's ${pieces} pieces`, "piece");
+}
+
+export function idleCopiesNote(join: Models.OCCT.DesignJoin, idle: number, copies: number): string {
+    return idleSomeNote(join, `${idle} of its ${copies} copies`, "copy");
+}
 
 export function idleToolNote(join: Models.OCCT.DesignJoin, tool: string | undefined): string {
     const note = join === "cut" ? IDLE_CUT_NOTE : IDLE_ADD_NOTE;
@@ -133,6 +148,39 @@ export function faceFrame(reference: Models.OCCT.DesignFaceReference, origin: Mo
     return { origin: placed, normal, direction: squared.direction };
 }
 
+export function raised(frame: Inputs.Base.Frame, offset: Models.OCCT.DesignNumber | undefined, path: string, run: DesignRun): Inputs.Base.Frame {
+    const scalar = offset === undefined ? 0 : numberOf(offset, run.parameters, pointer(path, "offset"));
+    return { ...frame, origin: tripleOf(run.base.vector.add({ first: frame.origin, second: run.base.vector.mul({ vector: frame.normal, scalar }) })) };
+}
+
+export function planeFrame({ plane, offset }: DesignPlanePlacement, path: string, run: DesignRun): Inputs.Base.Frame {
+    const { normal, direction } = DESIGN_SKETCH_PLANES[plane];
+    return raised({ origin: [0, 0, 0], normal: [...normal], direction: [...direction] }, offset, path, run);
+}
+
+export function sketchAxes({ origin, normal, direction }: Inputs.Base.Frame, path: string, run: DesignRun): Inputs.Base.Frame {
+    const squared = squaredFrame(origin, normal, direction, run.base);
+    if (squared === undefined) {
+        throw new DesignProblem(path, "the sketch's direction runs along its normal");
+    }
+    return squared;
+}
+
+export function startFrame(on: Models.OCCT.DesignHolePlacement, place: FacePlace, body: BodyState, path: string, run: DesignRun): Inputs.Base.Frame {
+    const at = pointer(path, "on");
+    if ("plane" in on) {
+        return planeFrame(on, at, run);
+    }
+    if ("frame" in on) {
+        const { origin, normal, direction } = designFrameOf(on.frame, run.parameters, pointer(at, "frame"), run.base);
+        return squaredFrame(origin, normal, direction, run.base)!;
+    }
+    if ("sketch" in on) {
+        return sketchAxes(run.sketches.get(on.sketch)!.frame, at, run);
+    }
+    return faceFrame(on, place.origin, place.direction, body, path, "on", run);
+}
+
 interface FoundFace {
     index: number;
     signature: Models.OCCT.FaceSignature;
@@ -156,7 +204,20 @@ function inPlaneOf(plane: Models.OCCT.FaceSignature, other: Models.OCCT.FaceSign
     return Math.abs(vector.dot({ first: vector.sub({ first: other.centre, second: plane.centre }), second: normal })) <= DISTINCT_SHARE_OF_SIZE * size;
 }
 
-function planeOfFaces(faces: number[], body: BodyState, path: string, run: DesignRun): FoundFace {
+/** Whether the flat face `reference` names on `body` still lies where `frame` was laid on it, looking the same way. */
+export function isStillAt(frame: Inputs.Base.Frame, reference: Models.OCCT.DesignFaceReference, body: BodyState, path: string, run: DesignRun): boolean {
+    try {
+        const { signature } = oneFace(reference, body, path, { ...run, rebinding: { mode: "never", entries: [] } });
+        return inPlaneOf({ ...signature, centre: frame.origin, normal: frame.normal }, signature, run);
+    } catch (problem) {
+        if (problem instanceof DesignProblem) {
+            return false;
+        }
+        throw problem;
+    }
+}
+
+export function planeOfFaces(faces: number[], body: BodyState, path: string, run: DesignRun): FoundFace {
     const signatures = faceSignatures(body.shape, run);
     const first = faces[0] === undefined ? undefined : signatures[faces[0]];
     if (first === undefined || (faces.length > 1 && (first.type !== Inputs.OCCT.surfaceTypeEnum.plane || !faces.every(index => inPlaneOf(first, signatures[index]!, run))))) {

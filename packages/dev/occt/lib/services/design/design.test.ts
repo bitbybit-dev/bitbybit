@@ -1061,7 +1061,7 @@ describe("OCCT design documents", () => {
                 features: [rectangle("base", 4, 2), { id: "block", type: "extrude", profile: "base", distance: "height" }],
                 parts: [{ id: "block", body: "block", properties: { mark: "M{label}" } }],
             };
-            const measure = vi.spyOn(occt.shapes.solid, "getSolidVolume");
+            const measure = vi.spyOn(kernel, "VolumePropertiesOfEach");
             const first = occt.design.build({ document });
             const measuredFirst = measure.mock.calls.length;
 
@@ -1558,10 +1558,10 @@ describe("OCCT design documents", () => {
                 parts: [{ id: "plate", body: "plate" }, { id: "slab", body: "slab" }],
             };
             const measuring = armedTrap();
-            const volumeOf = occt.shapes.solid.getSolidVolume.bind(occt.shapes.solid);
+            const volumeOf = kernel.VolumePropertiesOfEach.bind(kernel);
 
             // Act
-            const volumes = vi.spyOn(occt.shapes.solid, "getSolidVolume").mockImplementationOnce(volumeOf).mockImplementationOnce(measuring.spring);
+            const volumes = vi.spyOn(kernel, "VolumePropertiesOfEach").mockImplementationOnce(volumeOf).mockImplementationOnce(measuring.spring);
             const thrown = thrownWhile(() => occt.design.build({ document: twoParts }), measuring.disarm);
             volumes.mockRestore();
 

@@ -1,4 +1,6 @@
 export * from "./document";
+export * from "./sketch-document";
+export * from "./sweep-document";
 export * from "./sheet-document";
 export * from "./freeform-document";
 export * from "./appearance-document";
@@ -7,4 +9,5 @@ export * from "./probe";
 export * from "./reference";
 export * from "./clashes";
 export * from "./from-step";
+export * from "./from-structure";
 export * from "./section";

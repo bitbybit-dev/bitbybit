@@ -89,7 +89,7 @@ describe("design placement", () => {
         const target: Inputs.Base.Frame = { origin: [20, 10, 10], normal: [0, 0, 1], direction: [1, 0, 0] };
 
         // Act
-        const placed = movedFrame(jointMatrix(connector, target, false, 0, 0, base), connector, base);
+        const placed = movedFrame(jointMatrix(connector, target, false, {}, base), connector, base);
 
         // Assert
         expect(placed.origin).toEqual(close([20, 10, 10]));
@@ -103,8 +103,8 @@ describe("design placement", () => {
         const target: Inputs.Base.Frame = { origin: [5, 0, 0], normal: [1, 0, 0], direction: [0, 1, 0] };
 
         // Act
-        const flipped = movedFrame(jointMatrix(connector, target, true, 0, 0, base), connector, base);
-        const turnedAndRaised = movedFrame(jointMatrix(connector, target, false, 90, 2, base), connector, base);
+        const flipped = movedFrame(jointMatrix(connector, target, true, {}, base), connector, base);
+        const turnedAndRaised = movedFrame(jointMatrix(connector, target, false, { angle: 90, offset: 2 }, base), connector, base);
 
         // Assert
         expect(flipped.normal).toEqual(close([1, 0, 0]));
@@ -123,7 +123,7 @@ describe("design placement", () => {
 
         // Act
         const matrix = frameMatrix(leaning, base);
-        const placed = movedFrame(jointMatrix(connector, leaning, false, 90, 0, base), connector, base);
+        const placed = movedFrame(jointMatrix(connector, leaning, false, { angle: 90 }, base), connector, base);
 
         // Assert
         expect(turned(matrix, [1, 0, 0])).toEqual(close([1, 0, 0]));

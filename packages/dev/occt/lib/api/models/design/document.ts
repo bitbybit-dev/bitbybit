@@ -1,9 +1,11 @@
 import type { SketchCommand } from "../sketch/sketch";
+import type { DesignSketchConstraint } from "./sketch-document";
 import type {
     DesignSheetSettings, DesignSheetPlateFeature, DesignSheetContourFeature, DesignSheetLoftFeature, DesignSheetSweepFeature, DesignSheetFlangeFeature,
     DesignSheetHemFeature, DesignSheetBendFeature, DesignSheetLanceFeature, DesignSheetJoinFeature, DesignSheetCloseCornerFeature, DesignSheetRipFeature,
     DesignSheetTabFeature, DesignSheetCutFeature, DesignSheetRoundCornersFeature, DesignSheetFormFeature, DesignSheetGussetFeature,
 } from "./sheet-document";
+import type { DesignExtrudeFeature, DesignLoftFeature, DesignRevolveFeature, DesignSweepFeature } from "./sweep-document";
 import type { DesignFreeformFaceFeature, DesignSubdFeature, DesignSubdThickenFeature } from "./freeform-document";
 import type { DesignDecal, DesignMapping, DesignMaps } from "./appearance-document";
 
@@ -302,22 +304,40 @@ export type DesignJoin = "add" | "cut" | "intersect";
  * Where a sketch lies: on one of the three planes through the origin, moved `offset` along its
  * normal; on a frame; or on a planar face of a body, placed as a connector is: at `origin`, or the
  * document's origin, met square on with the face's plane, with its x axis along `direction`, which a
- * face facing along a world axis may leave out.
+ * face facing along a world axis may leave out. On a face, `offset` is how far the sketch stands off
+ * it, out of the body, or into it below 0: a boss and a pocket start from a sketch without one.
  */
 export type DesignSketchPlacement =
     | { plane: "XY" | "XZ" | "YZ"; offset?: DesignNumber }
     | { frame: DesignFrame }
-    | { face: DesignFaceReference; origin?: DesignPoint; direction?: DesignPoint };
+    | { face: DesignFaceReference; offset?: DesignNumber; origin?: DesignPoint; direction?: DesignPoint };
+
+/**
+ * A point of a sketch that no line or arc ends at: `at` is its x and y in the sketch, and its `id`, distinct
+ * among the sketch's commands, is what constraints and holes name it by.
+ * @beta
+ */
+export interface DesignSketchPoint {
+    id: string;
+    at: [DesignNumber, DesignNumber];
+}
 
 /**
  * A sketch: pen commands on a placement, or `loops`, closed outlines nested by where they lie, in any
  * order: a loop inside another is a hole in it, a loop inside a hole is a face again, and loops apart
  * from each other make faces of their own. One face with its holes makes a washer or a plate with
- * cut-outs; several faces, such as an opening and the bolt holes round it, are for a sheet cut or a
- * form, and any other feature refuses them. An outline is closed when it ends with `close` or back at
- * its start; a closed outline is made a face unless `face` is false, and an open one stays a wire.
- * Each command's `id`, distinct across the sketch's loops, names the sides a later feature sweeps
- * from it.
+ * cut-outs; several faces, such as an opening and the bolt holes round it, are for an extrude, a
+ * revolve, a sweep, a loft, a sheet cut or a form, and any other feature refuses them. An outline is
+ * closed when it ends with `close` or back at its start; a closed outline is made a face unless
+ * `face` is false, and an open one stays a wire. Each command's `id`, distinct across the sketch's
+ * loops, names the sides a later feature sweeps from it.
+ *
+ * With `constraints` the plain numbers of the pens say where the sketch was drawn, and every build
+ * moves them to the nearest place where all constraints hold. What is not a plain number stays: an
+ * expression, a start left out, the way an `hLine`, a `vLine` or a tangent command runs, and the sizes
+ * of corners, gears and racks. A sketch whose constraints cannot hold fails and names them. `guides` are
+ * outlines, open or closed, for constraints to go by; nothing is made of them. `points` are places of their
+ * own, for constraints to go by and for holes to be drilled at; a sketch may have nothing but points.
  */
 export interface DesignSketchFeature extends DesignFeatureBase {
     type: "sketch";
@@ -326,33 +346,21 @@ export interface DesignSketchFeature extends DesignFeatureBase {
     pen?: DesignPenCommand[];
     loops?: DesignLoop[];
     face?: boolean;
-}
-
-/**
- * Sweeps a sketch's face `distance` along its normal, or along `direction`. Without `body` it starts
- * a body named by its id; with `body` it joins that body as `join` says, adding by default. Its
- * faces are named `start`, `end` and `side` (from each sketch command).
- */
-export interface DesignExtrudeFeature extends DesignFeatureBase {
-    type: "extrude";
-    profile: string;
-    distance: DesignNumber;
-    direction?: DesignPoint;
-    body?: string;
-    join?: DesignJoin;
-}
-
-/**
- * Turns a sketch's face `angle` degrees (360 by default) about `axis`. Bodies and joins as for
- * `extrude`; its faces are named `start`, `end` (none on a whole turn) and `side`.
- */
-export interface DesignRevolveFeature extends DesignFeatureBase {
-    type: "revolve";
-    profile: string;
-    axis: { origin: DesignPoint; direction: DesignPoint };
-    angle?: DesignNumber;
-    body?: string;
-    join?: DesignJoin;
+    /**
+     * Pens that draw helper lines, arcs and circles for the constraints; a build makes nothing of them.
+     * @beta
+     */
+    guides?: DesignLoop[];
+    /**
+     * Places of their own, for the constraints and for holes: no face or edge is made of them.
+     * @beta
+     */
+    points?: DesignSketchPoint[];
+    /**
+     * What has to hold between the parts of the sketch: relations, sizes, held points and symmetries.
+     * @beta
+     */
+    constraints?: DesignSketchConstraint[];
 }
 
 /**
@@ -367,32 +375,41 @@ export interface DesignBooleanFeature extends DesignFeatureBase {
 }
 
 /**
- * Rounds the edges `edges` names on `body`; the rounds are named `round`.
+ * Rounds the edges `edges` names on `body`, by one reference or by several in a list, all in one go,
+ * so rounds that meet at a corner blend there; the rounds are named `round`.
  */
 export interface DesignFilletFeature extends DesignFeatureBase {
     type: "fillet";
     body: string;
-    edges: DesignEdgeReference;
+    edges: DesignEdgeReference | DesignEdgeReference[];
     radius: DesignNumber;
 }
 
 /**
- * Bevels the edges `edges` names on `body`; the bevels are named `bevel`.
+ * Bevels the edges `edges` names on `body`, by one reference or by several in a list, all in one go;
+ * the bevels are named `bevel`.
  */
 export interface DesignChamferFeature extends DesignFeatureBase {
     type: "chamfer";
     body: string;
-    edges: DesignEdgeReference;
+    edges: DesignEdgeReference | DesignEdgeReference[];
     distance: DesignNumber;
 }
 
 /**
  * Repeats `body` `count` times, the original included, `spacing` apart along `direction`, and
  * fuses the copies. Copy `i` (from 1) keeps its faces' names, picked with `copy`.
+ *
+ * With `features` it repeats only what those features did to the body: what they added is added
+ * again at each place, what they cut away is cut again and their holes are drilled again, in the order
+ * they are listed. They are earlier `extrude`, `revolve`, `sweep`, `loft`, `boss`, `pocket` and `hole`
+ * features of the same body, not moved since, or patterns and mirrors that name `features` themselves: a feature and its row repeated
+ * together make a grid. A change to one of them changes its copies.
  */
 export interface DesignLinearPatternFeature extends DesignFeatureBase {
     type: "linearPattern";
     body: string;
+    features?: string[];
     direction: DesignPoint;
     spacing: DesignNumber;
     count: DesignNumber;
@@ -400,25 +417,36 @@ export interface DesignLinearPatternFeature extends DesignFeatureBase {
 
 /**
  * Repeats `body` `count` times, the original included, turned evenly through `angle` degrees (360
- * by default) about `axis`, and fuses the copies. Copies are picked with `copy`, as for
- * `linearPattern`.
+ * by default) about `axis`, and fuses the copies. Copies are picked with `copy`, and `features` repeats
+ * only what those features did, as for `linearPattern`.
  */
 export interface DesignPolarPatternFeature extends DesignFeatureBase {
     type: "polarPattern";
     body: string;
-    axis: { origin: DesignPoint; direction: DesignPoint };
+    features?: string[];
+    axis: DesignAxis;
     count: DesignNumber;
     angle?: DesignNumber;
 }
 
 /**
+ * The plane a mirror feature mirrors across: it goes through `origin` and faces `normal`.
+ */
+export interface DesignMirrorPlane {
+    origin: DesignPoint;
+    normal: DesignPoint;
+}
+
+/**
  * Mirrors `body` across the plane through `origin` facing `normal` and fuses the mirror image with
- * it, unless `keepOriginal` is false. The image is copy 1.
+ * it, unless `keepOriginal` is false. The image is copy 1. With `features` it mirrors only what those
+ * features did, as for `linearPattern`, and always keeps the originals.
  */
 export interface DesignMirrorFeature extends DesignFeatureBase {
     type: "mirror";
     body: string;
-    plane: { origin: DesignPoint; normal: DesignPoint };
+    features?: string[];
+    plane: DesignMirrorPlane;
     keepOriginal?: boolean;
 }
 
@@ -461,57 +489,54 @@ export interface DesignPushPullFeature extends DesignFeatureBase {
 }
 
 /**
- * Removes the `count` faces `faces` names from `body` and closes the gap by extending the faces around
- * them, as Delete Face does in other CAD tools: a hole's wall removed fills the hole, a round removed
- * sharpens its edge back. Every face that stays keeps its names.
+ * Removes the faces `faces` names from `body`, by one reference or by several in a list, each with its
+ * `count`, and closes the gap by extending the faces around them, as Delete Face does in other CAD
+ * tools: a hole's wall removed fills the hole, a round removed sharpens its edge back. Every face that
+ * stays keeps its names.
  */
 export interface DesignRemoveFacesFeature extends DesignFeatureBase {
     type: "removeFaces";
     body: string;
-    faces: DesignFaceReference;
+    faces: DesignFaceReference | DesignFaceReference[];
 }
 
 /**
- * Sweeps a sketch's outline along the outline of the sketch `path`, which should start where the
- * profile lies and cross it. Bodies and joins as for `extrude`; its faces are named `start`, `end`
- * and `side` (from each profile command).
+ * The corners of the walls a shell adds: `round`, each point as far from the body as the walls are
+ * thick, or `sharp`, the walls carried on until they meet.
  */
-export interface DesignSweepFeature extends DesignFeatureBase {
-    type: "sweep";
-    profile: string;
-    path: string;
-    body?: string;
-    join?: DesignJoin;
-}
-
-/**
- * Skins a surface through two or more sketches in order, closed into a solid unless `solid` is
- * false. Bodies and joins as for `extrude`; its faces are named `start` (on the first profile),
- * `end` (on the last) and `side` (from each profile's commands).
- */
-export interface DesignLoftFeature extends DesignFeatureBase {
-    type: "loft";
-    profiles: string[];
-    solid?: boolean;
-    body?: string;
-    join?: DesignJoin;
-}
+export type DesignShellCorners = "round" | "sharp";
 
 /**
  * Hollows `body` into walls `thickness` thick, inward, or outward when it is negative, leaving open
- * the faces `open` names. The open faces become the `rim` and the walls offset from the others are
- * named `inner`.
+ * the faces `open` names, by one reference or by several in a list, each with its `count`. The open
+ * faces become the `rim` and the walls offset from the others are named `inner`. `corners` is `round`
+ * by default; it shows where walls grow away from a corner, as on the outside of an outward shell.
  */
 export interface DesignShellFeature extends DesignFeatureBase {
     type: "shell";
     body: string;
     thickness: DesignNumber;
-    open: DesignFaceReference;
+    open: DesignFaceReference | DesignFaceReference[];
+    corners?: DesignShellCorners;
 }
 
 /**
- * A hole's position on its face with the `id` a reference names its walls by: x and y as a sketch on
- * the face reads them.
+ * Where holes start: on a flat face of the body, on one of the three planes through the origin, moved
+ * `offset` along its normal, on a frame, such as one across a shaft, or at the points of an earlier
+ * `sketch`: at all of its `points`, or only at those listed here by their ids. A hole on a face, or on a sketch
+ * without an `offset` on a face of the body that has not moved since, opens its mouth clear of the body; any
+ * other leaves what stands on its other side.
+ * @beta
+ */
+export type DesignHolePlacement =
+    | DesignFaceReference
+    | { plane: "XY" | "XZ" | "YZ"; offset?: DesignNumber }
+    | { frame: DesignFrame }
+    | { sketch: string; points?: string[] };
+
+/**
+ * A hole's position where the holes start, with the `id` a reference names its walls by: x and y as a
+ * sketch there reads them.
  */
 export interface DesignHolePosition {
     id: string;
@@ -539,27 +564,47 @@ export interface DesignHoleFastener {
 }
 
 /**
- * Drills holes into `body` through the flat face `on` names, at the points `at`, which are x and y
- * on that face as a sketch on it reads them (`origin` and `direction` as for a sketch on a face).
+ * The wider, flat-bottomed mouth of a hole: `diameter` across and `depth` deep from where the hole starts.
+ */
+export interface DesignCounterbore {
+    diameter: DesignNumber;
+    depth: DesignNumber;
+}
+
+/**
+ * The cone a hole narrows through at its mouth: `diameter` across where the hole starts, its sides
+ * `angle` degrees apart.
+ */
+export interface DesignCountersink {
+    diameter: DesignNumber;
+    angle: DesignNumber;
+}
+
+/**
+ * Drills holes into `body` from where `on` says, against its normal: from a flat face, a plane or a
+ * frame, at the points `at`, which are x and y there as a sketch reads them (`origin` and `direction` as
+ * for a sketch on a face, and only for a face), or from a sketch, at the sketch's own points and so without
+ * `at`. `flip` drills along the normal of a plane, a frame or a sketch.
  * The hole is `diameter` across, or sized by the screw `fastener` names. `depth` 0, the default,
  * drills through; `tipAngle` gives the bottom a drill point. A `counterbore` or a `countersink`
  * widens each mouth. Every hole's faces are named `wall`, and a hole whose position has an id, as
  * `{ "id": "left", "x": -10, "y": 0 }`, also `wall` with that id, which a reference names it by; a
- * position is never named by where it comes in `at`.
+ * position is never named by where it comes in `at`. At a sketch's point the wall has the point's id.
  */
 export interface DesignHoleFeature extends DesignFeatureBase {
     type: "hole";
     body: string;
-    on: DesignFaceReference;
+    on: DesignHolePlacement;
     origin?: DesignPoint;
     direction?: DesignPoint;
-    at: (DesignHolePosition | [DesignNumber, DesignNumber])[];
+    flip?: boolean;
+    at?: (DesignHolePosition | [DesignNumber, DesignNumber])[];
     diameter?: DesignNumber;
     fastener?: DesignHoleFastener;
     depth?: DesignNumber;
     tipAngle?: DesignNumber;
-    counterbore?: { diameter: DesignNumber; depth: DesignNumber };
-    countersink?: { diameter: DesignNumber; angle: DesignNumber };
+    counterbore?: DesignCounterbore;
+    countersink?: DesignCountersink;
 }
 
 /**
@@ -1030,38 +1075,72 @@ export interface DesignComponentSource {
 }
 
 /**
- * Which of a joint's `angle` and `offset` may move: none for `fastened`, the angle for `revolute`,
- * the offset for `slider`, and both for `cylindrical`. A value that may not move is still applied.
+ * Which of a joint's values may move: none for `fastened`, the angle for `revolute`, the offset for
+ * `slider`, both for `cylindrical`, `x`, `y` and the angle for `planar`, and `turnX`, `turnY` and
+ * `turnZ` for `ball`. An angle or offset that may not move is still applied.
+ * @beta
  */
-export type DesignJointType = "fastened" | "revolute" | "slider" | "cylindrical";
+export type DesignJointType = "fastened" | "revolute" | "slider" | "cylindrical" | "planar" | "ball";
 
 /**
- * How far the values a joint lets move may go, each as `[least, most]`: the angle in degrees and
- * the offset in the document's length unit. A value outside its limits is refused.
+ * How far the values a joint lets move may go, each as `[least, most]`: the angle in degrees, the
+ * offset, `x` and `y` in the document's length unit. `swing` is the most a ball joint may turn
+ * altogether, from 0 to 180 degrees. A value outside its limits is refused.
  */
 export interface DesignJointLimits {
     angle?: [DesignNumber, DesignNumber];
     offset?: [DesignNumber, DesignNumber];
+    x?: [DesignNumber, DesignNumber];
+    y?: [DesignNumber, DesignNumber];
+    swing?: DesignNumber;
 }
+
+/**
+ * One connector of a component: the `id` of the component and the id of its `connector`.
+ */
+export interface DesignComponentConnector {
+    component: string;
+    connector: string;
+}
+
+/**
+ * What a joint holds its component against: a connector of another component, or a frame.
+ */
+export type DesignJointTarget = DesignComponentConnector | { frame: DesignFrame };
 
 /**
  * A joint of an assembly: it places `component` by one of its `connector`s against a connector of
  * another component or against a `frame`, the two faces meeting and facing each other with their x
  * axes along each other. `flip` makes them face the same way, `angle` turns the component about the
- * shared axis in degrees, and `offset` moves it along that axis, away from the face it meets. The
- * `type` says which of the two may move, within `limits`. A part component's connectors are its
- * part's; a sub-assembly's are the ones its document publishes.
+ * shared axis in degrees, and `offset` moves it along that axis, away from the face it meets. A
+ * planar joint also slides it across the face, by `x` along the x axis of what it meets and by `y`.
+ * A ball joint turns it any way about the point where they meet: `turnX`, `turnY` and `turnZ` are one
+ * turn, about the direction the three make there, by as many degrees as that is long. The `type` says
+ * which of them may move, within `limits`. A part component's connectors are its part's; a
+ * sub-assembly's are the ones its document publishes.
+ *
+ * With `closesLoop` the joint places nothing: it holds two components together that other joints
+ * move, as the last pin of a linkage does. What it lets move follows from the loop, so it takes
+ * neither such a value nor limits. `passive` marks the joints that give way for the loops to close:
+ * their values are where the search starts, and the others keep theirs as far as the loops let them.
  */
 export interface DesignJoint extends DesignExtensible {
     id: string;
     type: DesignJointType;
     component: string;
     connector: string;
-    to: { component: string; connector: string } | { frame: DesignFrame };
+    to: DesignJointTarget;
     flip?: boolean;
     angle?: DesignNumber;
     offset?: DesignNumber;
+    x?: DesignNumber;
+    y?: DesignNumber;
+    turnX?: DesignNumber;
+    turnY?: DesignNumber;
+    turnZ?: DesignNumber;
     limits?: DesignJointLimits;
+    closesLoop?: boolean;
+    passive?: boolean;
 }
 
 /**
@@ -1072,7 +1151,7 @@ export interface DesignJoint extends DesignExtensible {
  */
 export interface DesignReplicate {
     connector: string;
-    to: { component: string; connector: string };
+    to: DesignComponentConnector;
     flip?: boolean;
     angle?: DesignNumber;
     offset?: DesignNumber;
@@ -1159,8 +1238,8 @@ export interface DesignComponent extends DesignExtensible {
  * and other assemblies, each built from a document given to the build with values this assembly's
  * parameters can drive, the `joints` that place them against each other, and the `connectors` it
  * publishes for the assemblies that place it, and its own `properties`, such as its part number,
- * evaluated over its parameters. Each component is moved by at most one joint, and joints form no
- * closed loop.
+ * evaluated over its parameters. Each component is moved by at most one joint; one that closes a loop
+ * comes on top and says so.
  */
 export interface DesignAssemblyDocument extends DesignExtensible {
     $schema?: string;

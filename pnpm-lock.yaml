@@ -79,6 +79,9 @@ importers:
       '@bitbybit-dev/occt-worker':
         specifier: 1.8.3
         version: link:../occt-worker
+      '@bitbybit-dev/simulation':
+        specifier: 1.8.3
+        version: link:../simulation
       earcut:
         specifier: 3.0.2
         version: 3.0.2
@@ -183,6 +186,9 @@ importers:
       '@bitbybit-dev/occt-worker':
         specifier: 1.8.3
         version: link:../occt-worker
+      '@bitbybit-dev/simulation':
+        specifier: 1.8.3
+        version: link:../simulation
       jsonpath-plus:
         specifier: 10.4.0
         version: 10.4.0
@@ -533,6 +539,9 @@ importers:
       '@bitbybit-dev/occt-worker':
         specifier: 1.8.3
         version: link:../occt-worker
+      '@bitbybit-dev/simulation':
+        specifier: 1.8.3
+        version: link:../simulation
       jsonpath-plus:
         specifier: 10.4.0
         version: 10.4.0
@@ -610,6 +619,9 @@ importers:
       '@bitbybit-dev/occt-worker':
         specifier: 1.8.3
         version: link:../occt-worker
+      '@bitbybit-dev/simulation':
+        specifier: 1.8.3
+        version: link:../simulation
       jsonpath-plus:
         specifier: 10.4.0
         version: 10.4.0

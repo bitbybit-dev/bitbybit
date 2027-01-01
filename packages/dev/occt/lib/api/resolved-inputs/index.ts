@@ -136,9 +136,11 @@ export namespace OCCT {
     export type DesignClashesDto = WithDefaults<Inputs.OCCT.DesignClashesDto, "clearance" | "minimumVolume">;
     export type DesignDocumentDto = Inputs.OCCT.DesignDocumentDto;
     export type DesignFromStepDto = WithDefaults<Inputs.OCCT.DesignFromStepDto, "name" | "seed" | "folder" | "unit">;
+    export type DesignFromStructureDto = WithDefaults<Inputs.OCCT.DesignFromStructureDto, "name" | "seed" | "folder" | "millimetresPerUnit" | "unit">;
     export type DesignProbeFilletDto = WithDefaults<Inputs.OCCT.DesignProbeFilletDto, "maxAttempts">;
     export type DesignReferenceForDto = WithDefaults<Inputs.OCCT.DesignReferenceForDto, "nudge">;
     export type DesignSectionDto<T> = WithDefaults<Inputs.OCCT.DesignSectionDto<T>, "cut" | "tolerance">;
+    export type DesignSolveSketchDto = Inputs.OCCT.DesignSolveSketchDto;
     export type DifferenceDto<T> = WithDefaults<Inputs.OCCT.DifferenceDto<T>, "keepEdges" | "strategy">;
     export type DifferentialGrowthCurveDto<F, T> = WithDefaults<Inputs.OCCT.DifferentialGrowthCurveDto<F, T>, "spacing" | "steps" | "seed" | "curves" | "affectors" | "combine" | "from" | "to">;
     export type DihedralAngleDto<T> = WithDefaults<Inputs.OCCT.DihedralAngleDto<T>, "index" | "param">;

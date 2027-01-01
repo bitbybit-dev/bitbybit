@@ -1,6 +1,7 @@
 import { messageOf } from "@bitbybit-dev/base";
 import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
+import { HALF } from "./constants";
 import { nameParts } from "./names";
 import { isNumberedRim } from "./sheet-names";
 import { nothing, unlessTrapped } from "./problems";
@@ -29,6 +30,11 @@ interface CandidatePair {
     specificity: number;
     order: number;
     name: string;
+}
+
+interface EdgeGroup {
+    reference: EdgeReference;
+    found: number[];
 }
 
 interface LengthRange {
@@ -64,8 +70,6 @@ const UNKNOWN_ORDER = Number.MAX_SAFE_INTEGER;
 const COUNTED_ROLE = 2;
 
 const LENGTH_PLACES = 2;
-
-const HALF = 0.5;
 
 const OPEN_ABOVE = 2;
 
@@ -190,6 +194,27 @@ function lengthRange(found: readonly number[], edges: readonly number[], context
     return { min, max };
 }
 
+function edgePairs(edges: readonly number[], reach: "each" | "some", context: ResolveContext, order: ReadonlyMap<string, number>): CandidatePair[] | string {
+    const beside = unlessTrapped<number[][] | string>(context.occ, () => edges.map(edge => context.occt.select.faces.ofEdges({ shape: context.shape, indexes: [edge] })), messageOf);
+    if (typeof beside === "string") {
+        return `the faces along the picked edges could not be read: ${beside}`;
+    }
+    const names = [...new Set(beside.flat().flatMap(face => context.names[face] ?? []))];
+    const candidates = candidatesOf(names, context, order).map(candidate => {
+        const faces = new Set(candidate.faces);
+        return { ...candidate, touches: beside.map(sides => sides.some(face => faces.has(face))) };
+    });
+    return candidates.flatMap((first, index) => candidates.slice(index).flatMap((second): CandidatePair[] => {
+        const runsAlong = (touched: boolean, edge: number): boolean => touched && second.touches[edge]!;
+        return (reach === "each" ? first.touches.every(runsAlong) : first.touches.some(runsAlong)) ? [{
+            between: [first.reference, second.reference],
+            specificity: first.specificity + second.specificity,
+            order: Math.max(first.order, second.order),
+            name: `${first.name}|${second.name}`,
+        }] : [];
+    })).sort(byPreference);
+}
+
 /**
  * An edge reference that finds exactly `edges` of the body `context` holds: the edges between two
  * names held by the faces along them, the least specific pair first, else such a pair whose edges
@@ -198,18 +223,10 @@ function lengthRange(found: readonly number[], edges: readonly number[], context
  * toward a corner, which tells the alike edges at the corners of a plate apart.
  */
 export function edgeReferenceFor(edges: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Synthesized<EdgeReference> {
-    const adjacent = unlessTrapped<number[] | string>(context.occ, () => context.occt.select.faces.ofEdges({ shape: context.shape, indexes: [...edges] }), messageOf);
-    if (typeof adjacent === "string") {
-        return { refused: `the faces along the picked edges could not be read: ${adjacent}` };
+    const pairs = edgePairs(edges, "each", context, order);
+    if (typeof pairs === "string") {
+        return { refused: pairs };
     }
-    const names = [...new Set(adjacent.flatMap(face => context.names[face] ?? []))];
-    const candidates = candidatesOf(names, context, order);
-    const pairs = candidates.flatMap((first, index) => candidates.slice(index).map((second): CandidatePair => ({
-        between: [first.reference, second.reference],
-        specificity: first.specificity + second.specificity,
-        order: Math.max(first.order, second.order),
-        name: `${first.name}|${second.name}`,
-    }))).sort(byPreference);
     const supersets: EdgeReference[] = [];
     const findsExactly = (reference: EdgeReference): boolean => {
         const found = edgesOf(reference, context);
@@ -238,4 +255,36 @@ export function edgeReferenceFor(edges: readonly number[], context: ResolveConte
     }
     const towardCorner = narrowed(supersets, CORNER_FILTERS, findsExactly);
     return towardCorner !== undefined ? { reference: towardCorner } : { refused: `no two named sets of faces have exactly the ${plural(edges.length, "picked edge")} between them; pick edges along the same faces` };
+}
+
+export function edgeReferencesFor(edges: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Synthesized<EdgeReference[]> {
+    const pairs = edgePairs(edges, "some", context, order);
+    if (typeof pairs === "string") {
+        return { refused: pairs };
+    }
+    const references: EdgeReference[] = [];
+    let left = [...edges];
+    const take = (reference: EdgeReference, found: readonly number[]): void => {
+        references.push(reference);
+        left = left.filter(edge => !found.includes(edge));
+    };
+    const groups = pairs.flatMap(({ between }): EdgeGroup[] => {
+        const found = edgesOf({ between, count: 1 }, context) ?? [];
+        return found.length > 1 && covers(edges, found) ? [{ reference: { between, count: found.length }, found }] : [];
+    });
+    for (;;) {
+        const largest = groups.filter(group => covers(left, group.found)).reduce<EdgeGroup | undefined>((best, group) => best !== undefined && best.found.length >= group.found.length ? best : group, undefined);
+        if (largest === undefined) {
+            break;
+        }
+        take(largest.reference, largest.found);
+    }
+    for (const edge of [...left]) {
+        const alone = edgeReferenceFor([edge], context, order);
+        if ("refused" in alone) {
+            return alone;
+        }
+        take(alone.reference, [edge]);
+    }
+    return { reference: references };
 }

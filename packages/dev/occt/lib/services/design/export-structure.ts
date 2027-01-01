@@ -17,7 +17,7 @@ const CHANNEL_MAX = 255;
 
 const HEX_DIGITS_PER_CHANNEL = 2;
 
-function rgbaOf(hex: string, opacity: number): Inputs.Base.ColorRGBA {
+export function rgbaOf(hex: string, opacity: number): Inputs.Base.ColorRGBA {
     const channel = (index: number): number => {
         const start = 1 + index * HEX_DIGITS_PER_CHANNEL;
         return parseInt(hex.slice(start, start + HEX_DIGITS_PER_CHANNEL), HEX_RADIX) / CHANNEL_MAX;

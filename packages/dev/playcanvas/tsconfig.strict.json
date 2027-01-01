@@ -21,6 +21,9 @@
         },
         {
             "path": "../occt-worker/tsconfig.bitbybit.json"
+        },
+        {
+            "path": "../simulation/tsconfig.bitbybit.json"
         }
     ]
 }

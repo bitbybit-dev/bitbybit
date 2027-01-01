@@ -95,7 +95,7 @@ export class OCCTService {
         this.fabrication = new OCCTFabrication(occ, och, this.select);
         this.patterns = new OCCTPatterns(occ);
         this.svg = new OCCTSVG(occ, och);
-        this.design = new OCCTDesign(occ, () => this, och.base);
+        this.design = new OCCTDesign(occ, () => this, och);
     }
 
     /**

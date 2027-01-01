@@ -168,6 +168,7 @@
         "@bitbybit-dev/jscad-worker": "1.8.3",
         "@bitbybit-dev/manifold-worker": "1.8.3",
         "@bitbybit-dev/ifc-worker": "1.8.3",
+        "@bitbybit-dev/simulation": "1.8.3",
         "@bitbybit-dev/occt-worker": "1.8.3",
         "jsonpath-plus": "10.4.0",
         "verb-nurbs-web": "2.1.3"

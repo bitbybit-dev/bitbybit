@@ -4,8 +4,8 @@ import type * as Models from "../../api/models";
 import { InputError, resolveDto } from "@bitbybit-dev/base";
 import type * as Resolved from "../../api/resolved-inputs";
 import { occtDtoRegistry } from "../../api/dto-registry";
+import type { OccHelper } from "../../occ-helper";
 import type { OCCTService } from "../../occ-service";
-import type { BaseBitByBit } from "@bitbybit-dev/base";
 import { DesignCache } from "./cache";
 import { hintedDocument } from "./hints";
 import { featuresReached, runAssembly } from "./assembly";
@@ -20,11 +20,13 @@ import { ClashStore } from "./clash-store";
 import { registerDesignCaches } from "./cache-registry";
 import { releaseBuild } from "./release-build";
 import { documentsFromStep } from "./from-step";
+import { documentsFromStructure } from "./from-structure";
 import { sectionOf } from "./section";
+import { solvedSketchOf } from "./solved-sketch";
 import { checkedFrame } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/input-checks";
 import type { DesignPicked } from "./reference-for";
 import { referenceFor } from "./reference-for";
-import { cleanedUp, DesignProblem, isKernelTrap } from "./problems";
+import { cleanedUp, DesignProblem, isKernelTrap, sentenceOf } from "./problems";
 import { runDesign, runFeatures } from "./runner";
 import { partStructureOf } from "./export-structure";
 import type { DesignTrace } from "./state";
@@ -75,7 +77,7 @@ export class OCCTDesign {
     constructor(
         private readonly occ: BitbybitOcctModule,
         private readonly service: () => OCCTService,
-        private readonly base: BaseBitByBit,
+        private readonly och: OccHelper,
     ) {
         registerDesignCaches(this, { cache: this.cache, sections: this.sections, boxes: this.boxes, clashStore: this.clashStore });
     }
@@ -163,7 +165,7 @@ export class OCCTDesign {
      */
     build(inputs: Inputs.OCCT.DesignBuildDto<TopoDS_Shape>): Models.OCCT.DesignBuildResult<TopoDS_Shape> {
         this.refuseProblems(inputs.document, inputs.documents);
-        const context = { occt: this.service(), occ: this.occ, base: this.base, cache: this.cache, assets: inputs.assets, rebind: inputs.rebind === Inputs.OCCT.designRebindEnum.report ? "report" as const : "never" as const, outcomes: inputs.outcomes, sketches: inputs.sketches === true, nets: inputs.nets === true, cages: inputs.cages === true };
+        const context = { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache: this.cache, assets: inputs.assets, rebind: inputs.rebind === Inputs.OCCT.designRebindEnum.report ? "report" as const : "never" as const, outcomes: inputs.outcomes, sketches: inputs.sketches === true, nets: inputs.nets === true, cages: inputs.cages === true };
         const document = inputs.document;
         if (document.kind === "assembly") {
             const { library } = libraryOf<Models.OCCT.DesignDocument>(inputs.documents);
@@ -210,17 +212,49 @@ export class OCCTDesign {
         }
         const hints = new Map<string, Models.OCCT.DesignReferenceHint | null>();
         const cache = new DesignCache(0);
-        cleanedUp(() => releaseBuild(this.inputProblems(() => runDesign(document, this.choiceOf(inputs), { occt: this.service(), occ: this.occ, base: this.base, cache, assets: inputs.assets, hints, outcomes: inputs.outcomes }))), () => cache.clear());
+        cleanedUp(() => releaseBuild(this.inputProblems(() => runDesign(document, this.choiceOf(inputs), { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache, assets: inputs.assets, hints, outcomes: inputs.outcomes }))), () => cache.clear());
         return hintedDocument(document, hints);
+    }
+
+    /**
+     * Solves the constraints of one sketch feature with the parameter values given and says what they
+     * leave open.
+     *
+     * The feature comes back with the plain numbers of its pens where its constraints want them, ready
+     * to take the place of the one in the document. `design.build` solves every sketch itself, so call
+     * this to store the solved numbers, or to see how free a sketch is and which constraints repeat or
+     * contradict each other.
+     * @param inputs - The document, the sketch to solve and the parameter values to solve it with
+     * @returns The solved feature, whether every constraint holds, what can still move, and the same in words
+     * @group document
+     * @shortname solve design sketch
+     * @drawable false
+     * @ignore true
+     * @example
+     * ```typescript
+     * const { feature, free, message } = await bitbybit.occt.design.solveSketch({
+     *     document: { schemaVersion: 1, parameters: { width: 40 }, features: [
+     *         { id: "outline", type: "sketch", on: { plane: "XY" }, pen: [{ type: "hLine", id: "base", length: 35 }, { type: "vLine", id: "side", length: 18 }, { type: "close", id: "slope" }],
+     *             constraints: [{ type: "length", of: ["base"], value: "width" }, { type: "angle", of: ["base", "slope"], value: 210 }] },
+     *     ] },
+     *     sketch: "outline",
+     * });
+     * console.log(free, message, feature.pen);
+     * ```
+     */
+    solveSketch(inputs: Inputs.OCCT.DesignSolveSketchDto): Models.OCCT.DesignSolvedSketch {
+        this.refuseProblems(inputs.document, undefined);
+        return this.inputProblems(() => solvedSketchOf(inputs.document, inputs.sketch, this.choiceOf(inputs)));
     }
 
     /**
      * Writes a design document as TypeScript that builds the same parts with this package's own
      * calls, for the configuration and parameter values given.
      *
-     * Parameters become constants and expressions TypeScript over them, so dimensions stay editable.
-     * The faces and edges features pick are written as the indexes this build finds. A document that
-     * does not build with these values is refused.
+     * Parameters become constants and expressions TypeScript over them; picked faces and edges become the
+     * indexes this build finds. Refused are a document that does not build with these values, an assembly,
+     * a script feature, a sketch with `loops`, `constraints`, a circle, a gear or a rack, and a hole whose
+     * `fastener` size is an expression.
      * @param inputs - The document, the configuration and the parameter values to write it for
      * @returns The TypeScript, ending with the parts drawn
      * @group document
@@ -244,9 +278,9 @@ export class OCCTDesign {
         if (document.kind === "assembly") {
             throw new InputError("An assembly document is not written as TypeScript yet: write the documents of its parts one by one.", "document");
         }
-        const drawnApart = document.features.findIndex(feature => feature.type === "sketch" && (feature.loops !== undefined || (feature.pen ?? []).some(command => command.type === "circle" || command.type === "gear" || command.type === "rack")));
+        const drawnApart = document.features.findIndex(feature => feature.type === "sketch" && (feature.loops !== undefined || (feature.constraints ?? []).length > 0 || (feature.pen ?? []).some(command => command.type === "circle" || command.type === "gear" || command.type === "rack")));
         if (drawnApart >= 0) {
-            throw new InputError(`/features/${drawnApart}: a sketch with loops, a circle, a gear or a rack is not written as TypeScript yet`, "document");
+            throw new InputError(`/features/${drawnApart}: a sketch with loops, constraints, a circle, a gear or a rack is not written as TypeScript yet`, "document");
         }
         const parametricFastener = document.features.findIndex(feature => feature.type === "hole" && feature.fastener !== undefined && isExpressionObject(feature.fastener.size));
         if (parametricFastener >= 0) {
@@ -260,7 +294,7 @@ export class OCCTDesign {
         const cache = new DesignCache(0);
         const trace = new Map<string, DesignTrace>();
         return cleanedUp(() => this.inputProblems(() => {
-            const { run, report } = runFeatures(document, choice, { occt: this.service(), occ: this.occ, base: this.base, cache, assets: inputs.assets }, trace);
+            const { run, report } = runFeatures(document, choice, { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache, assets: inputs.assets }, trace);
             const broken = report.filter(entry => entry.status === "failed" || entry.status === "skipped");
             if (broken.length > 0) {
                 const listed = broken.slice(0, PROBLEMS_LISTED).map(entry => `"${entry.id}": ${entry.messages.join("; ")}`).join("; ");
@@ -313,7 +347,7 @@ export class OCCTDesign {
         }
         const built = this.build({ document: resolved.document, documents: resolved.documents, configuration: resolved.configuration, parameters: resolved.parameters, assets: resolved.assets });
         try {
-            return cleanedUp(() => clashesOf(built, resolved.clearance, { minimumVolume: resolved.minimumVolume, allowed }, { occt: this.service(), occ: this.occ, base: this.base, boxes: this.boxes, store: this.clashStore }), () => releaseBuild(built));
+            return cleanedUp(() => clashesOf(built, resolved.clearance, { minimumVolume: resolved.minimumVolume, allowed }, { occt: this.service(), occ: this.occ, base: this.och.base, boxes: this.boxes, store: this.clashStore }), () => releaseBuild(built));
         } catch (error) {
             this.forgetAfterTrap(error);
             throw error;
@@ -355,7 +389,7 @@ export class OCCTDesign {
         if (!Number.isInteger(resolved.maxAttempts) || resolved.maxAttempts < 1 || resolved.maxAttempts > MAX_PROBE_ATTEMPTS) {
             throw new InputError(`maxAttempts is a whole number from 1 to ${MAX_PROBE_ATTEMPTS}, not ${resolved.maxAttempts}.`, "maxAttempts");
         }
-        const context = { occt: this.service(), occ: this.occ, base: this.base, cache: this.cache, assets: resolved.assets };
+        const context = { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache: this.cache, assets: resolved.assets };
         return this.inputProblems(() => probeRounding(document, this.choiceOf(resolved), context, resolved.feature, resolved.maxAttempts));
     }
 
@@ -367,7 +401,8 @@ export class OCCTDesign {
      *
      * With `nudge`, the default, the document is built again with each number the body depends on
      * moved a little, at most eight of them; `lost` lists those after which the reference no longer
-     * finds elements like the picked ones. `refused` says why no reference names the picks.
+     * finds elements like the picked ones. `refused` says why no reference names the picks;
+     * `references` then holds several that name them together, as a `fillet` or a `shell` takes them.
      * @param inputs - The document, the body, the picked faces or edges and the values to build it with
      * @returns The reference or why there is none, the numbers it was checked against and those it lost its elements to
      * @group document
@@ -395,7 +430,7 @@ export class OCCTDesign {
             throw new InputError("Faces and edges are named in part documents; an assembly document has no bodies.", "document");
         }
         const picked = pickedOf(resolved.faces, resolved.edges);
-        const context = { occt: this.service(), occ: this.occ, base: this.base, cache: this.cache, assets: resolved.assets };
+        const context = { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache: this.cache, assets: resolved.assets };
         return this.inputProblems(() => referenceFor(document, this.choiceOf(resolved), context, resolved.body, picked, resolved.nudge));
     }
 
@@ -412,7 +447,7 @@ export class OCCTDesign {
      * times stays one document placed forty times. A placement that mirrors or scales its part is
      * built into a part of its own and a hidden one is suppressed; `report.notes` says so. A file that
      * places more parts than a design builds is refused. Lengths are in `unit`, scaled from the file's
-     * own, and Z is up. Store the asset's `data` at its `uri` before the documents are saved.
+     * own, and Z is up. Store the `data` of each of `assets` at its `uri` before the documents are saved.
      * @param inputs - The STEP file, its name, the seed of the documents' ids, the folder of the shapes file and the unit
      * @returns The documents, the id of the one that places everything, the shapes file and a report
      * @group document
@@ -436,8 +471,60 @@ export class OCCTDesign {
         if (typeof resolved.step !== "string" && !(resolved.step instanceof Uint8Array) && !(resolved.step instanceof ArrayBuffer)) {
             throw new InputError("The STEP file is text or bytes.", "step");
         }
-        const scale = 1 / this.base.math.millimetresPerUnit({ unit: resolved.unit });
+        const scale = 1 / this.och.base.math.millimetresPerUnit({ unit: resolved.unit });
         return this.inputProblems(() => documentsFromStep(resolved.step, { name: resolved.name, seed: resolved.seed, folder: resolved.folder, unit: resolved.unit, scale }, { occt: this.service(), occ: this.occ }));
+    }
+
+    /**
+     * Turns parts, assemblies and placements into design documents, the way `fromStep` does for a STEP
+     * file, for a reader of another file format to hand over what it found.
+     *
+     * Every part brings its shape as a BREP file and becomes one part document, however often it is
+     * placed; every assembly becomes an assembly document. `report.notes` names what was left out, such
+     * as a shape that cannot be read, and more parts than a design builds are refused. The documents and
+     * the shapes file are those `fromStep` describes, Z up.
+     *
+     * A part may bring the `history` of how it was made: steps of document features, each with the
+     * shape after it. Its document then keeps those features, so they stay editable, as long as they
+     * build the part's own shape. Where a step cannot be kept, the body starts from the shape after it.
+     * The body has the name the history gives it, not `shape`, and a part that keeps every step imports
+     * nothing: when all do, `assets` is empty. `report.histories` says how many steps each part kept and
+     * why the others were not. A sketch keeps its constraints when they hold just as it is drawn, and
+     * the report names each sketch that lost them.
+     *
+     * With `parameters`, sizes of the histories' features can be expressions over them. Each part's
+     * document declares the ones its kept features read and those they are computed from. A value that
+     * several parts read is declared by the assemblies above them too, which hand it down, so changing
+     * it in the top document changes every part.
+     * @param inputs - The parts, assemblies and placements, the parameters their features read, the file's name and unit, the seed of the documents' ids, the folder of the shapes file and the documents' unit
+     * @returns The documents, the id of the one that places everything, the shapes file and a report
+     * @group document
+     * @shortname design from structure
+     * @drawable false
+     * @ignore true
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 4, height: 2 });
+     * const shape = await bitbybit.occt.io.saveShapeBrepAndReturn({ shape: box, fileName: "box.brep", tryDownload: false });
+     * const imported = await bitbybit.occt.design.fromStructure({
+     *     parts: [{ id: "bracket", name: "Bracket", shape, color: "#336699" }],
+     *     placements: [
+     *         { source: "bracket", name: "Left" },
+     *         { source: "bracket", name: "Right", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 40, 0, 0, 1] },
+     *     ],
+     *     name: "Brackets",
+     * });
+     * console.log(imported.report.components);
+     * ```
+     */
+    fromStructure(inputs: Inputs.OCCT.DesignFromStructureDto): Models.OCCT.DesignFromStep {
+        const resolved = resolveDto(Inputs.OCCT.DesignFromStructureDto, inputs) as Resolved.OCCT.DesignFromStructureDto;
+        const { parts, assemblies = [], placements, parameters = {}, name, seed, folder, unit, millimetresPerUnit } = resolved;
+        if (!Number.isFinite(millimetresPerUnit) || millimetresPerUnit <= 0) {
+            throw new InputError("`millimetresPerUnit` is a number above 0.", "millimetresPerUnit");
+        }
+        const scale = millimetresPerUnit / this.och.base.math.millimetresPerUnit({ unit });
+        return this.inputProblems(() => documentsFromStructure({ parts, assemblies, placements, parameters }, { name, seed, folder, unit, scale }, { occt: this.service(), occ: this.occ, och: this.och, base: this.och.base, cache: this.cache }));
     }
 
     /**
@@ -491,7 +578,7 @@ export class OCCTDesign {
         } catch (error) {
             this.forgetAfterTrap(error);
             if (error instanceof DesignProblem) {
-                throw new InputError(`${error.path}: ${error.message}.`, error.path.startsWith("/configurations") ? "configuration" : "parameters");
+                throw new InputError(sentenceOf(error), propertyOf(error.path));
             }
             throw error;
         }
@@ -505,6 +592,13 @@ export class OCCTDesign {
             this.clashStore.clear();
         }
     }
+}
+
+function propertyOf(path: string): string {
+    if (path.startsWith("/configurations")) {
+        return "configuration";
+    }
+    return path.startsWith("/parameters") ? "parameters" : "document";
 }
 
 function isAssembly(document: unknown): document is Record<string, unknown> {

@@ -86,6 +86,23 @@ describe("a boolean the kernel kept although it is not valid", () => {
         expect(made.report.filter(entry => entry.id !== "cut").flatMap(entry => entry.messages)).toEqual([]);
     });
 
+    it.each<Models.OCCT.DesignFeature>([
+        { id: "cut", type: "sweep", profile: "low", path: "spine" },
+        { id: "cut", type: "loft", profiles: ["low", "high"] },
+    ])("should say so on the line of a $type whose hole the kernel cut that way", feature => {
+        // Arrange
+        const occt = new OCCTService(kernel);
+        const washer = (id: string, offset: number): Models.OCCT.DesignFeature => ({ id, type: "sketch", on: { plane: "XY", offset }, loops: [{ pen: [{ type: "circle", centre: [0, 0], radius: 5 }] }, { pen: [{ type: "circle", centre: [0, 0], radius: 2 }] }] });
+        const document: Document = { schemaVersion: 1, features: [washer("low", 0), washer("high", 10), { id: "spine", type: "sketch", on: { plane: "XZ" }, pen: [{ type: "vLine", length: 10 }] }, feature] };
+
+        // Act
+        keptByTheKernel();
+        const built = occt.design.build({ document });
+
+        // Assert
+        expect(cutReport(built)).toEqual(expect.objectContaining({ status: "ok", messages: [KEPT_NOT_VALID_NOTE] }));
+    });
+
     it("should say so on the line of an operation feature that names a boolean", () => {
         // Arrange
         const occt = new OCCTService(kernel);
@@ -93,6 +110,19 @@ describe("a boolean the kernel kept although it is not valid", () => {
         // Act
         keptByTheKernel();
         const built = occt.design.build({ document: twoBlocks(OPERATION_CUT) });
+
+        // Assert
+        expect(cutReport(built)).toEqual(expect.objectContaining({ status: "ok", messages: [KEPT_NOT_VALID_NOTE] }));
+    });
+
+    it("should say so on the line of a hole that starts from a plane", () => {
+        // Arrange
+        const occt = new OCCTService(kernel);
+        const hole: Models.OCCT.DesignFeature = { id: "cut", type: "hole", body: "a", on: { plane: "XY", offset: 5 }, at: [[4, 4]], diameter: 2 };
+
+        // Act
+        keptByTheKernel();
+        const built = occt.design.build({ document: twoBlocks(hole) });
 
         // Assert
         expect(cutReport(built)).toEqual(expect.objectContaining({ status: "ok", messages: [KEPT_NOT_VALID_NOTE] }));

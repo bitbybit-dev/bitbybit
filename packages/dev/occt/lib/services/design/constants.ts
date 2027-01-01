@@ -4,6 +4,8 @@ export const HALF_TURN = 180;
 
 export const FULL_TURN = 360;
 
+export const HALF = 0.5;
+
 export const DIMENSIONS = 3;
 
 export const FREEFORM_DEGREE = 3;
@@ -47,6 +49,14 @@ export const CONSTRUCTION_JOIN_REFUSAL = "a construction makes a cage and no bod
 
 export const SUBD_CAGE_ID_KEYS: ReadonlySet<string> = new Set(["pointIds", "faceIds", "a", "b", "corners", "tags"]);
 
+export const SHELL_CORNERS = ["round", "sharp"] as const;
+
+export const IDLE_HOLES_NOTE = "its holes removed nothing from the body: none of them reaches it, so move them or turn them round with flip";
+
+export const SHARP_CORNERS_NOTE = "its corners came out sharp: round ones could not be built here";
+
+export const NOTHING_TO_REPEAT = "every feature it repeats is suppressed, so the body stays as it is";
+
 export const FACE_RENAMING_FEATURES: ReadonlySet<string> = new Set(["operation", "script"]);
 
 export const RESHAPING_OPERATIONS: ReadonlySet<string> = new Set(["shapes.face.replaceSurface", "shapes.face.replaceSurfaceWithHistory"]);
@@ -87,6 +97,18 @@ export const DESIGN_SKETCH_PLANES = {
 
 export const FILTER_POINT_KINDS: ReadonlySet<string> = new Set(["point", "point2", "point3", "vector2", "vector3"]);
 
+export const SAME_DIRECTION = 1e-6;
+
+export const FACING_ALIKE = 1 - SAME_DIRECTION;
+
+export const SAMPLES_ALONG_AN_EDGE = [0.08, 0.3, 0.5, 0.7, 0.92] as const;
+
+export const NEAR_SHARE_OF_SIZE = 1e-5;
+
+export const MOST_MILLIMETRES_APART = 0.005;
+
+export const NAME_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const FONT_MEDIA_TYPES: readonly string[] = ["font/ttf"];
 export const IMAGE_MEDIA_TYPES: readonly string[] = ["image/png", "image/jpeg", "image/webp", "image/ktx2"];
@@ -111,3 +133,6 @@ export const DECAL_TEXT_DEFAULTS = {
     strokeWidth: 0.12,
     resolution: 1024,
 } as const;
+
+export const ALONG_THE_SKETCH = "the direction runs along the sketch, so the extrude would never leave its plane";
+export const NO_SHAPE_BEFORE = "the shape it changes was not given or could not be read";

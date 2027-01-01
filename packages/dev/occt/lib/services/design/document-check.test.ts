@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { occtDtoRegistry } from "../../api/dto-registry";
 import { DOCUMENT_KEYS, FEATURE_KEYS, PATTERNS, SELECTORS, documentIssues } from "./document-check";
+import { PEN_COMMANDS } from "./pen-check";
 import { SHEET_OBJECT_KEYS } from "./sheet-check";
 import { SUBD_KEYS } from "./subd-check";
 
@@ -17,6 +18,59 @@ const pathsOf = (...features: unknown[]): string[] => issuesOf(...features).map(
 const messageOf = (...features: unknown[]): string => issuesOf(...features)[0]?.message ?? "";
 
 describe("design document check", () => {
+    it("should know for every pen command what its inputs hold, all of it needed but the id and whether points are relative", () => {
+        // Arrange
+        const drawing = [...PEN_COMMANDS].filter(([, { isAlone }]) => isAlone !== true);
+        const inputs = Object.entries(OPERATIONS).filter(([path]) => path.startsWith("sketch.commands."));
+
+        // Act
+        const keys = drawing.map(([type, { needs, takes = [] }]) => [`sketch.commands.${type}`, [...needs, ...takes, "id"]]);
+
+        // Assert
+        expect(Object.fromEntries(keys)).toEqual(Object.fromEntries(inputs.map(([path, { constraints }]) => [path, Object.keys(constraints!)])));
+        expect(new Set(drawing.flatMap(([, { takes = [] }]) => takes))).toEqual(new Set(["relative"]));
+    });
+
+    it.each([
+        ["a command without what it needs", { type: "polarLine", length: 4 }, "/angle", "a polarLine needs length, angle"],
+        ["a circle without its center", { type: "circle", radius: 4 }, "/centre", "a circle needs centre, radius"],
+        ["a circle without its radius", { type: "circle", centre: [0, 0] }, "/radius", "a circle needs centre, radius"],
+        ["a point of three numbers", { type: "line", to: [1, 2, 3] }, "/to", "a point of a sketch is two numbers or expressions, X and Y"],
+        ["a point that is one number", { type: "circle", centre: 3, radius: 4 }, "/centre", "a point of a sketch is two numbers or expressions, X and Y"],
+        ["a length that is a list", { type: "hLine", length: [4] }, "/length", "a number or an expression is expected"],
+        ["relative that is not a flag", { type: "line", to: [1, 2], relative: "yes" }, "/relative", "relative is true for points counted from where the pen stands, or false"],
+        ["a type every object inherits", { type: "constructor" }, "/type", "\"constructor\" is not a sketch command"],
+        ["no command at all", null, "", "a pen command is an object with a type"],
+    ])("should refuse %s, at its place", (_, command, place, message) => {
+        // Act
+        const issues = documentIssues({ schemaVersion: 1, features: [{ id: "drawn", type: "sketch", on: { plane: "XY" }, pen: [command] }] }, OPERATIONS);
+
+        // Assert
+        expect(issues).toEqual([{ path: `/features/0/pen/0${place}`, message }]);
+    });
+
+    it("should refuse a start that is not a point, of the pen and of a loop", () => {
+        // Arrange
+        const pen = [{ type: "hLine", length: 4 }];
+
+        // Act
+        const paths = pathsOf({ id: "one", type: "sketch", on: { plane: "XY" }, start: [1], pen }, { id: "two", type: "sketch", on: { plane: "XY" }, loops: [{ start: null, pen }] });
+
+        // Assert
+        expect(paths).toEqual(["/features/2/start", "/features/3/loops/0/start"]);
+    });
+
+    it("should take the third number older documents may hold in a sketch's start, and still refuse one it cannot read", () => {
+        // Arrange
+        const sketch = { type: "sketch", on: { plane: "XY" }, pen: [{ type: "hLine", length: 4 }] };
+
+        // Act
+        const paths = pathsOf({ id: "flat", ...sketch, start: [1, 2, 0] }, { id: "lost", ...sketch, start: [1, 2, "missing"] }, { id: "long", ...sketch, start: [1, 2, 0, 0] });
+
+        // Assert
+        expect(paths).toEqual(["/features/3/start/2", "/features/4/start"]);
+    });
+
     it("should check every call of a document's function in a feature, and refuse one the document lacks or with the wrong number of values", () => {
         // Arrange
         const document = (distance: string, functions?: unknown): unknown => ({ schemaVersion: 1, parameters: { size: 2 }, functions, features: [sketch, { ...block, distance }] });
@@ -645,7 +699,7 @@ describe("design document check", () => {
             { id: "m", type: "fillet", body: "block", radius: 1, edges: { between: [sideOfBlock, { ...endOfBlock, copy: { of: "block", index: 1, which: 2 } }], count: 1 } },
             { id: "n", type: "operation", operation: "occt.shapes.solid.createBox", params: { width: 1, colour: "red" } },
             { id: "o", type: "mirror", body: "block", plane: { origin: [0, 0, 0], normal: [1, 0, 0] }, keepOriginal: "no" },
-            { id: "p", type: "sketch", on: { face: endOfBlock, offset: 2 }, pen: [{ type: "hLine", length: 1 }] },
+            { id: "p", type: "sketch", on: { face: endOfBlock, height: 2 }, pen: [{ type: "hLine", length: 1 }] },
         );
 
         // Assert
@@ -665,7 +719,7 @@ describe("design document check", () => {
             "/features/14/edges/between/1/copy/which",
             "/features/15/params/colour",
             "/features/16/keepOriginal",
-            "/features/17/on/offset",
+            "/features/17/on/height",
         ]);
     });
 
@@ -903,7 +957,7 @@ describe("design document check", () => {
 
             // Assert
             expect(named).toEqual([]);
-            expect(placed).toEqual([{ path: "/features/3/edges/between/0/from", message: "a hole is named by the id of its position, not by where it comes in \"at\": give it one, as { \"id\": \"left\", \"x\": ..., \"y\": ... }" }]);
+            expect(placed).toEqual([{ path: "/features/3/edges/between/0/from", message: "a wall is named by the id of its position, or of its point in a sketch, not by where that comes in the list: give a position in \"at\" one, as { \"id\": \"left\", \"x\": ..., \"y\": ... }" }]);
             expect(unknown).toEqual([{ path: "/features/3/edges/between/0/from", message: "\"right\" is not the id of a position of \"holes\"" }]);
             expect(repeated).toEqual([{ path: "/features/2/at/1/id", message: "a position's id is distinct, starts with a letter or _ and holds letters, digits, _ and -" }]);
         });

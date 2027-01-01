@@ -6,13 +6,12 @@ import { coarseQuadIdsOf, quadLevelOf } from "@bitbybit-dev/base/lib/api/service
 import { checkedPatchLevels } from "@bitbybit-dev/base/lib/api/services/helpers/subd/patches";
 import type { CheckedCage, CoarseQuadIds } from "@bitbybit-dev/base/lib/api/services/helpers/subd/subd-types";
 import { subdThickenedStructure } from "@bitbybit-dev/base/lib/api/services/helpers/subd/thicken";
-import { CAGE_FEATURE_TYPES, CONSTRUCTION_JOIN_REFUSAL, MOST_THICKENED_FACES, SUBD_BORDER_REFUSAL, SUBD_SURFACE_ROLE, THICKENED_ROLES, THICKEN_RIM_SHARPNESS } from "./constants";
+import { CAGE_FEATURE_TYPES, CONSTRUCTION_JOIN_REFUSAL, MOST_THICKENED_FACES, NAME_ID, SUBD_BORDER_REFUSAL, SUBD_SURFACE_ROLE, THICKENED_ROLES, THICKEN_RIM_SHARPNESS } from "./constants";
 import type { Check, Known, SubdCageNames } from "./document-check-types";
 import { DesignProblem, pointer, problemsAt, problemsRenamedAt } from "./problems";
 import { rolesByFace, thickenRolesOf, withEveryFaceAs } from "./subd-roles";
 import { checkObject } from "./structure";
 import { evenSkinRefusal } from "./subd-thicken-even";
-import { NAME_ID } from "./value-checks";
 
 /** The properties of a subd feature's cage and of the objects inside it. */
 export const SUBD_KEYS = {

@@ -87,6 +87,18 @@ describe("design feature steps", () => {
             expect(lineOf(cached, "join")).toEqual(expect.objectContaining({ status: "ok", cached: true, messages: [IDLE_CUT_NOTE] }));
         });
 
+        it.each<{ join: Models.OCCT.DesignJoin; what: string; at: readonly [x: number, size: number]; note: string }>([
+            { join: "cut", what: "a cut removed nothing when its tool only touches the body's side", at: [10, 10], note: IDLE_CUT_NOTE },
+            { join: "add", what: "an add added nothing when its tool is a corner of the body", at: [0, 5], note: IDLE_ADD_NOTE },
+        ])("should say $what", ({ join, at, note }) => {
+            // Act
+            const built = occt.design.build({ document: joinedBy(join, ...at) });
+
+            // Assert
+            expect(volumeOf(built)).toBeCloseTo(500, 6);
+            expect(lineOf(built, "join").messages).toStrictEqual([note]);
+        });
+
         it("should say an add added nothing when its tool lies wholly inside the body", () => {
             // Act
             const built = occt.design.build({ document: joinedBy("add", 2, 3, 1, 2, 2) });
@@ -94,6 +106,21 @@ describe("design feature steps", () => {
             // Assert
             expect(volumeOf(built)).toBeCloseTo(500, 6);
             expect(lineOf(built, "join")).toEqual(expect.objectContaining({ status: "ok", messages: [IDLE_ADD_NOTE] }));
+        });
+
+        it.each<{ join: Models.OCCT.DesignJoin; what: string; from: number; note: string }>([
+            { join: "add", what: "an add added nothing when both outlines of its sketch lie inside the body", from: 0, note: IDLE_ADD_NOTE },
+            { join: "cut", what: "a cut removed nothing when both outlines of its sketch only stand on the body", from: 5, note: IDLE_CUT_NOTE },
+        ])("should say $what", ({ join, from, note }) => {
+            // Arrange
+            const two: Models.OCCT.DesignFeature = { id: "two", type: "sketch", on: { plane: "XY", offset: from }, loops: [3, 7].map(x => ({ pen: [{ type: "circle", centre: [x, 5], radius: 1 }] })) };
+
+            // Act
+            const built = occt.design.build({ document: block(two, { id: "join", type: "extrude", profile: "two", distance: 3, body: "body", join }) });
+
+            // Assert
+            expect(volumeOf(built)).toBeCloseTo(500, 6);
+            expect(lineOf(built, "join").messages).toStrictEqual([note]);
         });
 
         it("should say nothing about a cut or an add that changes the body, or about an intersection", () => {
@@ -177,6 +204,32 @@ describe("design feature steps", () => {
             // Assert
             expect(removed).toBeCloseTo(COUNTERSINK, 2);
             expect(line.messages ?? []).toEqual([]);
+        });
+    });
+
+    describe("an older document whose sketch starts at three numbers", () => {
+        const startingAt = (...start: number[]): Document => {
+            const sketch: unknown = { ...square("base", 0, 10), start };
+            return { schemaVersion: 1, features: [sketch as Models.OCCT.DesignSketchFeature, { id: "body", type: "extrude", profile: "base", distance: 5 }] };
+        };
+
+        it("should build as if the third were not there", () => {
+            // Act
+            const built = occt.design.build({ document: startingAt(3, 4, 7) });
+
+            // Assert
+            const { center, size } = occt.operations.boundingBoxOfShape({ shape: built.parts[0]!.shape });
+            expect([...center, ...size].map(coordinate => Number(coordinate.toFixed(5)))).toEqual([8, 9, 2.5, 10, 10, 5]);
+        });
+
+        it("should solve and be written as a program with the two that count", () => {
+            // Act
+            const solved = occt.design.solveSketch({ document: startingAt(3, 4, 7), sketch: "base" });
+            const code = occt.design.toTypeScript({ document: startingAt(3, 4, 7) });
+
+            // Assert
+            expect(solved.feature.start).toEqual([3, 4]);
+            expect(code).toBe(occt.design.toTypeScript({ document: startingAt(3, 4) }));
         });
     });
 });

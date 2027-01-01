@@ -30,11 +30,13 @@ const thickened = (half: number, thickness: number, side = Inputs.Base.thickenSi
 
 describe("thickened subdivision bodies in design documents", () => {
     let kernel: BitbybitOcctModule;
+    let och: OccHelper;
     let occt: OCCTService;
 
     beforeAll(async () => {
         kernel = await createBitbybitOcct();
-        occt = new OCCTService(kernel, new OccHelper(kernel));
+        och = new OccHelper(kernel);
+        occt = new OCCTService(kernel, och);
     }, 120_000);
 
     const facesNamed = (part: Part, name: string): number[] => part.faceNames.flatMap((names, index) => names.includes(name) ? [index] : []);
@@ -234,7 +236,7 @@ describe("thickened subdivision bodies in design documents", () => {
         const document = sized(10, 1, shell(), helmet(), bulge);
 
         // Act
-        const report = runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) }).report.map(entry => [entry.id, entry.status, entry.messages]);
+        const report = runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) }).report.map(entry => [entry.id, entry.status, entry.messages]);
 
         // Assert
         expect(report).toEqual([

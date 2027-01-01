@@ -1,8 +1,24 @@
 import type { DtoRegistry } from "@bitbybit-dev/base";
 
-export interface Known {
+/** What the check of an expression knows: the names it may read and the functions it may call. A sketch still being drawn may hold outlines with nothing in them yet. */
+export interface KnownNames {
+    parameters: ReadonlySet<string>;
+    functions: ReadonlyMap<string, number | undefined>;
+    isBeingDrawn?: boolean;
+}
+
+/** What a sketch command holds beside its type and id: what it needs and what it may also take. One that is alone is a loop by itself. */
+export interface PenCommandKeys {
+    needs: readonly string[];
+    takes?: readonly string[];
+    isAlone?: boolean;
+}
+
+export interface Known extends KnownNames {
     features: Map<string, string>;
+    changes: Map<string, KnownChange>;
     sketches: Map<string, Set<string>>;
+    sketchPoints: Map<string, Set<string>>;
     bodies: Set<string>;
     sheetBodies: Set<string>;
     parameters: Set<string>;
@@ -20,6 +36,13 @@ export interface Known {
     registry: DtoRegistry;
     operations: ReadonlySet<string>;
     lengthUnit: string;
+}
+
+export interface KnownChange {
+    body: string;
+    originals: number;
+    refusal?: string;
+    movedBy?: string;
 }
 
 /** By role, the face and corner quad ids a reference to a subd feature's faces may take as `from`, and whether its faces split into corner quads. */

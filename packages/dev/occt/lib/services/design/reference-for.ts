@@ -10,7 +10,7 @@ import { releasePending } from "./release-build";
 import { runFeatures } from "./runner";
 import type { DesignRun, DesignRunContext } from "./state";
 import type { Synthesized } from "./synthesis";
-import { edgeReferenceFor, faceReferenceFor } from "./synthesis";
+import { edgeReferenceFor, edgeReferencesFor, faceReferenceFor } from "./synthesis";
 import type { ParameterChoice } from "./values";
 import { declaredValues } from "./values";
 
@@ -61,8 +61,30 @@ function alike(picked: readonly Look[], found: readonly Look[]): boolean {
     });
 }
 
-function resolved(reference: Reference, context: ResolveContext): number[] | undefined {
-    return unlessTrapped<number[] | undefined>(context.occ, () => "between" in reference ? resolveEdges(reference, context, "") : resolveFaces(reference, context, ""), nothing);
+function resolved(references: readonly Reference[], context: ResolveContext): number[] | undefined {
+    return unlessTrapped<number[] | undefined>(context.occ, () => [...new Set(references.flatMap(reference => "between" in reference ? resolveEdges(reference, context, "") : resolveFaces(reference, context, "")))], nothing);
+}
+
+export function namesFor(picked: DesignPicked, context: ResolveContext, order: ReadonlyMap<string, number>): Pick<Models.OCCT.DesignReferenceFound, "reference" | "references" | "refused"> {
+    const one: Synthesized<Reference> = picked.kind === "faces" ? faceReferenceFor(picked.indexes, context, order) : edgeReferenceFor(picked.indexes, context, order);
+    if ("reference" in one) {
+        return { reference: hinted(one.reference, picked, context) };
+    }
+    const several = picked.indexes.length === 1 ? undefined : picked.kind === "faces" ? facesApart(picked.indexes, context, order) : edgesTogether(picked, context, order);
+    return several === undefined ? { refused: one.refused } : { refused: one.refused, references: several };
+}
+
+function edgesTogether(picked: DesignPicked, context: ResolveContext, order: ReadonlyMap<string, number>): Reference[] | undefined {
+    const several = edgeReferencesFor(picked.indexes, context, order);
+    return "refused" in several ? undefined : several.reference.map(reference => hinted(reference, picked, context));
+}
+
+function facesApart(faces: readonly number[], context: ResolveContext, order: ReadonlyMap<string, number>): Reference[] | undefined {
+    const named = faces.map(face => {
+        const alone = faceReferenceFor([face], context, order);
+        return "refused" in alone ? undefined : hinted(alone.reference, { kind: "faces", indexes: [face] }, context);
+    });
+    return named.every(reference => reference !== undefined) ? named : undefined;
 }
 
 function hinted(reference: Reference, picked: DesignPicked, context: ResolveContext): Reference {
@@ -110,7 +132,7 @@ function nudgeable(document: Models.OCCT.DesignPartDocument, reads: ReadonlySet<
  * reference finds nothing, a different number of elements or elements of another kind or facing
  * another way is listed as `lost`, a feature the move suppresses included.
  */
-export function referenceFor(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext, body: string, picked: DesignPicked, nudge: boolean): Models.OCCT.DesignReferenceFound {
+export function referenceFor(document: Models.OCCT.DesignPartDocument, choice: ParameterChoice, context: DesignRunContext, body: string, asked: DesignPicked, nudge: boolean): Models.OCCT.DesignReferenceFound {
     const { run, report } = runFeatures(document, choice, context);
     releasePending(run.pending);
     run.cache.trim(run.used);
@@ -120,15 +142,10 @@ export function referenceFor(document: Models.OCCT.DesignPartDocument, choice: P
     }
     const order = new Map(document.features.map((feature, index) => [feature.id, index]));
     const resolving = contextOf(state, run);
-    const synthesized: Synthesized<Reference> = picked.kind === "faces"
-        ? faceReferenceFor(picked.indexes, resolving, order)
-        : edgeReferenceFor(picked.indexes, resolving, order);
-    if ("refused" in synthesized) {
-        return { refused: synthesized.refused, nudged: [], lost: [] };
-    }
-    const reference = hinted(synthesized.reference, picked, resolving);
-    const found: Models.OCCT.DesignReferenceFound = { reference, nudged: [], lost: [] };
-    if (!nudge) {
+    const picked: DesignPicked = { kind: asked.kind, indexes: [...new Set(asked.indexes)] };
+    const found: Models.OCCT.DesignReferenceFound = { ...namesFor(picked, resolving, order), nudged: [], lost: [] };
+    const references = found.reference === undefined ? found.references ?? [] : [found.reference];
+    if (!nudge || references.length === 0) {
         return found;
     }
     const looks = looksOf(picked, state.shape, picked.indexes, run);
@@ -142,7 +159,7 @@ export function referenceFor(document: Models.OCCT.DesignPartDocument, choice: P
             continue;
         }
         found.nudged.push(name);
-        const indexes = resolved(reference, contextOf(movedBody, moved.run));
+        const indexes = resolved(references, contextOf(movedBody, moved.run));
         if (indexes === undefined || !alike(looks, looksOf(picked, movedBody.shape, indexes, moved.run))) {
             found.lost.push(name);
         }

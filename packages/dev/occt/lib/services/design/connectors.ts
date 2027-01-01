@@ -1,5 +1,7 @@
 import { isRecord } from "@bitbybit-dev/base";
 import type * as Models from "../../api/models";
+import type { WrittenOnSketch } from "./hole-types";
+import { isOnSketch } from "./holes";
 
 /** One connector a declaration makes: its id and the declaration that places it alone. */
 export interface ConnectorMember {
@@ -7,10 +9,22 @@ export interface ConnectorMember {
     connector: Models.OCCT.DesignConnector;
 }
 
-/** The ids of a hole feature's positions, in the order `at` lists them, or undefined when `of` names no hole. */
+function pointIdsOf(features: readonly unknown[], { sketch, points }: WrittenOnSketch): (string | undefined)[] {
+    const drawn = features.find(feature => isRecord(feature) && feature["id"] === sketch && feature["type"] === "sketch");
+    const listed: unknown = points ?? (isRecord(drawn) ? drawn["points"] : undefined);
+    return (Array.isArray(listed) ? listed : []).map((point: unknown) => {
+        const id = isRecord(point) ? point["id"] : point;
+        return typeof id === "string" ? id : undefined;
+    });
+}
+
+/** The ids of a hole feature's positions, in the order `at`, or the sketch it is on, lists them, or undefined when `of` names no hole. */
 export function holePositionIds(document: object, of: string): (string | undefined)[] | undefined {
     const features: unknown[] = isRecord(document) && Array.isArray(document["features"]) ? document["features"] : [];
     const hole = features.find(feature => isRecord(feature) && feature["id"] === of && feature["type"] === "hole");
+    if (isRecord(hole) && isOnSketch(hole["on"])) {
+        return pointIdsOf(features, hole["on"]);
+    }
     if (!isRecord(hole) || !Array.isArray(hole["at"])) {
         return undefined;
     }

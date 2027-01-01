@@ -5,7 +5,7 @@ import { BUILT_IN_FUNCTIONS, ExpressionError, RESERVED_PARAMETER_NAMES, callsIn,
 import { DesignProblem, pointer } from "./problems";
 import { checkKeys, checkLabel, checkText } from "./structure";
 import { DIMENSIONS, SUBD_CAGE_ID_KEYS } from "./constants";
-import type { ConfigurationValues, DesignValueMap, DesignValues, ParameterChoice, ParameterSpec, ParameterType, ParsedExpression, ReadMode, TemplatePiece, ValuedDocument } from "./values-types";
+import type { ConfigurationValues, DesignValueMap, DesignValues, ParameterChoice, ParameterSpec, ParameterType, ParsedExpression, TemplatePiece, ValuedDocument } from "./values-types";
 
 export type { DesignValues, ParameterChoice, TemplatePiece } from "./values-types";
 
@@ -566,52 +566,80 @@ function quietNames(read: () => string[]): string[] {
 }
 
 const TEXT_KEYS = new Set([
-    "type", "id", "name", "of", "role", "from", "body", "profile", "profiles", "tools", "path", "select", "join", "asset", "format", "operation", "plane", "material", "color", "edgeColor",
+    "type", "id", "name", "of", "about", "role", "from", "body", "profile", "profiles", "tools", "features", "path", "select", "join", "asset", "format", "operation", "plane", "material", "color", "edgeColor",
     "emissive", "label", "description", "group", "unit", "connector", "component", "document", "part", "configuration", "uri", "sha256", "mediaType", "kind", "up", "standard",
-    "gauge", "outline", "side", "source", "method", "lengthReference", "position", "taperFrom", "relief", "cornerRelief", "startCornerRelief", "endCornerRelief", "style", "fixed", "gives",
+    "gauge", "outline", "side", "source", "method", "lengthReference", "position", "taperFrom", "sketch", "far", "relief", "cornerRelief", "startCornerRelief", "endCornerRelief", "style", "fixed", "gives",
 ]);
 
 const WORD_OR_VECTOR_KEYS = new Set(["direction"]);
+
+function isNameUnder(key: string | undefined, listed: boolean): boolean {
+    return key !== undefined && (TEXT_KEYS.has(key) || (WORD_OR_VECTOR_KEYS.has(key) && !listed));
+}
+
+function namesInExpression(text: string): string[] {
+    return quietNames(() => namesIn(parseExpression(text)));
+}
+
+function namesInProperty(value: unknown): string[] {
+    if (typeof value === "string") {
+        return quietNames(() => templatePieces(value, "").flatMap(piece => "expression" in piece ? namesIn(parseExpression(piece.expression)) : []));
+    }
+    return namesInParam(value);
+}
+
+function namesInParam(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.flatMap(namesInParam);
+    }
+    if (!isRecord(value)) {
+        return [];
+    }
+    if (hasOnlyKey(value, "expr") && typeof value["expr"] === "string") {
+        return namesInExpression(value["expr"]);
+    }
+    const isReference = (hasOnlyKey(value, "faces") && isRecord(value["faces"])) || (hasOnlyKey(value, "edges") && isRecord(value["edges"]));
+    return isReference ? namesInPart(value) : Object.values(value).flatMap(namesInParam);
+}
+
+function namesInPart(value: unknown, key?: string, listed = false, inCage = false): string[] {
+    if (typeof value === "string") {
+        return isNameUnder(key, listed) ? [] : namesInExpression(value);
+    }
+    if (Array.isArray(value)) {
+        return value.flatMap(item => namesInPart(item, key, true, inCage));
+    }
+    if (!isRecord(value)) {
+        return [];
+    }
+    const cage = inCage || key === "cage";
+    const isPlacedBySketch = key === "on" && "sketch" in value;
+    return Object.entries(value).flatMap(([innerKey, item]) => {
+        if ((cage && SUBD_CAGE_ID_KEYS.has(innerKey)) || (isPlacedBySketch && innerKey === "points")) {
+            return [];
+        }
+        if (innerKey === "properties" && isRecord(item)) {
+            return Object.values(item).flatMap(namesInProperty);
+        }
+        return innerKey === "params" ? namesInParam(item) : namesInPart(item, innerKey, false, cage);
+    });
+}
 
 /**
  * The parameters an expression or a template anywhere in `value` reads, by where each string sits:
  * a string under a key that names something (`type`, ids, `of`, `role`, a material, a colour, a unit,
  * a sheet feature's words such as `side`) is a name, and so is a `direction` that is one string, such
- * as a flange's `up`, where a list under it is a vector of expressions; in `properties` a string is a
- * template; in an operation's `params` a string is a literal and only `{ "expr" }` computes; in a subd
- * cage its point, face and crease-end ids, corners and tags are names; elsewhere
- * a string is an expression, a reference's `filter` included, where a text input's word reads as a
- * name only if a parameter has it. Only names `parameters` declares are
- * returned; a set of names or a map of values both serve.
+ * as a flange's `up`, where a list under it is a vector of expressions; in a subd cage its point, face
+ * and crease-end ids, corners and tags are names, and so are the `points` of a hole placed on a
+ * sketch; elsewhere a string is an expression, a reference's `filter` included, where a text input's
+ * word reads as a name only if a parameter has it. The keys inside `properties` and `params` are the
+ * author's own, so none of them names anything: in `properties` a string is a template, and in
+ * `params` a string is a literal, only `{ "expr" }` computes, and the faces or edges a script is given
+ * read as references do. Only names `parameters` declares are returned; a set of names or a map of
+ * values both serve.
  */
 export function parametersIn(value: unknown, parameters: Pick<ReadonlySet<string>, "has">): Set<string> {
-    const names = new Set<string>();
-    const add = (found: string[]): void => found.forEach(name => names.add(name));
-    const visit = (inner: unknown, mode: ReadMode, key: string | undefined, listed = false, inCage = false): void => {
-        if (typeof inner === "string") {
-            if (key !== undefined && ((TEXT_KEYS.has(key) && key !== "expr") || (WORD_OR_VECTOR_KEYS.has(key) && !listed))) {
-                return;
-            }
-            if (mode === "expression" || key === "expr") {
-                add(quietNames(() => namesIn(parseExpression(inner))));
-            } else if (mode === "template") {
-                add(quietNames(() => templatePieces(inner, "").flatMap(piece => "expression" in piece ? namesIn(parseExpression(piece.expression)) : [])));
-            }
-        } else if (Array.isArray(inner)) {
-            inner.forEach(item => visit(item, mode, key, true, inCage));
-        } else if (typeof inner === "object" && inner !== null) {
-            const cage = inCage || key === "cage";
-            for (const [innerKey, item] of Object.entries(inner)) {
-                if (cage && SUBD_CAGE_ID_KEYS.has(innerKey)) {
-                    continue;
-                }
-                const innerMode: ReadMode = innerKey === "properties" ? "template" : innerKey === "params" ? "literal" : mode;
-                visit(item, innerMode, innerKey, false, cage);
-            }
-        }
-    };
-    visit(value, "expression", undefined);
-    return new Set([...names].filter(name => parameters.has(name)));
+    return new Set(namesInPart(value).filter(name => parameters.has(name)));
 }
 
 /**

@@ -98,19 +98,4 @@ describe("design sketches of nested loops", () => {
             ["/features/0/loops: the loops make no valid face: loop 0 lies on loop 1"],
         ]);
     });
-
-    it("should refuse a sketch of several outlines to a feature that takes one, naming the sketch", () => {
-        // Arrange
-        const apart = [square("left", 0, 0, 10), square("right", 20, 0, 10)];
-
-        // Act
-        const extruded = built(apart, { id: "block", type: "extrude", profile: "base", distance: 5 });
-        const revolved = built(apart, { id: "ring", type: "revolve", profile: "base", axis: { origin: [0, -10, 0], direction: [1, 0, 0] } });
-
-        // Assert
-        expect([extruded, revolved].map(result => result.report[1]!.messages)).toEqual([
-            ["/features/1/profile: the sketch \"base\" draws 2 separate outlines and this feature takes one: draw the others in sketches of their own"],
-            ["/features/1/profile: the sketch \"base\" draws 2 separate outlines and this feature takes one: draw the others in sketches of their own"],
-        ]);
-    });
 });

@@ -1,5 +1,6 @@
 import { DesignProblem } from "./problems";
 import { formatNumber } from "./values";
+import { MOST_SWING } from "./joint-values";
 
 const LIMIT_SHARE = 1e-9;
 
@@ -19,5 +20,14 @@ export function checkWithinLimits(value: number | undefined, least: number, most
     }
     if (value !== undefined && (value < least - slack || value > most + slack)) {
         throw new DesignProblem(valuePath, `${formatNumber(value)} is outside the joint's limits, ${formatNumber(least)} to ${formatNumber(most)}`);
+    }
+}
+
+export function checkWithinSwing(turned: number | undefined, swing: number, swingPath: string, jointPath: string): void {
+    if (swing < 0 || swing > MOST_SWING) {
+        throw new DesignProblem(swingPath, `the most a ball joint may turn is from 0 to ${MOST_SWING} degrees, not ${formatNumber(swing)}`);
+    }
+    if (turned !== undefined && turned > swing + slackOf(0, swing)) {
+        throw new DesignProblem(jointPath, `it is turned by ${formatNumber(turned)} degrees, more than the ${formatNumber(swing)} its swing allows`);
     }
 }

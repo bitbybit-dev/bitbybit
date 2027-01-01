@@ -117,9 +117,11 @@ const OCCT_DesignBuildDto: DtoConstraints = { document: k.required(k.opaque), co
 const OCCT_DesignClashesDto: DtoConstraints = { document: k.required(k.opaque), documents: k.list(k.opaque), configuration: k.string, parameters: k.opaque, assets: k.opaque, clearance: k.between(k.number, { min: 0 }), minimumVolume: k.between(k.number, { min: 0 }), allowed: k.list(k.opaque) };
 const OCCT_DesignDocumentDto: DtoConstraints = { document: k.required(k.opaque), documents: k.list(k.opaque) };
 const OCCT_DesignFromStepDto: DtoConstraints = { step: k.required(k.opaque), name: k.string, seed: k.string, folder: k.string, unit: k.oneOf(["mm", "cm", "m", "in"]) };
+const OCCT_DesignFromStructureDto: DtoConstraints = { parts: k.required(k.list(k.opaque)), placements: k.required(k.list(k.opaque)), assemblies: k.list(k.opaque), name: k.string, seed: k.string, folder: k.string, millimetresPerUnit: k.between(k.number, { min: 0, exclusiveMin: true }), unit: k.oneOf(["mm", "cm", "m", "in"]), parameters: k.opaque };
 const OCCT_DesignProbeFilletDto: DtoConstraints = { document: k.required(k.opaque), feature: k.required(k.string), configuration: k.string, parameters: k.opaque, assets: k.opaque, maxAttempts: k.between(k.number, { min: 1, max: 64 }) };
 const OCCT_DesignReferenceForDto: DtoConstraints = { document: k.required(k.opaque), body: k.required(k.string), faces: k.list(k.number), edges: k.list(k.number), configuration: k.string, parameters: k.opaque, assets: k.opaque, nudge: k.boolean };
 const OCCT_DesignSectionDto: DtoConstraints = { build: k.required(k.opaque), frame: k.required(k.opaque), cut: k.boolean, tolerance: k.between(k.number, { min: 0 }) };
+const OCCT_DesignSolveSketchDto: DtoConstraints = { document: k.required(k.opaque), sketch: k.required(k.string), configuration: k.string, parameters: k.opaque };
 const OCCT_DifferenceDto: DtoConstraints = { shape: k.required(k.opaque), shapes: k.required(k.list(k.opaque)), keepEdges: k.boolean, strategy: k.oneOf(["oneAfterAnother", "inGroups", "allAtOnce"]) };
 const OCCT_DifferentialGrowthCurveDto: DtoConstraints = { face: k.required(k.opaque), start: k.required(k.opaque), spacing: k.between(k.number, { min: 1e-7, max: 1000000000 }), steps: k.between(k.number, { min: 1, max: 100000 }), length: k.between(k.number, { min: 1e-7, max: 1000000000 }), seed: k.between(k.number, { min: 0, max: 9007199254740991 }), curves: k.oneOf(["bspline", "polyline"]), tolerance: k.between(k.number, { min: 1e-7, max: 1000000000 }), startRadius: k.between(k.number, { min: 1e-7, max: 1000000000 }), affectors: k.list(k.opaque), combine: k.oneOf(["max", "min", "sum", "mean"]), from: k.between(k.number, { min: 0, max: 1 }), to: k.between(k.number, { min: 0, max: 1 }) };
 const OCCT_DihedralAngleDto: DtoConstraints = { shape: k.required(k.opaque), index: k.between(k.number, { min: 0 }), param: k.between(k.number, { min: 0, max: 1 }) };
@@ -605,9 +607,11 @@ export const occtDtoRegistry: DtoRegistry = {
     "design.build": { dto: Inputs.OCCT.DesignBuildDto, constraints: OCCT_DesignBuildDto },
     "design.clashes": { dto: Inputs.OCCT.DesignClashesDto, constraints: OCCT_DesignClashesDto },
     "design.fromStep": { dto: Inputs.OCCT.DesignFromStepDto, constraints: OCCT_DesignFromStepDto },
+    "design.fromStructure": { dto: Inputs.OCCT.DesignFromStructureDto, constraints: OCCT_DesignFromStructureDto },
     "design.probeFillet": { dto: Inputs.OCCT.DesignProbeFilletDto, constraints: OCCT_DesignProbeFilletDto },
     "design.referenceFor": { dto: Inputs.OCCT.DesignReferenceForDto, constraints: OCCT_DesignReferenceForDto },
     "design.section": { dto: Inputs.OCCT.DesignSectionDto, constraints: OCCT_DesignSectionDto },
+    "design.solveSketch": { dto: Inputs.OCCT.DesignSolveSketchDto, constraints: OCCT_DesignSolveSketchDto },
     "design.toTypeScript": { dto: Inputs.OCCT.DesignBuildDto, constraints: OCCT_DesignBuildDto },
     "design.validate": { dto: Inputs.OCCT.DesignDocumentDto, constraints: OCCT_DesignDocumentDto },
     "design.versionOf": { dto: Inputs.OCCT.DesignDocumentDto, constraints: OCCT_DesignDocumentDto },

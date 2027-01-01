@@ -16,31 +16,40 @@ each idea comes from, so the reasoning stays next to the code that implements it
 - `document-check.ts` is `validate`: the header, parameters and configurations, then the features in
   order, so a reference can only name what came before it, then materials, parts and assets. A
   feature with a problem is taken as made, so one fault is reported once.
+  `document-keys.ts` lists the properties of every object, `header-check.ts` reads what every document
+  starts with, `feature-fields.ts` says what each feature type's fields hold, `reference-checks.ts`
+  checks the bodies, sketches, faces and edges they name, and `appearance-check.ts` the looks.
 - `names.ts` carries face names through histories; `references.ts` turns a face or edge reference
-  into indexes, and `hints.ts` writes hints and scores faces against them when names are lost.
+  into indexes, one reference or a list of them where a feature takes several, and `hints.ts` writes
+  hints and scores faces against them when names are lost.
 - `runner.ts` runs the features in order. `steps.ts` holds the sketches, the sweeps (extrude, revolve,
-  sweep, loft), booleans, fillets, chamfers, patterns, mirrors and operations, `local-features.ts`
-  the features that change a body in place (shell, hole, boss, pocket, push and pull, face removal)
-  and import, and `helpers.ts`
+  sweep, loft), booleans, fillets, chamfers and operations, `repeats.ts` the patterns and mirrors, `local-features.ts`
+  the features that change a body in place (shell, boss, pocket, push and pull, face removal)
+  and import, `holes.ts` the holes, `hole-fastener.ts` their sizes by screw and `hole-reach.ts` which of
+  them met nothing, and `helpers.ts`
   what they share (face frames, profile names). A feature that fails takes what it makes or changes
   with it, a suppressed one that makes a body or a sketch makes none, and the features that read
   either are skipped. A sketch that only suppressed features read is not drawn: it reports
   `suppressed`, with a note saying why, unless the build asks for the sketches. `parts.ts` then builds
   the parts: properties, material, appearance, volume and mass.
+- **A pattern or a mirror repeats the body, or what chosen features did to it.** With `features` each copy is joined to the
+  body the way its original was, in the order the features are listed. That order matters where they meet: a stud listed
+  after the bore through it fills the bore's copy. A hole is drilled again at each place, so a copy goes through what it
+  meets there. A feature that ends at a face, that intersects the body or that dresses edges is refused by
+  `repeat-check.ts`, and so is one the body was moved after. A pattern that repeats features may itself be repeated, which
+  is how a row of a row makes a grid. The report says how many copies did nothing.
+- **A hole starts on a face or off every face.** On a flat face it goes into the body, and what stands above its mouth is
+  cleared. On a plane or a frame it starts exactly there, against the normal or along it with `flip`, and what stands behind
+  the start stays. A hole that only touches the body cuts nothing, and the report says when one met nothing.
 - A WebAssembly trap is never reported as a failed feature: after one the kernel cannot be trusted,
   so the build throws it on, tagged `occt.design.crashed` with the id and path of the feature it was
   making (`tagTrap` in `problems.ts`; an inner build's tag stays, and a trap inside a document an
   assembly places carries that document's position in its path, `/documents/<position>/features/<i>`,
   since feature ids repeat across documents). The worker restarts the kernel, and the caller can build
   again with that feature suppressed or changed.
-- A shell tries arc joins, OCCT's default, then intersection joins: OCCT builds an invalid shell of
-  some filleted bodies with arc joins, refuses others, and returns the body itself, unhollowed and
-  "valid", for a thickness well past what the body allows. When neither builds a valid solid with an
-  inner wall, an inward shell whose open faces are flat is cut instead: the body less its inward
-  offset (intersection joins), then a lid over each open face, the inner copy's face under it swept
-  out through the wall. This hollows a body rounded all round, which OCCT's own shell cannot next to
-  tangent rounds; it fails too when the offset is not one closed solid, as when the thickness
-  reaches a round's radius, and the problem then lists why each way failed.
+- A shell has `round` corners, the default, or `sharp` ones, and says so when the corners it was asked for came out sharp. It is
+  only taken when it is a valid solid with an inner wall. A body rounded all round can be hollowed too when its open faces are
+  flat. When nothing works the problem says why, as when the thickness reaches a round's radius.
 - A push or pull has two modes. `extrude`, the default, sweeps one flat face straight along its normal
   as a boss or a pocket (`features.bossWithHistory`, `features.pocketWithHistory`), whatever the faces
   around it do, and names the faces it sweeps out `side`. `offset` moves faces by OCCT's face offset
@@ -59,18 +68,27 @@ each idea comes from, so the reasoning stays next to the code that implements it
   is read once per build for every import that takes a child of it, kept in the cache under its
   contents. A build hashes each asset once, however many documents import it: hashing a large shapes
   file for each of hundreds of parts took a large assembly's build from seconds to half an hour.
-- `from-step.ts` is `fromStep`. It reads a STEP file into the kernel's assembly document and takes
-  each part and assembly once from its hierarchy (which repeats a sub-assembly under every placement
-  of it), writing a part document per part and an assembly document per assembly, so a part placed
-  forty times stays one document. Every part's shape goes into one binary BREP compound, the shapes
-  file, which the part documents import by `child`: a project then keeps one file per STEP file,
-  not one per part, which the file limits of a project and the time to fetch each would not allow
-  for a large assembly. Placements become `at` frames; one that mirrors or scales is built into a
-  part of its own, since a frame only moves and turns, and a placed sub-assembly that does is
-  flattened into such parts. A part's colour is its label's; a face's comes from the sub-shape labels
-  the STEP reader makes, matched to the part's faces by the kernel's shape hash, and when the part
-  has none, the colour most of its faces share becomes the part's. Ids are UUIDs made from the file's
-  SHA-256 and a seed, so importing the same file again replaces what the first import made.
+- `import-documents.ts` writes design documents from what a file holds: a part document per part and an assembly document per
+  assembly, so a part placed forty times stays one document. Every part's shape goes into one shapes file, which the part
+  documents import by `child`. Placements become `at` frames; one that mirrors or scales is built into a part of its own,
+  since a frame only moves and turns. When a part has no colour of its own, the colour most of its faces share becomes the
+  part's. Importing the same file again replaces what the first import made. There are two sources (`import-types.ts`):
+  - `from-step.ts` is `fromStep`. It reads a STEP file and takes each part and assembly once from its hierarchy, with the
+    colours of parts and faces.
+  - `from-structure.ts` is `fromStructure`. It takes parts with their shapes as BREP files, assemblies and placements, so a
+    reader of another file format needs no kernel of its own. `structure-check.ts` refuses ids that repeat or lead nowhere,
+    assemblies that hold themselves and values out of range before anything is built. A shape that cannot be read, scaled or
+    mirrored is left out and one with faults is kept, all named in the report's `notes`, so one bad part does not lose the
+    rest of a file. A placement's colour covers the colours of the part's faces here, where `fromStep` keeps them.
+- `import-parameters.ts` checks the `parameters` of `fromStructure` and declares them where they are read:
+  in each part document the ones its features read with those behind them, in an assembly the ones its
+  components' places read, and in the assemblies above the declared ones that several documents read,
+  handed down through `source.parameters`.
+- A part of `fromStructure` may bring its history. `history-check.ts` refuses one that is not what it should be, `rebuild.ts`
+  decides which steps are kept, and `rebuild-types.ts` holds the types. A step that cannot be made and changed nothing in the
+  file either, such as a round nothing is left of, is passed over. A sketch keeps its constraints only when they hold where it
+  is drawn; otherwise it is kept as drawn and listed under `unconstrained`. A sketch or a hole that does not stand on the face
+  it came with keeps its frame and is listed under `unattached`. A pattern goes with the steps it repeats.
 - `section.ts` is `section`. It turns the world plane into each placed part's own coordinates (a
   placement `x -> A x + t` sees the plane `n . x = c` as `(A^T n) . x = c - n . t`, mirrored and scaled
   placements included), passes over the parts whose box lies on one side, and cuts each part once
@@ -84,7 +102,8 @@ each idea comes from, so the reasoning stays next to the code that implements it
   resolved (face frames, face and edge indexes, the import format, the shell's joins or its cut
   lids), and writes the
   parameters as constants, expressions as TypeScript over them, and each feature as this package's
-  calls, with the resolved faces and edges as indexes.
+  calls, with the resolved faces and edges as indexes. `typescript-export-holes.ts` writes the holes: a
+  plane's offset and a frame keep their expressions, and a hole on a face keeps the numbers its face gave.
 - `probe.ts` is `probeFillet`, for whoever writes a fillet or chamfer without trial builds: it runs
   the features before it, resolves its edge reference with every count reported rather than checked,
   and tries values, the document's own first, doubling or halving until one builds a valid shape and
@@ -123,15 +142,12 @@ each idea comes from, so the reasoning stays next to the code that implements it
   body and a hollow carry `cages`, the subd features whose faces they hold and the features that read
   such a body and renamed its faces, so a freeform face on any of them is refused.
 - `assembly-check.ts` is `validate` for an assembly document: each component's source against the
-  `documents` given beside it, its joints and their limits, joints that close a loop, and the
-  problems of every document it places under `/documents/<position>`. `assembly.ts` builds one: each
-  part once per document, configuration and parameter set, placed in joint order; `placement.ts` is
-  the matrix arithmetic of frames and joints.
-
-The migrations described below are not built yet.
-
-## Parts and assemblies
-
+  `documents` given beside it (`component-sources.ts`), and the problems of every document it places under
+  `/documents/<position>`. `joint-check.ts` is its joints: the values and limits each kind takes, which
+  `joint-values.ts` lists, joints that hang on each other in a ring, and the loops others close.
+- `assembly.ts` builds one: each part once per document, configuration and parameter set, placed in joint order.
+  `joint-placement.ts` and `placement.ts` find where things go, `loop-closing.ts` and `loop-chains.ts` close the loops, and
+  `assembly-mechanism.ts` writes an assembly as a mechanism of `@bitbybit-dev/simulation`.
 - **Two kinds of document.** A part document (`kind` left out or `"part"`) builds parts from
   features; an assembly document (`kind: "assembly"`) places `components`, each a part of another
   document or a whole assembly, and has no geometry of its own. The two never mix in one document.
@@ -192,8 +208,8 @@ The migrations described below are not built yet.
   skipped, as features are, each saying which component it waited on. A failed sub-assembly's own
   components are reported skipped. Values are expressions over the assembly's parameters, so a pose
   is a configuration and one parameter can drive several joints. A component is placed `at` a frame
-  or moved by one joint at most, and joints form a tree, each component placed after what it is
-  joined to: a closed loop needs a constraint solver and is refused until one exists. The build
+  or moved by one joint at most, and those joints form a tree, each component placed after what it is
+  joined to. The build
   returns every joint with its values, limits and its axis in world coordinates, for tools that draw
   and drive them.
 - **An assembly publishes connectors** (`connectors: [{ id, component, connector }]`): a name for a
@@ -236,19 +252,55 @@ The migrations described below are not built yet.
   fixed meaning to the bill of materials; `revision` and `vendor` have none, as revisions and
   suppliers live outside the document; `bomTreatment` is reserved for a later minor (phantom,
   purchased, excluded) and refused until then.
-- **Left for later**: closed loops of joints (a constraint solver), ball and planar joints,
-  interference checks, the kinematics section of STEP AP242, and an assembly, a sketch with loops, a
-  circle, a gear or a rack written as TypeScript (`toTypeScript` refuses them by name).
+- **A closed loop is a tree and one joint more.** The joint marked `closesLoop` places nothing: it holds two components
+  together that other joints move, or one of them against a frame. The author says which joint that is, as in a mechanism,
+  because every other joint keeps a value and that one's follows. It takes no value it lets move, no limits and not `passive`.
+- **`passive` says which joints give way.** A crank's angle is what its author sets, and the coupler's and the rocker's
+  follow. A loop in which no joint is passive is refused, naming those that could be. A passive joint's own value says which of
+  the two ways round the linkage is built.
+- **A sub-assembly's loops are closed before it is placed,** and it moves whole in those of the assembly that places it. Loops
+  that share no joint do not disturb each other. A value that was met is kept as it was written, so a crank at 40 degrees says
+  40.
+- **A loop that does not close is an issue and not a failure**: the parts stand as near as they come, which
+  shows what is wrong better than an empty scene, and the message says how far apart the two sides are and
+  which joints of that loop are at a limit. A joint the loops keep from its value says where it stands instead,
+  whether they close or not.
+- **A build of an assembly that can move carries its `mechanism`**, where it stands, in world coordinates and in the document's
+  unit. Every component is a link of its own, named by its path, and a fastened joint is written as what it is, a joint that
+  moves nothing. Multiplying a component's `world` by its link's matrix of a pose moves it. A sub-assembly's joints are in it
+  as well. A link has a mass, its middle and its inertia when its part has a mass, and a sub-assembly's own link, which has no
+  shape, is `hidden`.
+- **A ball joint has one turn and not three angles.** `turnX`, `turnY` and `turnZ` are the parts of a turn
+  about one direction, as they are in a mechanism, so no order of turns has to be agreed on and none of the
+  positions is special. Its limit is the length of that turn, `swing`. It takes no `angle`, which would be
+  the same turn as `turnZ` said twice.
+- **Not supported**: the kinematics section of STEP AP242, and an assembly, a sketch with loops, constraints,
+  a circle, a gear or a rack written as TypeScript (`toTypeScript` refuses them by name).
 - **Sketches draw one outline or several.** `pen` draws one, from `start`; `loops` draws several,
-  the first the outside and each further one a hole, turned to the right winding whichever way each
-  is drawn, so one sketch makes a washer. A `circle` command draws an exact circle as one edge, a
+  nested by where they lie and in any order: a loop inside another is a hole in it, and a loop inside a
+  hole is a face again. Each may be drawn either way round, so one sketch makes a washer.
+  A `circle` command draws an exact circle as one edge, a
   loop by itself, so an extruded disc has one side face. A `gear` command draws an involute spur
   gear's outline, or with `internal` the teeth of a ring gear for a hole loop, also a loop by
   itself, and names its edges by the gear's id and their part (`profile.teeth.tip`, `.flank`,
   `.root`), so a reference reaches every tip at once. A `rack` command draws an involute rack from
   `start` at `angle`, a loop by itself too, its edges named `.tip`, `.flank`, `.root`, `.back` and
   `.side`. Command ids are distinct across a sketch's loops, a gear's three part names and a rack's
-  five included; constraints, when the solver comes, will be stored over them.
+  five included, so constraints name what they are about by them. Loops apart from each
+  other make several faces, which `extrude`, `revolve`, `sweep`, `loft`, `sheetCut` and `sheetForm` take together and
+  every other feature refuses. An extrude or a cut of several outlines that adds or removes
+  nothing with one of them says so on its report line. Outlines that share an edge make one solid, and outlines that cross are
+  an error. Rings may share space.
+- **A join is checked** (`join-checks.ts`): a cut, an add or a fuse whose result cannot be right is refused.
+- **An extrude has an extent of its own:** `distance`, `symmetric`, `through` and `flip`, and `extent-check.ts` says which of them
+  go together. A through extrude measures the body at every build, so no document stores a number for it. One pointing away
+  from the whole body is refused, where it would change nothing.
+- **An extrude that ends at a face is `operations.extrudeUntil`,** and the TypeScript export writes that one call. The faces the
+  end leaves are named `end`. The face may belong to another body; the extrude is made again when that body changes. A cut to
+  the next faces sets `skipUnstopped`, since what lies outside the body takes nothing away.
+- **`fillet` and `chamfer` take one edge reference or a list.** The list is resolved to one set of
+  edges for one call of the kernel, so rounds that meet at a corner blend. `referenceFor` offers such
+  a list in `references` beside `refused` when no one reference names the picked edges.
 - **Standard parts name their faces by role.** An `operation` feature whose method has a
   `...WithRoles` twin, such as `parts.mechanical.gears.spurGear`, runs the twin and names each face by the role
   it returns (`gear:tip`, `gear:bore`), every other face `face`. The twin is tried before a history
@@ -266,6 +318,45 @@ The migrations described below are not built yet.
   `getFace`) and a machining cut that misses the body (`parts.mechanical.machining.flat`, `keyway`,
   `knurl`, `ringGroove`). `ANSWERS_WITH_ITS_INPUT` in `operation-steps.ts` lists them, matched by
   shape; any other method keeps them only when it hands back the very handle it was given.
+
+## Sketches held by constraints
+
+A sketch is still its pen commands. `constraints` say what has to hold between the parts the commands draw, `guides` are more
+pens that only constraints read, and `points` are places that no pen draws. The solving is base's
+(`bitbybit.constraints.sketch`), so it needs no kernel; what is here turns pens into its points, lines, circles and arcs, and
+its answer back into pens.
+
+| File | What it does |
+|---|---|
+| `sketch-constraint-check.ts` | names, kinds and expressions of constraints and guides |
+| `sketch-point-check.ts` | the sketch's own points: an id no command has, and a place |
+| `constrained-pens.ts`, `moved-pens.ts` | the pens as a flat sketch, and the solved places written back into the commands |
+| `solved-sketch.ts` | one sketch feature solved: for a build, for `design.solveSketch` and for `designSolvedSketch`, which a page calls without a kernel |
+
+- **Only plain numbers move.** An expression is the person's own word about a size, so it is held like a constraint, and so is
+  what a command's type says: an `hLine` is level, a tangent command leaves the way the one before arrived. A constraint
+  added to a sketch full of expressions never loosens it.
+- **What the pen holds is named by its command and property**, such as `base.length` or `base.type`, so a conflict names both, and a
+  repeat names the one that someone wrote.
+- **The document keeps what was drawn.** A build solves from the numbers in the document every time and never from an earlier
+  answer, so the same document and values give the same part. An editor stores the solved numbers, which `solveSketch` gives as
+  a whole feature, so the next drag begins from what is on the screen.
+- **A sketch's own points are no part of its shape.** A hole `on` a sketch reads them, so it is the one feature a sketch with
+  nothing but points is not blank for, and names each wall by its point. Such a hole opens its mouth clear of the body, as one
+  on a face does, while the sketch's face is found on that body where the sketch lies. Otherwise it starts exactly at the
+  sketch.
+- **What someone pulls follows the hand** (`pulled` of `designSolvedSketch`, by the names constraints use). The pen still draws in
+  its own commands, so a pulled `hLine` stays level, an expression keeps its value, and a part that is `fixed` whole does not
+  follow at all.
+- **An outline that is closed stays closed**, whatever closes it. Only a constraint that names both of its ends, as `coincident`
+  does, keeps them two.
+- **Neighbouring commands share their corner**, so a constraint that would join them is refused, with a word about why.
+- **No curve shrinks to nothing,** and an arc does not pass through a straight line to bend the other way.
+- **A corner is where its two sides meet.** Constraints see the sketch before its corners are rounded or beveled, as a drawing
+  gives sizes to the sharp corner.
+- **A sketch that cannot hold fails**, at the first constraint of those that contradict each other, which the message names. It can
+  name one too many or leave one out, and it says that no way was found, never that there is none. Building the nearest
+  compromise would give a part nobody asked for.
 
 ## Sheet metal
 
@@ -666,14 +757,13 @@ to 28 s.
 - **OCAF's TNaming re-selection.** It keeps its names in an OCAF document, recorded as each operation
   runs. A design rebuilt from a JSON document keeps no such document between builds, and its
   references have to be data in the document itself.
-- **A constraint solver.** Sketches are pen commands (`occt.sketch`); a solver can later write the
-  same commands.
+- **A sketch format of its own for constraints.** Points and lines with ids, as constraint solvers take
+  them, would be a second way to draw beside the pen (see "Sketches held by constraints").
 
 ## Sources
 
 The naming design and the code that implements it were written for this package from the published
-papers and public documentation below. No code was taken from another modelling system's naming
-implementation.
+papers and public documentation below.
 
 - Lineage with a geometric fallback, common ground among the persistent naming methods surveyed in
   Farjana and Han, "Mechanisms of Persistent Identification of Topological Entities in CAD Systems:

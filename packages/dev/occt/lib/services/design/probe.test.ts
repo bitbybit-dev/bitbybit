@@ -45,12 +45,13 @@ const scripted = (rounding: Models.OCCT.DesignFeature): Document => {
 
 describe("OCCT design fillet probe", () => {
     let kernel: BitbybitOcctModule;
+    let och: OccHelper;
     let occt: OCCTService;
 
     beforeAll(async () => {
         kernel = await createBitbybitOcct();
-        const helper = new OccHelper(kernel);
-        occt = new OCCTService(kernel, helper);
+        och = new OccHelper(kernel);
+        occt = new OCCTService(kernel, och);
     }, 120_000);
 
     const keptAfter = (act: () => unknown): string[] => {
@@ -235,7 +236,7 @@ describe("OCCT design fillet probe", () => {
     it("should trim the design cache to what the probe used, as a build does", () => {
         // Arrange
         const cache = new DesignCache(0);
-        const context = { occt, occ: kernel, base, cache };
+        const context = { occt, occ: kernel, och, base, cache };
         const document = plate([{ id: "round", type: "fillet", body: "plate", radius: 1, edges: topEdges(4) }]);
 
         // Act

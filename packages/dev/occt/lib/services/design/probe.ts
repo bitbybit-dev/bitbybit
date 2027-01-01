@@ -4,7 +4,8 @@ import { InputError, messageOf } from "@bitbybit-dev/base";
 import { release } from "../base/release";
 import { contextOf } from "./helpers";
 import { DesignProblem, isKernelTrap, pointer } from "./problems";
-import { countProblem, edgesBetween, facesFound } from "./references";
+import { countProblem, edgesBetween, facesFound, referencePicks } from "./references";
+import type { EdgePick } from "./reference-types";
 import { releasePending } from "./release-build";
 import { runFeatures } from "./runner";
 import type { BodyState, DesignRun, DesignRunContext } from "./state";
@@ -69,29 +70,42 @@ function noted<T>(probe: Models.OCCT.DesignFilletProbe, fallback: T, find: () =>
     }
 }
 
+function united(first: readonly number[], second: readonly number[]): number[] {
+    return [...new Set([...first, ...second])];
+}
+
 function edgesOf(feature: Rounding, path: string, body: BodyState, run: DesignRun, probe: Models.OCCT.DesignFilletProbe): number[] {
+    return referencePicks(feature.edges, pointer(path, "edges")).reduce<number[]>((found, pick) => {
+        const picked = pickedEdges(pick, body, run, probe);
+        const all = united(found, picked);
+        probe.count -= found.length + picked.length - all.length;
+        return all;
+    }, []);
+}
+
+function pickedEdges({ reference, path }: EdgePick, body: BodyState, run: DesignRun, probe: Models.OCCT.DesignFilletProbe): number[] {
     const context = contextOf(body, run);
     const side = (index: 0 | 1): number[] => noted(probe, [], () => {
-        const at = pointer(path, "edges", "between", index);
-        const reference = feature.edges.between[index];
-        const found = facesFound(reference, context, at);
-        const problem = countProblem(found, reference.count, "face");
+        const at = pointer(path, "between", index);
+        const faces = reference.between[index];
+        const found = facesFound(faces, context, at);
+        const problem = countProblem(found, faces.count, "face");
         if (problem !== undefined) {
             probe.messages.push(`${at}: ${problem}`);
         }
         return found;
     });
-    probe.between = [side(0), side(1)];
-    const [first, second] = probe.between;
+    const first = side(0);
+    const second = side(1);
+    probe.between = [united(probe.between[0], first), united(probe.between[1], second)];
     if (first.length === 0 || second.length === 0) {
         return [];
     }
     return noted(probe, [], () => {
-        const at = pointer(path, "edges");
-        const found = edgesBetween(feature.edges, first, second, context, at);
-        const problem = countProblem(found, feature.edges.count, "edge");
+        const found = edgesBetween(reference, first, second, context, path);
+        const problem = countProblem(found, reference.count, "edge");
         if (problem !== undefined) {
-            probe.messages.push(`${at}: ${problem}`);
+            probe.messages.push(`${path}: ${problem}`);
         }
         return found;
     });
@@ -187,7 +201,7 @@ export function probeRounding(document: Models.OCCT.DesignPartDocument, choice: 
     releasePending(run.pending);
     run.cache.trim(run.used);
     const body = bodyBefore(feature, report, run);
-    const probe: Models.OCCT.DesignFilletProbe = { feature: id, type: feature.type, between: [[], []], edges: [], count: feature.edges.count, builds: false, attempts: [], messages: [] };
+    const probe: Models.OCCT.DesignFilletProbe = { feature: id, type: feature.type, between: [[], []], edges: [], count: referencePicks(feature.edges, path).reduce((sum, pick) => sum + pick.reference.count, 0), builds: false, attempts: [], messages: [] };
     const indexes = edgesOf(feature, path, body, run, probe);
     if (indexes.length > 0) {
         const signatures = new Map(run.occt.analysis.signatures({ shape: body.shape }).edges.map(edge => [edge.index, edge]));

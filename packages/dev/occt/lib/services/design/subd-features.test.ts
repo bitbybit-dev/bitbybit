@@ -35,11 +35,13 @@ const onBlock = (...extra: Models.OCCT.DesignFeature[]): Document => ({
 
 describe("subdivision bodies in design documents", () => {
     let kernel: BitbybitOcctModule;
+    let och: OccHelper;
     let occt: OCCTService;
 
     beforeAll(async () => {
         kernel = await createBitbybitOcct();
-        occt = new OCCTService(kernel, new OccHelper(kernel));
+        och = new OccHelper(kernel);
+        occt = new OCCTService(kernel, och);
     }, 120_000);
 
     const facesNamed = (part: Part, name: string): number[] => part.faceNames.flatMap((names, index) => names.includes(name) ? [index] : []);
@@ -56,7 +58,7 @@ describe("subdivision bodies in design documents", () => {
     const limitVolume = (cage: Models.OCCT.DesignSubdCage): number => Math.abs(base.mesh.signedVolume({ mesh: base.mesh.fromIndexed({ mesh: base.subd.limit.toMesh({ cage: cage as Inputs.Base.SubdCage, level: 5 }) }) }));
     const statuses = (built: Models.OCCT.DesignBuildResult<TopoDS_Shape>): string[] => built.report.map(entry => entry.status);
     const failure = (document: Document): string[] => occt.design.build({ document }).report.find(entry => entry.status === "failed")?.messages ?? [];
-    const runFailure = (document: Document): string[] => runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) }).report.find(entry => entry.status === "failed")?.messages ?? [];
+    const runFailure = (document: Document): string[] => runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) }).report.find(entry => entry.status === "failed")?.messages ?? [];
 
     it("should make a closed cage into a valid solid with a face for each cage face where that face is, named by the tag holding it or surface", () => {
         // Arrange
@@ -192,7 +194,7 @@ describe("subdivision bodies in design documents", () => {
             sized(10, lid(), bulge("lid", top)),
             sized(10, lid(), fixed, bulge("lid", highest("fixed", "face"))),
             onBlock(knob, bulge("block", highest("knob", "surface"))),
-        ].map(document => runDesign(document, {}, { occt, occ: kernel, base, cache: new DesignCache(0) }).report.map(entry => [entry.id, entry.status, entry.messages]));
+        ].map(document => runDesign(document, {}, { occt, occ: kernel, och, base, cache: new DesignCache(0) }).report.map(entry => [entry.id, entry.status, entry.messages]));
 
         // Assert
         expect(onCage).toEqual([

@@ -32,6 +32,7 @@ const LONGER_SHELF = 1200;
 const SHELF_THICKNESS = 18;
 const SHELF_LABEL = { text: "SHELF 01", color: "#2b1d12", background: "#ffffff", backgroundOpacity: 0, align: "center", lineSpacing: 1.4, letterSpacing: 0, padding: 0.1, strokeWidth: 0.12, resolution: 1024 };
 const SHELF_LABEL_SIZE = [160, 12];
+const SHAFT_RADIUS = 8;
 const PORTS_APART = Math.PI * (LARGEST_PORT * LARGEST_PORT - SMALLEST_PORT * SMALLEST_PORT) * CLOSED_CORNER_THICKNESS;
 
 interface GuideRecord {
@@ -67,9 +68,34 @@ describe("the design documents guide", () => {
         documents = guideDocuments();
     }, 120_000);
 
-    it("should show a part document, a domed lid, a soap bar, a planter, five sheet metal documents, a textured shelf and an assembly document", () => {
+    it("should show a part document, a domed lid, a soap bar, a planter, five sheet metal documents, a textured shelf, an assembly document and a lever held by constraints", () => {
         // Assert
-        expect([...documents.keys()]).toEqual(["bracket.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "shelf.design.json", "hinge.design.json"]);
+        expect([...documents.keys()]).toEqual(["bracket.design.json", "lever.design.json", "domed-lid.design.json", "soap-bar.design.json", "planter.design.json", "tray.design.json", "offset-bracket.design.json", "joined-corner.design.json", "skewed-flange.design.json", "closed-corner.design.json", "shelf.design.json", "hinge.design.json"]);
+    });
+
+    it("should show a lever whose straight sides touch both round ends at every size, fully held by its constraints", () => {
+        // Arrange
+        const document = documents.get("lever.design.json")!;
+        const sizes = [{ reach: 80, hub: 40, tip: 24 }, { reach: 120, hub: 30, tip: 30 }, { reach: 60, hub: 24, tip: 50 }];
+        const areaOf = ({ reach, hub, tip }: typeof sizes[number]): number => {
+            const [large, small] = [hub / 2, tip / 2];
+            const tilt = Math.asin((large - small) / reach);
+            const ends = large * large * (Math.PI / 2 + tilt) + small * small * (Math.PI / 2 - tilt);
+            return (large + small) * reach * Math.cos(tilt) + ends - Math.PI * (large * large + small * small) / 4;
+        };
+
+        // Act
+        const issues = occt.design.validate({ document });
+        const solved = occt.design.solveSketch({ document, sketch: "profile" });
+        const builds = sizes.map(parameters => occt.design.build({ document, parameters }));
+
+        // Assert
+        expect(issues).toEqual([]);
+        expect(solved).toMatchObject({ solved: true, free: 0, repeated: [] });
+        builds.forEach(({ parts, report }, index) => {
+            expect(report.map(({ status, messages }) => [status, messages])).toEqual([["ok", []], ["ok", []]]);
+            expect(occt.shapes.solid.getSolidVolume({ shape: parts[0]!.shape })).toBeCloseTo(10 * areaOf(sizes[index]!), 6);
+        });
     });
 
     it("should show a plywood shelf whose walnut top keeps its grain's scale when the shelf is made longer, and whose label in the built-in font stays centered on its front edge", () => {
@@ -106,6 +132,33 @@ describe("the design documents guide", () => {
             expect([...label.frame.origin, ...label.frame.normal, ...label.frame.direction].map(value => base.math.roundToDecimals({ number: value, decimalPlaces: DEGREE_PLACES }) + 0)).toEqual([length / 2, SHELF_THICKNESS / 2, 0, 0, 0, 1, 1, 0, 0]);
             expect([frontBox.center[2], frontBox.size[2]].map(value => base.math.roundToDecimals({ number: value, decimalPlaces: DEGREE_PLACES }) + 0)).toEqual([0, 0]);
         });
+    });
+
+    it("should show a hole across a shaft that starts above it and goes through both of its sides", () => {
+        // Arrange
+        const pin = JSON.parse(/`(\{ "id": "pin", "type": "hole".*?\})`/.exec(readFileSync(GUIDE, "utf8"))![1]!) as Models.OCCT.DesignHoleFeature;
+        const document: Models.OCCT.DesignDocument = {
+            schemaVersion: 1, parameters: { radius: SHAFT_RADIUS },
+            features: [
+                { id: "section", type: "sketch", on: { plane: "YZ" }, pen: [{ type: "circle", id: "round", centre: [0, 0], radius: "radius" }] },
+                { id: "shaft", type: "extrude", profile: "section", distance: 60 },
+                pin,
+            ],
+        };
+
+        // Act
+        const result = occt.design.build({ document });
+
+        // Assert
+        expect(result.report.map(({ status, messages }) => [status, messages])).toEqual([["ok", []], ["ok", []], ["ok", []]]);
+        const { shape, faceNames } = result.parts[0]!;
+        const walls = faceNames.flatMap((names, index) => names.includes("pin:wall") ? [index] : []);
+        expect(walls).toHaveLength(1);
+        const wall = occt.shapes.face.getFace({ shape, index: walls[0]! });
+        const box = occt.analysis.measure.tightBoundingBox({ shape: wall });
+        wall.delete();
+        expect(box.size[2]).toBeCloseTo(2 * SHAFT_RADIUS, DEGREE_PLACES);
+        expect([box.center[0], box.size[0]]).toEqual([expect.closeTo(30, DEGREE_PLACES), expect.closeTo(4, DEGREE_PLACES)]);
     });
 
     it("should show documents that validate without a problem, the assembly with the part document it places", () => {

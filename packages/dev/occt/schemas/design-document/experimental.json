@@ -100,7 +100,7 @@
             "additionalProperties": false
         },
         "DesignAssemblyDocument": {
-            "description": "An assembly as data: named `parameters` and `configurations`, `functions` its expressions call,\nthe `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint, and joints form no\nclosed loop.",
+            "description": "An assembly as data: named `parameters` and `configurations`, `functions` its expressions call,\nthe `components` that place parts\nand other assemblies, each built from a document given to the build with values this assembly's\nparameters can drive, the `joints` that place them against each other, and the `connectors` it\npublishes for the assemblies that place it, and its own `properties`, such as its part number,\nevaluated over its parameters. Each component is moved by at most one joint; one that closes a loop\ncomes on top and says so.",
             "type": "object",
             "properties": {
                 "$schema": {
@@ -360,7 +360,7 @@
             "additionalProperties": false
         },
         "DesignChamferFeature": {
-            "description": "Bevels the edges `edges` names on `body`; the bevels are named `bevel`.",
+            "description": "Bevels the edges `edges` names on `body`, by one reference or by several in a list, all in one go;\nthe bevels are named `bevel`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -370,7 +370,17 @@
                     "type": "string"
                 },
                 "edges": {
-                    "$ref": "#/$defs/DesignEdgeReference"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DesignEdgeReference"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/DesignEdgeReference"
+                            }
+                        }
+                    ]
                 },
                 "distance": {
                     "$ref": "#/$defs/DesignNumber"
@@ -509,6 +519,23 @@
             "required": [
                 "id",
                 "source"
+            ],
+            "additionalProperties": false
+        },
+        "DesignComponentConnector": {
+            "description": "One connector of a component: the `id` of the component and the id of its `connector`.",
+            "type": "object",
+            "properties": {
+                "component": {
+                    "type": "string"
+                },
+                "connector": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "component",
+                "connector"
             ],
             "additionalProperties": false
         },
@@ -697,6 +724,40 @@
             ],
             "additionalProperties": false
         },
+        "DesignCounterbore": {
+            "description": "The wider, flat-bottomed mouth of a hole: `diameter` across and `depth` deep from where the hole starts.",
+            "type": "object",
+            "properties": {
+                "diameter": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "depth": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "diameter",
+                "depth"
+            ],
+            "additionalProperties": false
+        },
+        "DesignCountersink": {
+            "description": "The cone a hole narrows through at its mouth: `diameter` across where the hole starts, its sides\n`angle` degrees apart.",
+            "type": "object",
+            "properties": {
+                "diameter": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "angle": {
+                    "$ref": "#/$defs/DesignNumber"
+                }
+            },
+            "required": [
+                "diameter",
+                "angle"
+            ],
+            "additionalProperties": false
+        },
         "DesignDecal": {
             "description": "An image laid on faces of a part like a sticker: `asset`, the id of one of the document's image\nassets, or `text`, text drawn into the image, exactly one of the two, on the faces `on` names. It\nis centered where those faces come nearest `origin`, the document's origin when left out, facing\nout of the face there, with the image's right along `direction` laid into the face; `direction`\nmay be left out where the face there faces along a world axis (it is then X, or Y on a face facing\nalong X). `size` is the width and height the image covers in the document's length unit,\n`rotation` turns it counterclockwise in degrees, and `opacity`, from 0 to 1, fades it, 1 when left\nout. It bends round curved faces and follows its faces through rebuilds as references do. Only a\npart's look takes decals.",
             "type": "object",
@@ -869,7 +930,7 @@
             "additionalProperties": false
         },
         "DesignExtrudeFeature": {
-            "description": "Sweeps a sketch's face `distance` along its normal, or along `direction`. Without `body` it starts\na body named by its id; with `body` it joins that body as `join` says, adding by default. Its\nfaces are named `start`, `end` and `side` (from each sketch command).",
+            "description": "Sweeps a sketch's face `distance` along its normal, or along `direction`; `symmetric` puts half of\nit on each side of the sketch. Every outline of the sketch is swept, so bolt holes drawn in one\nsketch are one feature. Without `body` it starts a body named by its id; with `body` it joins that\nbody as `join` says, adding by default. `through` takes the place of `distance` where it cuts or\nintersects the body: it goes past the body's far side however large the body grows, the way the\ndistance would, the other way with `flip`, or both ways when `symmetric`. `until` takes its place\ntoo: the extrude ends where it meets that face of any body, flat or curved, the face going on past\nits own edges where the sketch is wider, as far as a freeform one can; and `untilNext` ends it at\nthe first faces of `body` that stop the whole of it, going on round any that stop only a part. Both\ngo the way the distance would, or the other way with `flip`.\n`secondDistance` makes a `distance` or a `through` also go that far to the other side of the\nsketch. Its faces are named `start`, `end` and `side` (from each sketch command).",
             "type": "object",
             "properties": {
                 "type": {
@@ -880,6 +941,24 @@
                 },
                 "distance": {
                     "$ref": "#/$defs/DesignNumber"
+                },
+                "secondDistance": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "through": {
+                    "type": "boolean"
+                },
+                "until": {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                "untilNext": {
+                    "type": "boolean"
+                },
+                "flip": {
+                    "type": "boolean"
+                },
+                "symmetric": {
+                    "type": "boolean"
                 },
                 "direction": {
                     "$ref": "#/$defs/DesignPoint"
@@ -919,7 +998,6 @@
             "required": [
                 "type",
                 "profile",
-                "distance",
                 "id"
             ],
             "additionalProperties": false
@@ -1215,7 +1293,7 @@
             ]
         },
         "DesignFilletFeature": {
-            "description": "Rounds the edges `edges` names on `body`; the rounds are named `round`.",
+            "description": "Rounds the edges `edges` names on `body`, by one reference or by several in a list, all in one go,\nso rounds that meet at a corner blend there; the rounds are named `round`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -1225,7 +1303,17 @@
                     "type": "string"
                 },
                 "edges": {
-                    "$ref": "#/$defs/DesignEdgeReference"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DesignEdgeReference"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/DesignEdgeReference"
+                            }
+                        }
+                    ]
                 },
                 "radius": {
                     "$ref": "#/$defs/DesignNumber"
@@ -1739,7 +1827,7 @@
             "additionalProperties": false
         },
         "DesignHoleFeature": {
-            "description": "Drills holes into `body` through the flat face `on` names, at the points `at`, which are x and y\non that face as a sketch on it reads them (`origin` and `direction` as for a sketch on a face).\nThe hole is `diameter` across, or sized by the screw `fastener` names. `depth` 0, the default,\ndrills through; `tipAngle` gives the bottom a drill point. A `counterbore` or a `countersink`\nwidens each mouth. Every hole's faces are named `wall`, and a hole whose position has an id, as\n`{ \"id\": \"left\", \"x\": -10, \"y\": 0 }`, also `wall` with that id, which a reference names it by; a\nposition is never named by where it comes in `at`.",
+            "description": "Drills holes into `body` from where `on` says, against its normal: from a flat face, a plane or a\nframe, at the points `at`, which are x and y there as a sketch reads them (`origin` and `direction` as\nfor a sketch on a face, and only for a face), or from a sketch, at the sketch's own points and so without\n`at`. `flip` drills along the normal of a plane, a frame or a sketch.\nThe hole is `diameter` across, or sized by the screw `fastener` names. `depth` 0, the default,\ndrills through; `tipAngle` gives the bottom a drill point. A `counterbore` or a `countersink`\nwidens each mouth. Every hole's faces are named `wall`, and a hole whose position has an id, as\n`{ \"id\": \"left\", \"x\": -10, \"y\": 0 }`, also `wall` with that id, which a reference names it by; a\nposition is never named by where it comes in `at`. At a sketch's point the wall has the point's id.",
             "type": "object",
             "properties": {
                 "type": {
@@ -1749,13 +1837,16 @@
                     "type": "string"
                 },
                 "on": {
-                    "$ref": "#/$defs/DesignFaceReference"
+                    "$ref": "#/$defs/DesignHolePlacement"
                 },
                 "origin": {
                     "$ref": "#/$defs/DesignPoint"
                 },
                 "direction": {
                     "$ref": "#/$defs/DesignPoint"
+                },
+                "flip": {
+                    "type": "boolean"
                 },
                 "at": {
                     "type": "array",
@@ -1793,36 +1884,10 @@
                     "$ref": "#/$defs/DesignNumber"
                 },
                 "counterbore": {
-                    "type": "object",
-                    "properties": {
-                        "diameter": {
-                            "$ref": "#/$defs/DesignNumber"
-                        },
-                        "depth": {
-                            "$ref": "#/$defs/DesignNumber"
-                        }
-                    },
-                    "required": [
-                        "diameter",
-                        "depth"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignCounterbore"
                 },
                 "countersink": {
-                    "type": "object",
-                    "properties": {
-                        "diameter": {
-                            "$ref": "#/$defs/DesignNumber"
-                        },
-                        "angle": {
-                            "$ref": "#/$defs/DesignNumber"
-                        }
-                    },
-                    "required": [
-                        "diameter",
-                        "angle"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignCountersink"
                 },
                 "id": {
                     "type": "string",
@@ -1854,13 +1919,70 @@
                 "type",
                 "body",
                 "on",
-                "at",
                 "id"
             ],
             "additionalProperties": false
         },
+        "DesignHolePlacement": {
+            "description": "Where holes start: on a flat face of the body, on one of the three planes through the origin, moved\n`offset` along its normal, on a frame, such as one across a shaft, or at the points of an earlier\n`sketch`: at all of its `points`, or only at those listed here by their ids. A hole on a face, or on a sketch\nwithout an `offset` on a face of the body that has not moved since, opens its mouth clear of the body; any\nother leaves what stands on its other side.",
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/DesignFaceReference"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "frame": {
+                            "$ref": "#/$defs/DesignFrame"
+                        }
+                    },
+                    "required": [
+                        "frame"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "plane": {
+                            "type": "string",
+                            "enum": [
+                                "XY",
+                                "XZ",
+                                "YZ"
+                            ]
+                        },
+                        "offset": {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    },
+                    "required": [
+                        "plane"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "sketch": {
+                            "type": "string"
+                        },
+                        "points": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "required": [
+                        "sketch"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
         "DesignHolePosition": {
-            "description": "A hole's position on its face with the `id` a reference names its walls by: x and y as a sketch on\nthe face reads them.",
+            "description": "A hole's position where the holes start, with the `id` a reference names its walls by: x and y as a\nsketch there reads them.",
             "type": "object",
             "properties": {
                 "id": {
@@ -1959,7 +2081,7 @@
             ]
         },
         "DesignJoint": {
-            "description": "A joint of an assembly: it places `component` by one of its `connector`s against a connector of\nanother component or against a `frame`, the two faces meeting and facing each other with their x\naxes along each other. `flip` makes them face the same way, `angle` turns the component about the\nshared axis in degrees, and `offset` moves it along that axis, away from the face it meets. The\n`type` says which of the two may move, within `limits`. A part component's connectors are its\npart's; a sub-assembly's are the ones its document publishes.",
+            "description": "A joint of an assembly: it places `component` by one of its `connector`s against a connector of\nanother component or against a `frame`, the two faces meeting and facing each other with their x\naxes along each other. `flip` makes them face the same way, `angle` turns the component about the\nshared axis in degrees, and `offset` moves it along that axis, away from the face it meets. A\nplanar joint also slides it across the face, by `x` along the x axis of what it meets and by `y`.\nA ball joint turns it any way about the point where they meet: `turnX`, `turnY` and `turnZ` are one\nturn, about the direction the three make there, by as many degrees as that is long. The `type` says\nwhich of them may move, within `limits`. A part component's connectors are its part's; a\nsub-assembly's are the ones its document publishes.\n\nWith `closesLoop` the joint places nothing: it holds two components together that other joints\nmove, as the last pin of a linkage does. What it lets move follows from the loop, so it takes\nneither such a value nor limits. `passive` marks the joints that give way for the loops to close:\ntheir values are where the search starts, and the others keep theirs as far as the loops let them.",
             "type": "object",
             "properties": {
                 "id": {
@@ -1976,36 +2098,7 @@
                     "type": "string"
                 },
                 "to": {
-                    "anyOf": [
-                        {
-                            "type": "object",
-                            "properties": {
-                                "component": {
-                                    "type": "string"
-                                },
-                                "connector": {
-                                    "type": "string"
-                                }
-                            },
-                            "required": [
-                                "component",
-                                "connector"
-                            ],
-                            "additionalProperties": false
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "frame": {
-                                    "$ref": "#/$defs/DesignFrame"
-                                }
-                            },
-                            "required": [
-                                "frame"
-                            ],
-                            "additionalProperties": false
-                        }
-                    ]
+                    "$ref": "#/$defs/DesignJointTarget"
                 },
                 "flip": {
                     "type": "boolean"
@@ -2016,8 +2109,29 @@
                 "offset": {
                     "$ref": "#/$defs/DesignNumber"
                 },
+                "x": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "y": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "turnX": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "turnY": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "turnZ": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
                 "limits": {
                     "$ref": "#/$defs/DesignJointLimits"
+                },
+                "closesLoop": {
+                    "type": "boolean"
+                },
+                "passive": {
+                    "type": "boolean"
                 },
                 "extras": {},
                 "extensions": {
@@ -2035,7 +2149,7 @@
             "additionalProperties": false
         },
         "DesignJointLimits": {
-            "description": "How far the values a joint lets move may go, each as `[least, most]`: the angle in degrees and\nthe offset in the document's length unit. A value outside its limits is refused.",
+            "description": "How far the values a joint lets move may go, each as `[least, most]`: the angle in degrees, the\noffset, `x` and `y` in the document's length unit. `swing` is the most a ball joint may turn\naltogether, from 0 to 180 degrees. A value outside its limits is refused.",
             "type": "object",
             "properties": {
                 "angle": {
@@ -2063,16 +2177,67 @@
                     ],
                     "minItems": 2,
                     "maxItems": 2
+                },
+                "x": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "y": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                },
+                "swing": {
+                    "$ref": "#/$defs/DesignNumber"
                 }
             },
             "additionalProperties": false
         },
+        "DesignJointTarget": {
+            "description": "What a joint holds its component against: a connector of another component, or a frame.",
+            "anyOf": [
+                {
+                    "$ref": "#/$defs/DesignComponentConnector"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "frame": {
+                            "$ref": "#/$defs/DesignFrame"
+                        }
+                    },
+                    "required": [
+                        "frame"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
         "DesignJointType": {
-            "description": "Which of a joint's `angle` and `offset` may move: none for `fastened`, the angle for `revolute`,\nthe offset for `slider`, and both for `cylindrical`. A value that may not move is still applied.",
+            "description": "Which of a joint's values may move: none for `fastened`, the angle for `revolute`, the offset for\n`slider`, both for `cylindrical`, `x`, `y` and the angle for `planar`, and `turnX`, `turnY` and\n`turnZ` for `ball`. An angle or offset that may not move is still applied.",
             "type": "string",
             "enum": [
+                "ball",
                 "cylindrical",
                 "fastened",
+                "planar",
                 "revolute",
                 "slider"
             ]
@@ -2259,7 +2424,7 @@
             "additionalProperties": false
         },
         "DesignLinearPatternFeature": {
-            "description": "Repeats `body` `count` times, the original included, `spacing` apart along `direction`, and\nfuses the copies. Copy `i` (from 1) keeps its faces' names, picked with `copy`.",
+            "description": "Repeats `body` `count` times, the original included, `spacing` apart along `direction`, and\nfuses the copies. Copy `i` (from 1) keeps its faces' names, picked with `copy`.\n\nWith `features` it repeats only what those features did to the body: what they added is added\nagain at each place, what they cut away is cut again and their holes are drilled again, in the order\nthey are listed. They are earlier `extrude`, `revolve`, `sweep`, `loft`, `boss`, `pocket` and `hole`\nfeatures of the same body, not moved since, or patterns and mirrors that name `features` themselves: a feature and its row repeated\ntogether make a grid. A change to one of them changes its copies.",
             "type": "object",
             "properties": {
                 "type": {
@@ -2267,6 +2432,12 @@
                 },
                 "body": {
                     "type": "string"
+                },
+                "features": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "direction": {
                     "$ref": "#/$defs/DesignPoint"
@@ -2314,7 +2485,7 @@
             "additionalProperties": false
         },
         "DesignLoftFeature": {
-            "description": "Skins a surface through two or more sketches in order, closed into a solid unless `solid` is\nfalse. Bodies and joins as for `extrude`; its faces are named `start` (on the first profile),\n`end` (on the last) and `side` (from each profile's commands).",
+            "description": "Skins a surface through two or more sketches in order, closed into a solid unless `solid` is\nfalse. Sketches with holes, or several outlines, are skinned outline by outline, so each needs as\nmany of them as the first; they are paired by where they lie in their sketches. An outline that\nstarts at another corner than the one before, or runs the other way, is lined up with it. Bodies\nand joins as for `extrude`; its faces are named `start` (on the first profile), `end` (on the last)\nand `side` (from each profile's commands).",
             "type": "object",
             "properties": {
                 "type": {
@@ -2550,7 +2721,7 @@
             "additionalProperties": false
         },
         "DesignMirrorFeature": {
-            "description": "Mirrors `body` across the plane through `origin` facing `normal` and fuses the mirror image with\nit, unless `keepOriginal` is false. The image is copy 1.",
+            "description": "Mirrors `body` across the plane through `origin` facing `normal` and fuses the mirror image with\nit, unless `keepOriginal` is false. The image is copy 1. With `features` it mirrors only what those\nfeatures did, as for `linearPattern`, and always keeps the originals.",
             "type": "object",
             "properties": {
                 "type": {
@@ -2559,21 +2730,14 @@
                 "body": {
                     "type": "string"
                 },
+                "features": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "plane": {
-                    "type": "object",
-                    "properties": {
-                        "origin": {
-                            "$ref": "#/$defs/DesignPoint"
-                        },
-                        "normal": {
-                            "$ref": "#/$defs/DesignPoint"
-                        }
-                    },
-                    "required": [
-                        "origin",
-                        "normal"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignMirrorPlane"
                 },
                 "keepOriginal": {
                     "type": "boolean"
@@ -2609,6 +2773,23 @@
                 "body",
                 "plane",
                 "id"
+            ],
+            "additionalProperties": false
+        },
+        "DesignMirrorPlane": {
+            "description": "The plane a mirror feature mirrors across: it goes through `origin` and faces `normal`.",
+            "type": "object",
+            "properties": {
+                "origin": {
+                    "$ref": "#/$defs/DesignPoint"
+                },
+                "normal": {
+                    "$ref": "#/$defs/DesignPoint"
+                }
+            },
+            "required": [
+                "origin",
+                "normal"
             ],
             "additionalProperties": false
         },
@@ -3445,7 +3626,7 @@
             "additionalProperties": false
         },
         "DesignPolarPatternFeature": {
-            "description": "Repeats `body` `count` times, the original included, turned evenly through `angle` degrees (360\nby default) about `axis`, and fuses the copies. Copies are picked with `copy`, as for\n`linearPattern`.",
+            "description": "Repeats `body` `count` times, the original included, turned evenly through `angle` degrees (360\nby default) about `axis`, and fuses the copies. Copies are picked with `copy`, and `features` repeats\nonly what those features did, as for `linearPattern`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -3454,21 +3635,14 @@
                 "body": {
                     "type": "string"
                 },
+                "features": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "axis": {
-                    "type": "object",
-                    "properties": {
-                        "origin": {
-                            "$ref": "#/$defs/DesignPoint"
-                        },
-                        "direction": {
-                            "$ref": "#/$defs/DesignPoint"
-                        }
-                    },
-                    "required": [
-                        "origin",
-                        "direction"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignAxis"
                 },
                 "count": {
                     "$ref": "#/$defs/DesignNumber"
@@ -3682,7 +3856,7 @@
             "additionalProperties": false
         },
         "DesignRemoveFacesFeature": {
-            "description": "Removes the `count` faces `faces` names from `body` and closes the gap by extending the faces around\nthem, as Delete Face does in other CAD tools: a hole's wall removed fills the hole, a round removed\nsharpens its edge back. Every face that stays keeps its names.",
+            "description": "Removes the faces `faces` names from `body`, by one reference or by several in a list, each with its\n`count`, and closes the gap by extending the faces around them, as Delete Face does in other CAD\ntools: a hole's wall removed fills the hole, a round removed sharpens its edge back. Every face that\nstays keeps its names.",
             "type": "object",
             "properties": {
                 "type": {
@@ -3692,7 +3866,17 @@
                     "type": "string"
                 },
                 "faces": {
-                    "$ref": "#/$defs/DesignFaceReference"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DesignFaceReference"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/DesignFaceReference"
+                            }
+                        }
+                    ]
                 },
                 "id": {
                     "type": "string",
@@ -3736,20 +3920,7 @@
                     "type": "string"
                 },
                 "to": {
-                    "type": "object",
-                    "properties": {
-                        "component": {
-                            "type": "string"
-                        },
-                        "connector": {
-                            "type": "string"
-                        }
-                    },
-                    "required": [
-                        "component",
-                        "connector"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignComponentConnector"
                 },
                 "flip": {
                     "type": "boolean"
@@ -3768,7 +3939,7 @@
             "additionalProperties": false
         },
         "DesignRevolveFeature": {
-            "description": "Turns a sketch's face `angle` degrees (360 by default) about `axis`. Bodies and joins as for\n`extrude`; its faces are named `start`, `end` (none on a whole turn) and `side`.",
+            "description": "Turns a sketch's face `angle` degrees (360 by default) about `axis`, every outline of the sketch at\nonce; outlines that turn through the same space become one ring. `symmetric` puts half of the angle\non each side of the sketch; `secondAngle` turns it that far to the other side as well. Bodies and\njoins as for `extrude`; its faces are named `start`, `end` (none on a whole turn) and `side`.",
             "type": "object",
             "properties": {
                 "type": {
@@ -3778,23 +3949,16 @@
                     "type": "string"
                 },
                 "axis": {
-                    "type": "object",
-                    "properties": {
-                        "origin": {
-                            "$ref": "#/$defs/DesignPoint"
-                        },
-                        "direction": {
-                            "$ref": "#/$defs/DesignPoint"
-                        }
-                    },
-                    "required": [
-                        "origin",
-                        "direction"
-                    ],
-                    "additionalProperties": false
+                    "$ref": "#/$defs/DesignAxis"
                 },
                 "angle": {
                     "$ref": "#/$defs/DesignNumber"
+                },
+                "secondAngle": {
+                    "$ref": "#/$defs/DesignNumber"
+                },
+                "symmetric": {
+                    "type": "boolean"
                 },
                 "body": {
                     "type": "string"
@@ -5554,8 +5718,16 @@
             ],
             "additionalProperties": false
         },
+        "DesignShellCorners": {
+            "description": "The corners of the walls a shell adds: `round`, each point as far from the body as the walls are\nthick, or `sharp`, the walls carried on until they meet.",
+            "type": "string",
+            "enum": [
+                "round",
+                "sharp"
+            ]
+        },
         "DesignShellFeature": {
-            "description": "Hollows `body` into walls `thickness` thick, inward, or outward when it is negative, leaving open\nthe faces `open` names. The open faces become the `rim` and the walls offset from the others are\nnamed `inner`.",
+            "description": "Hollows `body` into walls `thickness` thick, inward, or outward when it is negative, leaving open\nthe faces `open` names, by one reference or by several in a list, each with its `count`. The open\nfaces become the `rim` and the walls offset from the others are named `inner`. `corners` is `round`\nby default; it shows where walls grow away from a corner, as on the outside of an outward shell.",
             "type": "object",
             "properties": {
                 "type": {
@@ -5568,7 +5740,20 @@
                     "$ref": "#/$defs/DesignNumber"
                 },
                 "open": {
-                    "$ref": "#/$defs/DesignFaceReference"
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/DesignFaceReference"
+                        },
+                        {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/DesignFaceReference"
+                            }
+                        }
+                    ]
+                },
+                "corners": {
+                    "$ref": "#/$defs/DesignShellCorners"
                 },
                 "id": {
                     "type": "string",
@@ -5605,8 +5790,192 @@
             ],
             "additionalProperties": false
         },
+        "DesignSketchConstraint": {
+            "description": "A constraint of a sketch feature: what `constraints.sketch.solve` takes, with every number allowed to\nbe an expression. `of` and `about` name parts of the sketch: a line, an arc or a circle by its\ncommand's id, its ends as `<id>.start` and `<id>.end`, the middle of a circle, an arc or a gear as\n`<id>.centre`, where a rack starts as `<id>.start`, the points a Bezier curve is pulled toward as\n`<id>.control`, or `<id>.control1` and `<id>.control2`, a point of `points` by its own id, and the\nsketch's own `origin`, `xAxis` and `yAxis`. A corner that is rounded or beveled is where its two sides\nwould meet. A distance to a circle or an arc goes to its edge when its command is named, and to its\nmiddle when `<id>.centre` is.",
+            "anyOf": [
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "description": "A name for reports to call it by.",
+                            "type": "string",
+                            "pattern": "^([A-Za-z_][A-Za-z0-9_-]*)?$"
+                        },
+                        "type": {
+                            "description": "Always `fixed`.",
+                            "const": "fixed"
+                        },
+                        "of": {
+                            "description": "The id of the point, line, circle or arc, as a list of one. A line keeps both ends, a circle its size too.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "at": {
+                            "description": "Where to hold a point, as X and Y in model units; where it lies when left out.",
+                            "type": "array",
+                            "prefixItems": [
+                                {
+                                    "$ref": "#/$defs/DesignNumber"
+                                },
+                                {
+                                    "$ref": "#/$defs/DesignNumber"
+                                }
+                            ],
+                            "minItems": 2,
+                            "maxItems": 2
+                        },
+                        "holds": {
+                            "description": "Whether it has to hold, which it does when left out. With false it is kept in the list and changes nothing.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "of"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "description": "A name for reports to call it by.",
+                            "type": "string",
+                            "pattern": "^([A-Za-z_][A-Za-z0-9_-]*)?$"
+                        },
+                        "type": {
+                            "description": "Always `symmetric`.",
+                            "const": "symmetric"
+                        },
+                        "of": {
+                            "description": "The ids of the two parts: points, lines, or circles and arcs. Lines and arcs keep their ends mirrored too.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "about": {
+                            "description": "The id of the line between them, or of the point halfway.",
+                            "type": "string"
+                        },
+                        "holds": {
+                            "description": "Whether it has to hold, which it does when left out. With false it is kept in the list and changes nothing.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "of",
+                        "about"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "description": "A name for reports to call it by.",
+                            "type": "string",
+                            "pattern": "^([A-Za-z_][A-Za-z0-9_-]*)?$"
+                        },
+                        "type": {
+                            "description": "What it measures.",
+                            "type": "string",
+                            "enum": [
+                                "angle",
+                                "diameter",
+                                "distance",
+                                "distanceX",
+                                "distanceY",
+                                "length",
+                                "radius"
+                            ]
+                        },
+                        "of": {
+                            "description": "The ids of the parts it measures: one line, circle or arc, two parts, or three points for an `angle`.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "value": {
+                            "description": "The size in model units, or in degrees for an angle. Needed unless `holds` is false.",
+                            "anyOf": [
+                                {
+                                    "type": "number"
+                                },
+                                {
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "far": {
+                            "description": "The ids of those circles and arcs in `of` whose far side a `distance` measures to, instead of the near\none: the overall length of a bar with round ends, say. Of two circles, one counts as inside the other\nonly when it lies wholly within it.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "holds": {
+                            "description": "Whether the sketch has to have this size, which it does when left out. With false it only measures, and\nthe solution says how large it is in `measured`.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "of"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "description": "A name for reports to call it by.",
+                            "type": "string",
+                            "pattern": "^([A-Za-z_][A-Za-z0-9_-]*)?$"
+                        },
+                        "type": {
+                            "description": "What it says.",
+                            "type": "string",
+                            "enum": [
+                                "coincident",
+                                "collinear",
+                                "concentric",
+                                "equal",
+                                "horizontal",
+                                "midpoint",
+                                "on",
+                                "parallel",
+                                "perpendicular",
+                                "tangent",
+                                "vertical"
+                            ]
+                        },
+                        "of": {
+                            "description": "The ids of the parts it is about: one line for `horizontal` and `vertical`, or else two parts.",
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "holds": {
+                            "description": "Whether it has to hold, which it does when left out. With false it is kept in the list and changes nothing.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "type",
+                        "of"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
         "DesignSketchFeature": {
-            "description": "A sketch: pen commands on a placement, or `loops`, closed outlines nested by where they lie, in any\norder: a loop inside another is a hole in it, a loop inside a hole is a face again, and loops apart\nfrom each other make faces of their own. One face with its holes makes a washer or a plate with\ncut-outs; several faces, such as an opening and the bolt holes round it, are for a sheet cut or a\nform, and any other feature refuses them. An outline is closed when it ends with `close` or back at\nits start; a closed outline is made a face unless `face` is false, and an open one stays a wire.\nEach command's `id`, distinct across the sketch's loops, names the sides a later feature sweeps\nfrom it.",
+            "description": "A sketch: pen commands on a placement, or `loops`, closed outlines nested by where they lie, in any\norder: a loop inside another is a hole in it, a loop inside a hole is a face again, and loops apart\nfrom each other make faces of their own. One face with its holes makes a washer or a plate with\ncut-outs; several faces, such as an opening and the bolt holes round it, are for an extrude, a\nrevolve, a sweep, a loft, a sheet cut or a form, and any other feature refuses them. An outline is\nclosed when it ends with `close` or back at its start; a closed outline is made a face unless\n`face` is false, and an open one stays a wire. Each command's `id`, distinct across the sketch's\nloops, names the sides a later feature sweeps from it.\n\nWith `constraints` the plain numbers of the pens say where the sketch was drawn, and every build\nmoves them to the nearest place where all constraints hold. What is not a plain number stays: an\nexpression, a start left out, the way an `hLine`, a `vLine` or a tangent command runs, and the sizes\nof corners, gears and racks. A sketch whose constraints cannot hold fails and names them. `guides` are\noutlines, open or closed, for constraints to go by; nothing is made of them. `points` are places of their\nown, for constraints to go by and for holes to be drilled at; a sketch may have nothing but points.",
             "type": "object",
             "properties": {
                 "type": {
@@ -5643,6 +6012,27 @@
                 "face": {
                     "type": "boolean"
                 },
+                "guides": {
+                    "description": "Pens that draw helper lines, arcs and circles for the constraints; a build makes nothing of them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignLoop"
+                    }
+                },
+                "points": {
+                    "description": "Places of their own, for the constraints and for holes: no face or edge is made of them.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSketchPoint"
+                    }
+                },
+                "constraints": {
+                    "description": "What has to hold between the parts of the sketch: relations, sizes, held points and symmetries.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/DesignSketchConstraint"
+                    }
+                },
                 "id": {
                     "type": "string",
                     "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
@@ -5677,13 +6067,16 @@
             "additionalProperties": false
         },
         "DesignSketchPlacement": {
-            "description": "Where a sketch lies: on one of the three planes through the origin, moved `offset` along its\nnormal; on a frame; or on a planar face of a body, placed as a connector is: at `origin`, or the\ndocument's origin, met square on with the face's plane, with its x axis along `direction`, which a\nface facing along a world axis may leave out.",
+            "description": "Where a sketch lies: on one of the three planes through the origin, moved `offset` along its\nnormal; on a frame; or on a planar face of a body, placed as a connector is: at `origin`, or the\ndocument's origin, met square on with the face's plane, with its x axis along `direction`, which a\nface facing along a world axis may leave out. On a face, `offset` is how far the sketch stands off\nit, out of the body, or into it below 0: a boss and a pocket start from a sketch without one.",
             "anyOf": [
                 {
                     "type": "object",
                     "properties": {
                         "face": {
                             "$ref": "#/$defs/DesignFaceReference"
+                        },
+                        "offset": {
+                            "$ref": "#/$defs/DesignNumber"
                         },
                         "origin": {
                             "$ref": "#/$defs/DesignPoint"
@@ -5730,6 +6123,34 @@
                     "additionalProperties": false
                 }
             ]
+        },
+        "DesignSketchPoint": {
+            "description": "A point of a sketch that no line or arc ends at: `at` is its x and y in the sketch, and its `id`, distinct\namong the sketch's commands, is what constraints and holes name it by.",
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+                },
+                "at": {
+                    "type": "array",
+                    "prefixItems": [
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        },
+                        {
+                            "$ref": "#/$defs/DesignNumber"
+                        }
+                    ],
+                    "minItems": 2,
+                    "maxItems": 2
+                }
+            },
+            "required": [
+                "id",
+                "at"
+            ],
+            "additionalProperties": false
         },
         "DesignSplineFeature": {
             "description": "Cuts involute spline teeth into a bore over exactly `length` from `at`, a hub a splined shaft\nslides into, by `standard`. DIN 5480 (`din`, the default) takes the teeth's `module` and the\nshaft's reference `diameter`, both in millimetres as the standard names them (25 and 1.25 in\nW 25 x 1.25) whatever the document's unit; ANSI B92.1 (`ansi`) takes the `pitch`, such as `\"16/32\"`, and the\nnumber of `teeth`. With `diameter` or `teeth` left out the spline is the one whose hub teeth end on\nthe bore; a bore wider than the hub's tips is refused. Its faces are named `spline`.",
@@ -6090,7 +6511,7 @@
             ]
         },
         "DesignSweepFeature": {
-            "description": "Sweeps a sketch's outline along the outline of the sketch `path`, which should start where the\nprofile lies and cross it. Bodies and joins as for `extrude`; its faces are named `start`, `end`\nand `side` (from each profile command).",
+            "description": "Sweeps a sketch's face, every outline and hole of it, along the outline of the sketch `path`,\nopen or closed, which should start where the profile lies and cross it. A sharp corner of the path\nis mitred, or rounded on its outer side where no mitre can be made. Bodies and joins as for\n`extrude`; its faces are named `start`, `end` (none along a closed path) and `side` (from each\nprofile command).",
             "type": "object",
             "properties": {
                 "type": {

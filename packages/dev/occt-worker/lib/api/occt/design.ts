@@ -168,12 +168,43 @@ export class OCCTDesign {
     }
 
     /**
+     * Solves the constraints of one sketch feature with the parameter values given and says what they
+     * leave open.
+     *
+     * The feature comes back with the plain numbers of its pens where its constraints want them, ready
+     * to take the place of the one in the document. `design.build` solves every sketch itself, so call
+     * this to store the solved numbers, or to see how free a sketch is and which constraints repeat or
+     * contradict each other.
+     * @param inputs - The document, the sketch to solve and the parameter values to solve it with
+     * @returns The solved feature, whether every constraint holds, what can still move, and the same in words
+     * @group document
+     * @shortname solve design sketch
+     * @drawable false
+     * @ignore true
+     * @example
+     * ```typescript
+     * const { feature, free, message } = await bitbybit.occt.design.solveSketch({
+     *     document: { schemaVersion: 1, parameters: { width: 40 }, features: [
+     *         { id: "outline", type: "sketch", on: { plane: "XY" }, pen: [{ type: "hLine", id: "base", length: 35 }, { type: "vLine", id: "side", length: 18 }, { type: "close", id: "slope" }],
+     *             constraints: [{ type: "length", of: ["base"], value: "width" }, { type: "angle", of: ["base", "slope"], value: 210 }] },
+     *     ] },
+     *     sketch: "outline",
+     * });
+     * console.log(free, message, feature.pen);
+     * ```
+     */
+    solveSketch(inputs: Inputs.OCCT.DesignSolveSketchDto): Promise<Models.OCCT.DesignSolvedSketch> {
+        return this.occWorkerManager.genericCallToWorkerPromise("design.solveSketch", inputs);
+    }
+
+    /**
      * Writes a design document as TypeScript that builds the same parts with this package's own
      * calls, for the configuration and parameter values given.
      *
-     * Parameters become constants and expressions TypeScript over them, so dimensions stay editable.
-     * The faces and edges features pick are written as the indexes this build finds. A document that
-     * does not build with these values is refused.
+     * Parameters become constants and expressions TypeScript over them; picked faces and edges become the
+     * indexes this build finds. Refused are a document that does not build with these values, an assembly,
+     * a script feature, a sketch with `loops`, `constraints`, a circle, a gear or a rack, and a hole whose
+     * `fastener` size is an expression.
      * @param inputs - The document, the configuration and the parameter values to write it for
      * @returns The TypeScript, ending with the parts drawn
      * @group document
@@ -265,7 +296,8 @@ export class OCCTDesign {
      *
      * With `nudge`, the default, the document is built again with each number the body depends on
      * moved a little, at most eight of them; `lost` lists those after which the reference no longer
-     * finds elements like the picked ones. `refused` says why no reference names the picks.
+     * finds elements like the picked ones. `refused` says why no reference names the picks;
+     * `references` then holds several that name them together, as a `fillet` or a `shell` takes them.
      * @param inputs - The document, the body, the picked faces or edges and the values to build it with
      * @returns The reference or why there is none, the numbers it was checked against and those it lost its elements to
      * @group document
@@ -302,7 +334,7 @@ export class OCCTDesign {
      * times stays one document placed forty times. A placement that mirrors or scales its part is
      * built into a part of its own and a hidden one is suppressed; `report.notes` says so. A file that
      * places more parts than a design builds is refused. Lengths are in `unit`, scaled from the file's
-     * own, and Z is up. Store the asset's `data` at its `uri` before the documents are saved.
+     * own, and Z is up. Store the `data` of each of `assets` at its `uri` before the documents are saved.
      * @param inputs - The STEP file, its name, the seed of the documents' ids, the folder of the shapes file and the unit
      * @returns The documents, the id of the one that places everything, the shapes file and a report
      * @group document
@@ -323,6 +355,52 @@ export class OCCTDesign {
      */
     fromStep(inputs: Inputs.OCCT.DesignFromStepDto): Promise<Models.OCCT.DesignFromStep> {
         return this.occWorkerManager.genericCallToWorkerPromise("design.fromStep", inputs);
+    }
+
+    /**
+     * Turns parts, assemblies and placements into design documents, the way `fromStep` does for a STEP
+     * file, for a reader of another file format to hand over what it found.
+     *
+     * Every part brings its shape as a BREP file and becomes one part document, however often it is
+     * placed; every assembly becomes an assembly document. `report.notes` names what was left out, such
+     * as a shape that cannot be read, and more parts than a design builds are refused. The documents and
+     * the shapes file are those `fromStep` describes, Z up.
+     *
+     * A part may bring the `history` of how it was made: steps of document features, each with the
+     * shape after it. Its document then keeps those features, so they stay editable, as long as they
+     * build the part's own shape. Where a step cannot be kept, the body starts from the shape after it.
+     * The body has the name the history gives it, not `shape`, and a part that keeps every step imports
+     * nothing: when all do, `assets` is empty. `report.histories` says how many steps each part kept and
+     * why the others were not. A sketch keeps its constraints when they hold just as it is drawn, and
+     * the report names each sketch that lost them.
+     *
+     * With `parameters`, sizes of the histories' features can be expressions over them. Each part's
+     * document declares the ones its kept features read and those they are computed from. A value that
+     * several parts read is declared by the assemblies above them too, which hand it down, so changing
+     * it in the top document changes every part.
+     * @param inputs - The parts, assemblies and placements, the parameters their features read, the file's name and unit, the seed of the documents' ids, the folder of the shapes file and the documents' unit
+     * @returns The documents, the id of the one that places everything, the shapes file and a report
+     * @group document
+     * @shortname design from structure
+     * @drawable false
+     * @ignore true
+     * @example
+     * ```typescript
+     * const box = await bitbybit.occt.shapes.solid.createBox({ width: 10, length: 4, height: 2 });
+     * const shape = await bitbybit.occt.io.saveShapeBrepAndReturn({ shape: box, fileName: "box.brep", tryDownload: false });
+     * const imported = await bitbybit.occt.design.fromStructure({
+     *     parts: [{ id: "bracket", name: "Bracket", shape, color: "#336699" }],
+     *     placements: [
+     *         { source: "bracket", name: "Left" },
+     *         { source: "bracket", name: "Right", matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 40, 0, 0, 1] },
+     *     ],
+     *     name: "Brackets",
+     * });
+     * console.log(imported.report.components);
+     * ```
+     */
+    fromStructure(inputs: Inputs.OCCT.DesignFromStructureDto): Promise<Models.OCCT.DesignFromStep> {
+        return this.occWorkerManager.genericCallToWorkerPromise("design.fromStructure", inputs);
     }
 
     /**

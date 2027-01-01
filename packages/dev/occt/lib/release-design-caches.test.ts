@@ -6,6 +6,7 @@ import { OCCTService } from "./occ-service";
 import type * as Inputs from "./api/inputs";
 import type * as Models from "./api/models";
 import { releaseDesignCaches } from "./release-design-caches";
+import { partsWithHistories } from "./__test__/parts-with-histories";
 import { handlesIn, namesOf, openWindow } from "../../__test__/embind-ledger";
 import type { LedgerWindow } from "../../__test__/embind-ledger-types";
 
@@ -81,6 +82,22 @@ describe("releaseDesignCaches", () => {
 
         // Assert
         expect(keptByTheSection).toEqual(["TopoDS_Compound", "TopoDS_Compound"]);
+        expect(aliveOf(opened)).toEqual([]);
+    });
+
+    it("should free all that rebuilding the features of imported parts made, for those kept, begun later, refused and repeated", () => {
+        // Arrange
+        const inputs = partsWithHistories(occt);
+        let kept: number[] | undefined;
+        const opened = madeWhile(() => { kept = occt.design.fromStructure(inputs).report.histories?.map(history => history.kept); });
+        const keptByTheImport = aliveOf(opened).length;
+
+        // Act
+        releaseDesignCaches(occt);
+
+        // Assert
+        expect(kept).toEqual([3, 2, 0, 4, 4]);
+        expect(keptByTheImport).toBeGreaterThan(0);
         expect(aliveOf(opened)).toEqual([]);
     });
 

@@ -199,6 +199,29 @@ describe("design documents from a STEP file", () => {
         release(result);
     });
 
+    it("should keep an opaque face opaque on a see-through part, whether the part or its placement is see-through", () => {
+        // Arrange
+        const manager = occt.assembly.manager;
+        const shape = occt.shapes.solid.createBox({ width: 2, length: 2, height: 8, center: [0, 0, 4] });
+        const step = stepOf(
+            [{ id: "lid", shape, name: "Lid", colorRgba: { ...GREY, a: 0.25 }, faceColors: [{ indexes: [0], colorRgba: BLUE }] }],
+            [
+                manager.createAssemblyNode({ id: "root", name: "Jar" }),
+                manager.createInstanceNode({ id: "own", partId: "lid", name: "Own", parentId: "root" }),
+                manager.createInstanceNode({ id: "tinted", partId: "lid", name: "Tinted", parentId: "root", translation: [9, 0, 0], colorRgba: { ...GREEN, a: 0.5 } }),
+            ],
+        );
+        shape.delete();
+
+        // Act
+        const imported = occt.design.fromStep({ step });
+
+        // Assert
+        const looks = imported.documents.flatMap(document => document.kind === "assembly" ? [] : [document.parts?.[0]?.appearance]);
+        const blue = { faces: { of: "shape", role: "face", from: "0" }, color: "#0000ff", opacity: 1 };
+        expect(looks).toEqual([{ color: "#808080", opacity: 0.25, faces: [blue] }, { color: "#00ff00", opacity: 0.5, faces: [blue] }]);
+    });
+
     it("should build every part where the file places it", () => {
         // Arrange
         const imported = occt.design.fromStep({ step: machine() });

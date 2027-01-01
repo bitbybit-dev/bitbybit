@@ -1,10 +1,10 @@
-import { hashOfBytes, hashOfText } from "@bitbybit-dev/base";
+import { hashOfText } from "@bitbybit-dev/base";
 import type { TopoDS_Shape } from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type * as Inputs from "../../api/inputs";
 import type * as Models from "../../api/models";
 import type { RebindEntry } from "./hints";
 import type { FaceNames } from "./names";
-import type { SheetState, UvPatches } from "./state";
+import type { SheetState, SketchPointState, UvPatches } from "./state";
 import { release } from "../base/release";
 import { KEPT_ANSWERS } from "./constants";
 import { recentlyUsed } from "./recent";
@@ -12,10 +12,10 @@ import { recentlyUsed } from "./recent";
 /** Answers a question about one body, as numbers, from what was answered before when the same was asked of the same body, and always as a list of the caller's own. */
 export type BodyAnswers = (question: readonly unknown[], answer: () => readonly number[]) => number[];
 
-/** What one feature made: a body with its face names, for a sheet body its record, for a freeform face the net it moved and for a feature that makes a cage the cage it read and, when the cage has texture coordinates, their patch for each of its quads; a sketch with the command each edge was drawn by, the way it faces and the frame it was drawn in; or for a construction the cage alone. */
+/** What one feature made: a body with its face names, for a sheet body its record, for a freeform face the net it moved and for a feature that makes a cage the cage it read and, when the cage has texture coordinates, their patch for each of its quads; a sketch with the command each edge was drawn by, the way it faces, the frame it was drawn in and its own points; or for a construction the cage alone. */
 export type DesignOutcome = (
     | { kind: "body"; shape: TopoDS_Shape; names: FaceNames; sheet?: SheetState | undefined; net?: Models.OCCT.DesignBuiltNet | undefined; cage?: Models.OCCT.DesignBuiltCage | undefined; uvPatches?: UvPatches | undefined }
-    | { kind: "sketch"; shape: TopoDS_Shape; commands: (string | undefined)[]; normal: [number, number, number]; frame: Inputs.Base.Frame }
+    | { kind: "sketch"; shape: TopoDS_Shape; commands: (string | undefined)[]; normal: [number, number, number]; frame: Inputs.Base.Frame; points: readonly SketchPointState[] }
     | { kind: "cage"; cage: Models.OCCT.DesignBuiltCage }
 ) & { rebinds?: readonly RebindEntry[]; notes?: readonly string[] };
 
@@ -117,11 +117,6 @@ export function stableJson(value: unknown): string {
 }
 
 const KEY_RADIX = 36;
-
-/** A 53-bit cyrb53 hash of `bytes`, in base 36, as `hashText` hashes text. */
-export function hashBytes(bytes: Uint8Array): string {
-    return hashOfBytes(bytes).toString(KEY_RADIX);
-}
 
 /** A 53-bit cyrb53 hash of `text`, in base 36. */
 export function hashText(text: string): string {

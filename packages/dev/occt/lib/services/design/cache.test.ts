@@ -3,7 +3,7 @@ import type { BitbybitOcctModule, TopoDS_Shape } from "../../../bitbybit-dev-occ
 import createBitbybitOcct from "../../../bitbybit-dev-occt/bitbybit-dev-occt";
 import type { DesignOutcome } from "./cache";
 import { KEPT_ANSWERS } from "./constants";
-import { DesignCache, hashBytes, hashText, stableJson } from "./cache";
+import { DesignCache, hashText, stableJson } from "./cache";
 import { release } from "../base/release";
 
 describe("design cache", () => {
@@ -153,13 +153,11 @@ describe("design cache", () => {
         expect(stableJson(undefined)).toBe("null");
     });
 
-    it("should hash text to its cyrb53 number in base 36, and bytes as the text they spell", () => {
+    it("should hash text to its cyrb53 number in base 36", () => {
         // Act
         const hashes = [hashText("plate"), hashText("plate"), hashText("plates"), hashText("")];
-        const fromBytes = hashBytes(new TextEncoder().encode("plate"));
 
         // Assert
         expect(hashes).toEqual(["20hqibyscq0", "20hqibyscq0", "29kns1zival", "wvjl67o803"]);
-        expect(fromBytes).toBe("20hqibyscq0");
     });
 });

@@ -53,6 +53,12 @@
             "@bitbybit-dev/ifc/*": [
                 "../ifc/dist/*"
             ],
+            "@bitbybit-dev/simulation": [
+                "../simulation/dist"
+            ],
+            "@bitbybit-dev/simulation/*": [
+                "../simulation/dist/*"
+            ],
             "@bitbybit-dev/occt": [
                 "../occt/dist"
             ],

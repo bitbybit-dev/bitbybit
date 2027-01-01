@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { occtDtoRegistry } from "../../api/dto-registry";
-import { placementOrder } from "./assembly";
+import { placementOrder } from "./joint-placement";
 import { assemblyIssues } from "./assembly-check";
 import { versionOf } from "./identity";
 import { libraryOf } from "./library";
@@ -133,7 +133,7 @@ describe("design assembly check", () => {
             onPlate("j9", "m9", { to: { frame: [0, 0, 0] } }),
             onPlate("j10", "m10", { to: "plate" }),
             onPlate("j11", "m11", { spin: 1 }),
-            onPlate("j12", "m12", { type: "ball" }),
+            onPlate("j12", "m12", { type: "hinge" }),
             onPlate("j13", "ghost"),
             onPlate("j14", "m14"),
             onPlate("j15", "m14"),
@@ -174,7 +174,7 @@ describe("design assembly check", () => {
         expect(issues[1]!.message).toBe("\"top\" is not a connector of the assembly \"sub\" places: its connectors are deck");
         expect(issues[2]!.message).toBe("\"side\" is not a connector of the part \"m2\" places: its connectors are top");
         expect(issues[5]!.message).toBe("\"top\" is not a connector of \"sub\": its connectors are deck");
-        expect(issues[14]!.message).toBe("\"m14\" is moved by the joint \"j14\" already: a component is moved by one joint at most");
+        expect(issues[14]!.message).toBe("\"m14\" is moved by the joint \"j14\" already: a component is moved by one joint at most, and one more that holds it closes a loop: mark it with closesLoop");
         expect(issues[15]!.message).toBe("a fastened joint moves nothing, so it has no limits");
         expect(issues[16]!.message).toBe("a revolute joint lets only its angle move");
         expect(issues[17]!.message).toBe("limits are [least, most]");
@@ -217,7 +217,7 @@ describe("design assembly check", () => {
         expect(nested).toEqual([{ path: "/documents/1/connectors/0/connector", message: "\"edge\" is not a connector of \"plate\": its connectors are top" }]);
     });
 
-    it("should refuse components that are not objects, have no usable id, and joints that close a loop", () => {
+    it("should refuse components that are not objects, have no usable id, and joints that hang on each other in a ring", () => {
         // Act
         const shapes = issuesOf(["plate", { id: "1x", source: { document: PLATE, part: "plate" } }, { id: "c", source: { document: PLATE, part: "plate" }, name: 3, suppressed: "nope", properties: { code: "{nope}" } }]);
         const both = [{ id: "a", source: { document: PLATE, part: "plate" } }, { id: "b", source: { document: PLATE, part: "plate" } }];
@@ -232,7 +232,7 @@ describe("design assembly check", () => {
 
         // Assert
         expect(shapes.map(issue => issue.path)).toEqual(["/components/0", "/components/0", "/components/2/name"]);
-        expect(loop).toEqual([{ path: "/joints/0/to", message: "\"a\" is moved, through its joints, by itself: a closed loop of joints needs a constraint solver, which is not built yet" }]);
+        expect(loop).toEqual([{ path: "/joints/0/to", message: "\"a\" is moved, through its joints, by itself: join it to something that stands, and mark the joint that closes the loop with closesLoop" }]);
         expect(toItself).toEqual([{ path: "/joints/1/to/component", message: "\"y\" is not another component of this assembly" }]);
     });
     it("should report the problems of the documents it places under their position, and an assembly that contains itself", () => {

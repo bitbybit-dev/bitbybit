@@ -2,6 +2,7 @@
     "extends": "../../../tsconfig.base.cad.json",
     "compileOnSave": false,
     "exclude": [
+        "lib/api/inputs/draw/**/*",
         "coverage",
         "dist",
         "lib/workers/occ/services/advanced/**/*",
@@ -64,6 +65,12 @@
             "@bitbybit-dev/ifc/*": [
                 "../ifc/dist/*"
             ],
+            "@bitbybit-dev/simulation": [
+                "../simulation/dist"
+            ],
+            "@bitbybit-dev/simulation/*": [
+                "../simulation/dist/*"
+            ],
             "@bitbybit-dev/occt": [
                 "../occt/dist"
             ],
@@ -96,6 +103,9 @@
         },
         {
             "path": "../occt-worker/tsconfig.bitbybit.json"
+        },
+        {
+            "path": "../simulation/tsconfig.bitbybit.json"
         }
     ]
 }
