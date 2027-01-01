@@ -27,7 +27,8 @@ identifiers, property names, literals and code; single quotes for a word used as
 spelling, matching the identifiers. A regular hyphen, never an em dash. ASCII in prose: `->` for an
 arrow, "times" or "x" for multiplication. Say "less than" rather than `<` outside backticks.
 
-Lengths are "in model units": the kernels attach no physical unit. Angles say "in degrees" or "in
+Lengths are "in model units": the kernels attach no physical unit. Where the DTO itself has a `unit`,
+its lengths are "in `unit`" instead. Angles say "in degrees" or "in
 radians" on every angle, read from the service (`degToRad` there means the public value is degrees).
 
 ## A method
@@ -107,6 +108,23 @@ export class FilletDto<T> {
   meshing precision of 0 - `@exclusiveMinimum true` (or `@exclusiveMaximum true`) beside the bound
   makes it strict. A bound belongs to the DTO, so it has to hold for every method that takes it:
   a parameter that is a fraction on an edge but a raw value on a 2D curve has no bound.
+- A class with a unit of length says of every number beside it whether it is a length in that unit, and
+  the inputs, the services and whoever shows the numbers all go by what it says:
+  - `@lengthIn unit` is a length, or a speed in lengths a second, in the unit that property names. The
+    number given is the number used. Its default is written in the unit's own default, and `resolveDto`
+    converts it when a caller chooses another unit and leaves the length out. Write "in `unit`" in the
+    text as well, and give it no bound but 0 and Infinity, which are the same in every unit.
+  - `@lengthIn` alone is a number, a point or a frame in model units: the service reads it as it stands,
+    and a user interface moves it along when the unit beside it, or the unit of what it is given to, is
+    changed. A class that says so of one property says so of every point and frame it has.
+  - `@usual 200` is the size used when it is left out, where something else decides the unit, as a
+    building model does; `@usual millimetre` on the unit says what that number is in. The service fills
+    it in, so there is no initializer.
+  - Anything else, such as a count, an angle or a mass, is named in `scripts/dto-lengths.allow.json` with
+    the reason. `check:api-docs` fails on a number that is in neither place.
+
+  An object made with `new Dto()` holds its defaults as numbers, so they count as given: choose the unit
+  in the literal passed to the method, or set the lengths with it.
 - The same DTO may serve several methods with different semantics; say so per method, as the
   fillet docs do, rather than choosing one.
 - Every property is one of three kinds, and the spelling and the tags say which:
@@ -203,4 +221,5 @@ reused in the same words wherever the term appears.
 - **transformation matrix** - sixteen numbers in column-major order that hold a move, a rotation and
   a scale in one value; a list of them transforms once per matrix, in order.
 - **model units** - the number system geometry lives in. The library attaches no physical unit; a
-  file format decides what one unit means on export.
+  file format decides what one unit means on export. The exceptions name theirs: a mechanism of
+  `simulation` can say its `unit`.

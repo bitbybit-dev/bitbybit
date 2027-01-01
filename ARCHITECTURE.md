@@ -7,7 +7,7 @@ accepted limitations live in the per-package `CLAUDE.md` files, listed at the bo
 
 ## What this repository is
 
-Sixteen packages in one pnpm workspace, published to npm as `@bitbybit-dev/*` at a single lockstep
+Seventeen packages in one pnpm workspace, published to npm as `@bitbybit-dev/*` at a single lockstep
 version. Together they are a CAD programming layer for the browser and for Node: geometry kernels
 compiled to WebAssembly, wrapped in a typed API, moved off the main thread, and drawn by whichever 3D
 engine the consumer already uses.
@@ -47,7 +47,12 @@ flowchart TD
         pc["playcanvas"]
     end
 
+    simulation["<b>simulation</b><br/>mechanisms, TypeScript"]
+
     base --> K
+    base --> simulation
+    simulation --> occt
+    simulation --> core
     occt --> occtw
     jscad --> jscadw
     manifold --> manifoldw
@@ -67,13 +72,20 @@ their geometry as recipes (`Base.Recipe`) instead of building it. `manifold.reci
 recipe, so drawing a model goes from the IFC worker to the Manifold worker through the main thread,
 the one place that holds both. `core` includes `ifc-worker` as `bitbybit.ifc`.
 
+**simulation** holds what moves: mechanisms described as plain JSON, posed and solved. It has no kernel
+and no worker, because following a pointer needs an answer inside the frame it is asked in. `core`
+includes it as `bitbybit.simulation`, the one name everything about motion goes under. `occt` uses it for
+one thing: a design document's assembly closes its loops with the same solver, and a build hands the
+assembly back as a mechanism, so the numbers a build stops at are the ones a pull between builds finds.
+
 | Layer | Holds | Depends on |
 |---|---|---|
 | `base` | the shared vocabulary every other package speaks: points, vectors, transforms, colour, lists, math | nothing |
-| kernel wrappers | one package per geometry engine, each turning that kernel's own idiom into the shared vocabulary, and `ifc` | `base` |
+| kernel wrappers | one package per geometry engine, each turning that kernel's own idiom into the shared vocabulary, and `ifc` | `base`; `occt` also `simulation` |
+| `simulation` | mechanisms: links and joints posed and solved, as plain JSON | `base` |
 | worker layers | the same API again, dispatched across `postMessage`, with the kernel and its cache living in the worker | its own kernel |
-| `core` | the engine-agnostic API surface, the `Context`, and the drawing logic that is not engine-specific | `base`, all three kernels, all three workers, `ifc` and `ifc-worker` |
-| renderer packages | the engine facade and the draw layer that goes through it - and nothing else | `core`, `base`, the three workers, `ifc-worker` |
+| `core` | the engine-agnostic API surface, the `Context`, and the drawing logic that is not engine-specific | `base`, all three kernels, all three workers, `ifc`, `ifc-worker` and `simulation` |
+| renderer packages | the engine facade and the draw layer that goes through it - and nothing else | `core`, `base`, the three workers, `ifc-worker`, `simulation` |
 
 **The renderers are thin on purpose.** Everything that is not engine-specific is built once by
 `createSharedServices` in `core`, so the three packages expose the same API rather than three that
@@ -138,7 +150,7 @@ reads it: it holds the corpus to `scripts/api-docs-baseline.json` against `API_D
 
 Three things leave this repository and cannot be taken back:
 
-1. **The npm packages** - immutable once published, at a version shared by all sixteen.
+1. **The npm packages** - immutable once published, at a version shared by all seventeen.
 2. **The declarations** - the type surface, and the JSDoc metadata on it, that downstream tools
    generate from.
 3. **The dotted API paths** - which downstream tools store as stable identifiers, in data this

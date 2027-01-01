@@ -10,6 +10,8 @@ All source code in the following directories is licensed under the [MIT License]
 - `languages/` — Language/localization files
 - `examples/` — Example application source code
 
+Some packages carry data from others under its own terms, such as fonts, a building schema and the numbers of robots. The `NOTICE` file of such a package names it and its licence.
+
 ## Bitbybit OCCT Kernel (MIT, closed source)
 
 The Bitbybit OCCT Kernel (`bitbybit-dev-occt*.wasm`, built on OCCT) that the `@bitbybit-dev/occt` package ships is MIT-licensed like the package ([LICENSE](./packages/dev/occt/LICENSE)), but it is not built from this repository: the source of its C++ kernel layer is not published. OCCT and the other open-source components compiled into it keep their own licenses; [NOTICE](./packages/dev/occt/NOTICE) lists them.
@@ -24,7 +26,7 @@ The documentation site, [learn.bitbybit.dev](https://learn.bitbybit.dev), is no 
 
 The following assets are **NOT** covered by the MIT license or any open-source/permissive license:
 
-- **Bitbybit logos and branding** — The Bitbybit name, logos, and brand assets (including `scripts/assets/` and, in this repository's history, `docs/static/img/`) are trademarks of Bit by bit developers. All rights reserved.
+- **Bitbybit logos and branding** — The Bitbybit name, logos, and brand assets (including `scripts/assets/`, the `logo.png` and `favicon.ico` files of the examples and of the `create-app` templates and, in this repository's history, `docs/static/img/`) are trademarks of Bit by bit developers. All rights reserved.
 - **Client/partner logos and trademarks** — Logos and trademarks of third-party companies appearing in blog posts, documentation, or static assets remain the property of their respective owners and are used with permission for informational purposes only.
 - **Blog post images** — Photographs, illustrations, and media of blog posts, including those in this repository's history under `docs/blog/`, that are not code snippets may be subject to separate copyright.
 

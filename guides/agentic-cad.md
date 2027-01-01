@@ -30,7 +30,7 @@ Every member of the API carries a tier, and the MCP server reports it:
 |---|---|
 | `oss` | in the npm packages, runs anywhere |
 | `platform-pro` | available only when scripting inside bitbybit.dev; not on npm |
-| `cloud-pro` | runs only on CAD Cloud, with an API key |
+| `cloud-pro` | runs only on CAD Cloud: from your own software with an API key, or in a script inside bitbybit.dev on a Silver or Gold plan |
 
 ## How an agent should integrate Bitbybit
 
@@ -65,7 +65,7 @@ A Node server can run the packages in-process; `@bitbybit-dev/occt` loads the sa
 
 ### Inside the Bitbybit editors
 
-Scripts written in the editors at bitbybit.dev have the whole API in the browser, including the `platform-pro` members on a Silver or Gold plan, and the docs server describes those members like any other. An editor script does not reach CAD Cloud today: a cloud operation is called from your own backend through the REST API, or by an agent through the CAD Cloud MCP. Calling CAD Cloud from inside the editors on the account's own plan is planned; until it ships, treat the editors as the browser case above.
+Scripts written in the editors at bitbybit.dev have the whole API in the browser, including the `platform-pro` members on a Silver or Gold plan, and the docs server describes those members like any other. They also reach the `cloud-pro` members, as `bitbybit.cloud`, with the CAD Cloud minutes of the person's own Silver or Gold plan. This works inside the editors only: those plans come without an API key, `bitbybit.cloud` is not in the npm packages, and a website, app or server of your own calls CAD Cloud through the REST API with the API key of a CAD Cloud plan. An agent can write such a script, but the person has to run it.
 
 ### What runs where
 

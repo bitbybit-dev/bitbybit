@@ -81,6 +81,11 @@ const input = z.object({
     topic: z.string().max(MAX_TOPIC_LENGTH).optional().describe("A section id or a short name such as integrate, browser, backend, server-side, pro, start, geometry, part-order, geometry-mistakes, coordinates, design, references, sheet-metal, assembly, ifc, ifc-order, ifc-mistakes; omit to list the sections"),
 });
 
+interface SectionMatch {
+    section: GuideSection;
+    overlap: number;
+}
+
 function findSection(guides: readonly GuideSection[], topic: string): GuideSection | undefined {
     const wanted = topic.trim().toLowerCase();
     const alias = Object.hasOwn(GUIDE_ALIASES, wanted) ? GUIDE_ALIASES[wanted] : undefined;
@@ -89,7 +94,7 @@ function findSection(guides: readonly GuideSection[], topic: string): GuideSecti
         return byId;
     }
     const words = new Set(tokenize(wanted));
-    let best: { section: GuideSection; overlap: number } | undefined;
+    let best: SectionMatch | undefined;
     for (const section of guides) {
         const overlap = tokenize(section.title).filter((word) => words.has(word)).length;
         if (overlap > 0 && (!best || overlap > best.overlap)) {

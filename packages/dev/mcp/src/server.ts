@@ -24,9 +24,14 @@ export interface RequestHandler<TContext> {
     fetch(request: Request, context: TContext): Promise<Response>;
 }
 
+interface NamedServer extends ServerBranding {
+    name: string;
+    version: string;
+}
+
 const REQUEST_CONTEXT = "dev.bitbybit/request-context";
 
-function implementationOf(options: ServerBranding & { name: string; version: string }): { name: string; version: string; title?: string; websiteUrl?: string; icons?: ServerBranding["icons"] } {
+function implementationOf(options: NamedServer): NamedServer {
     return {
         name: options.name,
         version: options.version,
@@ -38,8 +43,9 @@ function implementationOf(options: ServerBranding & { name: string; version: str
 
 type TextContent = { type: "text"; text: string };
 type LinkContent = { type: "resource_link"; uri: string; name: string; mimeType?: string; description?: string };
+type ToolAnswer = { content: (TextContent | LinkContent)[]; structuredContent?: Record<string, unknown>; isError?: boolean };
 
-function toCallToolResult(result: ToolResult): { content: (TextContent | LinkContent)[]; structuredContent?: Record<string, unknown>; isError?: boolean } {
+function toCallToolResult(result: ToolResult): ToolAnswer {
     const links: LinkContent[] = (result.links ?? []).map((link) => ({
         type: "resource_link",
         uri: link.uri,

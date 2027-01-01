@@ -38,6 +38,7 @@ packages/dev/
 ├── manifold-worker/← @bitbybit-dev/manifold-worker
 ├── ifc/            ← @bitbybit-dev/ifc
 ├── ifc-worker/     ← @bitbybit-dev/ifc-worker
+├── simulation/     ← @bitbybit-dev/simulation
 └── core/           ← @bitbybit-dev/core
 ```
 
@@ -104,6 +105,7 @@ MeshInstance: vi.fn(function (mesh, material, node = mockNode) {
 | `npm run test-jscad` | Test JSCAD package |
 | `npm run test-manifold` | Test Manifold package |
 | `npm run test-ifc` | Test IFC package |
+| `npm run test-simulation` | Test simulation package |
 | `npm run test-threejs` | Test ThreeJS package |
 | `npm run test-playcanvas` | Test PlayCanvas package |
 | `npm run test-babylonjs` | Test BabylonJS package |

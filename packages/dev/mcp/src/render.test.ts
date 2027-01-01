@@ -41,6 +41,20 @@ describe("renderMember", () => {
         expect(text).toContain("- playcanvas: `none`");
     });
 
+    it("names what takes the CAD Cloud inputs: a request to the operation's own route, or a pipeline step when it has none", () => {
+        // Arrange
+        const cloudParams = [{ name: "body", type: "object", optional: false, fields: [{ name: "stepFileId", type: "string", optional: false, doc: "The uploaded file" }] }];
+
+        // Act
+        const route = renderMember(member({ path: "cloud.unfold.solidToFlat", kind: "cloud-operation", tier: "cloud-pro", endpoint: "/api/v1/cad/pro/unfold/solid-to-flat", httpMethod: "POST", cloudParams, cloudReturns: "TaskCreated" }), "9.9.9", []);
+        const step = renderMember(member({ cloudParams }), "9.9.9", []);
+
+        // Assert
+        expect(route).toContain("The signature above is for a script in the TypeScript editor of bitbybit.dev; a request to /api/v1/cad/pro/unfold/solid-to-flat takes this body instead, and answers with `TaskCreated`.");
+        expect(route).toContain("- stepFileId: string - The uploaded file");
+        expect(step).toContain("The signature above is the browser one; a cad_execute or pipeline step takes these inputs instead.");
+    });
+
     it("renders a field's options, range, step and default on its line", () => {
         // Arrange
         const withFields = member({
@@ -250,6 +264,24 @@ describe("renderType", () => {
         expect(text).toContain("- storeys: StoreyInfoDto[]; default [] - The storeys, lowest first.");
         expect(text).toContain("- editable: boolean; default true - Whether the model can be changed: false for an `IFC2X3` file, which is read through `IFC4` to be shown and queried.");
         expect(text).toContain("## Types\n\nDescribe one by its name for its fields:\n- `Inputs.IFC.StoreyInfoDto`: A storey as `spatial.storeys` and `model.summary` list it: its GlobalId, name and elevation.\n");
+    });
+
+    it("renders a type that is a choice of shapes by its definition, and lists the types the definition names, not its comments", () => {
+        // Arrange
+        const index = fixtureIndex();
+        const definition = "{\n    ok: true;\n    /** Not a ModelSummaryDto. */\n    storeys: StoreyInfoDto[];\n} | { ok: false }";
+        const type = { name: "StoreysReport", summary: "", doc: "The storeys, or none.", fields: [], definition };
+        const reader = new IndexReader({ ...index, types: { ...index.types, "Inputs.IFC.StoreysReport": type } });
+        const named = { key: "Inputs.IFC.StoreysReport", type };
+
+        // Act
+        const text = renderType(named, "9.9.9", reader.typesUsedByType(named));
+
+        // Assert
+        expect(text).toContain(`The storeys, or none.\n\n\`\`\`typescript\ntype StoreysReport = ${definition};\n\`\`\`\n\n## Types`);
+        expect(text).toContain("- `Inputs.IFC.StoreyInfoDto`");
+        expect(text).not.toContain("`Inputs.IFC.ModelSummaryDto`");
+        expect(text).not.toContain("## Fields");
     });
 
     it("renders a type no field of which names another without a Types section", () => {

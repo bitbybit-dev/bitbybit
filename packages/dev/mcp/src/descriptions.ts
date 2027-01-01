@@ -7,10 +7,15 @@ export type ToolName = (typeof TOOL_NAMES)[number];
 export const TIER_MEANING: Readonly<Record<Tier, string>> = {
     oss: "in the @bitbybit-dev npm packages, MIT licensed, runs wherever WebAssembly or Node runs",
     "platform-pro": "only when scripting inside bitbybit.dev; not in any npm package",
-    "cloud-pro": "only on Bitbybit CAD Cloud through its REST API, with an API key",
+    "cloud-pro": "only on Bitbybit CAD Cloud: through its REST API with an API key, or in a script inside bitbybit.dev on a Silver or Gold plan",
 };
 
-export const DESCRIPTIONS: Readonly<Record<ToolName, { title: string; description: string }>> = {
+interface ToolTexts {
+    title: string;
+    description: string;
+}
+
+export const DESCRIPTIONS: Readonly<Record<ToolName, ToolTexts>> = {
     search_api: {
         title: "Search the Bitbybit API",
         description:
@@ -61,7 +66,7 @@ export const SERVER_INSTRUCTIONS =
     "This is the Bitbybit CAD MCP: it documents the Bitbybit 3D CAD API (OpenCascade, JSCAD and Manifold kernels, with Babylon.js, three.js and PlayCanvas renderers, and the IFC library for building models) for one exact version. " +
     "The version it documents is in this server's info and in every answer's metadata. Before relying on an answer, check which @bitbybit-dev version the project has installed (its package.json or lockfile); when it differs, pass that version as `version` to search_api, describe, list_namespace and get_examples, so the code you write uses only what that version has. " +
     "Always describe a member before using it: names, parameters and defaults come from the index, not from memory. " +
-    "Tiers matter: oss members are in the MIT npm packages and run anywhere; platform-pro members exist only inside bitbybit.dev; cloud-pro members run only on Bitbybit CAD Cloud with an API key. " +
+    "Tiers matter: oss members are in the MIT npm packages and run anywhere; platform-pro members exist only inside bitbybit.dev; cloud-pro members run only on Bitbybit CAD Cloud, from your own software with an API key or in a script inside bitbybit.dev on a Silver or Gold plan. " +
     "When asked where geometry should run, read get_guide(\"integrate\") first: the packages alone are the default, and CAD Cloud is the answer only for algorithms that exist only there or for compute the caller cannot provide. " +
     "Before writing geometry code with the occt, manifold or jscad kernels, read get_guide(\"geometry\"), then get_guide(\"part-order\") and get_guide(\"geometry-mistakes\"). " +
     "Before setting the library up in an app, or writing code that reads or writes files, read get_guide(\"coordinates\"): a new app sets the conventions level it describes, and describe says what that level changes in each operation. " +

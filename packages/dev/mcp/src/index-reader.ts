@@ -30,6 +30,7 @@ const NEAREST_LIMIT = 5;
 const MIN_EDIT_TOLERANCE = 2;
 const EDIT_TOLERANCE_DIVISOR = 3;
 const TYPE_NAME = /[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*/g;
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
 const INPUTS = "Inputs.";
 
 export function tokenize(text: string): string[] {
@@ -115,7 +116,8 @@ export class IndexReader {
     }
 
     typesUsedByType(named: NamedType): NamedType[] {
-        return this.typesIn(named.type.fields.map((field) => field.type), namespaceOf(named.key)).filter((used) => used.key !== named.key);
+        const { definition, fields } = named.type;
+        return this.typesIn([definition?.replace(BLOCK_COMMENT, ""), ...fields.map((field) => field.type)], namespaceOf(named.key)).filter((used) => used.key !== named.key);
     }
 
     all(): IndexMember[] {

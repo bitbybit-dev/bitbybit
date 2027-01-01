@@ -1,7 +1,10 @@
+const SECTION_LEVEL = 2;
+const SUBSECTION_LEVEL = 3;
+
 export interface GuideSection {
     id: string;
     title: string;
-    level: 2 | 3;
+    level: typeof SECTION_LEVEL | typeof SUBSECTION_LEVEL;
     body: string;
     page?: string;
 }
@@ -9,6 +12,11 @@ export interface GuideSection {
 export interface GuidePage {
     url: string;
     markdown: string;
+}
+
+interface OpenSection {
+    section: GuideSection;
+    lines: string[];
 }
 
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
@@ -24,7 +32,7 @@ export function slugify(title: string): string {
 export function splitGuides(markdown: string): GuideSection[] {
     const lines = markdown.replace(FRONTMATTER, "").split("\n");
     const sections: GuideSection[] = [];
-    const open: { section: GuideSection; lines: string[] }[] = [];
+    const open: OpenSection[] = [];
     const close = (minLevel: number): void => {
         while (open.length > 0) {
             const last = open[open.length - 1];
@@ -38,7 +46,7 @@ export function splitGuides(markdown: string): GuideSection[] {
     for (const line of lines) {
         const heading = HEADING.exec(line);
         if (heading) {
-            const level = heading[1] === "##" ? 2 : 3;
+            const level = heading[1] === "##" ? SECTION_LEVEL : SUBSECTION_LEVEL;
             const title = (heading[2] ?? "").trim();
             close(level);
             for (const entry of open) {
@@ -53,7 +61,7 @@ export function splitGuides(markdown: string): GuideSection[] {
             entry.lines.push(line);
         }
     }
-    close(2);
+    close(SECTION_LEVEL);
     return sections;
 }
 

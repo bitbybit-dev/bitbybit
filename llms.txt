@@ -41,6 +41,7 @@ Choose your game engine and start coding immediately.
 |---------|-------------|-----|
 | @bitbybit-dev/core | Combined CAD kernel features | https://www.npmjs.com/package/@bitbybit-dev/core |
 | @bitbybit-dev/base | Base algorithms (vector math, transforms) | https://www.npmjs.com/package/@bitbybit-dev/base |
+| @bitbybit-dev/simulation | Mechanisms posed and solved in real time: linkages, robot arms, humanoids (beta) | https://www.npmjs.com/package/@bitbybit-dev/simulation |
 
 ### CAD Kernel Packages (Main Thread)
 

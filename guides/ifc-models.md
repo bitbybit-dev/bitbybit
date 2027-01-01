@@ -50,7 +50,7 @@ The methods have the same paths and the same inputs everywhere. What differs is 
 - **A model is a value.** Every method that changes a model returns a new one and leaves the one it was given as it was. Assign the result each time: `model = ifc.walls.add({ model, ... })`. A call whose result is dropped changes nothing.
 - **Your own ids.** Give elements, storeys and types an `id` such as `"north-wall"` and refer to them by it in later calls; the model derives each GlobalId from it. `model.globalIdOf` turns an id into its GlobalId. Ids must be unique in a model.
 - **The same file every run.** A `seed` on `model.create` and a fixed `timeStamp` on `model.write` or `model.writeBytes` make the same calls write the same bytes, so a change shows as a diff.
-- **Units.** Lengths are millimetres unless `model.create` is given another `lengthUnit` (`centimetre`, `metre`). A length left out takes its default in the model's unit: a wall is 3000 mm high in a millimetre model and 3 m high in a metre one. Angles are in degrees.
+- **Units.** Lengths are millimetres unless `model.create` is given another `lengthUnit` (`centimetre`, `metre`). An element's sizes can be given in another unit by naming it, such as `{ height: 3, unit: Base.unitOfLengthEnum.metre }` (`Bit.Inputs.Base.unitOfLengthEnum.metre` in the editors); its points and outlines stay in the model's unit. A size left out keeps its usual value: a wall is 3000 mm high in a millimetre model and 3 m high in a metre one. Angles are in degrees.
 - **Axes.** IFC is Z up. Positions on a storey are its plan, `[x, y]`, and heights go up from the storey's floor; a storey's `elevation` sets where that floor is. Beams and members take `[x, y, z]` points in the same frame. Never swap Y and Z for a Y-up viewer in the model: drawing does that (`adjustZtoY`).
 - **Outlines** are lists of `[x, y]` corners without the first repeated at the end. Either winding works for slabs, spaces and holes.
 - **Layer order.** A layer set lists its layers from a wall's right face, looking from its start to its end, so walls drawn counterclockwise around a plan list them outside first; a slab's and a roof's from the top down.
@@ -175,7 +175,7 @@ The solids come back one per root of the recipe, and `recipe.roots[i].tag` carri
 
 - **Dropping the returned model.** `ifc.walls.add({ model, ... })` without `model =` changes nothing; the next call starts from the model before it.
 - **Mixing the two call forms.** In Node the package's methods are synchronous; `bitbybit.ifc` in the browser and in the editors is asynchronous and needs `await` on every call.
-- **Guessed units.** A wall `height: 3` in a millimetre model is 3 mm high. Give lengths in the model's unit, millimetres unless the model says otherwise.
+- **Guessed units.** A wall `height: 3` in a millimetre model is 3 mm high. Give lengths in the model's unit, millimetres unless the model says otherwise, or name the `unit` the element's sizes are in.
 - **Y as up.** Plans are `[x, y]` and up is Z. A point written as `[x, height, y]` puts the building on its side.
 - **Unjoined walls.** Every corner and T junction needs `walls.connect`. Without it the walls overlap or leave a gap there, and other BIM tools show them as walls that do not meet.
 - **An opening for a door or window.** `doors.add` and `windows.add` cut their own; an extra `openings.add` in the same place is a second hole.

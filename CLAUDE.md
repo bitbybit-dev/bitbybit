@@ -8,7 +8,7 @@ and tests from a bare clone with nothing above it. Start with `README.md`, and `
 
 | Directory | What it is |
 |---|---|
-| `packages/dev/*` | the 16 published npm packages - see `packages/dev/CLAUDE.md` |
+| `packages/dev/*` | the 17 published npm packages - see `packages/dev/CLAUDE.md` |
 | `guides/` | the four guides for coding agents (geometry, design documents, IFC, agentic CAD) that the `mcp` package serves and the package tests run; learn.bitbybit.dev shows them too |
 | `examples/` | runnable examples per framework (angular, nextjs, nuxt, node, vite, react); `examples/scripts/examples.mjs` installs, builds and audits each one weekly from the registry, in examples.yml, and `examples/scripts/local.mjs` runs them against this repository's own packages instead |
 | `languages/` | the API help text per locale, keyed by each member's dotted path, and `doc-paths.json`, the map from documentation page names to those keys (`API_DOCS_GUIDE.md`) |
@@ -18,8 +18,8 @@ and tests from a bare clone with nothing above it. Start with `README.md`, and `
 The packages form a dependency DAG, and the order has one source: each package's `package.json`
 dependencies. `scripts/gen-ts-references.mjs` turns them into TypeScript project references -
 every `tsconfig.bitbybit.json` is a composite project that references the siblings its manifest
-declares, and `tsconfig.build.json` at the root references all thirteen - so `tsc -b` orders the
-compiles itself and rebuilds only what changed. `npm run build-packages` is `pnpm -r run build-p`: pnpm orders the thirteen stagings by the same
+declares, and `tsconfig.build.json` at the root references all fourteen - so `tsc -b` orders the
+compiles itself and rebuilds only what changed. `npm run build-packages` is `pnpm -r run build-p`: pnpm orders the fourteen stagings by the same
 manifests, each `build-p` compiles with `tsc -b` and stages dist/ for publishing.
 `npm run rebuild-all-packages` empties every dist first; `tsc -b tsconfig.build.json --verbose`
 prints the order it derives and what it considered up to date.
@@ -37,7 +37,7 @@ directory out of the project - a stale one reads the built `dist` back in as sou
 
 ## The workspace
 
-The sixteen packages under `packages/dev/` are one pnpm workspace (`pnpm-workspace.yaml`): one
+The seventeen packages under `packages/dev/` are one pnpm workspace (`pnpm-workspace.yaml`): one
 `pnpm install` at the root - `npm run ci-packages` is exactly that, frozen to the lockfile - installs
 all of them, and a sibling dependency whose exact pin matches the sibling's version becomes a symlink
 instead of a registry copy (`linkWorkspacePackages`). One `pnpm-lock.yaml` replaces the per-package
@@ -98,7 +98,7 @@ from the build configs: the runner compiles it itself, so dist ships no mocks.
 ```bash
 npm run lint                     # includes the AAA-only comment rule over every *.test.ts
 npm run typecheck:tests          # nothing else typechecks a test file
-npm test                         # the check:* gates and all thirteen suites, with coverage
+npm test                         # the check:* gates and all fourteen suites, with coverage
 npm run check:coverage-baseline  # reads what the npm test above it just measured
 ```
 
@@ -120,7 +120,8 @@ version carries a provenance attestation naming this repository - which is why e
 `directory` (`scripts/dist-manifest.mjs` refuses anything else). `scripts/publish-packages.mjs`
 (`npm run publish:packages`) derives the tiers from the manifests, skips versions the registry has (a
 failed run is re-run, never repaired by hand) and waits for a tier to resolve before its dependents
-publish. The default dispatch publishes under `next` as a rehearsal; a second with `latest` releases.
+publish. `dry_run` is the rehearsal and publishes nothing; a release version goes straight to `latest`, a
+prerelease to its own channel (`rc` by default).
 
 The builds of the Bitbybit OCCT Kernel that the `occt` package ships are not tracked: `packages/dev/occt/kernels.json`
 names the three content-hashed wasm files with their SHA-256 and the url each is published at, and
@@ -133,7 +134,7 @@ carry a report - all but `occt-worker`, whose `BitbybitOcctModule` comes from em
 cannot follow, and which `check:worker-api` and `check:worker-parity` pin harder instead - against its
 built `dist/index.d.ts`, and fails when the public surface differs from the report in that package's
 `etc/`: the dotted API is persisted in users' scripts, so a change lands only with a deliberate
-`npm run api:update` and the report diff in the same commit. `check:tarballs` packs all sixteen,
+`npm run api:update` and the report diff in the same commit. `check:tarballs` packs all seventeen,
 installs the library ones into an empty project and probes each as a consumer would, then reads what
 every tarball carries: a credential, an absolute build path, a source map naming excluded sources.
 
@@ -154,12 +155,12 @@ deliberately declares a type other than the mechanical mapping, `scripts/worker-
 holds the type and the reason; kernel methods the worker does not expose are the `kernelOnly` entries
 of `scripts/worker-parity.allow.json`, one list for the generator and the parity check.
 
-The six inputs namespaces - `occ-inputs.ts` (some 300 DTOs), `jscad-inputs.ts`,
-`manifold-inputs.ts`, `ifc-inputs.ts`, `verb-inputs.ts` and base's `engineering-inputs.ts` - are assembled the same way. Each has to stay one compilation
+The eight inputs namespaces - `occ-inputs.ts` (some 300 DTOs), `jscad-inputs.ts`,
+`manifold-inputs.ts`, `ifc-inputs.ts`, `verb-inputs.ts`, `simulation-inputs.ts`, the Babylon.js `draw-inputs.ts` and base's `engineering-inputs.ts` - are assembled the same way. Each has to stay one compilation
 unit, because TypeScript does not merge a namespace across modules and tools that read the published
 declarations read each as a whole, so `scripts/gen-inputs.mjs` writes it from the
 fragments beside it, each a slice of the namespace body written as an ordinary module.
-`scripts/inputs.config.mjs` names the six and their fragment order - the order of the emitted
+`scripts/inputs.config.mjs` names the eight and their fragment order - the order of the emitted
 declarations - and fails on a fragment nothing names. Edit a fragment and run `npm run gen:inputs`;
 `check:inputs` fails on a stale assembled file, which being generated is not linted.
 

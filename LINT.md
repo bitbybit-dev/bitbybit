@@ -74,8 +74,9 @@ its defaults, so one `--fix` run pointed at `packages/dev` would delete the publ
   600 lines of code (`max-lines`, blank lines and comments not counted), and a number other than -1,
   0, 1, 2 or 1024 has a name (`no-magic-numbers`; enum members, literal types, readonly and DTO field
   initial values and default parameters are names already). A file named `constants.ts` or
-  `*.constants.ts` holds named numbers and is exempt, and so is the design package's `digest.ts`, a
-  transcription of SHA-256 whose numbers are the standard's own. These hold the packages' code, not
+  `*.constants.ts` holds named numbers and is exempt. So are two files whose numbers are somebody
+  else's: the design package's `digest.ts`, a transcription of SHA-256, and base's `simplex.ts`, the
+  strokes of the Hershey font. These hold the packages' code, not
   tests, and the findings that predate them are in the suppressions file. The suites that check a
   package's output with an outside tool or time it (`packages/dev/*/validation`,
   `packages/dev/*/bench`) keep the return types and the named object types but not the file length or

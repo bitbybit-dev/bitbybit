@@ -74,7 +74,12 @@ export function renderType(named: NamedType, version: string, used: readonly Nam
     if (named.type.doc) {
         lines.push(named.type.doc, "");
     }
-    lines.push("## Fields", "", ...named.type.fields.map(renderField), "", ...renderTypes(used));
+    if (named.type.definition) {
+        lines.push("```typescript", `type ${named.type.name} = ${named.type.definition};`, "```", "");
+    } else {
+        lines.push("## Fields", "", ...named.type.fields.map(renderField), "");
+    }
+    lines.push(...renderTypes(used));
     return lines.join("\n").trimEnd() + "\n";
 }
 
@@ -122,7 +127,10 @@ export function renderMember(member: IndexMember, version: string, examples: Ind
         lines.push("");
     }
     if (member.cloudParams) {
-        lines.push("## Parameters on CAD Cloud", "", "The signature above is the browser one; a cad_execute or pipeline step takes these inputs instead.", "");
+        const how = member.endpoint
+            ? `The signature above is for a script in the TypeScript editor of bitbybit.dev; a request to ${member.endpoint} takes this body instead${member.cloudReturns ? `, and answers with \`${member.cloudReturns}\`` : ""}.`
+            : "The signature above is the browser one; a cad_execute or pipeline step takes these inputs instead.";
+        lines.push("## Parameters on CAD Cloud", "", how, "");
         if (member.cloudSummary) {
             lines.push(member.cloudSummary, "");
         }

@@ -1,4 +1,4 @@
-export type { ApiIndex, Engine, IndexEnum, IndexExample, IndexField, IndexMember, IndexParam, MemberKind, Tier } from "./index-types.js";
+export type { ApiIndex, Engine, IndexEnum, IndexEnumValue, IndexExample, IndexField, IndexMember, IndexOption, IndexParam, MemberKind, Tier } from "./index-types.js";
 export { INTERNAL_ERROR_CODE, INTERNAL_ERROR_TEXT, Registry, TOOL_CEILING, guarded, inputJsonSchema, toHttp } from "./registry.js";
 export type { ErrorReporter } from "./registry.js";
 export { isApiIndex } from "./index-shape.js";

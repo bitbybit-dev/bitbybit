@@ -1,10 +1,10 @@
 # CLAUDE.md - the published `@bitbybit-dev/*` packages
 
-Sixteen packages, all published to npm: `base`, `occt`, `occt-worker`, `jscad`, `jscad-worker`,
-`manifold`, `manifold-worker`, `ifc`, `ifc-worker`, `core`, `babylonjs`, `threejs`, `playcanvas`,
-`cad-cloud-sdk`, `create-app`, `mcp`. They form a DAG: `base` is the root and depends on nothing;
-`ifc` sits on `base` alone and `ifc-worker` on `ifc` and `base`; `core` sits on `base`, the three
-kernels, `ifc` and all four workers; `babylonjs`, `threejs` and `playcanvas` each sit on `core` and
+Seventeen packages, all published to npm: `base`, `occt`, `occt-worker`, `jscad`, `jscad-worker`,
+`manifold`, `manifold-worker`, `ifc`, `ifc-worker`, `simulation`, `core`, `babylonjs`, `threejs`,
+`playcanvas`, `cad-cloud-sdk`, `create-app`, `mcp`. They form a DAG: `base` is the root and depends on nothing;
+`ifc` and `simulation` each sit on `base` alone, `occt` on `base` and `simulation`, and `ifc-worker` on `ifc` and `base`; `core` sits on
+`base`, the three kernels, `ifc`, `simulation` and all four workers; `babylonjs`, `threejs` and `playcanvas` each sit on `core` and
 carry their engine as a peer or hard dependency. The build order is derived from these manifests - see
 "Building the packages" in the root CLAUDE.md; `npm run build-packages` at the repo root runs it.
 Most packages also carry a `CLAUDE.md` for what is true of that package alone; this file, all of them.
@@ -46,9 +46,9 @@ npm run lint
   common properties through an `abstract` `<Singular>SharedDto` (API_DOCS_GUIDE.md). Only `new Dto()`
   runs an initializer, so a public method whose DTO has defaults starts with
   `const resolved = resolveDto(Inputs.X.Dto, inputs) as Resolved.X.Dto;` and reads only `resolved`
-  (`check:resolved-entry` holds it); an internal method takes `Resolved.X.Dto`, so its callers hand
-  it a complete object (the `Resolved` mirror has every default present). Index reads inside a bounds-checked
-  loop, after a length check, or of a regex group the pattern guarantees carry a non-null assertion.
+  (`check:resolved-entry` holds it). Numbers beside a `unit` say `@lengthIn`, and `resolveDto` converts a default
+  left out (API_DOCS_GUIDE.md). An internal method takes `Resolved.X.Dto`, a complete object with every default present.
+  Index reads after a bounds or length check, or of a guaranteed regex group, carry a non-null assertion.
 - **Each kernel's `lib/api/dto-registry.ts` is generated; do not edit it.** Every public operation,
   its DTO and what each property accepts; run `npm run gen:dto-meta` after changing a kernel method
   or a DTO's types (`check:dto-meta` in `npm test` fails on a stale one). Rules across properties are
@@ -64,9 +64,9 @@ npm run lint
   re-hydration, reserved commands) go into `lib/api-hand/<same path>.ts` with a marker line each; a
   `// replaces <path>` member without a JSDoc receives the kernel's. Every public kernel API method
   needs an explicit return type - the generator refuses an inferred one.
-- **The six assembled inputs namespaces are generated; do not edit them.** `occt/.../occ-inputs.ts`,
+- **The eight assembled inputs namespaces are generated; do not edit them.** `occt/.../occ-inputs.ts`,
   `jscad/.../jscad-inputs.ts`, `manifold/.../manifold-inputs.ts`, `ifc/.../ifc-inputs.ts`,
-  `core/.../verb-inputs.ts` and `base/.../engineering-inputs.ts` are each written from the fragments in
+  `core/.../verb-inputs.ts`, `simulation/.../simulation-inputs.ts`, `babylonjs/.../draw-inputs.ts` and `base/.../engineering-inputs.ts` are each written from the fragments in
   the sibling directory beside them. Add or change a DTO in the fragment whose name fits (they are
   slices of the namespace in a fixed order, so a new DTO lands where its fragment sits), import a
   sibling fragment's DTO when a property refers to it, and run `npm run gen:inputs` at the repository

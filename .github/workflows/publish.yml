@@ -1,4 +1,4 @@
-# Publishes the thirteen @bitbybit-dev/* packages to npm, by hand-dispatch only, through npm
+# Publishes the @bitbybit-dev/* packages to npm, by hand-dispatch only, through npm
 # trusted publishing: the job's OIDC token is exchanged for a short-lived publish token per package,
 # so no npm token exists anywhere and every published version carries a provenance attestation
 # tying it to this repository and this workflow. The attestation is why this runs here, in the

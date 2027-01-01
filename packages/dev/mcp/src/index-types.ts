@@ -5,6 +5,11 @@ export type MemberKind = "method" | "property" | "namespace" | "cloud-operation"
 
 export type Engine = "babylonjs" | "threejs" | "playcanvas";
 
+export interface IndexOption {
+    value: string;
+    label: string;
+}
+
 export interface IndexField {
     name: string;
     type: string;
@@ -14,7 +19,7 @@ export interface IndexField {
     min?: number;
     max?: number;
     step?: number;
-    options?: readonly { value: string; label: string }[];
+    options?: readonly IndexOption[];
 }
 
 export interface IndexParam {
@@ -60,14 +65,20 @@ export interface IndexMember {
     engineSignatures?: Partial<Record<Engine, string | null>>;
     cloudSummary?: string;
     cloudParams?: IndexParam[];
+    cloudReturns?: string | null;
     conventions?: IndexConventionChange[];
     engineDocs?: Partial<Record<Engine, IndexEngineDoc>>;
+}
+
+export interface IndexEnumValue {
+    key: string;
+    value: string;
 }
 
 export interface IndexEnum {
     name: string;
     summary: string;
-    values: { key: string; value: string }[];
+    values: IndexEnumValue[];
 }
 
 export interface IndexType {
@@ -75,6 +86,7 @@ export interface IndexType {
     summary: string;
     doc: string;
     fields: IndexField[];
+    definition?: string;
 }
 
 export interface IndexExample {

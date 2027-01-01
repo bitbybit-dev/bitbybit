@@ -32,7 +32,12 @@ function ownVersion(): string {
     throw new Error("The package manifest carries no version");
 }
 
-async function loadServed(detected: DetectedVersion, own: string, cacheDir: string | null): Promise<{ index: ApiIndex; served: DetectedVersion }> {
+interface ServedIndex {
+    index: ApiIndex;
+    served: DetectedVersion;
+}
+
+async function loadServed(detected: DetectedVersion, own: string, cacheDir: string | null): Promise<ServedIndex> {
     try {
         return { index: await loadIndex({ version: detected.version, cacheDir }), served: detected };
     } catch (error) {
