@@ -5,7 +5,7 @@ runs in the caller's thread. `occt` closes the loops of design assemblies with i
 what lives where, and what the parts promise each other, is in `ARCHITECTURE.md` beside this file.
 
 **One top-level name.** Everything about motion goes under `bitbybit.simulation` as a member with a
-service of its own (`mechanisms`, `motion`, `robots`, `tools`, `cells`, `collisions`), never as a second name on the `bitbybit` object. The
+service of its own (`mechanisms`, `motion`, `robots`, `tools`, `cells`, `collisions`, `physics`), never as a second name on the `bitbybit` object. The
 members share one description, the mechanism, so the arm that is posed is the arm that is pulled and played.
 The others go through the `mechanisms` service, never round it; `cells` alone also stands links by the functions of
 `lib/kinematics`, since it places many objects at every moment.
@@ -22,10 +22,10 @@ check a mechanism's parts again further in: `compile.ts` may count on what `chec
 
 **A value is the caller's own all the way through:** degrees, model units, counted from the joint's zero.
 What it is where the joint is modelled travels with the joint (`JointValue.modelled`), and only
-`placeStep` in `lib/kinematics/tree.ts` takes it off. Radians appear in one place: the turns a rule measures,
-where a turn is compared with a length by the mechanism's `size`.
+`placeStep` in `lib/kinematics/tree.ts` takes it off. Radians appear in two places: the turns a rule measures,
+where a turn is compared with a length by the mechanism's `size`, and what `lib/physics` hands to its engine.
 
-**No state but in what `motion.live` and `cells.live` return,** a `LiveValue` of base. Every other call reads the mechanism again,
+**No state but in what `motion.live`, `cells.live` and `physics.live` return,** a `LiveValue` of base. Every other call reads the mechanism again,
 which costs a few hundredths of a millisecond for an arm; do not add a cache keyed by the object, since a
 caller may change its own JSON between calls. A live mechanism draws nothing and starts no timer: it is told
 the time by its clock, and `dispose` lets go of it.
@@ -44,6 +44,10 @@ only an input that makes no sense throws, as an `InputError` naming the property
 **A collision report is about the poses it was given, and nothing else.** `lib/collisions/` compares the shapes people see,
 at one moment, with one warning distance for everything. It names what touches or is too near then; an empty `message` is
 no promise that a motion is safe (`ARCHITECTURE.md`, "What touches or comes too near").
+
+**Physics runs on an engine the caller hands in.** `lib/physics/` writes the scene for MuJoCo, steps it and reads the joint values back; the
+package itself imports it in tests only. What a scene does under gravity is held by `engine-run.test.ts`. Everything the
+engine is given is written in `mjcf.ts` and `engine-run.ts` alone.
 
 **The DTOs are written in `lib/api/inputs/simulation/`,** by member; `simulation-inputs.ts` is assembled from
 them (`npm run gen:inputs` at the repository root). What a pose gives a drawing is in `lib/mechanisms/posed.ts`; how it

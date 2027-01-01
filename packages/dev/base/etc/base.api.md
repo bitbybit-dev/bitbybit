@@ -2886,6 +2886,7 @@ export class GlobalCDNProvider {
     static BITBYBIT_CDN_URL: string;
     static readonly BITBYBIT_LIBRARY_PREFIX = "bitbybit:";
     static BITBYBIT_LIBRARY_URL: string;
+    static PHYSICS_ENGINE_URL: string;
 }
 
 // @public

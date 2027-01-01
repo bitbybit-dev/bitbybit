@@ -2,7 +2,7 @@ import type { Base } from "@bitbybit-dev/base";
 import { Clock, InputError } from "@bitbybit-dev/base";
 import { describe, expect, it } from "vitest";
 import { cellWith, frameIn, onFloor, toolCell } from "../../__test__/cells";
-import { FOUR_BAR, LAMP } from "../../__test__/mechanisms";
+import { FOUR_BAR, frameAt, LAMP } from "../../__test__/mechanisms";
 import { refusal } from "../../__test__/refusal";
 import * as Inputs from "../inputs";
 import { SimulationService } from "../simulation-service";
@@ -57,6 +57,26 @@ describe("fingers that hold something", () => {
     });
 });
 
+describe("fingers without a limit", () => {
+    it("should open no wider than the part they come to", () => {
+        // Arrange
+        const gripper = tools.gripper({});
+        const endless = { ...gripper, joints: gripper.joints.map(({ limits: _limits, ...joint }) => joint) };
+        const lying = cells.part({ width: 0.04, height: 0.1, frame: onFloor(1.2, 0.1, [1, 0, 0]) });
+        const cell = cellWith(simulation, mechanisms.mount({ mechanism: robots.kuka({}), mounted: endless }), { mechanism: lying });
+
+        // Act
+        const program = cells.program({ cell, steps: [cells.setStep({ object: "robot", joint: "left finger", value: 0.01 }), cells.takeStep({ object: "object" })] });
+
+        // Assert
+        const { times, values } = rowsOf(program);
+        const fingers = values.filter((_, at) => times[at]! >= program.starts[1]!).map(row => row.at(-1)!);
+        expect(program.reached).toBe(true);
+        expect(program.handovers).toMatchObject([{ object: "object", on: "robot", place: "tcp" }]);
+        expect([Math.min(...fingers), Math.max(...fingers), fingers.at(-1)]).toEqual(near([0.01, 0.02, 0.02]));
+    });
+});
+
 describe("a joint that is set", () => {
     it("should turn even when nothing drives it, in the time its speed needs", () => {
         // Arrange
@@ -94,6 +114,20 @@ describe("a joint that is set", () => {
         expect(fastest(program, 0)).toBeLessThan(90.001);
     });
 
+    it("should take no time in a closed loop when it has the value already", () => {
+        // Arrange
+        const turnTo = (value: number): Inputs.Simulation.CellStep => cells.setStep({ object: "robot", joint: "crank", value });
+
+        // Act
+        const { starts, reached } = cells.program({ cell: alone(FOUR_BAR), steps: [turnTo(0), turnTo(40), turnTo(40), cells.waitStep({ seconds: 1 })] });
+
+        // Assert
+        expect(reached).toBe(true);
+        expect(starts[1]).toBe(0);
+        expect(starts[2]).toBeGreaterThan(0);
+        expect(starts[3]).toBe(starts[2]);
+    });
+
     it("should be told when a loop does not let it get there, and the program go on", () => {
         // Arrange
         const locked: Inputs.Simulation.Mechanism = { ...FOUR_BAR, joints: FOUR_BAR.joints.map(joint => (joint.name === "rocker" ? { ...joint, limits: { angle: [-5, 5] } } : joint)) };
@@ -104,6 +138,26 @@ describe("a joint that is set", () => {
         // Assert
         expect(program).toMatchObject({ reached: false, misses: [{ step: 0, message: expect.stringContaining("the joint `crank`") }] });
         expect(program.starts).toHaveLength(2);
+    });
+});
+
+describe("a straight move to where the robot stands", () => {
+    it("should take no time", () => {
+        // Arrange
+        const cart = mechanisms.create({
+            joints: [mechanisms.joint({ name: "track", type: Inputs.Simulation.jointTypeEnum.slider, child: "cart", frame: frameAt([0, 0, 0]) })],
+            connectors: [mechanisms.connector({ name: "tip", link: "cart", frame: frameAt([0, 0, 0]) })],
+        });
+        const moveTo = (height: number): Inputs.Simulation.CellStep => cells.moveStep({ frame: frameAt([0, 0, height]), connector: "tip", travel: straight });
+
+        // Act
+        const { starts, seconds, reached } = cells.program({ cell: alone(cart), steps: [moveTo(0), moveTo(1), cells.waitStep({ seconds: 1 })] });
+
+        // Assert
+        expect(reached).toBe(true);
+        expect(starts[1]).toBe(0);
+        expect(starts[2]).toBeGreaterThan(0.1);
+        expect(seconds - starts[2]!).toBeCloseTo(1, 9);
     });
 });
 

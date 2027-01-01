@@ -2,7 +2,7 @@ import { Base } from "@bitbybit-dev/base";
 import { describe, expect, it } from "vitest";
 import { frameAt, SIX_AXIS_ARM } from "../../__test__/mechanisms";
 import { FROM_THE_FLANGE, meshesOfTool } from "../../__test__/tool-bodies";
-import { HAND_URDF } from "../../__test__/urdf";
+import { HAND_URDF, jointText, linkText, robotText, visualText } from "../../__test__/urdf";
 import { base } from "../../kinematics/geometry";
 import type * as Inputs from "../inputs";
 import { SimulationService } from "../simulation-service";
@@ -94,6 +94,22 @@ describe("robots in a left-handed scene", () => {
         expect(there!.length).toBeGreaterThan(1);
         expect(new Set(there)).toEqual(new Set([true]));
         expect(new Set([...here!, ...plain!])).toEqual(new Set([undefined]));
+    });
+
+    it("should turn over every piece of a link that a URDF draws by several, and its inertia with them", () => {
+        // Arrange
+        const inertial = "<inertial><mass value=\"1\"/><inertia ixx=\"2\" iyy=\"2\" izz=\"2\" ixy=\"0.1\" ixz=\"0\" iyz=\"0\"/></inertial>";
+        const pieces = ["one.stl", "two.stl"].map(file => visualText(`<mesh filename="${file}"/>`)).join("");
+        const urdf = robotText(linkText("a"), linkText("b", inertial + pieces), jointText("j", "continuous", "a", "b"));
+
+        // Act
+        const [there, here] = [left, right].map(({ robots }) => robots.fromUrdf({ urdf, folder: "https://robots.test", frame: FROM_THE_FLANGE }).links!.find(({ name }) => name === "b")!);
+
+        // Assert
+        const piecesOf = ({ shape, addOns = [] }: Inputs.Simulation.MechanismLink): unknown[] => [shape!, ...addOns].map(({ file, mirrored: isMirrored }) => [file, isMirrored]);
+        expect(piecesOf(there!)).toEqual([["https://robots.test/one.stl", true], ["https://robots.test/two.stl", true]]);
+        expect(piecesOf(here!)).toEqual([["https://robots.test/one.stl", undefined], ["https://robots.test/two.stl", undefined]]);
+        expect([there, here].map(link => link!.inertia)).toMatchObject([{ xy: expect.closeTo(-0.1, 9) as number, yz: 0 }, { xy: expect.closeTo(0.1, 9) as number, yz: 0 }]);
     });
 
     it("should leave a mechanism of one's own as its numbers say", () => {

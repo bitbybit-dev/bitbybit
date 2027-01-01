@@ -160,6 +160,24 @@ export interface JointFollows {
 }
 
 /**
+ * What drives a joint: how strong it is, and how stiffly it holds its value. Physics and the check of the
+ * loads read it; a pose does not.
+ * @beta
+ */
+export interface JointMotor {
+    /**
+     * The most it can push with: newton meters for a turn, newtons for a slide. What follows the joint is
+     * moved by the same motor. Left out, it is as strong as it has to be.
+     */
+    force?: number | undefined;
+    /**
+     * How far it gives way at its full force, in degrees for a turn and in model units for a slide, as a
+     * spring does; needs `force`. Left out, half a degree or a millimeter.
+     */
+    give?: number | undefined;
+}
+
+/**
  * A joint: it carries the link named `child` on the link named `parent`. Its `frame` stands in the
  * model's own coordinates, with the whole mechanism where it is modelled.
  * @beta
@@ -248,6 +266,19 @@ export interface MechanismJoint {
      * go where the others leave them, and the others keep the values they are given.
      */
     passive?: boolean | undefined;
+    /**
+     * What drives a revolute, slider or ball joint. Left out, it is driven as strongly as it has to be.
+     */
+    motor?: JointMotor | undefined;
+    /**
+     * How much it brakes the faster it moves, such as its grease: newton meters at one radian a second, or
+     * newtons at one meter a second, as a URDF file writes it; 0 when left out.
+     */
+    damping?: number | undefined;
+    /**
+     * How much it holds back at any speed, such as its seals: newton meters or newtons; 0 when left out.
+     */
+    friction?: number | undefined;
 }
 
 /**
@@ -496,9 +527,9 @@ export interface LinkAddOn extends LinkShape {
 }
 
 /**
- * What is known about a link beyond the joints: its weight and the middle of it, which balance
- * needs, the shape it is drawn as and what is fastened to it. A link that carries joints and stands still itself is listed
- * here too, by name.
+ * What is known about a link beyond the joints: its weight and the middle of it, which balance and
+ * physics need, the shape it is drawn as, what is fastened to it and what it touches others with. A link
+ * that carries joints and stands still itself is listed here too, by name.
  * @beta
  */
 export interface MechanismLink {
@@ -507,13 +538,30 @@ export interface MechanismLink {
      */
     name: string;
     /**
-     * How heavy it is, in any unit, the same for every link. Left out, its weight does not count.
+     * How heavy it is: in any unit for balance, the same for every link, and in kilograms for physics. Left
+     * out, it does not count for balance, and physics estimates it from the shape.
      */
     mass?: number | undefined;
     /**
      * The middle of its mass, in the model's own coordinates; needed with `mass`.
      */
     center?: Base.Point3 | undefined;
+    /**
+     * How hard it is to turn about that middle, along the model's axes as modelled, as `mesh.massProperties`
+     * gives it: the unit of the mass times square model units. Needs `mass`. Left out, physics works it
+     * out from the shape.
+     */
+    inertia?: Base.InertiaTensor | undefined;
+    /**
+     * How well it grips what it touches: 0 is ice, 0.6 metal on metal, 1 rubber. Where both say, the larger
+     * counts; 0.6 when neither does.
+     */
+    friction?: number | undefined;
+    /**
+     * What it touches others with in physics, in place of the shape it is drawn as: simple bodies, or files of
+     * them. Each is wrapped without hollows. An empty list touches nothing.
+     */
+    contact?: LinkShape[] | undefined;
     /**
      * The shape it is drawn as.
      */

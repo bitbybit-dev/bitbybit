@@ -49,6 +49,31 @@ describe("describing a mechanism", () => {
         expect(ball.limits).toEqual({ swing: 45 });
     });
 
+    it("should give a joint a motor by its force, and tell of its give only beside one", () => {
+        // Arrange
+        const motorOf = (strength: Partial<Simulation.JointDto>): unknown => mechanisms.joint({ name: "hinge", child: "door", frame: frameAt([0, 0, 0]), ...strength }).motor;
+
+        // Act
+        const motors = [{}, { motorForce: 150 }, { motorForce: 150, motorGive: 0.5 }].map(motorOf);
+        const refused = (): unknown => motorOf({ motorGive: 0.5 });
+
+        // Assert
+        expect(motors).toEqual([undefined, { force: 150 }, { force: 150, give: 0.5 }]);
+        expect(refused).toThrow(new InputError("`motorGive` needs the `force` at which it gives way that far.", "motorGive"));
+    });
+
+    it("should say of a connector what it fits, how wide it is held and that it leaves sideways", () => {
+        // Arrange
+        const plain = { name: "slot", link: "door", frame: frameAt([0, 0, 0]) };
+        const meeting = { fits: "plate", width: 0.1, sideways: true };
+
+        // Act
+        const connectors = [mechanisms.connector(plain), mechanisms.connector({ ...plain, ...meeting })];
+
+        // Assert
+        expect(connectors).toEqual([plain, { ...plain, ...meeting }]);
+    });
+
     it("should survive being written to a file and read back", () => {
         // Arrange
         const read = JSON.parse(JSON.stringify(SIX_AXIS_ARM)) as Simulation.Mechanism;
@@ -308,6 +333,20 @@ describe("bringing a mechanism to its targets", () => {
     ])("should refuse %s", (_, inputs, message) => {
         // Act & Assert
         expect(() => mechanisms.reach({ mechanism: TWO_LINKS, targets: [], ...inputs })).toThrow(message);
+    });
+
+    it("should pay no heed to how a joint moved before that the target does not feel", () => {
+        // Arrange
+        const mechanism = mechanisms.create({ ...TWO_LINKS, connectors: [mechanisms.connector({ name: "pin", link: "forearm", frame: frameAt([60, 0, 0]) })] });
+        const asked = { mechanism, targets: [mechanisms.pointTarget({ connector: "pin", point: [0, 60, 0] })], values: [30, 45] };
+
+        // Act
+        const [fresh, carried] = [mechanisms.reach(asked), mechanisms.reach({ ...asked, before: [30, 20] })];
+
+        // Assert
+        expect(carried.reached).toBe(true);
+        expect(carried.values).toEqual([90, 45].map(value => expect.closeTo(value, 4) as number));
+        expect(carried).toEqual(fresh);
     });
 
     it("should follow a moving target without leaving its pose for another", () => {

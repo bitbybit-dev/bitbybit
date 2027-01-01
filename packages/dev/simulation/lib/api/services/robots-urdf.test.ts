@@ -1,4 +1,4 @@
-import { Base } from "@bitbybit-dev/base";
+import { Base, InputError } from "@bitbybit-dev/base";
 import { describe, expect, it } from "vitest";
 import { refusal } from "../../__test__/refusal";
 import { HAND_URDF, jointText, linkText, robotText, TURN_LIMITS, urdfOf, visualText } from "../../__test__/urdf";
@@ -151,6 +151,14 @@ describe("a robot from a URDF", () => {
             expect(arm!.map(({ type }) => type)).toEqual(["extruded", "revolved"]);
         });
 
+        it("should have round ends where a capsule is written, beyond its length", () => {
+            // Act
+            const shape = shapeIn(robotText(linkText("a"), linkText("b", visualText("<capsule radius=\"0.1\" length=\"0.4\"/>")), jointText("j", "fixed", "a", "b")));
+
+            // Assert
+            expect(shape!.bodies).toMatchObject([{ type: "revolved", profile: [[0, near([-0.3])[0]], [0.1, near([-0.3])[0]], [0.1, near([0.3])[0]], [0, near([0.3])[0]]], rounding: 0.1 }]);
+        });
+
         it("should come from the folder of its packages, or from their own address", () => {
             // Act
             const files = ["package://my_robot/meshes/a.stl", "model://my_robot/a.DAE", "./meshes/a.obj", "https://elsewhere.test/a.glb?v=2", "file:///home/me/a.stl", "/home/me/a.stl", "C:/a.stl"].map(file => shapeIn(meshed("", file))?.file);
@@ -257,6 +265,21 @@ describe("a robot from a URDF", () => {
             expect(shape?.bodies?.map(({ color }) => color)).toEqual(["#ff8000"]);
         });
 
+        it.each([
+            ["the material has only a name", "<material name=\"steel\"/>", "<material name=\"steel\"/>"], ["nothing has the name of the material", "", "<material name=\"steel\"/>"],
+            ["a material without a name has one", "<material><color rgba=\"1 0 0 1\"/></material>", ""], ["another link has a material without a name", "", ""],
+        ])("should have no color of their own where %s", (_, shared, material) => {
+            // Arrange
+            const red = "<material><color rgba=\"1 0 0 1\"/></material>";
+            const urdf = robotText(shared, linkText("a", visualText("<sphere radius=\"1\"/>", red)), linkText("b", visualText("<sphere radius=\"1\"/>", material)), jointText("j", "fixed", "a", "b"));
+
+            // Act
+            const [body] = shapeIn(urdf)!.bodies!;
+
+            // Assert
+            expect(body).not.toHaveProperty("color");
+        });
+
         it("should share a color that another link names", () => {
             // Arrange
             const red = "<material name=\"red\"><color rgba=\"1 0 0 1\"/></material>";
@@ -322,7 +345,7 @@ describe("what a URDF holds", () => {
 
         // Assert
         expect(shapes).toEqual([`${FOLDER}/../meshes/arm.stl`, `${FOLDER}/../../arm.stl`]);
-        expect(robots.urdfInfo({ urdf: meshed("", files[0]!) })).toMatchObject({ files: [files[0]], notes: [] });
+        expect(robots.urdfInfo({ urdf: meshed("", files[0]) })).toMatchObject({ files: [files[0]], notes: [] });
     });
 
     it("should take a file that goes up and stays in its folder", () => {
@@ -363,6 +386,31 @@ describe("what a URDF holds", () => {
 
         // Assert
         expect(notes).toEqual(told);
+    });
+
+    it.each([
+        ["turns without end itself", "continuous", "multiplier=\"2\"", ""],
+        ["is held still by it, within its own limits", "revolute", "multiplier=\"0\" offset=\"0.5\"", "<limit lower=\"0\" upper=\"1\"/>"],
+    ])("should have nothing to say of a joint that follows one without limits and %s", (_, type, follows, limits) => {
+        // Arrange
+        const urdf = robotText(linkText("ground"), linkText("one"), linkText("two"), jointText("a", "continuous", "ground", "one"), jointText("b", type, "ground", "two", `<mimic joint="a" ${follows}/>${limits}`));
+
+        // Act
+        const { notes } = robots.urdfInfo({ urdf });
+
+        // Assert
+        expect(notes).toEqual([]);
+    });
+
+    it("should be told without a name when the robot has none, and ask for no file where its bodies are written by sizes", () => {
+        // Arrange
+        const urdf = `<robot>${linkText("a", visualText("<mesh filename=\"a.wrl\"/>") + visualText("<sphere radius=\"1\"/>", "", "collision"))}${linkText("b")}${jointText("j", "fixed", "a", "b")}</robot>`;
+
+        // Act
+        const info = robots.urdfInfo({ urdf });
+
+        // Assert
+        expect(info).toEqual({ name: "", links: ["a", "b"], joints: ["j"], files: [], notes: ["`a.wrl` is none of the files that are read: .glb, .stl, .dae, .obj."] });
     });
 
     it("should be told where only a part of a link is read, and ask only for the files that are used", () => {
@@ -408,11 +456,15 @@ describe("a URDF that cannot be read", () => {
         ["is no XML", "arm", "`urdf` cannot be read. The XML has no element"],
         ["is another file", "<sdf/>", "`urdf` must be the text of a URDF file, whose outermost element is <robot>; this one starts with <sdf>."],
         ["is a xacro file", robotText("<xacro:include filename=\"arm.xacro\"/>", a!), "`urdf` is a xacro file"],
+        ["has no link", robotText(joint), "`robot` has no <link>"],
+        ["has a link without a name", robotText("<link/>", b!, joint), "`link 1` has no `name`"],
+        ["has a joint that carries nothing", robotText(a!, b!, "<joint name=\"j\" type=\"continuous\"><parent link=\"a\"/></joint>"), "`joint \"j\"` has no `link`"],
         ["has no joint", robotText(a!), "`robot` has no <joint>"],
         ["has a joint of another kind", robotText(a!, b!, jointText("j", "hinge", "a", "b")), "`joint \"j\"` has the type \"hinge\"; URDF has revolute, continuous"],
         ["names a link it does not have", robotText(a!, joint), "`joint \"j\"` names the link \"b\", which the robot does not have"],
         ["has a link carried twice", robotText(a!, b!, c!, joint, jointText("k", "fixed", "c", "b")), "`link \"b\"` is the child of two joints"],
         ["has two links on the ground", robotText(a!, b!, c!, joint), "`robot` has 2 links that no joint carries, \"a\" and \"c\"; only one can stand on the ground"],
+        ["has many links on the ground", robotText(a!, b!, ...["c", "d", "e"].map(name => linkText(name)), joint), "`robot` has 4 links that no joint carries, \"a\", \"c\", \"d\" and others; only one can stand on the ground"],
         ["goes round in a loop", robotText(a!, b!, joint, jointText("k", "fixed", "b", "a")), "its joints go round in a loop"],
         ["goes round in a loop above its ground", robotText(a!, b!, c!, joint, jointText("k", "fixed", "b", "c"), jointText("l", "fixed", "c", "b")), "`link \"b\"` is the child of two joints"],
         ["has a loop beside it", robotText(a!, b!, c!, linkText("d"), joint, jointText("k", "fixed", "c", "d"), jointText("l", "fixed", "d", "c")), "has links that hold only each other, \"c\" and \"d\""],
@@ -421,10 +473,16 @@ describe("a URDF that cannot be read", () => {
         ["has limits the wrong way round", robotText(a!, b!, jointText("j", "revolute", "a", "b", "<limit lower=\"2\" upper=\"1\"/>")), "goes from 2 to 1"],
         ["turns about nothing", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<axis xyz=\"0 0 0\"/>")), "has an <axis> without a direction"],
         ["follows what is not there", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<mimic joint=\"k\"/>")), "`joint \"j\"` follows \"k\", which is no joint of the robot that turns or slides"],
+        ["follows without a value of its own", robotText(a!, b!, c!, joint, jointText("k", "fixed", "b", "c", "<mimic joint=\"j\"/>")), "`joint \"k\"` has a <mimic>, and no single value that could follow another joint"],
         ["follows itself", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<mimic joint=\"j\"/>")), "`joint \"j\"` follows \"j\", which follows it in turn"],
         ["has thousands of joints that follow each other in a ring", ringOf(12000), "`joint \"j0\"` follows \"j1\", which follows it in turn"],
         ["has more joints that move than can be worked out", rowOf(5001), "`robot` has 5001 joints that move; 5000 are the most"],
         ["has a body without a size", robotText(linkText("a", visualText("<sphere/>")), b!, joint), "`link \"a\"` has a <sphere> without a `radius` above 0"],
+        ["has a box flat as paper", robotText(linkText("a", visualText("<box size=\"1 2 0\"/>")), b!, joint), "`link \"a\"` has a <box> without three sizes above 0"],
+        ["has a box of no size", robotText(linkText("a", visualText("<box/>")), b!, joint), "`link \"a\"` has a <box> without three sizes above 0"],
+        ["has a word for a number", robotText(linkText("a", visualText("<sphere radius=\"big\"/>")), b!, joint), "`link \"a\"` has `radius=\"big\"` in <sphere>, where a number should be"],
+        ["has a visual that is nothing", robotText(linkText("a", "<visual/>"), b!, joint), "`link \"a\"` has a <visual> without a <geometry>"],
+        ["has a geometry that is empty", robotText(linkText("a", visualText("")), b!, joint), "`link \"a\"` has an empty <geometry>, where a <box>, <cylinder>, <sphere>, <capsule> or <mesh> should be"],
         ["has a body it does not know", robotText(linkText("a", visualText("<cone/>")), b!, joint), "`link \"a\"` has a <cone> in its <geometry>"],
     ])("should be refused in words when it %s", (_, urdf, message) => {
         // Act
@@ -432,6 +490,14 @@ describe("a URDF that cannot be read", () => {
 
         // Assert
         expect(refused).toMatchObject({ name: "InputError", property: "urdf", message: expect.stringContaining(message) });
+    });
+
+    it("should be refused when it is a file and not its text", () => {
+        // Act
+        const refused = refusal(() => robots.fromUrdf({ urdf: new Uint8Array([60, 47, 62]) as never }));
+
+        // Assert
+        expect(refused).toStrictEqual(new InputError("`urdf` must be the text of a URDF file.", "urdf"));
     });
 
     it.each([["tip", { tip: "nose" }, "`tip` must be a link of the robot; it has \"a\" and \"b\""], ["folder", { folder: " " }, "`folder` must be the web address of a folder"], ["unit", { unit: "ell" as Base.unitOfLengthEnum }, "`unit`"]])("should be refused for its %s", (property, more, message) => {

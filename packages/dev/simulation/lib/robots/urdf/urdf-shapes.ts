@@ -71,6 +71,8 @@ const bodyAt = (body: Simulation.ShapeBody, place: LinkPlace, color: string | un
     frames: (body.frames ?? [OWN_FRAME]).map(({ origin, normal, direction = FRONT }) => frameAt(placedPoint(place, origin), turnedBy(place.turn, normal), turnedBy(place.turn, direction))),
 });
 
+export const bodiesOf = (pieces: readonly UrdfPiece[]): Simulation.ShapeBody[] => pieces.flatMap(({ place, body }) => (body === undefined ? [] : [bodyAt(body, place, undefined)]));
+
 const readPiece = ({ place, color, file, body }: UrdfPiece, link: LinkPlace, folder: string | undefined): ReadPiece => {
     if (body !== undefined || file === undefined) {
         return { body: body === undefined ? undefined : bodyAt(body, place, color) };

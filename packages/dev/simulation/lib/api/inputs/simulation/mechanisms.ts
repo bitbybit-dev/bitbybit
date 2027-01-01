@@ -1,7 +1,7 @@
 import type { LiveValue } from "@bitbybit-dev/base";
 import { Base } from "@bitbybit-dev/base";
 import type { jointValueEnum } from "./mechanism-parts";
-import { type FingerJoint, type Mechanism, type MechanismConnector, type MechanismJoint, type MechanismLink, jointTypeEnum } from "./mechanism-parts";
+import { type FingerJoint, type Mechanism, type MechanismConnector, type LinkShape, type MechanismJoint, type MechanismLink, jointTypeEnum } from "./mechanism-parts";
 import type { MechanismPose, MechanismTarget } from "./poses-and-targets";
 
 /**
@@ -10,7 +10,7 @@ import type { MechanismPose, MechanismTarget } from "./poses-and-targets";
  * @beta
  */
 export class JointDto {
-    constructor(name?: string, type?: jointTypeEnum, child?: string, parent?: string, frame?: Base.Frame, angle?: number, offset?: number, angleLimits?: Base.Vector2, offsetLimits?: Base.Vector2, xLimits?: Base.Vector2, yLimits?: Base.Vector2, zLimits?: Base.Vector2, swingLimit?: number, follows?: string, ratio?: number, shift?: number, closesLoop?: boolean, passive?: boolean, childFrame?: Base.Frame, speedLimit?: number) {
+    constructor(name?: string, type?: jointTypeEnum, child?: string, parent?: string, frame?: Base.Frame, angle?: number, offset?: number, angleLimits?: Base.Vector2, offsetLimits?: Base.Vector2, xLimits?: Base.Vector2, yLimits?: Base.Vector2, zLimits?: Base.Vector2, swingLimit?: number, follows?: string, ratio?: number, shift?: number, closesLoop?: boolean, passive?: boolean, childFrame?: Base.Frame, speedLimit?: number, motorForce?: number, motorGive?: number, damping?: number, friction?: number) {
         if (name !== undefined) { this.name = name; }
         if (type !== undefined) { this.type = type; }
         if (child !== undefined) { this.child = child; }
@@ -31,6 +31,10 @@ export class JointDto {
         if (passive !== undefined) { this.passive = passive; }
         if (childFrame !== undefined) { this.childFrame = childFrame; }
         if (speedLimit !== undefined) { this.speedLimit = speedLimit; }
+        if (motorForce !== undefined) { this.motorForce = motorForce; }
+        if (motorGive !== undefined) { this.motorGive = motorGive; }
+        if (damping !== undefined) { this.damping = damping; }
+        if (friction !== undefined) { this.friction = friction; }
     }
     /**
      * What the joint is called; each name is used once in a mechanism.
@@ -165,6 +169,45 @@ export class JointDto {
      * @step 10
      */
     speedLimit?: number | undefined;
+    /**
+     * The most its motor can push with: newton meters for a turning joint, newtons for a slide. Left out,
+     * it is as strong as it has to be.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 10
+     */
+    motorForce?: number | undefined;
+    /**
+     * How far its motor gives way at its full force, in degrees or model units; needs `motorForce`. Left
+     * out, half a degree or a millimeter.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    motorGive?: number | undefined;
+    /**
+     * How much it brakes the faster it moves: newton meters at one radian a second, or newtons at one
+     * meter a second.
+     * @default 0
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    damping?: number | undefined = 0;
+    /**
+     * How much it holds back at any speed: newton meters for a turn, newtons for a slide.
+     * @default 0
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    friction?: number | undefined = 0;
 }
 
 /**
@@ -234,16 +277,19 @@ export class ConnectorDto {
 }
 
 /**
- * A link for `mechanisms.link`: its weight, which `mechanisms.reach` balances and
- * `mechanisms.centerOfMass` reads, or only its name, for one that stands still and carries joints.
+ * A link for `mechanisms.link`: its weight, which `mechanisms.reach` balances, `mechanisms.centerOfMass`
+ * reads and physics pulls down, or only its name, for one that stands still and carries joints.
  * @beta
  */
 export class LinkDto {
-    constructor(name?: string, mass?: number, center?: Base.Point3, hidden?: boolean) {
+    constructor(name?: string, mass?: number, center?: Base.Point3, hidden?: boolean, inertia?: Base.InertiaTensor, friction?: number, contact?: LinkShape[]) {
         if (name !== undefined) { this.name = name; }
         if (mass !== undefined) { this.mass = mass; }
         if (center !== undefined) { this.center = center; }
         if (hidden !== undefined) { this.hidden = hidden; }
+        if (inertia !== undefined) { this.inertia = inertia; }
+        if (friction !== undefined) { this.friction = friction; }
+        if (contact !== undefined) { this.contact = contact; }
     }
     /**
      * The name the joints use for it.
@@ -251,7 +297,8 @@ export class LinkDto {
      */
     name!: string;
     /**
-     * How heavy it is, in any unit, the same for every link. Left out, its weight does not count.
+     * How heavy it is, in kilograms for physics, in any one unit for balance. Left out, balance skips it
+     * and physics estimates it from the shape.
      * @default undefined
      * @optional true
      * @minimum 0
@@ -271,6 +318,30 @@ export class LinkDto {
      * @default false
      */
     hidden?: boolean | undefined = false;
+    /**
+     * How hard it is to turn about the middle of its mass, as `mesh.massProperties` gives it; needs `mass`.
+     * Left out, physics works it out from the shape.
+     * @default undefined
+     * @optional true
+     */
+    inertia?: Base.InertiaTensor | undefined;
+    /**
+     * How well it grips what it touches: 0 is ice, 0.6 metal on metal, 1 rubber. Left out, what it touches
+     * decides.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 0.1
+     */
+    friction?: number | undefined;
+    /**
+     * What it touches others with in physics, in place of the shape it is drawn as. An empty list
+     * touches nothing.
+     * @default undefined
+     * @optional true
+     */
+    contact?: LinkShape[] | undefined;
 }
 
 /**
@@ -303,8 +374,8 @@ export class CreateMechanismDto {
      */
     links?: MechanismLink[] | undefined = [];
     /**
-     * The unit its lengths are in, so that `mechanisms.mount` and `mechanisms.toUnit` can convert it. Left
-     * out, they are plain model units.
+     * The unit its lengths are in, for `mechanisms.mount` and `mechanisms.toUnit`. Left out, `physics` takes
+     * them for meters, so a model in millimeters weighs far too much.
      * @default undefined
      * @optional true
      */

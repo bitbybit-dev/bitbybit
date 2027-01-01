@@ -78,7 +78,21 @@
         "Simulation.ChangerDto.mass",
         "Simulation.ToolOnChangerDto.mass",
         "Simulation.CellPartDto.mass",
+        "Simulation.SixAxisArmDto.mass",
+        "Simulation.SixAxisArmDto.payload",
+        "Simulation.CobotDto.mass",
+        "Simulation.CobotDto.payload",
+        "Simulation.ScaraDto.mass",
+        "Simulation.ScaraDto.payload",
+        "Simulation.DeltaDto.mass",
+        "Simulation.DeltaDto.payload",
         "Simulation.HumanoidDto.mass"
+      ]
+    },
+    {
+      "reason": "A force in newtons.",
+      "names": [
+        "Simulation.GripperDto.force"
       ]
     },
     {

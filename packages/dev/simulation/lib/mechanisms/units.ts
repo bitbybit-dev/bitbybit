@@ -66,6 +66,11 @@ const scaledShape = <Shape extends Simulation.LinkShape>({ scale: own = 1, ...sh
     return { ...shape, frame: placed(shape.frame), ...(scale === 1 ? {} : { scale }) };
 };
 
+const scaledMotor = ({ type, motor }: Joint, factor: number): Pick<Joint, "motor"> => (motor?.give === undefined ? {} : { motor: { ...motor, give: motor.give * lengthsOf(type, factor) } });
+
+const scaledInertia = (inertia: Base.InertiaTensor, factor: number): Base.InertiaTensor =>
+    Object.fromEntries(Object.entries<number>({ ...inertia }).map(([entry, value]) => [entry, value * factor ** 2])) as Record<keyof Base.InertiaTensor, number>;
+
 export const scaledMechanism = (mechanism: Mechanism, factor: number, center = ORIGIN): Mechanism => {
     const { joints, connectors, links } = mechanism;
     const transformation = base.transforms.uniformScaleFromCenter({ center, scale: factor });
@@ -76,13 +81,15 @@ export const scaledMechanism = (mechanism: Mechanism, factor: number, center = O
         ...mechanism,
         joints: joints.map(joint => ({
             ...joint, frame: placed(joint.frame), ...(joint.childFrame === undefined ? {} : { childFrame: placed(joint.childFrame) }),
-            ...scaledValues(joint, factor), ...scaledLimits(joint, factor), ...scaledFollows(joint, types, factor),
+            ...scaledValues(joint, factor), ...scaledLimits(joint, factor), ...scaledFollows(joint, types, factor), ...scaledMotor(joint, factor),
         })),
         ...(connectors === undefined ? {} : { connectors: connectors.map(connector => ({ ...connector, frame: placed(connector.frame), ...scaledFingers(connector, types, factor) })) }),
         ...(links === undefined ? {} : {
             links: links.map(link => ({
                 ...link,
                 ...(link.center === undefined ? {} : { center: placedPoint(link.center) }),
+                ...(link.inertia === undefined ? {} : { inertia: scaledInertia(link.inertia, factor) }),
+                ...(link.contact === undefined ? {} : { contact: link.contact.map(shape => scaledShape(shape, factor, placed)) }),
                 ...(link.shape === undefined ? {} : { shape: scaledShape(link.shape, factor, placed) }),
                 ...(link.addOns === undefined ? {} : { addOns: link.addOns.map(addOn => ({ ...scaledShape(addOn, factor, placed), name: addOn.name })) }),
             })),

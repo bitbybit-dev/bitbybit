@@ -45,7 +45,7 @@ const isRepeated = (places: readonly Base.Point3[], same: number): boolean[] => 
 };
 
 const modelledLines = ({ places, carrier }: LinkMarks, size: number): Base.Line3[] => {
-    const start = carrier?.axes.origin ?? places.at(-1);
+    const start = (carrier?.type === "free" ? undefined : carrier?.axes.origin) ?? places.at(-1);
     if (start === undefined) {
         return [];
     }

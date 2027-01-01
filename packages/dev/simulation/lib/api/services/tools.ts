@@ -46,8 +46,8 @@ export class SimulationTools {
      * Makes a gripper with two fingers that open and close together.
      *
      * Its tool point `tcp` lies between the fingertips. Its joint is `left finger`, whose offset is half
-     * the opening; the right one follows.
-     * @param inputs - Its length, how far it opens, its weight, and where it stands
+     * the opening; the right one follows. In `simulation.physics` it grips with `force`.
+     * @param inputs - Its length, how far it opens, its force, its weight, and where it stands
      * @returns The gripper, as a mechanism, open
      * @group handling
      * @shortname gripper
@@ -60,8 +60,8 @@ export class SimulationTools {
      */
     gripper(inputs: Inputs.Simulation.GripperDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.GripperDto, inputs) as Resolved.Simulation.GripperDto;
-        const { length, opening, mass } = resolved;
-        checkSizes({ length, opening, mass }, resolved);
+        const { length, opening, mass, force } = resolved;
+        checkSizes({ length, opening, mass, force }, resolved);
         return this.made(gripper(resolved), resolved);
     }
 

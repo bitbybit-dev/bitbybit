@@ -1,7 +1,7 @@
 import type { Simulation } from "../api/inputs/simulation-inputs";
 import { frameAt, FRONT, SIDES, UP } from "../robots/robot-frames";
 import { pointOn, standingAt } from "./bodies";
-import { slidingFingers, swingingFingers, swingingTip } from "./fingers";
+import { fingersWeighed, pressing, slidingFingers, swingingFingers, swingingTip } from "./fingers";
 import type { MakerGripper, OpenFingers } from "./gripper-types";
 import { MAKER_GRIPPERS } from "./grippers.constants";
 import { MOUNT, PALM } from "./tools.constants";
@@ -21,15 +21,15 @@ const openFingers = (gripper: MakerGripper): OpenFingers => {
 };
 
 export const gripperMechanism = (gripper: MakerGripper): Simulation.Mechanism => {
-    const { mass, center, toolPoint, flangeFront } = gripper;
-    const { joints, fingers, tip: [out, up] } = openFingers(gripper);
-    return {
-        joints,
-        links: [{ name: PALM, mass, center: [...center] }],
+    const { mass, center, toolPoint, flangeFront, force } = gripper;
+    const open = openFingers(gripper);
+    const { joints, fingers, tip: [out, up] } = open;
+    return fingersWeighed({
+        joints: force === undefined ? joints : pressing(open, force),
         connectors: [
             { name: MOUNT, link: PALM, frame: frameAt([0, 0, 0], UP, [...flangeFront]) },
             { ...pointOn(PALM, standingAt(toolPoint)), fingers },
             ...SIDES.map(([side, sign]) => ({ name: `${side} tip`, link: `${side} finger`, frame: frameAt([0, sign * out, up], UP, FRONT) })),
         ],
-    };
+    }, { mass, center: [...center] });
 };

@@ -14,12 +14,17 @@ import { robotModel, scaledAxis } from "../../robots/models";
 import { factsAsked, ofMaker } from "../../robots/of-maker";
 import { stanceOf } from "../../robots/stance";
 import { checkSizes, checkStand, standingIn } from "../../robots/stand";
+import { strongDelta, strongEnough } from "../../robots/strength";
+import type { ArmAsked } from "../../robots/strength-types";
+import { COBOT_SHARES, SCARA_SHARES, SIX_AXIS_SHARES } from "../../robots/strength.constants";
 import { checkedUrdf } from "../../robots/urdf/check-urdf";
 import { urdfMechanism } from "../../robots/urdf/urdf-mechanism";
 import { infoOf } from "../../robots/urdf/urdf-info";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import type { SimulationMechanisms } from "./mechanisms";
+
+const armAsked = ({ mass, payload, unit }: Pick<Resolved.Simulation.CobotDto, "mass" | "payload" | "unit">, shares: readonly number[]): ArmAsked => ({ mass, payload, shares, perMeter: unitsInMeter({ unit }) });
 
 /**
  * Robots, made in three ways: `kuka`, `abb` and the commands of the other makers give their arms with
@@ -35,7 +40,7 @@ export class SimulationRobots {
     constructor(private readonly mechanisms: SimulationMechanisms, private readonly settings: () => BitbybitSettings = () => ({})) { }
 
     /**
-     * Makes an arm of Universal Robots, with the sizes and joint limits it publishes.
+     * Makes an arm of Universal Robots, with the sizes, joint limits and strength that are published for it.
      *
      * Its connectors are `base` and `tool`, the bare flange, and its links `arm foot`, `link 1` and on. A real
      * arm differs a little from its data sheet. The shapes `shapes` asks for can go away.
@@ -58,7 +63,7 @@ export class SimulationRobots {
     }
 
     /**
-     * Makes an arm of Franka Robotics, with the sizes and joint limits it publishes.
+     * Makes an arm of Franka Robotics, with the sizes, joint limits and strength that are published for it.
      *
      * Its connectors are `base` and `tool`, the bare flange, and its links `arm foot`, `link 1` and on. A real
      * arm differs a little from its data sheet. The shapes `shapes` asks for can go away.
@@ -79,7 +84,7 @@ export class SimulationRobots {
     }
 
     /**
-     * Makes an arm of KUKA, with the sizes and joint limits it publishes.
+     * Makes an arm of KUKA, with the sizes, joint limits and strength that are published for it.
      *
      * Its connectors are `base` and `tool`, the bare flange, and its links `arm foot`, `link 1` and on. A real
      * arm differs a little from its data sheet. The shapes `shapes` asks for can go away.
@@ -101,7 +106,7 @@ export class SimulationRobots {
     }
 
     /**
-     * Makes an arm of ABB, with the sizes and joint limits it publishes.
+     * Makes an arm of ABB, with the sizes, joint limits and weight it publishes.
      *
      * Its connectors are `base` and `tool`, the bare flange, and its links `arm foot`, `link 1` and on. A real
      * arm differs a little from its data sheet. Bitbybit has no shapes for these yet and draws lines.
@@ -122,7 +127,7 @@ export class SimulationRobots {
     }
 
     /**
-     * Makes an arm of UFACTORY, with the sizes and joint limits it publishes.
+     * Makes an arm of UFACTORY, with the sizes, joint limits and strength that are published for it.
      *
      * Its connectors are `base` and `tool`, the bare flange, and its links `arm foot`, `link 1` and on. A real
      * arm differs a little from its data sheet. The shapes `shapes` asks for can go away.
@@ -143,13 +148,13 @@ export class SimulationRobots {
     }
 
     /**
-     * Tells what its maker publishes about a robot: what it carries, how far it reaches and how fast its
-     * joints go.
+     * Tells what is published about a robot: what it carries and weighs, how far it reaches, and how fast and
+     * how strong its joints are.
      *
      * The numbers are in meters, kilograms and degrees a second, whatever unit the robot is made in.
      * Makers change them, so check the data sheet before you plan with them.
      * @param inputs - The robot, as `robots.kuka` or the command of another maker returns it
-     * @returns Its model, its maker, its payload, its reach, its speeds and where they come from
+     * @returns Its model, maker, payload, reach, speeds, torques and weight, and where they come from
      * @group makers
      * @shortname robot model info
      * @drawable false
@@ -162,8 +167,8 @@ export class SimulationRobots {
     modelInfo(inputs: Inputs.Simulation.MechanismDto): Inputs.Simulation.RobotModelInfo {
         const { mechanism } = inputs;
         refuseIssues(mechanismIssues(mechanism), "mechanism");
-        const { model, maker, payload, reach, speeds, sources } = factsAsked(mechanism, robotModel, "robot");
-        return { model, maker, payload, reach, speeds, sources };
+        const { model, maker, payload, reach, speeds, torques, movingMass, sources } = factsAsked(mechanism, robotModel, "robot");
+        return { model, maker, payload, reach, speeds, ...(torques === undefined ? {} : { torques }), movingMass, sources };
     }
 
     /**
@@ -182,8 +187,8 @@ export class SimulationRobots {
      * ```
      */
     axis(inputs: Inputs.Simulation.RobotAxisDto): Inputs.Simulation.RobotAxis {
-        const { name, a, alpha, d, theta, limits, value, slides, speed } = resolveDto(Inputs.Simulation.RobotAxisDto, inputs) as Resolved.Simulation.RobotAxisDto;
-        const axis: Inputs.Simulation.RobotAxis = { name, a, alpha, d, theta, ...(limits === undefined ? {} : { limits }), ...(value === 0 ? {} : { value }), ...(slides ? { slides } : {}), ...(speed === undefined ? {} : { speed }) };
+        const { name, a, alpha, d, theta, limits, value, slides, ...more } = resolveDto(Inputs.Simulation.RobotAxisDto, inputs) as Resolved.Simulation.RobotAxisDto;
+        const axis: Inputs.Simulation.RobotAxis = { name, a, alpha, d, theta, ...(limits === undefined ? {} : { limits }), ...(value === 0 ? {} : { value }), ...(slides ? { slides } : {}), ...Object.fromEntries(Object.entries(more).filter(([, given]) => given !== undefined)) };
         const issues: Issues = [];
         checkAxis(issues, { ...axis }, "");
         refuseInputs(issues);
@@ -230,8 +235,8 @@ export class SimulationRobots {
     /**
      * Makes a robot from a URDF, the file ROS and most robot tools describe a robot by.
      *
-     * Links, joints, limits, speeds, weights and joints that follow others come along, and shapes from
-     * `folder`. Its connectors are `base`, `tool` and the last link of every branch.
+     * Links, joints, limits, speeds, joints that follow others, weights, motors and what it touches with come
+     * along, and shapes from `folder`. Its connectors are `base`, `tool` and the last link of every branch.
      * @param inputs - The URDF as text, where its mesh files are, the tool point, the unit and where it stands
      * @returns The robot, as a mechanism
      * @group urdf
@@ -276,8 +281,8 @@ export class SimulationRobots {
      *
      * Its joints are `base`, `shoulder`, `elbow`, `roll`, `bend` and `spin`, and its connectors `base`
      * and `tool`. It is modelled with the upper arm upright, the forearm level and the tool pointing
-     * down.
-     * @param inputs - Its sizes, and where it stands
+     * down. Its motors hold `payload` with the arm stretched out.
+     * @param inputs - Its sizes, its weight, what it carries, and where it stands
      * @returns The robot, as a mechanism
      * @group arms
      * @shortname six axis arm
@@ -291,22 +296,22 @@ export class SimulationRobots {
      */
     sixAxisArm(inputs: Inputs.Simulation.SixAxisArmDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.SixAxisArmDto, inputs) as Resolved.Simulation.SixAxisArmDto;
-        const { baseHeight, shoulderOffset, upperArm, forearm, flange } = resolved;
-        checkSizes({ baseHeight, upperArm, forearm, flange }, resolved, issues => {
+        const { baseHeight, shoulderOffset, upperArm, forearm, flange, mass, payload } = resolved;
+        checkSizes({ baseHeight, upperArm, forearm, flange, mass, payload }, resolved, issues => {
             if (!isFiniteNumber(shoulderOffset) || shoulderOffset < 0) {
                 say(issues, "shoulderOffset", "must be a finite number, 0 or above");
             }
         });
-        return this.made(sixAxisArm(resolved), resolved);
+        return this.made(strongEnough(sixAxisArm(resolved), armAsked(resolved, SIX_AXIS_SHARES)), resolved);
     }
 
     /**
-     * Makes a collaborative robot arm: six turning axes, three of them side by side, so that it bends
-     * in one plane, and a wrist whose axes are set apart.
+     * Makes a collaborative robot arm: six turning axes, three of them side by side, and a wrist whose
+     * axes are set apart.
      *
      * Its joints are `base`, `shoulder`, `elbow`, `wrist 1`, `wrist 2` and `wrist 3`, and its
-     * connectors `base` and `tool`. It is modelled with the tool pointing down.
-     * @param inputs - Its sizes, and where it stands
+     * connectors `base` and `tool`, which points down. Its motors hold `payload` with the arm stretched out.
+     * @param inputs - Its sizes, its weight, what it carries, and where it stands
      * @returns The robot, as a mechanism
      * @group arms
      * @shortname cobot
@@ -318,9 +323,9 @@ export class SimulationRobots {
      */
     cobot(inputs: Inputs.Simulation.CobotDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.CobotDto, inputs) as Resolved.Simulation.CobotDto;
-        const { baseHeight, upperArm, forearm, wrist } = resolved;
-        checkSizes({ baseHeight, upperArm, forearm, wrist }, resolved);
-        return this.made(cobot(resolved), resolved);
+        const { baseHeight, upperArm, forearm, wrist, mass, payload } = resolved;
+        checkSizes({ baseHeight, upperArm, forearm, wrist, mass, payload }, resolved);
+        return this.made(strongEnough(cobot(resolved), armAsked(resolved, COBOT_SHARES)), resolved);
     }
 
     /**
@@ -328,8 +333,8 @@ export class SimulationRobots {
      * spins, for picking and placing on a table.
      *
      * Its joints are `shoulder`, `elbow` and `quill`, and its connectors `base` and `tool`. The tool
-     * always points down.
-     * @param inputs - Its sizes, and where it stands
+     * always points down. Its motors are made for its `payload`.
+     * @param inputs - Its sizes, its weight, what it carries, and where it stands
      * @returns The robot, as a mechanism
      * @group arms
      * @shortname scara
@@ -341,9 +346,9 @@ export class SimulationRobots {
      */
     scara(inputs: Inputs.Simulation.ScaraDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.ScaraDto, inputs) as Resolved.Simulation.ScaraDto;
-        const { height, upperArm, forearm, stroke } = resolved;
-        checkSizes({ height, upperArm, forearm, stroke }, resolved);
-        return this.made(scara(resolved), resolved);
+        const { height, upperArm, forearm, stroke, mass, payload } = resolved;
+        checkSizes({ height, upperArm, forearm, stroke, mass, payload }, resolved);
+        return this.made(strongEnough(scara(resolved), armAsked(resolved, SCARA_SHARES)), resolved);
     }
 
     /**
@@ -351,8 +356,8 @@ export class SimulationRobots {
      * that it moves fast and stays level.
      *
      * Its motors are the joints `arm 1`, `arm 2` and `arm 3`, and its connectors `base` and `tool`.
-     * The rods close loops, which every pose and every reach keeps closed.
-     * @param inputs - Its sizes, and where its base plate is
+     * The rods stay joined in every pose. Its motors are made for its `payload`.
+     * @param inputs - Its sizes, its weight, what it carries, and where its base plate is
      * @returns The robot, as a mechanism
      * @group arms
      * @shortname delta
@@ -367,10 +372,10 @@ export class SimulationRobots {
      */
     delta(inputs: Inputs.Simulation.DeltaDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.DeltaDto, inputs) as Resolved.Simulation.DeltaDto;
-        const { baseRadius, upperArm, platformRadius, rodSpacing, unit } = resolved;
-        checkSizes({ baseRadius, upperArm, rods: resolved.rods, platformRadius, rodSpacing }, resolved);
+        const { baseRadius, upperArm, platformRadius, rodSpacing, mass, payload, unit } = resolved;
+        checkSizes({ baseRadius, upperArm, rods: resolved.rods, platformRadius, rodSpacing, mass, payload }, resolved);
         const { frame = { origin: [0, resolved.rods, 0], normal: [0, 1, 0], direction: [1, 0, 0] } satisfies Inputs.Base.Frame } = resolved;
-        return this.made(delta(resolved), { frame, unit });
+        return this.made(strongDelta(delta(resolved), armAsked(resolved, [])), { frame, unit });
     }
 
     /**
@@ -416,7 +421,8 @@ export class SimulationRobots {
     }
 
     /**
-     * Makes a humanoid with arms, legs, a waist and a neck, its masses shared out as a person's are.
+     * Makes a humanoid with arms, legs, a waist and a neck, its masses and its strength shared out as a
+     * person's are.
      *
      * It is modelled standing straight. Its connectors are `head`, `chest`, `hips`, and `left hand`,
      * `left sole`, `left heel` and `left toe` with the same on the right. `humanoidStance` keeps it on
@@ -435,9 +441,9 @@ export class SimulationRobots {
      */
     humanoid(inputs: Inputs.Simulation.HumanoidDto): Inputs.Simulation.Mechanism {
         const resolved = resolveDto(Inputs.Simulation.HumanoidDto, inputs) as Resolved.Simulation.HumanoidDto;
-        const { height, mass } = resolved;
+        const { height, mass, shapes } = resolved;
         checkSizes({ height, mass }, resolved);
-        return this.made(humanoid(resolved.height, mass), resolved);
+        return this.made(humanoid(height, mass, unitsInMeter(resolved), shapes), resolved);
     }
 
     /**

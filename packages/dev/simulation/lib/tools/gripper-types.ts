@@ -33,7 +33,12 @@ export interface FingerSlide {
     readonly height: number;
 }
 
-export type Fingers = Pick<Simulation.Mechanism, "joints"> & Required<Pick<Simulation.MechanismConnector, "fingers">>;
+export type FingerJoint = NonNullable<Simulation.MechanismConnector["fingers"]>;
+
+export interface Fingers extends Pick<Simulation.Mechanism, "joints"> {
+    readonly fingers: FingerJoint;
+    readonly behind?: [number, number][];
+}
 
 export interface OpenFingers extends Fingers {
     readonly tip: Place;

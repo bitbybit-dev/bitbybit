@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makerRobot, MODELS } from "../../__test__/maker-robots";
 import { refusal } from "../../__test__/refusal";
 import { ROBOT_SHEETS } from "../../__test__/robot-sheets";
+import { ROBOT_STRENGTHS } from "../../__test__/robot-strengths";
 import { base } from "../../kinematics/geometry";
 import * as Inputs from "../inputs";
 import { SimulationService } from "../simulation-service";
@@ -42,12 +43,13 @@ describe("robot models", () => {
         expect(printed).toEqual(MODELS);
     });
 
-    it.each(ROBOT_SHEETS)("should tell what the maker of $model prints: who it is, load, reach, speeds and limits", ({ model, maker, payload, reach, speeds, sources, limits }) => {
+    it.each(ROBOT_SHEETS)("should tell what the maker of $model prints: who it is, load, reach, speeds, motors, weight and limits", ({ model, maker, payload, reach, speeds, sources, limits }) => {
         // Act
         const [info, joints] = [robots.modelInfo({ mechanism: upright(model) }), jointValues(upright(model))];
 
         // Assert
-        expect(info).toEqual({ model, maker, payload, reach, speeds, sources });
+        const strength = ROBOT_STRENGTHS[model]!;
+        expect(info).toEqual({ model, maker, payload, reach, speeds, ...strength, sources: [...sources, ...strength.sources] });
         expect(joints.map(({ least = -Infinity, most = Infinity }) => [least, most])).toEqual(limits);
     });
 

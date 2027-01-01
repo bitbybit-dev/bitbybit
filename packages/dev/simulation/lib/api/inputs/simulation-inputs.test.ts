@@ -84,9 +84,15 @@ const DTOS: [string, AnyDto][] = [
     ["ObstacleDto", Inputs.Simulation.ObstacleDto],
     ["UrdfDto", Inputs.Simulation.UrdfDto],
     ["FromUrdfDto", Inputs.Simulation.FromUrdfDto],
+    ["CheckLoadsDto", Inputs.Simulation.CheckLoadsDto],
+    ["LivePhysicsDto", Inputs.Simulation.LivePhysicsDto],
+    ["RunPhysicsDto", Inputs.Simulation.RunPhysicsDto],
+    ["PhysicsTextDto", Inputs.Simulation.PhysicsTextDto],
+    ["PhysicsPushDto", Inputs.Simulation.PhysicsPushDto],
+    ["WeighDto", Inputs.Simulation.WeighDto],
 ];
 
-const BASE_CLASSES = ["TargetSharedDto", "AlongPathSharedDto", "SizedSharedDto", "RobotSharedDto", "MakerRobotSharedDto", "CellSharedDto", "RackSharedDto", "ChangerSharedDto", "StepSharedDto", "CollisionSharedDto"];
+const BASE_CLASSES = ["TargetSharedDto", "AlongPathSharedDto", "SizedSharedDto", "RobotSharedDto", "MakerRobotSharedDto", "CellSharedDto", "RackSharedDto", "ChangerSharedDto", "StepSharedDto", "CollisionSharedDto", "PhysicsSharedDto", "PhysicsFloorDto"];
 
 const sentinels = (count: number): never[] => Array.from({ length: count }, (_, index) => ({ argument: index })) as never[];
 

@@ -3,6 +3,7 @@ import { Changes } from "@bitbybit-dev/base";
 import type { Simulation } from "../api/inputs/simulation-inputs";
 import { base } from "../kinematics/geometry";
 import { bodyMeshes } from "../mechanisms/body-meshes";
+import { nextTask } from "../motion/next-task";
 import type { PreparedShape } from "./collision-types";
 import { SHAPES_KEPT } from "./collisions.constants";
 
@@ -28,8 +29,6 @@ const preparedShape = (meshes: readonly Base.IndexedMesh[], shape: LinkShape): P
 };
 
 const keyOf = ({ file, part, scale, mirrored }: LinkShape): string => JSON.stringify([file, part, scale ?? 1, mirrored ?? false]);
-
-const nextTask = async (): Promise<void> => { await new Promise<void>(resolve => { setTimeout(resolve, 0); }); };
 
 export class PreparedShapes {
     private readonly modelled = new Map<string, PreparedShape | undefined>();

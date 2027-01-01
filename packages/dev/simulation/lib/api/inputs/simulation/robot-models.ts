@@ -242,6 +242,24 @@ export interface RobotAxis {
      * has no speed limit.
      */
     speed?: number | undefined;
+    /**
+     * What the link behind the joint weighs, in kilograms. Left out, it is weighed by its shape.
+     */
+    mass?: number | undefined;
+    /**
+     * The middle of that link's mass, in the frame its row ends in, as makers print it for dynamics; needs
+     * `mass`. Left out, halfway to the next joint.
+     */
+    center?: Base.Point3 | undefined;
+    /**
+     * The most its motor can give, in newton meters, or in newtons for one that slides. Left out, it is as
+     * strong as it has to be.
+     */
+    motorForce?: number | undefined;
+    /**
+     * How far its motor gives way at its full force, in degrees or model units; needs `motorForce`.
+     */
+    motorGive?: number | undefined;
 }
 
 /**
@@ -272,7 +290,18 @@ export interface RobotModelInfo {
      */
     speeds: number[];
     /**
-     * The pages of the maker the numbers come from.
+     * The most each joint's motor can give, in the order of its joints, in newton meters. Left out when no
+     * figures are known. A joint that could not hold the rated load with it, as one helped by a balancing
+     * unit, has no limit in the mechanism.
+     */
+    torques?: number[] | undefined;
+    /**
+     * What it weighs without its foot, in kilograms. Where only the weight of the whole arm is known, its links
+     * share it out as those of similar arms do.
+     */
+    movingMass: number;
+    /**
+     * The pages and files the numbers come from.
      */
     sources: string[];
 }
@@ -282,7 +311,7 @@ export interface RobotModelInfo {
  * @beta
  */
 export class RobotAxisDto {
-    constructor(name?: string, a?: number, alpha?: number, d?: number, theta?: number, limits?: Base.Vector2, value?: number, slides?: boolean, speed?: number) {
+    constructor(name?: string, a?: number, alpha?: number, d?: number, theta?: number, limits?: Base.Vector2, value?: number, slides?: boolean, speed?: number, mass?: number, center?: Base.Point3, motorForce?: number, motorGive?: number) {
         if (name !== undefined) { this.name = name; }
         if (a !== undefined) { this.a = a; }
         if (alpha !== undefined) { this.alpha = alpha; }
@@ -292,6 +321,10 @@ export class RobotAxisDto {
         if (value !== undefined) { this.value = value; }
         if (slides !== undefined) { this.slides = slides; }
         if (speed !== undefined) { this.speed = speed; }
+        if (mass !== undefined) { this.mass = mass; }
+        if (center !== undefined) { this.center = center; }
+        if (motorForce !== undefined) { this.motorForce = motorForce; }
+        if (motorGive !== undefined) { this.motorGive = motorGive; }
     }
     /**
      * What the joint is called; each name is used once in a table.
@@ -365,6 +398,45 @@ export class RobotAxisDto {
      * @step 10
      */
     speed?: number | undefined;
+    /**
+     * What the link behind the joint weighs, in kilograms. Left out, it is weighed by its shape.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @maximum Infinity
+     * @step 1
+     */
+    mass?: number | undefined;
+    /**
+     * The middle of that link's mass, in the frame its row ends in, as makers print it for dynamics; needs
+     * `mass`. Left out, halfway to the next joint.
+     * @default undefined
+     * @optional true
+     * @lengthIn
+     */
+    center?: Base.Point3 | undefined;
+    /**
+     * The most its motor can give, in newton meters, or in newtons for one that slides. Left out, it is as strong
+     * as it has to be.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 10
+     */
+    motorForce?: number | undefined;
+    /**
+     * How far its motor gives way at its full force, in degrees or model units; needs `motorForce`. Left
+     * out, half a degree or a millimeter.
+     * @default undefined
+     * @optional true
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 0.1
+     */
+    motorGive?: number | undefined;
 }
 
 /**

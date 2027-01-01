@@ -8,7 +8,7 @@ import { isUnit } from "./units";
 type Mechanism = Simulation.Mechanism;
 type MovedParts = Resolved.Simulation.CreateMechanismDto;
 
-const { frame: frames } = base;
+const { frame: frames, mesh } = base;
 
 export const ON_THE_GROUND: Base.Frame = { origin: [0, 0, 0], normal: [0, 1, 0], direction: [1, 0, 0] };
 
@@ -23,6 +23,8 @@ export const movedMechanism = (mechanism: Mechanism, from: Base.Frame, to: Base.
     const { joints, connectors = [], links = [] } = mechanism;
     const placed = (child: Base.Frame): Base.Frame => frames.frameToWorld({ child: frames.frameToLocal({ child, parent: from }), parent: to });
     const placedPoint = (point: Base.Point3): Base.Point3 => frames.pointToWorld({ frame: to, point: frames.pointToLocal({ frame: from, point }) });
+    const turned = (inertia: Base.InertiaTensor): Base.InertiaTensor => mesh.transformMassProperties({ properties: { volume: 0, mass: 0, center: [0, 0, 0], inertia }, transformation: frames.matrixFromTo({ from, to }) }).inertia;
+    const placedShape = <Shape extends Simulation.LinkShape>(shape: Shape): Shape => ({ ...shape, frame: placed(shape.frame) });
     return {
         joints: joints.map(joint => ({
             ...joint, name: named(joint.name), child: named(joint.child), frame: placed(joint.frame),
@@ -36,8 +38,10 @@ export const movedMechanism = (mechanism: Mechanism, from: Base.Frame, to: Base.
         links: links.map(link => ({
             ...link, name: named(link.name),
             ...(link.center === undefined ? {} : { center: placedPoint(link.center) }),
-            ...(link.shape === undefined ? {} : { shape: { ...link.shape, frame: placed(link.shape.frame) } }),
-            ...(link.addOns === undefined ? {} : { addOns: link.addOns.map(addOn => ({ ...addOn, name: named(addOn.name), frame: placed(addOn.frame) })) }),
+            ...(link.inertia === undefined ? {} : { inertia: turned(link.inertia) }),
+            ...(link.shape === undefined ? {} : { shape: placedShape(link.shape) }),
+            ...(link.contact === undefined ? {} : { contact: link.contact.map(placedShape) }),
+            ...(link.addOns === undefined ? {} : { addOns: link.addOns.map(addOn => ({ ...placedShape(addOn), name: named(addOn.name) })) }),
         })),
         ...statedUnit(mechanism),
     };
@@ -59,6 +63,10 @@ export const linksOf = ({ joints, connectors = [], links = [] }: Mechanism): str
 export const addOnsOf = ({ links = [] }: Mechanism): string[] => links.flatMap(({ addOns = [] }) => addOns.map(({ name }) => name));
 
 export const movedLinks = ({ joints }: Mechanism): ReadonlySet<string> => new Set(joints.filter(({ closesLoop }) => closesLoop !== true).map(({ child }) => child));
+
+export const isLooseJoint = ({ type, parent }: Simulation.MechanismJoint): boolean => type === "free" && parent === undefined;
+
+export const looseLinks = ({ joints }: Mechanism): ReadonlySet<string> => new Set(joints.filter(isLooseJoint).map(({ child }) => child));
 
 export const mountedMechanism = (mechanism: Mechanism, on: Simulation.MechanismConnector, mounted: Mechanism, by: Simulation.MechanismConnector, prefix: string): MovedParts => {
     const named = (name: string): string => `${prefix}${name}`;

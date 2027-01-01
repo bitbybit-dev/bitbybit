@@ -16,6 +16,7 @@ conventions are in `CLAUDE.md` beside this file; the solver, `math.closestValues
 | `lib/tools` | what an arm works with, each a function from a few sizes to a plain mechanism with its bodies, the makers' grippers, and a tool of the caller's own |
 | `lib/cells` | objects that stand on one another and change hands, a robot's steps turned into a motion, and the racks, tables and parts |
 | `lib/collisions` | what touches or comes too near in the poses it is given |
+| `lib/physics` | mechanisms and cells under gravity, and the loads of motors |
 
 `motion`, `robots` and `tools` stand on the public `mechanisms` service and hold no arithmetic of poses of their own. `cells`
 asks that service for every way a robot goes, and stands the objects of a cell itself.
@@ -291,3 +292,33 @@ the same as a live value.
   report is up to the caller.
 - **A name is unique in a report,** also among what was not checked: a second `link 4` is `link 4 (2)`. In `allowed` a name
   means what the report calls so, and only one that no body is called by, as an object of a cell, stands for several.
+
+## Under gravity
+
+`physics` hands the scene to MuJoCo, an engine for robots. The package holds no copy of it and no WebAssembly: whoever makes
+the service gives its `engine`, a function that loads it, which is called at the first use. `checkLoads`, `weigh`, `push` and `toMjcf` need
+no engine.
+
+- **The state stays the joint values,** in degrees and model units, so the pose, the drawing and a motion that is kept go the way
+  they always go.
+- **A weight comes from the link, else from its shape, else from its lines.** Mass, center and inertia that a link states are
+  used. Links whose mass was not given are listed in `estimated`, and the message names them.
+- **What touches is simpler than what is seen:** every body of a shape by itself, without its hollows. `contact` of a link replaces
+  that, and `showContact` draws it.
+- **Links of one robot do not touch each other,** except those of a loose one, such as a humanoid. An object that is not loose
+  does not touch what it stands on either. Two objects on one table do touch, unless they stand inside each other from the
+  start. A robot's program is checked by `collisions`.
+- **The same scene gives the same numbers every time.** A scene that is too heavy makes the clock wait instead. The clock
+  still comes to its end, and a loop plays to its end before it starts over. Scenes that share a clock wait for the slowest.
+- **A motor pulls its joint to the value the motion asks for,** with the force that is given in `motor`, and gives way by `give` at
+  full force. Without a force it is as strong as it must be. `passive` joints have none.
+- **`checkLoads` tells the same forces without the engine,** and agrees with what the engine's motors give.
+- **The clock owns the time.** It can go back over what was worked out, and a push at an earlier moment goes on from there. On
+  pause nothing is worked out. A run that becomes unstable stops, keeps what was sound and says so.
+- **A push is a force at the center of mass** for the time it names. One that covers a part of a step gives that part of its
+  force, so what it adds in speed is right however short it is.
+- **A live scene runs until it is disposed of,** drawn or not, for its clock waits for it and its loads can be read.
+
+Parts that slide faster than about 1 m/s hop a little. Very fast parts can pass through very thin ones. Nothing bends, flows or
+tears. Friction and the give of motors are estimates wherever nobody measured them, so a run shows what may happen and proves
+nothing.

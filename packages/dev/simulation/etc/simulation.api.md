@@ -4226,8 +4226,9 @@ export namespace Simulation {
         place?: string | undefined;
     }
     export class CellObjectDto {
-        constructor(name?: string, mechanism?: Mechanism, on?: string, place?: string, by?: string);
+        constructor(name?: string, mechanism?: Mechanism, on?: string, place?: string, by?: string, loose?: boolean);
         by?: string | undefined;
+        loose?: boolean | undefined;
         mechanism: Mechanism;
         name?: string | undefined;
         on?: string | undefined;
@@ -4313,10 +4314,16 @@ export namespace Simulation {
         constructor(poses?: MechanismPose[], distance?: number, unit?: Base.unitOfLengthEnum, allowed?: AllowedContact[]);
         poses: MechanismPose[];
     }
+    export class CheckLoadsDto extends PhysicsSharedDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, values?: number[], gravity?: Base.Vector3, density?: number, cornerSeconds?: number);
+        cornerSeconds?: number | undefined;
+    }
     export class CobotDto extends RobotSharedDto {
-        constructor(baseHeight?: number, upperArm?: number, forearm?: number, wrist?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(baseHeight?: number, upperArm?: number, forearm?: number, wrist?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         baseHeight?: number | undefined;
         forearm?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
         upperArm?: number | undefined;
         wrist?: number | undefined;
     }
@@ -4395,9 +4402,11 @@ export namespace Simulation {
         spacing?: number | undefined;
     }
     export class DeltaDto extends SizedSharedDto {
-        constructor(baseRadius?: number, upperArm?: number, rods?: number, platformRadius?: number, rodSpacing?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(baseRadius?: number, upperArm?: number, rods?: number, platformRadius?: number, rodSpacing?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         baseRadius?: number | undefined;
         frame?: Base.Frame | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
         platformRadius?: number | undefined;
         rods?: number | undefined;
         rodSpacing?: number | undefined;
@@ -4523,7 +4532,8 @@ export namespace Simulation {
         urdf: string;
     }
     export class GripperDto extends RobotSharedDto {
-        constructor(length?: number, opening?: number, mass?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(length?: number, opening?: number, mass?: number, force?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        force?: number | undefined;
         length?: number | undefined;
         mass?: number | undefined;
         opening?: number | undefined;
@@ -4546,9 +4556,10 @@ export namespace Simulation {
         wireDiameter?: number | undefined;
     }
     export class HumanoidDto extends RobotSharedDto {
-        constructor(height?: number, mass?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(height?: number, mass?: number, shapes?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         height?: number | undefined;
         mass?: number | undefined;
+        shapes?: boolean | undefined;
     }
     export interface HumanoidStance {
         support: Base.Point3[];
@@ -4569,14 +4580,18 @@ export namespace Simulation {
         zero: Base.Vector3;
     }
     export class JointDto {
-        constructor(name?: string, type?: jointTypeEnum, child?: string, parent?: string, frame?: Base.Frame, angle?: number, offset?: number, angleLimits?: Base.Vector2, offsetLimits?: Base.Vector2, xLimits?: Base.Vector2, yLimits?: Base.Vector2, zLimits?: Base.Vector2, swingLimit?: number, follows?: string, ratio?: number, shift?: number, closesLoop?: boolean, passive?: boolean, childFrame?: Base.Frame, speedLimit?: number);
+        constructor(name?: string, type?: jointTypeEnum, child?: string, parent?: string, frame?: Base.Frame, angle?: number, offset?: number, angleLimits?: Base.Vector2, offsetLimits?: Base.Vector2, xLimits?: Base.Vector2, yLimits?: Base.Vector2, zLimits?: Base.Vector2, swingLimit?: number, follows?: string, ratio?: number, shift?: number, closesLoop?: boolean, passive?: boolean, childFrame?: Base.Frame, speedLimit?: number, motorForce?: number, motorGive?: number, damping?: number, friction?: number);
         angle?: number | undefined;
         angleLimits?: Base.Vector2 | undefined;
         child: string;
         childFrame?: Base.Frame | undefined;
         closesLoop?: boolean | undefined;
+        damping?: number | undefined;
         follows?: string | undefined;
         frame: Base.Frame;
+        friction?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
         name: string;
         offset?: number | undefined;
         offsetLimits?: Base.Vector2 | undefined;
@@ -4604,6 +4619,10 @@ export namespace Simulation {
         x?: [number, number] | undefined;
         y?: [number, number] | undefined;
         z?: [number, number] | undefined;
+    }
+    export interface JointMotor {
+        force?: number | undefined;
+        give?: number | undefined;
     }
     export interface JointPose {
         child: string;
@@ -4660,9 +4679,12 @@ export namespace Simulation {
         piece?: boolean | undefined;
     }
     export class LinkDto {
-        constructor(name?: string, mass?: number, center?: Base.Point3, hidden?: boolean);
+        constructor(name?: string, mass?: number, center?: Base.Point3, hidden?: boolean, inertia?: Base.InertiaTensor, friction?: number, contact?: LinkShape[]);
         center?: Base.Point3 | undefined;
+        contact?: LinkShape[] | undefined;
+        friction?: number | undefined;
         hidden?: boolean | undefined;
+        inertia?: Base.InertiaTensor | undefined;
         mass?: number | undefined;
         name: string;
     }
@@ -4736,6 +4758,24 @@ export namespace Simulation {
         unit?: string | undefined;
         value: number | number[];
     }
+    export interface LivePhysics extends LiveValue<MechanismPose | CellPose> {
+        readonly clock: Clock;
+        dispose(): void;
+        readonly estimated: string[];
+        readonly loads: MotorLoad[];
+        readonly message: string;
+        readonly pose: MechanismPose | CellPose;
+        push(push: PhysicsPush): void;
+        restart(): void;
+        readonly started: boolean;
+        readonly values: number[];
+    }
+    export class LivePhysicsDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, clock?: Clock, motion?: MechanismMotion | CellMotion, values?: number[], pushes?: PhysicsPush[], gravity?: Base.Vector3, density?: number, floor?: boolean, floorHeight?: number, showContact?: boolean);
+        clock: Clock;
+        pushes?: PhysicsPush[] | undefined;
+        showContact?: boolean | undefined;
+    }
     export abstract class MakerRobotSharedDto extends RobotSharedDto {
         shapes?: boolean | undefined;
     }
@@ -4793,9 +4833,12 @@ export namespace Simulation {
         child: string;
         childFrame?: Base.Frame | undefined;
         closesLoop?: boolean | undefined;
+        damping?: number | undefined;
         follows?: JointFollows | undefined;
         frame: Base.Frame;
+        friction?: number | undefined;
         limits?: JointLimits | undefined;
+        motor?: JointMotor | undefined;
         name: string;
         offset?: number | undefined;
         parent?: string | undefined;
@@ -4811,7 +4854,10 @@ export namespace Simulation {
     export interface MechanismLink {
         addOns?: LinkAddOn[] | undefined;
         center?: Base.Point3 | undefined;
+        contact?: LinkShape[] | undefined;
+        friction?: number | undefined;
         hidden?: boolean | undefined;
+        inertia?: Base.InertiaTensor | undefined;
         mass?: number | undefined;
         name: string;
         shape?: LinkShape | undefined;
@@ -4877,6 +4923,21 @@ export namespace Simulation {
         motion: MechanismMotion;
         time?: number | undefined;
     }
+    export interface MotorLoad {
+        joint: string;
+        limit?: number | undefined;
+        most: number;
+        share?: number | undefined;
+        time: number;
+        turns: boolean;
+        value?: string | undefined;
+    }
+    export interface MotorLoads {
+        estimated: string[];
+        loads: MotorLoad[];
+        message: string;
+        ok: boolean;
+    }
     export class MountDto {
         constructor(mechanism?: Mechanism, connector?: string, mounted?: Mechanism, by?: string, prefix?: string);
         by?: string | undefined;
@@ -4936,6 +4997,42 @@ export namespace Simulation {
         constructor(width?: number, height?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         height?: number | undefined;
         width?: number | undefined;
+    }
+    export type PhysicsEngineLoader = () => Promise<unknown>;
+    export abstract class PhysicsFloorDto extends PhysicsSharedDto {
+        floor?: boolean | undefined;
+        floorHeight?: number | undefined;
+    }
+    export interface PhysicsPush {
+        force: Base.Vector3;
+        link: string;
+        seconds?: number | undefined;
+        time?: number | undefined;
+    }
+    export class PhysicsPushDto {
+        constructor(link?: string, force?: Base.Vector3, time?: number, seconds?: number);
+        force?: Base.Vector3 | undefined;
+        link: string;
+        seconds?: number | undefined;
+        time?: number | undefined;
+    }
+    export interface PhysicsRun {
+        cellMotion?: CellMotion | undefined;
+        estimated: string[];
+        loads: MotorLoad[];
+        message: string;
+        motion?: MechanismMotion | undefined;
+        ok: boolean;
+    }
+    export abstract class PhysicsSharedDto {
+        density?: number | undefined;
+        gravity?: Base.Vector3 | undefined;
+        motion?: MechanismMotion | CellMotion | undefined;
+        scene: Mechanism | Cell;
+        values?: number[] | undefined;
+    }
+    export class PhysicsTextDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, values?: number[], gravity?: Base.Vector3, density?: number, floor?: boolean, floorHeight?: number);
     }
     export interface PointedStep {
         connector?: string | undefined;
@@ -5006,8 +5103,12 @@ export namespace Simulation {
     export interface RobotAxis {
         a?: number | undefined;
         alpha?: number | undefined;
+        center?: Base.Point3 | undefined;
         d?: number | undefined;
         limits?: [number, number] | undefined;
+        mass?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
         name: string;
         slides?: boolean | undefined;
         speed?: number | undefined;
@@ -5015,11 +5116,15 @@ export namespace Simulation {
         value?: number | undefined;
     }
     export class RobotAxisDto {
-        constructor(name?: string, a?: number, alpha?: number, d?: number, theta?: number, limits?: Base.Vector2, value?: number, slides?: boolean, speed?: number);
+        constructor(name?: string, a?: number, alpha?: number, d?: number, theta?: number, limits?: Base.Vector2, value?: number, slides?: boolean, speed?: number, mass?: number, center?: Base.Point3, motorForce?: number, motorGive?: number);
         a?: number | undefined;
         alpha?: number | undefined;
+        center?: Base.Point3 | undefined;
         d?: number | undefined;
         limits?: Base.Vector2 | undefined;
+        mass?: number | undefined;
+        motorForce?: number | undefined;
+        motorGive?: number | undefined;
         name: string;
         slides?: boolean | undefined;
         speed?: number | undefined;
@@ -5043,13 +5148,20 @@ export namespace Simulation {
     export interface RobotModelInfo {
         maker: string;
         model: string;
+        movingMass: number;
         payload: number;
         reach: number;
         sources: string[];
         speeds: number[];
+        torques?: number[] | undefined;
     }
     export abstract class RobotSharedDto extends SizedSharedDto {
         frame?: Base.Frame | undefined;
+    }
+    export class RunPhysicsDto extends PhysicsFloorDto {
+        constructor(scene?: Mechanism | Cell, motion?: MechanismMotion | CellMotion, seconds?: number, values?: number[], pushes?: PhysicsPush[], gravity?: Base.Vector3, density?: number, floor?: boolean, floorHeight?: number);
+        pushes?: PhysicsPush[] | undefined;
+        seconds?: number | undefined;
     }
     export class SawBladeDto extends RobotSharedDto {
         constructor(diameter?: number, thickness?: number, collar?: number, fits?: string, mass?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
@@ -5066,9 +5178,11 @@ export namespace Simulation {
         mechanism: Mechanism;
     }
     export class ScaraDto extends RobotSharedDto {
-        constructor(height?: number, upperArm?: number, forearm?: number, stroke?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(height?: number, upperArm?: number, forearm?: number, stroke?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         forearm?: number | undefined;
         height?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
         stroke?: number | undefined;
         upperArm?: number | undefined;
     }
@@ -5092,10 +5206,12 @@ export namespace Simulation {
         meshesOf: (address: string, part: string | undefined) => readonly Base.IndexedMesh[] | undefined;
     }
     export class SixAxisArmDto extends RobotSharedDto {
-        constructor(baseHeight?: number, shoulderOffset?: number, upperArm?: number, forearm?: number, flange?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
+        constructor(baseHeight?: number, shoulderOffset?: number, upperArm?: number, forearm?: number, flange?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame);
         baseHeight?: number | undefined;
         flange?: number | undefined;
         forearm?: number | undefined;
+        mass?: number | undefined;
+        payload?: number | undefined;
         shoulderOffset?: number | undefined;
         upperArm?: number | undefined;
     }
@@ -5260,6 +5376,11 @@ export namespace Simulation {
         constructor(poses?: (MechanismPose | LiveValue<MechanismPose>)[], distance?: number, unit?: Base.unitOfLengthEnum, allowed?: AllowedContact[]);
         poses: (MechanismPose | LiveValue<MechanismPose>)[];
     }
+    export class WeighDto {
+        constructor(mechanism?: Mechanism, density?: number);
+        density?: number | undefined;
+        mechanism: Mechanism;
+    }
     export class WithAddOnDto {
         constructor(mechanism?: Mechanism, link?: string, file?: string, name?: string, part?: string, frame?: Base.Frame, scale?: number);
         file: string;
@@ -5301,7 +5422,7 @@ namespace Simulation_2 {
     // (undocumented)
     type AxisTargetDto = WithDefaults<Inputs.Simulation.AxisTargetDto, "weight" | "must">;
     // (undocumented)
-    type CellObjectDto = WithDefaults<Inputs.Simulation.CellObjectDto, "name">;
+    type CellObjectDto = WithDefaults<Inputs.Simulation.CellObjectDto, "name" | "loose">;
     // (undocumented)
     type CellPartDto = WithDefaults<Inputs.Simulation.CellPartDto, "length" | "width" | "height" | "gripDepth" | "mass" | "color" | "unit">;
     // (undocumented)
@@ -5319,7 +5440,9 @@ namespace Simulation_2 {
     // (undocumented)
     type CheckCollisionsDto = WithDefaults<Inputs.Simulation.CheckCollisionsDto, "distance" | "unit">;
     // (undocumented)
-    type CobotDto = WithDefaults<Inputs.Simulation.CobotDto, "baseHeight" | "upperArm" | "forearm" | "wrist" | "unit">;
+    type CheckLoadsDto = WithDefaults<Inputs.Simulation.CheckLoadsDto, "cornerSeconds" | "gravity" | "density">;
+    // (undocumented)
+    type CobotDto = WithDefaults<Inputs.Simulation.CobotDto, "baseHeight" | "upperArm" | "forearm" | "wrist" | "mass" | "payload" | "unit">;
     // (undocumented)
     type CollisionSharedDto = WithDefaults<Inputs.Simulation.CollisionSharedDto, "distance" | "unit">;
     // (undocumented)
@@ -5335,7 +5458,7 @@ namespace Simulation_2 {
     // (undocumented)
     type CutterRackDto = WithDefaults<Inputs.Simulation.CutterRackDto, "spacing" | "opening" | "reach" | "places" | "height" | "unit">;
     // (undocumented)
-    type DeltaDto = WithDefaults<Inputs.Simulation.DeltaDto, "baseRadius" | "upperArm" | "rods" | "platformRadius" | "rodSpacing" | "unit">;
+    type DeltaDto = WithDefaults<Inputs.Simulation.DeltaDto, "baseRadius" | "upperArm" | "rods" | "platformRadius" | "rodSpacing" | "mass" | "payload" | "unit">;
     // (undocumented)
     type DiamondWireDto = WithDefaults<Inputs.Simulation.DiamondWireDto, "width" | "depth" | "wireDiameter" | "mass" | "unit">;
     // (undocumented)
@@ -5359,15 +5482,15 @@ namespace Simulation_2 {
     // (undocumented)
     type FromUrdfDto = WithDefaults<Inputs.Simulation.FromUrdfDto, "unit">;
     // (undocumented)
-    type GripperDto = WithDefaults<Inputs.Simulation.GripperDto, "length" | "opening" | "mass" | "unit">;
+    type GripperDto = WithDefaults<Inputs.Simulation.GripperDto, "length" | "opening" | "mass" | "force" | "unit">;
     // (undocumented)
     type HotWireDto = WithDefaults<Inputs.Simulation.HotWireDto, "width" | "depth" | "wireDiameter" | "mass" | "unit">;
     // (undocumented)
-    type HumanoidDto = WithDefaults<Inputs.Simulation.HumanoidDto, "height" | "mass" | "unit">;
+    type HumanoidDto = WithDefaults<Inputs.Simulation.HumanoidDto, "height" | "mass" | "shapes" | "unit">;
     // (undocumented)
     type HumanoidStanceDto = WithDefaults<Inputs.Simulation.HumanoidStanceDto, "knees" | "elbows">;
     // (undocumented)
-    type JointDto = WithDefaults<Inputs.Simulation.JointDto, "type" | "angle" | "offset" | "ratio" | "shift" | "closesLoop" | "passive">;
+    type JointDto = WithDefaults<Inputs.Simulation.JointDto, "type" | "angle" | "offset" | "ratio" | "shift" | "closesLoop" | "passive" | "damping" | "friction">;
     // (undocumented)
     type KukaDto = WithDefaults<Inputs.Simulation.KukaDto, "model" | "shapes" | "unit">;
     // (undocumented)
@@ -5376,6 +5499,8 @@ namespace Simulation_2 {
     type LiveCellDto = WithDefaults<Inputs.Simulation.LiveCellDto, "loops">;
     // (undocumented)
     type LiveMechanismDto = WithDefaults<Inputs.Simulation.LiveMechanismDto, "targets" | "up" | "handles" | "handleOffset">;
+    // (undocumented)
+    type LivePhysicsDto = WithDefaults<Inputs.Simulation.LivePhysicsDto, "showContact" | "floor" | "floorHeight" | "gravity" | "density">;
     // (undocumented)
     type MakerRobotSharedDto = WithDefaults<Inputs.Simulation.MakerRobotSharedDto, "shapes" | "unit">;
     // (undocumented)
@@ -5399,6 +5524,14 @@ namespace Simulation_2 {
     // (undocumented)
     type PedestalDto = WithDefaults<Inputs.Simulation.PedestalDto, "width" | "height" | "unit">;
     // (undocumented)
+    type PhysicsFloorDto = WithDefaults<Inputs.Simulation.PhysicsFloorDto, "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
+    type PhysicsPushDto = WithDefaults<Inputs.Simulation.PhysicsPushDto, "force" | "seconds">;
+    // (undocumented)
+    type PhysicsSharedDto = WithDefaults<Inputs.Simulation.PhysicsSharedDto, "gravity" | "density">;
+    // (undocumented)
+    type PhysicsTextDto = WithDefaults<Inputs.Simulation.PhysicsTextDto, "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
     type PointTargetDto = WithDefaults<Inputs.Simulation.PointTargetDto, "weight" | "must">;
     // (undocumented)
     type PosesForDto = Inputs.Simulation.PosesForDto;
@@ -5419,15 +5552,17 @@ namespace Simulation_2 {
     // (undocumented)
     type RobotSharedDto = WithDefaults<Inputs.Simulation.RobotSharedDto, "unit">;
     // (undocumented)
+    type RunPhysicsDto = WithDefaults<Inputs.Simulation.RunPhysicsDto, "seconds" | "floor" | "floorHeight" | "gravity" | "density">;
+    // (undocumented)
     type SawBladeDto = WithDefaults<Inputs.Simulation.SawBladeDto, "diameter" | "thickness" | "collar" | "fits" | "mass" | "unit">;
     // (undocumented)
     type ScaleMechanismDto = WithDefaults<Inputs.Simulation.ScaleMechanismDto, "factor" | "center">;
     // (undocumented)
-    type ScaraDto = WithDefaults<Inputs.Simulation.ScaraDto, "height" | "upperArm" | "forearm" | "stroke" | "unit">;
+    type ScaraDto = WithDefaults<Inputs.Simulation.ScaraDto, "height" | "upperArm" | "forearm" | "stroke" | "mass" | "payload" | "unit">;
     // (undocumented)
     type SetStepDto = WithDefaults<Inputs.Simulation.SetStepDto, "object" | "joint" | "value">;
     // (undocumented)
-    type SixAxisArmDto = WithDefaults<Inputs.Simulation.SixAxisArmDto, "baseHeight" | "shoulderOffset" | "upperArm" | "forearm" | "flange" | "unit">;
+    type SixAxisArmDto = WithDefaults<Inputs.Simulation.SixAxisArmDto, "baseHeight" | "shoulderOffset" | "upperArm" | "forearm" | "flange" | "mass" | "payload" | "unit">;
     // (undocumented)
     type SizedSharedDto = WithDefaults<Inputs.Simulation.SizedSharedDto, "unit">;
     // (undocumented)
@@ -5464,6 +5599,8 @@ namespace Simulation_2 {
     type WaitStepDto = WithDefaults<Inputs.Simulation.WaitStepDto, "seconds">;
     // (undocumented)
     type WatchCollisionsDto = WithDefaults<Inputs.Simulation.WatchCollisionsDto, "distance" | "unit">;
+    // (undocumented)
+    type WeighDto = WithDefaults<Inputs.Simulation.WeighDto, "density">;
     // (undocumented)
     type WithAddOnDto = WithDefaults<Inputs.Simulation.WithAddOnDto, "name">;
     // (undocumented)
@@ -5542,6 +5679,17 @@ export class SimulationMotion {
 }
 
 // @beta
+export class SimulationPhysics {
+    constructor(files?: Inputs.Simulation.ShapeFiles, engine?: Inputs.Simulation.PhysicsEngineLoader, made?: ((live: Inputs.Simulation.LivePhysics) => (() => void) | void) | undefined);
+    checkLoads(inputs: Inputs.Simulation.CheckLoadsDto): Promise<Inputs.Simulation.MotorLoads>;
+    live(inputs: Inputs.Simulation.LivePhysicsDto): Inputs.Simulation.LivePhysics;
+    push(inputs: Inputs.Simulation.PhysicsPushDto): Inputs.Simulation.PhysicsPush;
+    run(inputs: Inputs.Simulation.RunPhysicsDto): Promise<Inputs.Simulation.PhysicsRun>;
+    toMjcf(inputs: Inputs.Simulation.PhysicsTextDto): Promise<string>;
+    weigh(inputs: Inputs.Simulation.WeighDto): Promise<Inputs.Simulation.Mechanism>;
+}
+
+// @beta
 export class SimulationRobots {
     constructor(mechanisms: SimulationMechanisms, settings?: () => BitbybitSettings);
     abb(inputs: Inputs.Simulation.AbbDto): Inputs.Simulation.Mechanism;
@@ -5571,14 +5719,16 @@ export class SimulationService {
     readonly collisions: SimulationCollisions;
     readonly mechanisms: SimulationMechanisms;
     readonly motion: SimulationMotion;
+    readonly physics: SimulationPhysics;
     readonly robots: SimulationRobots;
     readonly tools: SimulationTools;
 }
 
 // @beta
 export interface SimulationServiceOptions {
+    readonly engine?: Simulation.PhysicsEngineLoader | undefined;
     readonly files?: Simulation.ShapeFiles | undefined;
-    readonly made?: ((live: Simulation.LiveMechanism) => (() => void) | void) | undefined;
+    readonly made?: ((live: Simulation.LiveMechanism | Simulation.LivePhysics) => (() => void) | void) | undefined;
     readonly settings?: (() => BitbybitSettings) | undefined;
 }
 

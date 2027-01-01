@@ -57,6 +57,8 @@ describe("checking a mechanism", () => {
         ["a limit on a fastened joint", { joints: [hinge({ type: "fastened", limits: { angle: [0, 1] } })] }, "joints[0].limits.angle", "does not apply: a fastened joint does not move"],
         ["a swing past half a turn", { joints: [hinge({ type: "ball", limits: { swing: 200 } })] }, "joints[0].limits.swing", "must be a number of degrees from 0 to 180"],
         ["limits on a joint that closes a loop", { joints: [hinge(), second(), hinge({ name: "c", child: "y", closesLoop: true, limits: { angle: [0, 1] } })] }, "joints[2].limits", "does not apply to a joint that closes a loop"],
+        ["a place on a joint that closes a loop", { joints: [hinge(), second(), hinge({ name: "c", child: "y", type: "planar", closesLoop: true, x: 2 })] }, "joints[2].x", "does not apply to a joint that closes a loop, which has no value of its own"],
+        ["a place on a joint that only turns", { joints: [hinge({ x: 2 })] }, "joints[0].x", "does not apply to a revolute joint, which moves by angle"],
         ["a loop marked with text", { joints: [hinge({ closesLoop: "yes" })] }, "joints[0].closesLoop", "must be true or false"],
         ["a link hidden by text", { joints: [hinge()], links: [{ name: "x", hidden: "yes" }] }, "links[0].hidden", "must be true or false"],
         ["a hidden link with a shape", { joints: [hinge()], links: [{ name: "x", hidden: true, shape: SHAPE }] }, "links[0].hidden", "does not apply to a link with a shape or an add-on, which would be neither drawn nor checked for collisions"],
@@ -104,6 +106,14 @@ describe("checking a mechanism", () => {
         expect(issues).toHaveLength(1);
         expect(issues[0]!.path).toBe(path);
         expect(issues[0]!.message).toContain(message);
+    });
+
+    it("should take a limit that is left undefined as none", () => {
+        // Act
+        const issues = mechanismIssues({ joints: [hinge({ limits: { angle: undefined, offset: undefined, speed: 90 } })] });
+
+        // Assert
+        expect(issues).toEqual([]);
     });
 
     it("should let a joint and its follower share a single value", () => {

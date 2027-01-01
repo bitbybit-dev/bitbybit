@@ -56,17 +56,19 @@ export abstract class RobotSharedDto extends SizedSharedDto {
 }
 
 /**
- * The sizes of a six-axis robot arm, for `robots.sixAxisArm`.
+ * The sizes and the strength of a six-axis robot arm, for `robots.sixAxisArm`.
  * @beta
  */
 export class SixAxisArmDto extends RobotSharedDto {
-    constructor(baseHeight?: number, shoulderOffset?: number, upperArm?: number, forearm?: number, flange?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(baseHeight?: number, shoulderOffset?: number, upperArm?: number, forearm?: number, flange?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (baseHeight !== undefined) { this.baseHeight = baseHeight; }
         if (shoulderOffset !== undefined) { this.shoulderOffset = shoulderOffset; }
         if (upperArm !== undefined) { this.upperArm = upperArm; }
         if (forearm !== undefined) { this.forearm = forearm; }
         if (flange !== undefined) { this.flange = flange; }
+        if (mass !== undefined) { this.mass = mass; }
+        if (payload !== undefined) { this.payload = payload; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -120,19 +122,39 @@ export class SixAxisArmDto extends RobotSharedDto {
      * @lengthIn unit
      */
     flange?: number | undefined = 0.15;
+    /**
+     * What it weighs in all, in kilograms; its parts share it as those of similar robots do.
+     * @default 120
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    mass?: number | undefined = 120;
+    /**
+     * What it can carry, in kilograms. Its motors are made strong enough to hold it with the arm stretched out.
+     * @default 10
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    payload?: number | undefined = 10;
 }
 
 /**
- * The sizes of a collaborative robot arm, for `robots.cobot`.
+ * The sizes and the strength of a collaborative robot arm, for `robots.cobot`.
  * @beta
  */
 export class CobotDto extends RobotSharedDto {
-    constructor(baseHeight?: number, upperArm?: number, forearm?: number, wrist?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(baseHeight?: number, upperArm?: number, forearm?: number, wrist?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (baseHeight !== undefined) { this.baseHeight = baseHeight; }
         if (upperArm !== undefined) { this.upperArm = upperArm; }
         if (forearm !== undefined) { this.forearm = forearm; }
         if (wrist !== undefined) { this.wrist = wrist; }
+        if (mass !== undefined) { this.mass = mass; }
+        if (payload !== undefined) { this.payload = payload; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -177,19 +199,39 @@ export class CobotDto extends RobotSharedDto {
      * @lengthIn unit
      */
     wrist?: number | undefined = 0.12;
+    /**
+     * What it weighs in all, in kilograms; its parts share it as those of similar robots do.
+     * @default 25
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    mass?: number | undefined = 25;
+    /**
+     * What it can carry, in kilograms. Its motors are made strong enough to hold it with the arm stretched out.
+     * @default 8
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    payload?: number | undefined = 8;
 }
 
 /**
- * The sizes of a SCARA robot, for `robots.scara`.
+ * The sizes and the strength of a SCARA robot, for `robots.scara`.
  * @beta
  */
 export class ScaraDto extends RobotSharedDto {
-    constructor(height?: number, upperArm?: number, forearm?: number, stroke?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(height?: number, upperArm?: number, forearm?: number, stroke?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (height !== undefined) { this.height = height; }
         if (upperArm !== undefined) { this.upperArm = upperArm; }
         if (forearm !== undefined) { this.forearm = forearm; }
         if (stroke !== undefined) { this.stroke = stroke; }
+        if (mass !== undefined) { this.mass = mass; }
+        if (payload !== undefined) { this.payload = payload; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -234,20 +276,40 @@ export class ScaraDto extends RobotSharedDto {
      * @lengthIn unit
      */
     stroke?: number | undefined = 0.25;
+    /**
+     * What it weighs in all, in kilograms; its parts share it as those of similar robots do.
+     * @default 50
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    mass?: number | undefined = 50;
+    /**
+     * What it can carry, in kilograms. Its motors are made strong enough to hold it with the arm stretched out.
+     * @default 6
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    payload?: number | undefined = 6;
 }
 
 /**
- * The sizes of a delta robot, for `robots.delta`.
+ * The sizes and the strength of a delta robot, for `robots.delta`.
  * @beta
  */
 export class DeltaDto extends SizedSharedDto {
-    constructor(baseRadius?: number, upperArm?: number, rods?: number, platformRadius?: number, rodSpacing?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(baseRadius?: number, upperArm?: number, rods?: number, platformRadius?: number, rodSpacing?: number, mass?: number, payload?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (baseRadius !== undefined) { this.baseRadius = baseRadius; }
         if (upperArm !== undefined) { this.upperArm = upperArm; }
         if (rods !== undefined) { this.rods = rods; }
         if (platformRadius !== undefined) { this.platformRadius = platformRadius; }
         if (rodSpacing !== undefined) { this.rodSpacing = rodSpacing; }
+        if (mass !== undefined) { this.mass = mass; }
+        if (payload !== undefined) { this.payload = payload; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -302,6 +364,24 @@ export class DeltaDto extends SizedSharedDto {
      * @lengthIn unit
      */
     rodSpacing?: number | undefined = 0.15;
+    /**
+     * What it weighs in all, in kilograms; its parts share it as those of similar robots do.
+     * @default 120
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    mass?: number | undefined = 120;
+    /**
+     * What it can carry, in kilograms. Its motors are made strong enough to hold it with the arm stretched out.
+     * @default 3
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 1
+     */
+    payload?: number | undefined = 3;
     /**
      * Where the middle of its base plate is: the frame's normal is up, and it hangs below. Left
      * out, over the origin, as high as its `rods` are long.
@@ -359,14 +439,15 @@ export class TurntableDto extends RobotSharedDto {
 }
 
 /**
- * The size and mass of a humanoid, for `robots.humanoid`.
+ * The size, the mass and the body of a humanoid, for `robots.humanoid`.
  * @beta
  */
 export class HumanoidDto extends RobotSharedDto {
-    constructor(height?: number, mass?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(height?: number, mass?: number, shapes?: boolean, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (height !== undefined) { this.height = height; }
         if (mass !== undefined) { this.mass = mass; }
+        if (shapes !== undefined) { this.shapes = shapes; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -389,6 +470,11 @@ export class HumanoidDto extends RobotSharedDto {
      * @step 1
      */
     mass?: number | undefined = 70;
+    /**
+     * Whether it has a body to see and to touch the floor with. Without one it is drawn as lines.
+     * @default true
+     */
+    shapes?: boolean | undefined = true;
 }
 
 /**

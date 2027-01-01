@@ -3,10 +3,11 @@ import type { Simulation } from "../api/inputs/simulation-inputs";
 import { HALF_TURN, MOST_MOVING_JOINTS } from "../kinematics/kinematics.constants";
 import { checkAbove, checkFields, checkFits, checkFrame, checkNamesOnce, checkNumbers, checkPair, checkPoint, checkSwitch, checkUnit, checkVersion, checkWithin, isName, recordsOf, say, within } from "./check-values";
 import { checkAddOn, checkShape } from "./check-shapes";
+import { checkBodyOf, checkStrength } from "./check-physics";
 import { checkFingers } from "./fingers";
 import { followersOf, roomOf } from "./joint-limits";
 import type { Fields, Issues, JointType } from "./mechanism-types";
-import { JOINT_INPUTS, JOINT_LIMITS, JOINT_VALUES, LIMIT_SLACK } from "./mechanisms.constants";
+import { JOINT_INPUTS, JOINT_LIMITS, JOINT_VALUES, LIMIT_SLACK, STRENGTHS } from "./mechanisms.constants";
 import { quoted } from "./wording";
 
 const TYPES = Object.keys(JOINT_LIMITS);
@@ -67,7 +68,7 @@ const checkFollowed = (issues: Issues, joint: Fields, joints: ReadonlyMap<string
 };
 
 const MODELLED_VALUES = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
-const JOINT_FIELDS = ["name", "type", "parent", "child", "frame", "childFrame", "angle", "offset", ...MODELLED_VALUES, "limits", "follows", "closesLoop", "passive"];
+const JOINT_FIELDS = ["name", "type", "parent", "child", "frame", "childFrame", "angle", "offset", ...MODELLED_VALUES, "limits", "follows", "closesLoop", "passive", ...STRENGTHS, "motor"];
 
 const checkModelled = (issues: Issues, joint: Fields, type: JointType, path: string): void => {
     const own = JOINT_VALUES[type];
@@ -101,6 +102,7 @@ const checkJoint = (issues: Issues, joint: Fields, path: string): void => {
         return;
     }
     checkModelled(issues, joint, type, path);
+    checkStrength(issues, joint, path);
     if (childFrame !== undefined) {
         checkFrame(issues, childFrame, within(path, "childFrame"));
         if (closesLoop !== true) {
@@ -213,7 +215,7 @@ const checkAddOns = (issues: Issues, links: readonly Fields[]): void => {
 
 const checkLink = (issues: Issues, link: Fields, path: string): void => {
     const { name, mass, center, shape, addOns } = link;
-    checkFields(issues, link, ["name", "mass", "center", "shape", "addOns", "hidden"], path, "a link");
+    checkFields(issues, link, ["name", "mass", "center", "inertia", "friction", "shape", "contact", "addOns", "hidden"], path, "a link");
     if (!isName(name)) {
         say(issues, within(path, "name"), "must be the name the joints use for the link");
     }
@@ -232,6 +234,7 @@ const checkLink = (issues: Issues, link: Fields, path: string): void => {
     if (link["hidden"] === true && (shape !== undefined || (Array.isArray(addOns) && addOns.length > 0))) {
         say(issues, within(path, "hidden"), "does not apply to a link with a shape or an add-on, which would be neither drawn nor checked for collisions; leave it out");
     }
+    checkBodyOf(issues, link, path);
 };
 
 const checkRooms = (issues: Issues, joints: readonly Simulation.MechanismJoint[]): void => {

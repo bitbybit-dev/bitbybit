@@ -12,13 +12,14 @@ export const bowOutline = ([inner, outer]: Span, [low, high]: Span, tip: number)
 
 export const wireTool = (bow: Body[], { depth, mass, reach, spot }: BowSizes): Simulation.Mechanism => {
     const spotted = disc(spot.look, spot.radius, middleOf(spot.length), { segments: 16, frames: [alongWire(depth)] });
+    const weightless = { mass: 0, center: [0, 0, depth] } satisfies Partial<Simulation.MechanismLink>;
     const onWire = { frame: alongWire(depth), passive: true };
     return {
         joints: [
             { name: "wire slide", type: "slider", parent: "bow", child: "wire slide", limits: { offset: [-reach, reach] }, ...onWire },
             { name: "wire turn", type: "revolute", parent: "wire slide", child: "wire", limits: { angle: [-BOW.turn, BOW.turn] }, ...onWire },
         ],
-        links: [{ name: "bow", ...middle(mass, depth), ...shapeOf(bow) }, { name: "wire slide", ...shapeOf([spotted]) }, { name: "wire", hidden: true }],
+        links: [{ name: "bow", ...middle(mass, depth), ...shapeOf(bow) }, { name: "wire slide", ...weightless, ...shapeOf([spotted]) }, { name: "wire", ...weightless, hidden: true }],
         connectors: [mountOn("bow"), pointOn("wire", frameAt([0, 0, depth], UP, LEFT))],
     };
 };

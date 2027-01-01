@@ -1,7 +1,9 @@
+import type { Base } from "@bitbybit-dev/base";
 import type { Simulation } from "../../api/inputs/simulation-inputs";
+import { isInertiaOfABody } from "../../mechanisms/check-physics";
 import { filesOf } from "./urdf-shapes";
 import { knownJoints } from "./urdf-tree";
-import type { UrdfFollows, UrdfJoint, UrdfRobot } from "./urdf-types";
+import type { UrdfFollows, UrdfJoint, UrdfLink, UrdfRobot } from "./urdf-types";
 import { SAME_LIMIT } from "./urdf.constants";
 
 const isTakenPast = ({ limits }: UrdfJoint, leader: UrdfJoint, { multiplier, offset }: UrdfFollows): boolean => {
@@ -29,7 +31,12 @@ const limitNotes = (joints: readonly UrdfJoint[]): string[] => {
     });
 };
 
+export const isUsable = (inertia: Base.InertiaTensor): boolean => Math.max(inertia.xx, inertia.yy, inertia.zz) > 0 && isInertiaOfABody(inertia);
+
+const inertiaNotes = (links: readonly UrdfLink[]): string[] =>
+    links.filter(({ mass, inertia }) => mass !== undefined && inertia !== undefined && !isUsable(inertia)).map(({ name }) => `\`link "${name}"\` has an inertia that no body has; physics works it out from its shape.`);
+
 export const infoOf = ({ name, links, joints }: UrdfRobot): Simulation.UrdfInfo => {
     const { files, notes } = filesOf(links);
-    return { name, links: links.map(link => link.name), joints: joints.map(joint => joint.name), files, notes: [...notes, ...limitNotes(joints)] };
+    return { name, links: links.map(link => link.name), joints: joints.map(joint => joint.name), files, notes: [...notes, ...limitNotes(joints), ...inertiaNotes(links)] };
 };

@@ -1,10 +1,11 @@
 import type { Base } from "@bitbybit-dev/base";
 import type { Simulation } from "../../api/inputs/simulation-inputs";
-import { AT_REST, axesAlong, base, frameOf, inDegrees, placeAfter, placedPoint, times, turnAbout, turnedBy } from "../../kinematics/geometry";
+import { AT_REST, axesAlong, base, frameOf, inDegrees, placeAfter, placeMatrix, times, turnAbout, turnedBy } from "../../kinematics/geometry";
 import type { LinkPlace } from "../../kinematics/kinematics-types";
-import type { KnownJoints, PlacedUrdf, PlacedUrdfJoint, UrdfJoint, UrdfMotion, UrdfRobot } from "./urdf-types";
+import type { KnownJoints, PlacedUrdf, PlacedUrdfJoint, UrdfJoint, UrdfLink, UrdfMotion, UrdfRobot } from "./urdf-types";
 import { TOOL_ENDS } from "./urdf.constants";
-import { frameOfPlace, shapesOf } from "./urdf-shapes";
+import { isUsable } from "./urdf-info";
+import { bodiesOf, frameOfPlace, shapesOf } from "./urdf-shapes";
 import { jointsUnder, knownJoints } from "./urdf-tree";
 
 type Joint = Simulation.MechanismJoint;
@@ -62,12 +63,17 @@ const followsOf = (joint: UrdfJoint, { byName, leaders }: KnownJoints): Pick<Joi
     return { follows: { joint: followed.joint, ratio, ...(followed.offset === 0 ? {} : { shift: inOwnUnit(joint, followed.offset) }) } };
 };
 
+const strengthOf = ({ motion, effort, damping, friction }: UrdfJoint, follows: boolean): Pick<Joint, "motor" | "damping" | "friction"> => (motion !== "turns" && motion !== "slides" ? {} : {
+    ...(effort === undefined || follows ? {} : { motor: { force: effort } }), ...(damping === undefined ? {} : { damping }), ...(friction === undefined ? {} : { friction }),
+});
+
 const jointOf = (joint: PlacedUrdfJoint, known: KnownJoints): Joint => {
     const { name, motion, parent, child, axis, stands, value } = joint;
     const frame = TURNS_ANY_WAY.has(motion) ? frameOfPlace(stands) : frameOf(axesAlong(stands.move, turnedBy(stands.turn, axis)));
     return {
         name, type: TYPES[motion], parent, child, frame,
         ...(value === 0 || (motion !== "turns" && motion !== "slides") ? {} : { [motion === "turns" ? "angle" : "offset"]: inOwnUnit(joint, value) }), ...limitsOf(joint), ...followsOf(joint, known),
+        ...strengthOf(joint, joint.follows !== undefined),
     };
 };
 
@@ -84,6 +90,20 @@ const connectorsOf = ({ root, links, joints }: PlacedUrdf, tip: string | undefin
     return [at("base", root), ...(tool === undefined ? [] : [at("tool", tool)]), ...ends.filter(link => link !== tool && link !== "base" && link !== "tool").map(link => at(link, link))];
 };
 
+const weightOf = ({ mass, middle, inertia }: UrdfLink, place: LinkPlace): Partial<Simulation.MechanismLink> => {
+    if (mass === undefined) {
+        return {};
+    }
+    const at = placeAfter(place, middle);
+    const isKnown = inertia !== undefined && isUsable(inertia);
+    return { mass, center: at.move, ...(isKnown ? { inertia: base.mesh.transformMassProperties({ properties: { volume: 0, mass, center: [0, 0, 0], inertia }, transformation: [placeMatrix(at)] }).inertia } : {}) };
+};
+
+const contactOf = ({ collisions }: UrdfLink, place: LinkPlace, isContactSaid: boolean): Pick<Simulation.MechanismLink, "contact"> => {
+    const bodies = bodiesOf(collisions);
+    return !isContactSaid || bodies.length !== collisions.length ? {} : { contact: bodies.length === 0 ? [] : [{ bodies, frame: frameOfPlace(place) }] };
+};
+
 const isBare = ({ shape, addOns }: Pick<Simulation.MechanismLink, "shape" | "addOns">): boolean => shape === undefined && addOns === undefined;
 
 export const urdfMechanism = (robot: UrdfRobot, folder: string | undefined, tip: string | undefined): Simulation.Mechanism => {
@@ -91,12 +111,13 @@ export const urdfMechanism = (robot: UrdfRobot, folder: string | undefined, tip:
     const stood = placed(robot, known);
     const shaped = robot.links.map(link => ({ link, place: stood.links.get(link.name)!, shapes: shapesOf(link, stood.links.get(link.name)!, folder) }));
     const isShaped = shaped.some(({ shapes }) => !isBare(shapes));
+    const isContactSaid = robot.links.some(({ collisions }) => collisions.length > 0);
     return {
         joints: stood.joints.map(joint => jointOf(joint, known)),
         connectors: connectorsOf(stood, tip),
-        links: shaped.map(({ link: { name, mass, center, visuals, collisions }, place, shapes }) => ({
-            name, ...(mass === undefined ? {} : { mass, center: placedPoint(place, center) }), ...shapes,
-            ...(isShaped && isBare(shapes) && [...visuals, ...collisions].every(({ isHidden }) => isHidden) ? { hidden: true } : {}),
+        links: shaped.map(({ link, place, shapes }) => ({
+            name: link.name, ...weightOf(link, place), ...shapes, ...contactOf(link, place, isContactSaid),
+            ...(isShaped && isBare(shapes) && [...link.visuals, ...link.collisions].every(({ isHidden }) => isHidden) ? { hidden: true } : {}),
         })),
     };
 };

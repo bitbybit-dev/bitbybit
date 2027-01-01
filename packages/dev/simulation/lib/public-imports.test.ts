@@ -10,7 +10,7 @@ describe("what this package imports", () => {
     it("should come from its own files and from the services and input types `@bitbybit-dev/base` exports, never from its helpers", () => {
         // Act
         const inside = filesUnder("./")
-            .filter(file => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+            .filter(file => file.endsWith(".ts") && !file.endsWith(".test.ts") && !file.startsWith("./__test__/"))
             .flatMap(file => [...readFileSync(new URL(file, HERE), "utf8").matchAll(/from "([^"]+)"/g)].map(([, from]) => ({ file, from: from! })))
             .filter(({ from }) => !from.startsWith(".") && !PUBLIC.has(from));
 

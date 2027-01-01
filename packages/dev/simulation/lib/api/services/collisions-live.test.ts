@@ -118,6 +118,22 @@ describe("shapes that come from files", () => {
         expect(askedFor).toBe(1);
         expect(pairsOf(await again)).toEqual(["cart and truck"]);
     });
+
+    it("should not be asked for again by the next check once they are there", async () => {
+        // Arrange
+        const files = new FilesDouble();
+        const { collisions: own } = new SimulationService({ files });
+        const poses = [poseOf(inFile("cart")), poseOf(slider("truck"), [0.5])];
+        const first = own.check({ poses });
+        await files.load(FILE, { cart: BLOCK });
+
+        // Act
+        const second = await own.check({ poses });
+
+        // Assert
+        expect([await first, second].map(pairsOf)).toEqual([["cart and truck"], ["cart and truck"]]);
+        expect(files.asked).toEqual([FILE]);
+    });
 });
 
 describe("files that nobody can read", () => {
@@ -125,6 +141,7 @@ describe("files that nobody can read", () => {
         ["cannot be asked for", { arrived: async () => await Promise.reject(new Error("offline")) }],
         ["hold triangles of points they lack", { meshesOf: () => [{ positions: [0, 0, 0], indices: [0, 1, 2] }] }],
         ["fail as they are handed over", { meshesOf: () => { throw new Error("broken"); } }],
+        ["hold no triangles", { meshesOf: () => [{ positions: [], indices: [] }] }],
     ])("should leave a link unchecked when they %s, and be asked for again by the next check", async (_, broken) => {
         // Arrange
         const sound: Inputs.Simulation.ShapeFiles = { arrived: async () => { await Promise.resolve(); }, meshesOf: () => [BLOCK] };

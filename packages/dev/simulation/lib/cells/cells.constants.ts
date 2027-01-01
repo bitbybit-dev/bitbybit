@@ -5,6 +5,7 @@ export const GRIP = "grip";
 export const TOP = "top";
 export const HANDS = ["tcp", "holder", "tool"] as const;
 export const NAME_END = ": ";
+export const LOOSE = "loose";
 
 export const OWN_PACES = { speed: Infinity, turnSpeed: Infinity } as const;
 export const EASED_STATIONS = 16;

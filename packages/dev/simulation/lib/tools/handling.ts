@@ -1,7 +1,7 @@
 import type { Simulation } from "../api/inputs/simulation-inputs";
 import { ENDS, frameAt, LEFT, RIGHT, UP } from "../robots/robot-frames";
 import { box, disc, facingFront, facingLeft, middle, middleOf, mountOn, pointOn, raised, shapeOf, standingAt, turned } from "./bodies";
-import { slidingFingers } from "./fingers";
+import { fingersWeighed, pressing, slidingFingers } from "./fingers";
 import type { Body, Raising, ToolSizes } from "./tools-types";
 import { ACCENT, ALUMINIUM, ANODISED, DARK_STEEL, GRIPPER, PALM, RUBBER, SILICONE, STEEL, SUCTION } from "./tools.constants";
 
@@ -33,18 +33,19 @@ const fingerBodies = (length: number, gap: number, side: 1 | -1): Body[] => {
     ];
 };
 
-export const gripper = ({ length, opening, mass }: ToolSizes<"length" | "opening">): Simulation.Mechanism => {
+export const gripper = ({ length, opening, mass, force }: ToolSizes<"length" | "opening" | "force">): Simulation.Mechanism => {
     const half = opening / 2;
-    const { joints, fingers } = slidingFingers({ half, height: length * GRIPPER.fingersFrom });
-    return {
-        joints,
+    const sliding = slidingFingers({ half, height: length * GRIPPER.fingersFrom });
+    const { fingers } = sliding;
+    return fingersWeighed({
+        joints: pressing(sliding, force),
         links: [
-            { name: PALM, ...middle(mass, length), ...shapeOf(palmBodies(length, opening)) },
+            { name: PALM, ...shapeOf(palmBodies(length, opening)) },
             { name: "left finger", ...shapeOf(fingerBodies(length, half, 1)) },
             { name: "right finger", ...shapeOf(fingerBodies(length, half, -1)) },
         ],
         connectors: [mountOn(PALM), { ...pointOn(PALM, standingAt(length)), fingers }],
-    };
+    }, middle(mass, length));
 };
 
 const suctionBodies = (length: number, diameter: number): Body[] => {

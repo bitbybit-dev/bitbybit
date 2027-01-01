@@ -1,6 +1,6 @@
 # @bitbybit-dev/simulation
 
-Mechanisms in TypeScript, with no WebAssembly and no CAD kernel: hinges, linkages, robot arms and humanoids described as plain JSON, posed at their joint values, and solved in real time so a hand follows a target.
+Mechanisms in TypeScript, with no WebAssembly and no CAD kernel: hinges, linkages, robot arms and humanoids described as plain JSON, posed at their joint values, and solved in real time so a hand follows a target. With a physics engine beside it, they also carry, fall and push.
 
 <img src="https://bitbybit.dev/files/site/git-cover.png" alt="Picture showing bitbybit.dev platform">
 
@@ -272,6 +272,40 @@ console.log(report.pairs.map(({ first, second, label }) => `${first}, ${second}:
 - **What has no shape is not checked,** and `message` says which links that are. Lines are no bodies, so give your robot [shapes](#what-a-robot-looks-like).
 - **It is that one moment and no promise.** An empty `message` says nothing about the way between two moments, or about the real machine. Shapes are triangles, a little off the true surface, so keep a `distance` that allows for it.
 
+## Under gravity
+
+`physics` gives a robot, a mechanism or a cell its weight. Arms carry their load, parts fall, slide and pile up, and a motor gives no more than it can. It runs on [MuJoCo](https://mujoco.org), a physics engine made for robots. This package does not contain it: in the renderer packages Bitbybit loads it when physics is first used, and here you install it and hand it over:
+
+```bash
+npm install @bitbybit-dev/simulation @mujoco/mujoco
+```
+
+```typescript
+import loadMujoco from "@mujoco/mujoco";
+import { SimulationService } from "@bitbybit-dev/simulation";
+
+const { cells, physics, robots } = new SimulationService({ engine: () => loadMujoco() });
+
+const box = cells.part({ length: 0.2, width: 0.2, height: 0.1, mass: 2, frame: { origin: [0, 1, 0], normal: [0, 1, 0], direction: [1, 0, 0] } });
+const cell = cells.create({ objects: [cells.object({ name: "box", mechanism: box, loose: true })] });
+const fall = await physics.run({ scene: cell, seconds: 2 });
+console.log(fall.message);
+
+const loads = await physics.checkLoads({ scene: robots.sixAxisArm({ payload: 20 }), values: [0, 45, -45, 0, 0, 0] });
+console.log(loads.loads.map(({ joint, most, limit }) => `${joint}: ${most.toFixed(0)} of ${limit?.toFixed(0) ?? "any"}`));
+```
+
+- **`physics.live`** runs with a clock and is drawn once, like `motion.live`. The clock can go back over what was worked out, and `live.push` gives something a shove. It runs until you call its `dispose`, drawn or not, which also gives its memory back.
+- **`physics.run`** works the same out at once and gives a motion that plays on any clock.
+- **`physics.checkLoads`** tells how much each motor has to give along a motion, beside what it can give. It needs no engine.
+- **`physics.weigh`** fills in the weights from the shapes, and **`physics.toMjcf`** writes the scene as MuJoCo's own text, for its tools and for training.
+- **`loose: true`** on an object of a cell lets it fall. Everything else stays where the cell holds it.
+- **Weights and motors** come from the robot, the URDF or you: `mass`, `center`, `inertia`, `friction` and `contact` on a link, `motorForce`, `motorGive` and others on a joint. Where a weight is missing it is worked out from the shape, and the message says for which links. A CAD part gives its own exactly: `occt.analysis.measure.massProperties`, and the mechanism of a design document's assembly brings it along.
+- **What touches is simpler than what is seen.** Each body of a shape is wrapped without hollows, so a cup counts as full; `showContact: true` shows it, and `contact` on a link replaces it. Model a box from its walls and things fall into it.
+- **The numbers are estimates wherever nobody measured them,** friction above all. A run shows what may happen. It proves nothing about a real machine, as the section below says.
+
+MuJoCo is published by Google DeepMind under the Apache License 2.0. To serve it from your own address in an app, set `GlobalCDNProvider.PHYSICS_ENGINE_URL` of `@bitbybit-dev/base` to your copy of `mujoco.js`, with `mujoco.wasm` and MuJoCo's [licence](https://github.com/google-deepmind/mujoco/blob/main/LICENSE) beside it.
+
 ## What a robot looks like
 
 A mechanism is drawn as lines until its links have shapes. `mechanisms.withShapes` gives it those of a file of yours: a glb with one part for each link, named as the link is, or a glb, STL, Collada or OBJ file for each link by itself. Glb is the format to choose: it is one file, in meters, and brings its own colors.
@@ -352,7 +386,7 @@ MIT. Some numbers of the makers' robots and grippers come from the makers' own o
 
 ## Trademarks
 
-Universal Robots, UR3e, UR5e, UR7e, UR8 Long, UR10e, UR12e, UR15, UR16e, UR18, UR20, UR30, Franka Robotics, Franka Research 3, Franka Hand, KUKA, LBR iiwa, KR CYBERTECH, KR IONTEC, KR QUANTEC, KR FORTEC, ABB, IRB, UFACTORY, xArm, Robotiq, 2F-85, 2F-140 and Hand-E are trademarks or names of their respective owners. This package and its documentation name them only to identify the robots and grippers whose published sizes and limits it describes. None of their owners sponsors, endorses or certifies this package, and it contains none of their drawings or 3D models.
+Universal Robots, UR3e, UR5e, UR7e, UR8 Long, UR10e, UR12e, UR15, UR16e, UR18, UR20, UR30, Franka Robotics, Franka Research 3, Franka Hand, KUKA, LBR iiwa, KR CYBERTECH, KR IONTEC, KR QUANTEC, KR FORTEC, ABB, IRB, UFACTORY, xArm, Robotiq, 2F-85, 2F-140 and Hand-E are trademarks or names of their respective owners. This package and its documentation name them only to identify the robots and grippers whose published sizes and limits it describes. MuJoCo is a name of Google DeepMind, used here for the engine physics runs on. None of their owners sponsors, endorses or certifies this package, and it contains none of their drawings or 3D models.
 
 ## Links
 

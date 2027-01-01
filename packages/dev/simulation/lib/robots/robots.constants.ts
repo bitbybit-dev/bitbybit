@@ -6,5 +6,5 @@ export const SCARA_LIMITS = { shoulder: 140, elbow: 150, quill: 360 } as const;
 export const DELTA = { tool: 0.625, legs: 3 } as const;
 export const DELTA_LIMITS = [-50, 85] as const;
 export const FOOT_LINK = "arm foot";
-export const AXIS_FIELDS = ["name", "a", "alpha", "d", "theta", "limits", "value", "slides", "speed"] as const;
+export const AXIS_FIELDS = ["name", "a", "alpha", "d", "theta", "limits", "value", "slides", "speed", "mass", "center", "motorForce", "motorGive"] as const;
 export const AXIS_NUMBERS = ["a", "alpha", "d", "theta", "value"] as const;

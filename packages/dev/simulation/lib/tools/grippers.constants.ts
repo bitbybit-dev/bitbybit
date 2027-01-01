@@ -9,6 +9,7 @@ const ROBOTIQ_FILES = "robotiq_description, github.com/robotiq/robotiq-ros";
 const TWO_FINGERS = "2F-85 & 2F-140 Instruction Manual, 2026-03-17";
 const HALF_SQUARE = Math.SQRT1_2;
 
+export const FINGERS_SHARE = 0.2;
 export const TABLE_STEPS = 24;
 
 export const MAKER_GRIPPERS: readonly MakerGripper[] = [

@@ -1,10 +1,11 @@
 import type { Base } from "@bitbybit-dev/base";
 import type { Simulation } from "../api/inputs/simulation-inputs";
-import { base, lengthOf, turnAbout, turnedBy, turnOver } from "../kinematics/geometry";
+import { base, gapOf, inRadians, lengthOf, times, turnAbout, turnedBy, turnOver } from "../kinematics/geometry";
 import { frameAt, FRONT, LEFT, RIGHT, SIDES, UP } from "../robots/robot-frames";
-import { tidyNumber } from "./bodies";
-import type { Fingers, FingerSlide, Place, SwingingGripper, TipsApart } from "./gripper-types";
-import { TABLE_STEPS } from "./grippers.constants";
+import { tidyNumber, tidyTriple } from "./bodies";
+import type { Weight } from "./tools-types";
+import type { FingerJoint, Fingers, FingerSlide, Place, SwingingGripper, TipsApart } from "./gripper-types";
+import { FINGERS_SHARE, TABLE_STEPS } from "./grippers.constants";
 import { PALM } from "./tools.constants";
 
 type Joint = Simulation.MechanismJoint;
@@ -23,6 +24,39 @@ export const slidingFingers = ({ half, height }: FingerSlide): Fingers => {
             { name: "right finger", child: "right finger", frame: frameAt([0, -half, height], RIGHT, UP), follows: { joint: DRIVEN_FINGER }, ...slides },
         ],
         fingers: { joint: DRIVEN_FINGER, ratio: 1 / 2 },
+    };
+};
+
+const openedFor = ({ ratio, table }: FingerJoint): number => {
+    if (table === undefined) {
+        return 1 / (ratio ?? 1);
+    }
+    const [[closed, from], [open, to]] = [table[0]!, table.at(-1)!];
+    return Math.abs((open - closed) / inRadians(to - from));
+};
+
+export const pressing = ({ joints, fingers }: Fingers, force: number): Joint[] => {
+    const strength = tidyNumber(force * openedFor(fingers));
+    return joints.map(joint => (joint.name === fingers.joint ? { ...joint, motor: { force: strength } } : joint));
+};
+
+const averageOf = (points: Base.Point3[]): Base.Point3 => base.point.averagePoint({ points });
+
+const originsOn = ({ joints, connectors = [] }: Simulation.Mechanism, own: string): Base.Point3[] =>
+    [...joints.filter(({ child, parent }) => child === own || parent === own), ...connectors.filter(({ link }) => link === own)].map(({ frame }) => frame.origin);
+
+export const fingersWeighed = (gripper: Simulation.Mechanism, { mass, center }: Weight): Simulation.Mechanism => {
+    const { joints, links = [] } = gripper;
+    const [fingers, palm] = [mass * FINGERS_SHARE, mass * (1 - FINGERS_SHARE)];
+    const centers = new Map(joints.map(({ child }) => [child, averageOf(originsOn(gripper, child))]));
+    const counterweight = gapOf(times(center, mass / palm), times(averageOf([...centers.values()]), fingers / palm));
+    const shapes = new Map(links.map(link => [link.name, link]));
+    return {
+        ...gripper,
+        links: [
+            { name: PALM, mass: tidyNumber(palm), center: tidyTriple(counterweight), ...shapes.get(PALM) },
+            ...[...centers].map(([name, middle]) => ({ name, mass: tidyNumber(fingers / joints.length), center: tidyTriple(middle), ...shapes.get(name) })),
+        ],
     };
 };
 

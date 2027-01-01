@@ -460,12 +460,13 @@ export interface LiveCell extends LiveValue<CellPose> {
  * @beta
  */
 export class CellObjectDto {
-    constructor(name?: string, mechanism?: Mechanism, on?: string, place?: string, by?: string) {
+    constructor(name?: string, mechanism?: Mechanism, on?: string, place?: string, by?: string, loose?: boolean) {
         if (name !== undefined) { this.name = name; }
         if (mechanism !== undefined) { this.mechanism = mechanism; }
         if (on !== undefined) { this.on = on; }
         if (place !== undefined) { this.place = place; }
         if (by !== undefined) { this.by = by; }
+        if (loose !== undefined) { this.loose = loose; }
     }
     /**
      * What it is called; each name is used once in a cell, and none holds `: `.
@@ -497,6 +498,12 @@ export class CellObjectDto {
      * @optional true
      */
     by?: string | undefined;
+    /**
+     * True lets it fall, slide and be pushed in `simulation.physics`: its mechanism gets a free joint called
+     * `loose`. Without physics it stays where it is.
+     * @default false
+     */
+    loose?: boolean | undefined = false;
 }
 
 /**

@@ -280,6 +280,20 @@ describe("what a robot cannot reach", () => {
         expect(motion.starts).toHaveLength(2);
         expect(motion.message).not.toContain("The program ends there");
     });
+
+    it.each([[1, /[^.]\.$/, "more"], [2, / 1 more place on the way is not reached\.$/, "places"], [3, / 2 more places on the way are not reached\.$/, "is not"]])("should be counted after the first one: %i moves", (count, told, untold) => {
+        // Arrange
+        const away = cells.moveStep({ frame: { origin: [9, 1, 0], normal: [1, 0, 0], direction: [0, 1, 0] } });
+
+        // Act
+        const { message, misses } = cells.program({ cell: made.cell, steps: Array.from({ length: count }, () => away) });
+
+        // Assert
+        expect(misses).toHaveLength(count);
+        expect(message).toMatch(/^Step 1 does not get where it should, at /);
+        expect(message).toMatch(told);
+        expect(message).not.toContain(untold);
+    });
 });
 
 describe("a program in which nothing has to move", () => {
@@ -481,6 +495,7 @@ describe("a program that cannot be", () => {
         ["a tool held already", () => [takeStep({ object: "spindle" })], "`steps[0].object` names `spindle`, which the robot holds already"],
         ["a second tool on a full changer", () => [takeStep({ object: "gripper", hand: "tool" })], "`steps[0].hand` names `tool` of `robot`, which holds `spindle`"],
         ["a tool with no hand for it", () => [putStep({ object: "spindle", on: "rack" }), takeStep({ object: "gripper" }), takeStep({ object: "part" }), takeStep({ object: "spindle" })], "`steps[3].object` cannot be taken: the robot holds `part`, which has nothing to take it with; put that down first"],
+        ["a spindle between fingers", () => [putStep({ object: "spindle", on: "rack" }), takeStep({ object: "gripper" }), takeStep({ object: "spindle" })], "`steps[2].object` does not fit: `base` of `spindle` fits `tool changer`, and `tcp` of `gripper` nothing by name"],
         ["a tool in the wrong hand", () => [putStep({ object: "spindle", on: "rack" }), takeStep({ object: "part" })], "`steps[1].object` does not fit: `grip` of `part` fits nothing by name, and `tool` of `robot` `tool changer`"],
         ["an object not held", () => [putStep({ object: "part", on: "table", place: "place 2" })], "`steps[0].object` names `part`, which the robot does not hold at this step"],
         ["an object put on the robot", () => [putStep({ object: "spindle", on: "robot", place: "base" })], "`steps[0].on` names `robot`, which is the robot or something it holds"],
@@ -490,6 +505,7 @@ describe("a program that cannot be", () => {
         ["a point it does not hold", () => [moveStep({ frame: EDGE[0]!, object: "gripper" })], "`steps[0].object` names `gripper`, which the robot does not hold at this step"],
         ["a place without its object", () => [followStep({ frames: EDGE, place: "top" })], "`steps[0].place` needs `on`, the object the frames are seen from"],
         ["too few joint values", () => [moveStep({ values: [1, 2] })], "`steps[0].values` holds 2 numbers; `robot` has 6 joint values"],
+        ["a joint of an object nobody knows", () => [setStep({ object: "saw" })], "`steps[0].object` names `saw`, which is no object of the cell"],
         ["a joint nobody has", () => [setStep({ object: "gripper", joint: "thumb" })], "`steps[0].joint` names `thumb`, which is no joint of `gripper` with a value: it has `left finger`"],
         ["a joint beyond its limit", () => [setStep({ object: "gripper", joint: "left finger", value: 0.2 })], "`steps[0].value` is 0.2, and `left finger` goes from 0 to 0.05"],
         ["a joint of an object without any", () => [setStep({ object: "table", joint: "leg" })], "`steps[0].joint` names `leg`, which is no joint of `table` with a value: it has none"],

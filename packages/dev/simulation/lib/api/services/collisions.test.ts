@@ -159,6 +159,38 @@ describe("a check of shapes that need no loading", () => {
         measured.mockRestore();
         expect([pairsOf(report), count]).toEqual([["cart and truck"], 1]);
     });
+
+    it("should prepare a shape once for all checks, and anew only after five hundred others", async () => {
+        // Arrange
+        const prepared = vi.spyOn(base.mesh, "prepare");
+        const { collisions: own } = new SimulationService();
+        const first = (): Pose[] => [poseOf(slider("cart"))];
+        const others = Array.from({ length: 500 }, (_, at) => poseOf(slider(`box ${at}`, { size: [1, 1, 2 + at / 100], at: [10 * (at + 1), 0, 0] })));
+        const countOf = async (poses: Pose[]): Promise<number> => {
+            prepared.mockClear();
+            await own.check({ poses });
+            return prepared.mock.calls.length;
+        };
+
+        // Act
+        const counts = [await countOf(first()), await countOf(first()), await countOf(others), await countOf(first())];
+
+        // Assert
+        prepared.mockRestore();
+        expect(counts).toEqual([1, 0, 500, 1]);
+    });
+
+    it("should measure a mesh at every frame it stands on", async () => {
+        // Arrange
+        const fence: Inputs.Simulation.LinkShape = { frame: frameAt([0, 0, 0]), bodies: [{ type: "mesh", mesh: blockMesh(), frames: [frameAt([5, 0, 0]), frameAt([9, 0, 0], [1, 0, 0])] }] };
+        const posts = mechanisms.create({ joints: slider("fence").joints, links: [{ name: "fence", shape: fence }] });
+
+        // Act
+        const [between, beyond, before] = await Promise.all([7, 9.6, 3.8].map(async at => checked([poseOf(posts), poseOf(slider("cart", { size: [1, 1, 1] }), [at])], { distance: 1.1 })));
+
+        // Assert
+        expect([between, beyond, before].map(report => report!.pairs.map(({ distance }) => distance))).toEqual([[expect.closeTo(1, 9)], [0], [expect.closeTo(0.2, 9)]]);
+    });
 });
 
 describe("which bodies are compared", () => {
@@ -241,6 +273,45 @@ describe("which bodies are compared", () => {
 
         // Assert
         expect(report.pairs).toEqual([]);
+    });
+
+    it.each<[string, { piece?: true }, string[]]>([
+        ["a further piece of it", { piece: true }, ["cart and cutter"]],
+        ["an add-on", {}, ["cap and cutter"]],
+    ])("should count an empty link as the body at its joint only when what it carries is its own: %s", async (_, own, pairs) => {
+        // Arrange
+        const mechanism = mechanisms.create({ joints: [...slider("cart").joints, fastened("weld", "cart", "flange"), turning("spin", "flange", "cutter")] });
+        const shaped = withBlocks(mechanism, { cart: blockShape(), cutter: blockShape({ at: [0.8, 0, 0] }) });
+        const cap = { ...blockShape({ at: [0.5, 0, 0] }), name: "cap", ...own };
+
+        // Act
+        const report = await checked([poseOf({ ...shaped, links: [...shaped.links!, { name: "flange", addOns: [cap] }] })]);
+
+        // Assert
+        expect(pairsOf(report)).toEqual(pairs);
+    });
+
+    it("should leave out links that are fastened to each other all around a ring", async () => {
+        // Arrange
+        const ring = mechanisms.create({ joints: [...slider("one").joints, fastened("first", "one", "two"), fastened("second", "two", "three"), { ...fastened("third", "one", "three"), closesLoop: true }] });
+
+        // Act
+        const report = await checked([poseOf(withBlocks(ring, { one: blockShape(), two: blockShape(), three: blockShape() })), poseOf(slider("cart", { at: [0.5, 0, 0] }))]);
+
+        // Assert
+        expect(pairsOf(report).sort()).toEqual(["one and cart", "three and cart", "two and cart"]);
+    });
+
+    it("should leave out what is fastened to the ground against what stands on it", async () => {
+        // Arrange
+        const post = mechanisms.create({ joints: [mechanisms.joint({ name: "bolts", child: "post", type: Inputs.Simulation.jointTypeEnum.fastened, frame: frameAt([0, 0, 0]) })] });
+        const floor = collisions.obstacle({ name: "floor", mesh: blockMesh({ size: [20, 20, 1], at: [0, 0, -0.5] }) });
+
+        // Act
+        const report = await checked([floor, poseOf(withBlocks(post, { post: blockShape() })), poseOf(slider("cart"), [0.5])]);
+
+        // Assert
+        expect(pairsOf(report).sort()).toEqual(["floor and cart", "post and cart"]);
     });
 
     it("should leave out what stands still on the ground, in one pose and across them, and keep what moves over it", async () => {

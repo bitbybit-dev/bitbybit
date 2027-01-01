@@ -242,6 +242,17 @@ describe("add-ons on the links of a mechanism", () => {
         expect(mechanisms.withoutAddOns({ mechanism: TWO_LINKS })).toEqual(TWO_LINKS);
     });
 
+    it("should leave a mechanism that lists no links as it is when they come off", () => {
+        // Arrange
+        const mechanism: Simulation.Mechanism = { schemaVersion: 1, joints: TWO_LINKS.joints };
+
+        // Act
+        const bare = mechanisms.withoutAddOns({ mechanism });
+
+        // Assert
+        expect(bare).toStrictEqual(mechanism);
+    });
+
     it("should go along when their mechanism is mounted, under its prefix, and be told apart there", () => {
         // Arrange
         const gripper = mechanisms.withAddOn({ mechanism: tools.gripper({}), link: "left finger", file: "pad.glb", name: "pad" });
@@ -294,10 +305,12 @@ describe("add-ons on the links of a mechanism", () => {
         const mechanism = { ...TWO_LINKS, links } as Simulation.Mechanism;
 
         // Act
-        const thrown = refusal(() => mechanisms.withoutAddOns({ mechanism: TWO_LINKS, names: ["hose"] })) as InputError;
+        const dressed = mechanisms.withAddOn({ mechanism: TWO_LINKS, link: "forearm", name: "valve box", file: "box.glb" });
+        const [thrown, other] = [TWO_LINKS, dressed].map(from => refusal(() => mechanisms.withoutAddOns({ mechanism: from, names: ["hose"] })) as InputError);
 
         // Assert
         expect(thrown).toMatchObject({ property: "names", message: "`names` holds `hose`, which is no add-on of the mechanism: it has none." });
+        expect(other).toMatchObject({ property: "names", message: "`names` holds `hose`, which is no add-on of the mechanism: it has `valve box`." });
         expect(mechanisms.check({ mechanism }).map(({ path }) => path)).toEqual(["links[0].addOns[0].size", "links[0].addOns[1].name", "links[0].addOns[2].name", "links[1].addOns"]);
     });
 });

@@ -10,7 +10,7 @@ type Point2 = Base.Point2;
 
 export const tidyNumber = (number: number): number => (number === 0 ? 0 : base.math.roundToSignificantDigits({ number, digits: KEPT_DIGITS }));
 
-const tidyTriple = (triple: Base.Vector3): Base.Vector3 => triple.map(tidyNumber) as Base.Vector3;
+export const tidyTriple = (triple: Base.Vector3): Base.Vector3 => triple.map(tidyNumber) as Base.Vector3;
 
 const tidyFrame = ({ origin, normal, direction }: Base.Frame): Base.Frame => frameAt(tidyTriple(origin), tidyTriple(normal), tidyTriple(direction));
 

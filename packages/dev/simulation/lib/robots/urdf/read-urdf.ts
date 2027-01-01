@@ -104,13 +104,22 @@ const pieceIn = (issues: Issues, element: Element, colors: Colors, where: string
     return { ...look, file: { written: nameOf(issues, mesh, "filename", where), scale: (numbersIn(issues, mesh, "scale", TRIPLE, where) ?? [1, 1, 1]) as Vec3 } };
 };
 
+const INERTIA_NAMES = Object.entries({ xx: "ixx", yy: "iyy", zz: "izz", xy: "ixy", xz: "ixz", yz: "iyz" } satisfies Record<keyof Base.InertiaTensor, string>);
+
+const inertiaIn = (issues: Issues, inertial: Element | undefined, where: string): Base.InertiaTensor | undefined => {
+    const inertia = childOf(inertial, "inertia");
+    return inertia === undefined ? undefined : Object.fromEntries(INERTIA_NAMES.map(([entry, name]) => [entry, numberIn(issues, inertia, name, where) ?? 0])) as Record<keyof Base.InertiaTensor, number>;
+};
+
+const aboveNone = (value: number | undefined): number | undefined => (value !== undefined && value > 0 ? value : undefined);
+
 const linkIn = (issues: Issues, element: Element, colors: Colors, at: number): UrdfLink => {
     const name = nameOf(issues, element, "name", `link ${at + 1}`);
     const where = `link "${name}"`;
     const inertial = childOf(element, "inertial");
-    const mass = numberIn(issues, childOf(inertial, "mass"), "value", where) ?? 0;
+    const mass = aboveNone(numberIn(issues, childOf(inertial, "mass"), "value", where));
     const piecesIn = (kind: string): UrdfPiece[] => childrenOf(element, kind).map(piece => pieceIn(issues, piece, colors, where));
-    return { name, mass: mass > 0 ? mass : undefined, center: placeIn(issues, inertial, where).move, visuals: piecesIn("visual"), collisions: piecesIn("collision") };
+    return { name, mass, middle: placeIn(issues, inertial, where), inertia: inertiaIn(issues, inertial, where), visuals: piecesIn("visual"), collisions: piecesIn("collision") };
 };
 
 const followsIn = (issues: Issues, mimic: Element | undefined, where: string): UrdfFollows | undefined => (mimic === undefined ? undefined : {
@@ -135,10 +144,12 @@ const jointIn = (issues: Issues, element: Element, at: number): UrdfJoint => {
     if (isLimited && least > most) {
         say(issues, where, `goes from ${least} to ${most}: its \`lower\` limit must not be above its \`upper\` one`);
     }
-    const speed = numberIn(issues, limit, "velocity", where) ?? 0;
+    const dynamics = childOf(element, "dynamics");
+    const [speed, effort] = ["velocity", "effort"].map(name => aboveNone(numberIn(issues, limit, name, where)));
+    const [damping, friction] = ["damping", "friction"].map(name => aboveNone(numberIn(issues, dynamics, name, where)));
     return {
         name, motion: motion ?? "none", parent: nameOf(issues, childOf(element, "parent"), "link", where), child: nameOf(issues, childOf(element, "child"), "link", where),
-        place: placeIn(issues, element, where), axis, limits: isLimited ? [least, most] : undefined, speed: speed > 0 ? speed : undefined, follows: followsIn(issues, childOf(element, "mimic"), where),
+        place: placeIn(issues, element, where), axis, limits: isLimited ? [least, most] : undefined, speed, effort, damping, friction, follows: followsIn(issues, childOf(element, "mimic"), where),
     };
 };
 

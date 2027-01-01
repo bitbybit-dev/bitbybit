@@ -41,8 +41,9 @@ export class SimulationMechanisms {
      * Describes a joint: which link it moves, on which other link, and how.
      *
      * Its frame stands where the joint is in the finished model: it turns about the frame's normal and
-     * slides along it. The least and the most it may go are given here as limits.
-     * @param inputs - The name, the kind of joint, the two links, the frame and the limits
+     * slides along it. The least and the most it may go are given here as limits, and for physics how strong
+     * its motor is.
+     * @param inputs - The name, the kind of joint, the two links, the frame, the limits and the motor
      * @returns A joint for `create`
      * @group describe
      * @shortname joint
@@ -59,7 +60,7 @@ export class SimulationMechanisms {
      * ```
      */
     joint(inputs: Inputs.Simulation.JointDto): Inputs.Simulation.MechanismJoint {
-        const { name, type, parent, child, frame, angle, offset, angleLimits, offsetLimits, xLimits, yLimits, zLimits, swingLimit, speedLimit, follows, ratio, shift, closesLoop, passive, childFrame } = resolveDto(Inputs.Simulation.JointDto, inputs) as Resolved.Simulation.JointDto;
+        const { name, type, parent, child, frame, angle, offset, angleLimits, offsetLimits, xLimits, yLimits, zLimits, swingLimit, speedLimit, follows, ratio, shift, closesLoop, passive, childFrame, motorForce, motorGive, damping, friction } = resolveDto(Inputs.Simulation.JointDto, inputs) as Resolved.Simulation.JointDto;
         const limits: Inputs.Simulation.JointLimits = {
             ...(angleLimits === undefined ? {} : { angle: angleLimits }),
             ...(offsetLimits === undefined ? {} : { offset: offsetLimits }),
@@ -75,6 +76,8 @@ export class SimulationMechanisms {
             ...(Object.keys(limits).length === 0 ? {} : { limits }),
             ...(follows === undefined ? {} : { follows: { joint: follows, ratio, shift } }),
             ...(closesLoop ? { closesLoop } : {}), ...(childFrame === undefined ? {} : { childFrame }), ...(passive ? { passive } : {}),
+            ...(motorForce === undefined && motorGive === undefined ? {} : { motor: { ...(motorForce === undefined ? {} : { force: motorForce }), ...(motorGive === undefined ? {} : { give: motorGive }) } }),
+            ...(damping === 0 ? {} : { damping }), ...(friction === 0 ? {} : { friction }),
         };
         refuseInputs(jointIssues(joint));
         return joint;
@@ -113,9 +116,8 @@ export class SimulationMechanisms {
      * Says how heavy a link is and where the middle of its mass is, which balance needs, or names a
      * link that stands still and carries joints. A link without a body of its own can stay `hidden`.
      *
-     * The middle is given with the mechanism as modelled. Any unit of mass will do, the same for every
-     * link.
-     * @param inputs - The link's name, its mass, the middle of it and whether it is drawn
+     * The middle is given with the mechanism as modelled. Balance takes any one unit of mass, physics kilograms.
+     * @param inputs - The link's name, its mass, the middle of it, how it touches and whether it is drawn
      * @returns A link for `create`
      * @group describe
      * @shortname link
@@ -126,8 +128,11 @@ export class SimulationMechanisms {
      * ```
      */
     link(inputs: Inputs.Simulation.LinkDto): Inputs.Simulation.MechanismLink {
-        const { name, mass, center, hidden } = resolveDto(Inputs.Simulation.LinkDto, inputs) as Resolved.Simulation.LinkDto;
-        const link = { name, ...(mass === undefined ? {} : { mass }), ...(center === undefined ? {} : { center }), ...(hidden ? { hidden } : {}) };
+        const { name, mass, center, hidden, inertia, friction, contact } = resolveDto(Inputs.Simulation.LinkDto, inputs) as Resolved.Simulation.LinkDto;
+        const link = {
+            name, ...(mass === undefined ? {} : { mass }), ...(center === undefined ? {} : { center }), ...(hidden ? { hidden } : {}),
+            ...(inertia === undefined ? {} : { inertia }), ...(friction === undefined ? {} : { friction }), ...(contact === undefined ? {} : { contact }),
+        };
         refuseInputs(linkIssues(link));
         return link;
     }

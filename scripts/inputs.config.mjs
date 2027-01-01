@@ -169,6 +169,7 @@ export const targets = [
             "/* eslint-disable @typescript-eslint/no-namespace */",
             "import type { Clock, LiveValue } from \"@bitbybit-dev/base\";",
             "import { Base } from \"@bitbybit-dev/base\";",
+            "import { EARTH_PULL, USUAL_SHOVE } from \"../../physics/physics.constants\";",
         ],
         order: [
             "mechanism-parts",
@@ -182,6 +183,7 @@ export const targets = [
             "tool-models",
             "cells",
             "collisions",
+            "physics",
         ],
     },
 ];

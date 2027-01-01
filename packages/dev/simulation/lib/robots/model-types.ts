@@ -2,8 +2,14 @@ import type { Simulation } from "../api/inputs/simulation-inputs";
 import type { Stand } from "../mechanisms/mechanism-types";
 
 export type RobotAxis = Simulation.RobotAxis;
-export type ModelFacts = Readonly<Omit<Simulation.RobotModelInfo, "maker" | "speeds" | "sources">>;
+export type ModelFacts = Readonly<Omit<Simulation.RobotModelInfo, "maker" | "speeds" | "sources" | "torques" | "movingMass">>;
 export type Turn = readonly [number, number];
+
+export interface ArmFacts extends Omit<Simulation.RobotModelInfo, "torques" | "movingMass"> {
+    readonly axes: readonly RobotAxis[];
+    readonly isModified?: boolean;
+    readonly isToolTurned?: boolean;
+}
 
 export interface RobotModel extends Simulation.RobotModelInfo {
     readonly axes: readonly RobotAxis[];

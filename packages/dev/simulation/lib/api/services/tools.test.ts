@@ -52,12 +52,12 @@ describe("every tool", () => {
         expect(unchecked).toEqual([]);
     });
 
-    it.each<[Kind, number]>([["gripper", 1.2], ["suctionCup", 0.3], ["spindle", 9], ["endMill", 0.8], ["sawBlade", 2], ["hotWire", 1.5], ["diamondWire", 35]])("should weigh what it is given, on one link: %s", (kind, usual) => {
+    it.each<[Kind, number]>([["gripper", 1.2], ["suctionCup", 0.3], ["spindle", 9], ["endMill", 0.8], ["sawBlade", 2], ["hotWire", 1.5], ["diamondWire", 35]])("should weigh what it is given, all its links together: %s", (kind, usual) => {
         // Act
         const [plain, typed] = [make(kind), make(kind, { mass: 4.5 })];
 
         // Assert
-        expect([massOf(plain), massOf(typed), plain.links!.filter(({ mass }) => mass !== undefined).length]).toEqual([usual, 4.5, 1]);
+        expect([massOf(plain), massOf(typed)]).toEqual(near([usual, 4.5]));
     });
 
     it.each(KINDS)("should have bodies that turn and raise into meshes, a few thousand triangles in all: %s", (kind) => {
@@ -127,10 +127,10 @@ describe("how a tool is built", () => {
         ["gripper", [0, 0, 0.075]], ["suctionCup", [0, 0, 0.06]], ["endMill", [0, 0, 0.05]], ["sawBlade", [0, 0, 0.04]], ["hotWire", [0, 0, 0.15]], ["diamondWire", [0, 0, 0.225]], ["spindle", [0, 0, 0.0912]],
     ])("should have its weight where most of it is: %s", (kind, center) => {
         // Act
-        const [link] = make(kind).links!.filter(({ mass }) => mass !== undefined);
+        const middle = mechanisms.centerOfMass({ mechanism: make(kind) });
 
         // Assert
-        expect(link!.center).toEqual(near(center));
+        expect(middle).toEqual(near(center));
     });
 });
 

@@ -5,7 +5,7 @@ import { checkFields, checkNamesOnce, checkVersion, isName, recordsOf, refuseIss
 import { compiledSound } from "../mechanisms/compile";
 import type { Fields, Issues } from "../mechanisms/mechanism-types";
 import { TOOL_POINTS } from "../mechanisms/mechanisms.constants";
-import { areFitting, movedLinks } from "../mechanisms/moved";
+import { areFitting, looseLinks, movedLinks } from "../mechanisms/moved";
 import { quoted } from "../mechanisms/wording";
 import { MOUNT, SEAT, TOOL_POINT } from "../tools/tools.constants";
 import type { CellPiece, CellPieces, CellPlace, Stands } from "./cell-types";
@@ -67,7 +67,7 @@ export const connectorAsked = (issues: Issues, piece: CellPiece, asked: unknown,
 
 export const stillConnector = (issues: Issues, piece: CellPiece, asked: unknown, usual: string | undefined, path: string): Connector | undefined => {
     const found = connectorAsked(issues, piece, asked, usual, path);
-    if (found !== undefined && movedLinks(piece.mechanism).has(found.link)) {
+    if (found !== undefined && movedLinks(piece.mechanism).has(found.link) && !looseLinks(piece.mechanism).has(found.link)) {
         say(issues, path, `names \`${found.name}\`, which is on \`${found.link}\`, a link of \`${piece.name}\` that moves; choose a connector on one that stands still`);
         return undefined;
     }

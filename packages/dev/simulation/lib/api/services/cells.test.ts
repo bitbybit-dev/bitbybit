@@ -192,6 +192,8 @@ describe("a cell", () => {
         ["a taken place", () => [rack, gripper({ place: "place 2" }), gripper({ name: "second", place: "place 2" })], "`objects[2].place` is taken: `gripper` is at `place 2` of `rack`"],
         ["a name twice", () => [rack, rack], "`objects[1].name` is `rack`, which another object has already"],
         ["a name nobody has", () => [rack, gripper({ on: "shelf" })], "`objects[1].on` names `shelf`, which is no object of the cell: it has `rack` and `gripper`"],
+        ["a number for the object it stands on", () => [rack, gripper({ on: 7 as never })], "`objects[1].on` names `number`, which is no object of the cell: it has `rack` and `gripper`"],
+        ["a place of an object that has none", () => [{ name: "stone", mechanism: { joints: [{ name: "pin", type: "revolute", child: "rock", frame }] } }, gripper({ on: "stone", place: "top" })], "`objects[1].place` names `top`, which is no connector of `stone`: it has none"],
         ["a place it does not have", () => [rack, gripper({ place: "place 4" })], "`objects[1].place` names `place 4`, which is no connector of `rack`: it has `base`, `place 1`, `place 2` and `place 3`"],
         ["a ring", () => [{ ...gripper({ on: "b" }), name: "a", place: "tcp" }, { ...gripper({ on: "a" }), name: "b", place: "tcp" }], "`objects[1].on` names `a`, which stands on `b` itself"],
         ["an object on itself", () => [gripper({ on: "gripper", place: "tcp" })], "`objects[0].on` names the object itself"],
@@ -212,6 +214,22 @@ describe("a cell", () => {
         // Assert
         expect(refused).toBeInstanceOf(InputError);
         expect(refused).toMatchObject({ property: "objects", message: expect.stringContaining(message) });
+    });
+
+    it("should mark a loose part by its own size, however far from the origin it starts", () => {
+        // Arrange
+        const marksOf = (height: number, loose: boolean): number[] => {
+            const part = cells.part({ length: 0.04, width: 0.04, height: 0.06, frame: frameAt([0, height, 0], [0, 1, 0]) });
+            const { linkLength, links } = cells.pose({ cell: cells.create({ objects: [cells.object({ name: "part", mechanism: part, loose })] }) });
+            return [linkLength, ...links[0]!.lines.flatMap(({ start, end }) => [start, end].flatMap(([x, y, z]) => [x, y - height, z]))];
+        };
+
+        // Act
+        const [standing, loose, far] = [marksOf(0, false), marksOf(0, true), marksOf(2, true)];
+
+        // Assert
+        expect([loose, far]).toEqual([near(standing), near(standing)]);
+        expect(standing[0]).toBeCloseTo(0.06);
     });
 
     it("should be refused when it was put together by hand from different units", () => {

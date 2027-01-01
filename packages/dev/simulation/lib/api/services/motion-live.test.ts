@@ -578,6 +578,7 @@ describe("a live mechanism", () => {
             ["a dial of a rail", (): unknown => motion.live({ mechanism: CARRIAGE }).dialOf("Rail"), "`Rail`, which is no joint that turns about one axis: there are `Turntable`, `Lift`"],
             ["a rail where nothing slides", (): unknown => motion.live({ mechanism: TWO_LINKS }).railOf("Elbow"), "no joint that slides along one axis: there is none"],
             ["a rail of a hinge", (): unknown => motion.live({ mechanism: CARRIAGE }).railOf("Turntable"), "no joint that slides along one axis: there are `Rail`, `Lift`"],
+            ["a dial of a rail beside one hinge", (): unknown => motion.live({ mechanism: { ...CARRIAGE, joints: CARRIAGE.joints.slice(0, 2) } }).dialOf("Rail"), "no joint that turns about one axis: there is `Turntable`."],
             ["a rail of an arm", (): unknown => motion.live({ mechanism: SIX_AXIS_ARM }).railOf("elbow"), "there is none"],
             ["a dial of nothing", (): unknown => motion.live({ mechanism: LAMP }).dialOf("nose"), "`nose`"],
         ])("should refuse %s and name the joints that have one", (_, act, message) => {

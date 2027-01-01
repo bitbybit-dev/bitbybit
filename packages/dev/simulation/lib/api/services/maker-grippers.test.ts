@@ -58,7 +58,7 @@ describe.each(GRIPPER_SHEETS)("the gripper $model of $info.maker", ({ model, inf
         expect(inInches).toEqual(plain);
     });
 
-    it("should be a sound tool with one joint to drive, its weight on the palm, its tool point where its maker puts it", () => {
+    it("should be a sound tool with one joint to drive, its weight where its maker has it, its tool point where its maker puts it", () => {
         // Act
         const pose = mechanisms.pose({ mechanism: gripper });
 
@@ -66,7 +66,8 @@ describe.each(GRIPPER_SHEETS)("the gripper $model of $info.maker", ({ model, inf
         const { freedom, values } = mechanisms.inspect({ mechanism: gripper });
         expect(mechanisms.check({ mechanism: gripper })).toEqual([]);
         expect([freedom, values[0]!.joint]).toEqual([1, joint]);
-        expect(gripper.links).toEqual([{ name: "palm", mass: info.mass, center: near(center) }]);
+        expect(gripper.links!.reduce((sum, { mass = 0 }) => sum + mass, 0)).toBeCloseTo(info.mass, 5);
+        expect(mechanisms.centerOfMass({ mechanism: gripper })).toEqual(near(center, 4));
         expect(gripper.connectors!.map(({ name }) => name)).toEqual(["base", "tcp", "left tip", "right tip"]);
         expect(frameIn(pose, "base")).toEqual({ origin: near([0, 0, 0]), normal: near([0, 0, 1]), direction: near(flange) });
         expect(frameIn(pose, "tcp")).toEqual({ origin: near([0, 0, tcp]), normal: near([0, 0, 1]), direction: near([1, 0, 0]) });
@@ -142,7 +143,7 @@ describe.each(GRIPPER_SHEETS)("the gripper $model of $info.maker", ({ model, inf
 
         // Assert
         expect([inMillimeters.unit, inMillimeters.model]).toEqual([mm, model]);
-        expect(inMillimeters.links![0]!.mass).toBe(info.mass);
+        expect(inMillimeters.links!.map(({ mass }) => mass)).toEqual(gripper.links!.map(({ mass }) => mass));
         expect(large.connectors.map(connector => connector.frame.origin.map(at => at / 1000))).toEqual(small.connectors.map(connector => near(connector.frame.origin)));
     });
 

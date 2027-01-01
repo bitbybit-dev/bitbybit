@@ -58,10 +58,12 @@ const mirroredRobot = ({ joints, connectors = [], links = [], ...robot }: Simula
     ...robot,
     joints: joints.map(mirroredJoint),
     connectors: connectors.map(connector => ({ ...connector, frame: mirroredFrame(connector.frame) })),
-    links: links.map(({ center, shape, addOns, ...link }) => ({
+    links: links.map(({ center, inertia, shape, contact, addOns, ...link }) => ({
         ...link,
         ...(center === undefined ? {} : { center: across(center) }),
+        ...(inertia === undefined ? {} : { inertia: { ...inertia, xy: negated(inertia.xy), yz: negated(inertia.yz) } }),
         ...(shape === undefined ? {} : { shape: mirroredShape(shape) }),
+        ...(contact === undefined ? {} : { contact: contact.map(mirroredShape) }),
         ...(addOns === undefined ? {} : { addOns: addOns.map(mirroredShape) }),
     })),
 });

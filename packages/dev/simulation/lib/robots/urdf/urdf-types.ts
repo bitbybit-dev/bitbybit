@@ -20,7 +20,8 @@ export interface UrdfPiece {
 export interface UrdfLink {
     readonly name: string;
     readonly mass: number | undefined;
-    readonly center: Base.Point3;
+    readonly middle: LinkPlace;
+    readonly inertia: Base.InertiaTensor | undefined;
     readonly visuals: readonly UrdfPiece[];
     readonly collisions: readonly UrdfPiece[];
 }
@@ -40,6 +41,9 @@ export interface UrdfJoint {
     readonly axis: Base.Vector3;
     readonly limits: readonly [least: number, most: number] | undefined;
     readonly speed: number | undefined;
+    readonly effort: number | undefined;
+    readonly damping: number | undefined;
+    readonly friction: number | undefined;
     readonly follows: UrdfFollows | undefined;
 }
 

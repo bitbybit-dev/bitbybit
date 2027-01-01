@@ -32,6 +32,8 @@ export const JOINT_INPUTS: Readonly<Record<string, string>> = {
     "follows.joint": "follows",
     "follows.ratio": "ratio",
     "follows.shift": "shift",
+    "motor.force": "motorForce",
+    "motor.give": "motorGive",
 };
 
 export const TARGET_GOALS: Readonly<Record<TargetType, readonly string[]>> = {
@@ -72,5 +74,10 @@ export const BODY_FIELDS = {
     extruded: ["type", "outline", "holes", "depth", "cornerRadius", "rounding", "twist", "scales", "segments", ...LOOK_FIELDS],
     mesh: ["type", "mesh", ...LOOK_FIELDS],
 } as const;
+
+export const STRENGTHS = ["damping", "friction"] as const;
+export const DRIVEN_TYPES: readonly unknown[] = ["revolute", "slider", "ball"];
+export const INERTIA_ENTRIES = ["xx", "yy", "zz", "xy", "xz", "yz"] as const;
+export const INERTIA_SLACK = 1e-6;
 
 export const TOOL_POINTS = ["tcp", "tool"] as const;

@@ -59,11 +59,12 @@ export interface ToolLoad {
  * @beta
  */
 export class GripperDto extends RobotSharedDto {
-    constructor(length?: number, opening?: number, mass?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
+    constructor(length?: number, opening?: number, mass?: number, force?: number, unit?: Base.unitOfLengthEnum, frame?: Base.Frame) {
         super();
         if (length !== undefined) { this.length = length; }
         if (opening !== undefined) { this.opening = opening; }
         if (mass !== undefined) { this.mass = mass; }
+        if (force !== undefined) { this.force = force; }
         if (unit !== undefined) { this.unit = unit; }
         if (frame !== undefined) { this.frame = frame; }
     }
@@ -96,6 +97,15 @@ export class GripperDto extends RobotSharedDto {
      * @step 0.1
      */
     mass?: number | undefined = 1.2;
+    /**
+     * How hard each finger presses at most, in newtons.
+     * @default 100
+     * @minimum 0
+     * @exclusiveMinimum true
+     * @maximum Infinity
+     * @step 10
+     */
+    force?: number | undefined = 100;
 }
 
 /**

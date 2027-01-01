@@ -5,6 +5,7 @@ import type { CellPieces, RackBodies, RackGiven } from "../../cells/cell-types";
 import { FEWEST_FORK, MOST_PLACES, RACK_BODIES } from "../../cells/cells.constants";
 import { checkedStep, checkSteps } from "../../cells/check-steps";
 import { part, pedestal, table } from "../../cells/furniture";
+import { loosened } from "../../cells/loose";
 import { cellPieces, checkObjectName } from "../../cells/pieces";
 import { PlayedCell } from "../../cells/played-cell";
 import { programOf } from "../../cells/program";
@@ -37,7 +38,7 @@ export class SimulationCells {
      * Names one thing of a cell and says what it stands on at the start.
      *
      * Give the list of them to `cells.create`. An object without `on` stands where it is modelled; one with it
-     * is brought to a place of another object, such as `place 2` of a rack or the `tool` of a robot.
+     * is brought to a place of another object, such as `place 2` of a rack. With `loose` physics may move it.
      * @param inputs - Its name, its mechanism, and what it stands on
      * @returns The object, as plain JSON
      * @group cell
@@ -50,13 +51,13 @@ export class SimulationCells {
      * ```
      */
     object(inputs: Inputs.Simulation.CellObjectDto): Inputs.Simulation.CellObject {
-        const { name, mechanism, on, place, by } = resolveDto(Inputs.Simulation.CellObjectDto, inputs) as Resolved.Simulation.CellObjectDto;
+        const { name, mechanism, on, place, by, loose } = resolveDto(Inputs.Simulation.CellObjectDto, inputs) as Resolved.Simulation.CellObjectDto;
         refuseIssues(mechanismIssues(mechanism), "mechanism");
         refuseWrong(issues => {
             checkObjectName(issues, name, "name");
             Object.entries({ on, place, by }).filter(([, value]) => value !== undefined && !isName(value)).forEach(([field]) => { say(issues, field, "must be a name"); });
         });
-        return { name, mechanism, ...(on === undefined ? {} : { on }), ...(place === undefined ? {} : { place }), ...(by === undefined ? {} : { by }) };
+        return { name, mechanism: loose ? loosened(mechanism) : mechanism, ...(on === undefined ? {} : { on }), ...(place === undefined ? {} : { place }), ...(by === undefined ? {} : { by }) };
     }
 
     /**
