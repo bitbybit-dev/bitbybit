@@ -136,4 +136,58 @@ describe("polyline on flat outlines", () => {
         // Assert
         expect(refused).toThrow("`points` does not hold an outline of at least three points of two finite numbers.");
     });
+
+    it("should stretch an outline round points in any order, without those inside or on a side", () => {
+        // Act
+        const hull = base.polyline.convexHull2d({ points: [[4, 4], [2, 1], [0, 0], [0, 4], [4, 0], [2, 0]] });
+
+        // Assert
+        expect(hull).toEqual(SQUARE);
+        expect(base.polyline.convexHull2d({ points: [[1, 1], [3, 3], [2, 2]] })).toEqual([[1, 1], [3, 3]]);
+        expect(base.polyline.convexHull2d({ points: [] })).toEqual([]);
+        expect(() => base.polyline.convexHull2d({ points: [[0, Number.NaN]] })).toThrow(InputError);
+    });
+
+    it("should give an outline of its own, so changing it leaves the points it went round as they are", () => {
+        // Arrange
+        const points: Inputs.Base.Point2[] = [[0, 0], [4, 0], [4, 4]];
+        const hull = base.polyline.convexHull2d({ points });
+
+        // Act
+        hull.forEach(point => {
+            point[0] = 9;
+        });
+
+        // Assert
+        expect(points).toEqual([[0, 0], [4, 0], [4, 4]]);
+    });
+
+    it("should name what keeps an outline and its holes from being one flat piece, and nothing when they are one", () => {
+        // Arrange
+        const corner: Inputs.Base.Point2[] = [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5], [0.1, 0.5]];
+
+        // Act
+        const [whole, cutOff] = [0, 2].map(cornerRadius => base.polyline.checkOutline2d({ outline: SQUARE, holes: [corner], cornerRadius }));
+        const crossed = base.polyline.checkOutline2d({ outline: [[0, 0], [2, 2], [2, 0], [0, 2]] });
+
+        // Assert
+        expect(whole).toEqual([]);
+        expect(cutOff).toEqual([{ path: "holes[0]", message: "does not lie inside the outline, once the corners are rounded" }]);
+        expect(crossed).toEqual([{ path: "outline", message: "crosses itself" }]);
+        expect(() => base.polyline.checkOutline2d({ outline: SQUARE, cornerRadius: -1 })).toThrow(new InputError("`cornerRadius` must be a finite number 0 or more; it is -1.", "cornerRadius"));
+        expect(() => base.polyline.checkOutline2d({ outline: SQUARE, segments: 0.5 })).toThrow("`segments` must be a whole number 1 or more; it is 0.5.");
+    });
+
+    it("should check the scales an outline is to be raised with too, whatever is wrong with the outline", () => {
+        // Act
+        const [fine, wrong, none, crossed] = [[[0, 1], [0.5, 2], [1, 0.5]], [[0, 1], [0.5, 0], [0.4, 1], [0.4, 1], [2, 1]], []].map(scales => base.polyline.checkOutline2d({ outline: SQUARE, scales: scales as Inputs.Base.Point2[] }))
+            .concat([base.polyline.checkOutline2d({ outline: [[0, 0], [2, 2], [2, 0], [0, 2]], scales: [[0, -1]] })]);
+
+        // Assert
+        const pair = "must be a height from 0 to 1 and a scale above 0";
+        expect(fine).toEqual([]);
+        expect(wrong).toEqual([{ path: "scales[1]", message: pair }, { path: "scales[3]", message: "must be higher than the pair before it" }, { path: "scales[4]", message: pair }]);
+        expect(none).toEqual([{ path: "scales", message: "must be a list of one pair or more, each a height from 0 to 1 and a scale above 0" }]);
+        expect(crossed).toEqual([{ path: "outline", message: "crosses itself" }, { path: "scales[0]", message: pair }]);
+    });
 });

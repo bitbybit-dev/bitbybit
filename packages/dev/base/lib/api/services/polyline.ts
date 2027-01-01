@@ -3,18 +3,21 @@ import * as Inputs from "../inputs";
 import type { Point } from "./point";
 import type { Vector } from "./vector";
 import type { Line } from "./line";
-import { InputError, resolveDto } from "../kernel-calls";
+import { InputError, isFiniteNumber, resolveDto } from "../kernel-calls";
 import { isTriple, unitOf } from "./helpers/geometry/frame-axes";
 import type { SweepPath } from "./polyline-types";
-import { pathLength3, pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "./helpers/geometry/paths";
-import { clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./helpers/geometry/polygons";
+import { measuredPath, pathLength3, pathTangents, placeAlongPath, roundedPath3, sweepMatrices, transportedAxes } from "./helpers/geometry/paths";
+import type { PathPlace } from "./helpers/helper-types";
+import { arcPieces, clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./helpers/geometry/polygons";
+import { convexHull2 } from "./helpers/geometry/hulls";
+import { checkedNumber, checkedWhole } from "./helpers/geometry/input-checks";
+import { outlineIssues2 } from "./helpers/geometry/outline-checks";
 import { distance2, distance3, length3 } from "./helpers/geometry/vectors";
 import { newellNormal } from "./helpers/geometry/triangulation";
 import type * as Resolved from "../resolved-inputs";
 
 const MIN_OUTLINE_POINTS = 3;
-const QUARTER_TURN = Math.PI / 2;
-const SEGMENT_SLACK = 1e-9;
+const FEWEST_CROSSING_SEGMENTS = 3;
 
 /**
  * Polylines: chains of straight segments through a list of points, held as plain objects of the
@@ -45,6 +48,49 @@ export class Polyline {
      */
     length(inputs: Inputs.Polyline.PolylineDto): number {
         return pathLength3(inputs.polyline.points);
+    }
+
+    /**
+     * Finds the point a length along the polyline.
+     *
+     * A length past an end of an open polyline stays at that end. On a closed one it goes on round,
+     * over the closing segment. A polyline without length throws, and so does a length that is no
+     * finite number.
+     * Example: 5 along [[0,0,0], [3,0,0], [3,4,0]] -> [3, 2, 0]
+     * @param inputs - The polyline and the length from its first point
+     * @returns The point there
+     * @group get
+     * @shortname point at length
+     * @drawable true
+     * @example
+     * ```typescript
+     * const handle = bitbybit.polyline.pointAtLength({ polyline: { points: [[0, 0, 0], [3, 0, 0], [3, 4, 0]] }, length: 5 });
+     * ```
+     */
+    pointAtLength(inputs: Inputs.Polyline.PolylineLengthDto): Inputs.Base.Point3 {
+        const resolved = resolveDto(Inputs.Polyline.PolylineLengthDto, inputs) as Resolved.Polyline.PolylineLengthDto;
+        return this.placeOf(resolved).point;
+    }
+
+    /**
+     * Finds the direction the polyline heads in at a length along it.
+     *
+     * At a corner it is the direction of the segment that starts there. Lengths past an end are read
+     * as in `pointAtLength`, which also says what throws.
+     * Example: 5 along [[0,0,0], [3,0,0], [3,4,0]] -> [0, 1, 0]
+     * @param inputs - The polyline and the length from its first point
+     * @returns The direction there, of length 1
+     * @group get
+     * @shortname tangent at length
+     * @drawable false
+     * @example
+     * ```typescript
+     * const way = bitbybit.polyline.tangentAtLength({ polyline: { points: [[0, 0, 0], [3, 0, 0], [3, 4, 0]] }, length: 5 });
+     * ```
+     */
+    tangentAtLength(inputs: Inputs.Polyline.PolylineLengthDto): Inputs.Base.Vector3 {
+        const resolved = resolveDto(Inputs.Polyline.PolylineLengthDto, inputs) as Resolved.Polyline.PolylineLengthDto;
+        return this.placeOf(resolved).direction;
     }
 
     /**
@@ -230,7 +276,7 @@ export class Polyline {
         const lines = this.polylineToLines({ polyline });
         const numSegments = lines.length;
 
-        if (numSegments < 3) {
+        if (numSegments < FEWEST_CROSSING_SEGMENTS) {
             return [];
         }
 
@@ -676,6 +722,32 @@ export class Polyline {
     }
 
     /**
+     * Finds the smallest outline without a dent that holds every point, like a rubber band around
+     * them.
+     *
+     * The corners come counter-clockwise, starting from the leftmost point, without the points on a
+     * straight side. Points on one line give its two ends, and a single point gives itself.
+     * Example: [[0,0], [4,0], [2,1], [4,4], [0,4]] -> [[0,0], [4,0], [4,4], [0,4]]
+     * @param inputs - The points in any order
+     * @returns The corners of the outline
+     * @group polygon 2d
+     * @shortname convex hull 2d
+     * @drawable false
+     * @example
+     * ```typescript
+     * const hull = bitbybit.polyline.convexHull2d({ points: [[0, 0], [4, 0], [2, 1], [4, 4], [0, 4]] });
+     * const area = bitbybit.polyline.signedArea2d({ points: hull });
+     * ```
+     */
+    convexHull2d(inputs: Inputs.Polyline.Points2Dto): Inputs.Base.Point2[] {
+        const points: unknown = inputs.points;
+        if (!Array.isArray(points) || !points.every(point => this.isPoint2(point))) {
+            throw new InputError("`points` is not a list of points of two finite numbers.", "points");
+        }
+        return convexHull2(points).map(([x, y]) => [x, y]);
+    }
+
+    /**
      * Tells whether a point lies inside a flat outline.
      *
      * It counts the outline's sides a ray from the point crosses, so it holds for outlines that are
@@ -755,6 +827,31 @@ export class Polyline {
             const property = resolved.radiusList === undefined ? "radius" : "radiusList";
             throw new InputError(`\`${property}\` is too large for a corner: ${error.message}.`, property);
         }
+    }
+
+    /**
+     * Checks that a flat outline and the holes in it make one flat piece.
+     *
+     * No outline may cross itself, and every hole has to lie inside, touching nothing. `scales` are
+     * checked too when given.
+     * Example: a 4 by 4 square with a hole that reaches past its side -> `holes[0]` crosses or touches the outline
+     * @param inputs - The outline, its holes and the rounding of their corners
+     * @returns What is wrong, each with the name of the outline and a few words; empty when nothing is
+     * @group polygon 2d
+     * @shortname check outline 2d
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const issues = bitbybit.polyline.checkOutline2d({ outline: [[0, 0], [4, 0], [4, 4], [0, 4]], holes: [[[1, 1], [2, 1], [2, 2]]] });
+     * const isFlatPiece = issues.length === 0;
+     * ```
+     */
+    checkOutline2d(inputs: Inputs.Polyline.CheckOutline2Dto): Inputs.Polyline.OutlineIssue[] {
+        const resolved = resolveDto(Inputs.Polyline.CheckOutline2Dto, inputs) as Resolved.Polyline.CheckOutline2Dto;
+        const { outline, holes, scales } = resolved;
+        const cornerRadius = checkedNumber(resolved.cornerRadius, "cornerRadius", 0);
+        return outlineIssues2({ outline, holes, scales, cornerRadius, segments: checkedWhole(resolved.segments, "segments", 1) });
     }
 
     /**
@@ -885,6 +982,18 @@ export class Polyline {
         return { points, tangents, axes: transportedAxes(points, tangents, this.directionOf(resolved.firstDirection, "firstDirection") ?? [1, 0, 0]) };
     }
 
+    private placeOf({ polyline, length }: Resolved.Polyline.PolylineLengthDto): PathPlace {
+        const points: unknown = polyline?.points;
+        const path = Array.isArray(points) && points.every(isTriple) ? measuredPath(points, polyline.isClosed === true) : undefined;
+        if (path === undefined) {
+            throw new InputError("`polyline` has no length: it needs at least two points of three finite numbers in different places.", "polyline");
+        }
+        if (!Number.isFinite(length)) {
+            throw new InputError("`length` is not a finite number.", "length");
+        }
+        return placeAlongPath(path, length);
+    }
+
     private pathOf(polyline: Inputs.Polyline.PolylinePropertiesDto | undefined): Inputs.Base.Point3[] {
         const points: unknown = polyline?.points;
         if (!Array.isArray(points) || points.length < 2 || !points.every(isTriple)) {
@@ -915,7 +1024,7 @@ export class Polyline {
     }
 
     private isPoint2(value: unknown): value is Inputs.Base.Point2 {
-        return Array.isArray(value) && value.length === 2 && value.every(part => typeof part === "number" && Number.isFinite(part));
+        return Array.isArray(value) && value.length === 2 && value.every(isFiniteNumber);
     }
 
     private directionOf(direction: Inputs.Base.Vector3 | undefined, property: string): Inputs.Base.Vector3 | undefined {
@@ -932,6 +1041,6 @@ export class Polyline {
         if (!Number.isInteger(segments) || segments < 1) {
             throw new InputError("`segments` is not a whole number of at least 1.", "segments");
         }
-        return (sweep: number): number => Math.max(1, Math.ceil(segments * sweep / QUARTER_TURN - SEGMENT_SLACK));
+        return arcPieces(segments);
     }
 }

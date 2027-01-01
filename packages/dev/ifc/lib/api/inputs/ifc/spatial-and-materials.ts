@@ -6,11 +6,12 @@ import { spacePredefinedTypeEnum } from "./pointers-and-enums";
  * building's origin.
  */
 export class AddStoreyDto<T> {
-    constructor(model?: T, id?: string, name?: string, elevation?: number) {
+    constructor(model?: T, id?: string, name?: string, elevation?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (id !== undefined) { this.id = id; }
         if (name !== undefined) { this.name = name; }
         if (elevation !== undefined) { this.elevation = elevation; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change, which must have exactly one building; it stays as it was, and the call
@@ -31,12 +32,20 @@ export class AddStoreyDto<T> {
      */
     name?: string | undefined = "Storey";
     /**
-     * How high the storey's floor is above the building's origin.
+     * How high the storey's floor is above the building's origin, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     elevation?: number | undefined = 0;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A material to add for `materials.add`, which layer sets, columns and beams then name.
@@ -84,10 +93,11 @@ export class AddMaterialDto<T> {
  * One layer of a layer set: its material, by name, and its thickness. Used by `materials.addLayerSet`.
  */
 export class MaterialLayerDto {
-    constructor(material?: string, thickness?: number, name?: string) {
+    constructor(material?: string, thickness?: number, name?: string, unit?: Base.unitOfLengthEnum) {
         if (material !== undefined) { this.material = material; }
         if (thickness !== undefined) { this.thickness = thickness; }
         if (name !== undefined) { this.name = name; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The name of the layer's material, added before with `materials.add`. Leave it out for a layer
@@ -97,11 +107,14 @@ export class MaterialLayerDto {
      */
     material?: string | undefined;
     /**
-     * How thick the layer is, across the wall or down through the slab. Left out, 100 mm, in the model's length unit.
+     * How thick the layer is across the wall or down through the slab, in `unit`. Left out, 100
+     * mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
+     * @usual 100
      */
     thickness?: number | undefined;
     /**
@@ -110,6 +123,13 @@ export class MaterialLayerDto {
      * @optional true
      */
     name?: string | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A named stack of material layers for `materials.addLayerSet`, which walls, slabs and roofs are made
@@ -162,10 +182,11 @@ export class StoreyInfoDto {
  * A storey and its new elevation for `spatial.setElevation`.
  */
 export class SetStoreyElevationDto<T> {
-    constructor(model?: T, storey?: string, elevation?: number) {
+    constructor(model?: T, storey?: string, elevation?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (storey !== undefined) { this.storey = storey; }
         if (elevation !== undefined) { this.elevation = elevation; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -178,19 +199,28 @@ export class SetStoreyElevationDto<T> {
      */
     storey!: string;
     /**
-     * How high its floor is now above the building's origin; everything on the storey moves with it.
+     * How high its floor is now above the building's origin, in `unit`; everything on the storey
+     * moves with it.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     elevation?: number | undefined = 0;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A space to add for `spaces.add`: a room or an area of a storey, an outline in the storey's plan
  * extruded up to its height.
  */
 export class AddSpaceDto<T> {
-    constructor(model?: T, storey?: string, id?: string, name?: string, longName?: string, outline?: Base.Point2[], height?: number, baseOffset?: number, predefinedType?: spacePredefinedTypeEnum) {
+    constructor(model?: T, storey?: string, id?: string, name?: string, longName?: string, outline?: Base.Point2[], height?: number, baseOffset?: number, predefinedType?: spacePredefinedTypeEnum, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (storey !== undefined) { this.storey = storey; }
         if (id !== undefined) { this.id = id; }
@@ -200,6 +230,7 @@ export class AddSpaceDto<T> {
         if (height !== undefined) { this.height = height; }
         if (baseOffset !== undefined) { this.baseOffset = baseOffset; }
         if (predefinedType !== undefined) { this.predefinedType = predefinedType; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -236,19 +267,22 @@ export class AddSpaceDto<T> {
      */
     outline!: Base.Point2[];
     /**
-     * How high the space reaches, up from its base. Left out, 3 m, in the model's length unit.
+     * How high the space reaches up from its base, in `unit`. Left out, 3 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 3000
      */
     height?: number | undefined;
     /**
-     * How far above the storey's floor the space starts.
+     * How far above the storey's floor the space starts, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     baseOffset?: number | undefined = 0;
     /**
@@ -256,6 +290,14 @@ export class AddSpaceDto<T> {
      * @default space
      */
     predefinedType?: spacePredefinedTypeEnum | undefined = spacePredefinedTypeEnum.space;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A model and, optionally, a storey, for `spaces.list`.

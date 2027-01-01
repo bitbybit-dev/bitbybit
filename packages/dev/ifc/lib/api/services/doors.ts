@@ -1,4 +1,3 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite } from "../../build/checks";
 import { createDoorType, createFilling } from "../../build/fillings";
 import type { IfcModel } from "../../model/model-types";
@@ -6,11 +5,11 @@ import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import type { HandleSizes } from "../../build/build-types";
 import type { ModelSnapshot } from "../../model/snapshot";
-import { DEFAULT_MILLIMETRES, HANDLE_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, oneOf, resolveId } from "./service-support";
+import { HANDLE_MILLIMETRES } from "./handles.constants";
+import { editModel, lengthTolerance, millimetresIn, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 function handleSizesIn(model: ModelSnapshot): HandleSizes {
-    const size = (millimetres: number): number => lengthIn(model, undefined, millimetres);
+    const size = (millimetres: number): number => millimetresIn(model, millimetres);
     return {
         inset: size(HANDLE_MILLIMETRES.inset),
         leverHeight: size(HANDLE_MILLIMETRES.leverHeight),
@@ -52,16 +51,16 @@ export class IFCDoors {
      * ```
      */
     addType(inputs: Inputs.IFC.AddDoorTypeDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddDoorTypeDto, inputs) as Resolved.IFC.AddDoorTypeDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddDoorTypeDto, inputs) as Resolved.IFC.AddDoorTypeDto<IfcModel>;
         const model = modelOf(resolved.model);
         const spec = {
             id: resolved.id,
             name: resolved.name,
-            width: lengthIn(model, resolved.width, DEFAULT_MILLIMETRES.doorWidth),
-            height: lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.doorHeight),
-            liningThickness: lengthIn(model, resolved.liningThickness, DEFAULT_MILLIMETRES.liningThickness),
-            liningDepth: lengthIn(model, resolved.liningDepth, DEFAULT_MILLIMETRES.liningDepth),
-            panelThickness: lengthIn(model, resolved.panelThickness, DEFAULT_MILLIMETRES.panelThickness),
+            width: resolved.width,
+            height: resolved.height,
+            liningThickness: resolved.liningThickness,
+            liningDepth: resolved.liningDepth,
+            panelThickness: resolved.panelThickness,
             operation: oneOf(resolved.operation, Inputs.IFC.doorOperationEnum, "door operation"),
             liningMaterial: resolved.liningMaterial,
             panelMaterial: resolved.panelMaterial,
@@ -91,15 +90,14 @@ export class IFCDoors {
      * ```
      */
     add(inputs: Inputs.IFC.AddDoorDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddDoorDto, inputs) as Resolved.IFC.AddDoorDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddDoorDto, inputs) as Resolved.IFC.AddDoorDto<IfcModel>;
         const model = modelOf(resolved.model);
         const wall = resolveId(model, resolved.wall, "IfcWall", "wall");
         const type = resolveId(model, resolved.doorType, "IfcDoorType", "door type");
-        const offset = lengthIn(model, resolved.offset, DEFAULT_MILLIMETRES.openingOffset);
-        requireFinite(offset, "door's offset");
+        requireFinite(resolved.offset, "door's offset");
         requireFinite(resolved.sill, "door's sill");
         return editModel(model, (tx, writer) => {
-            createFilling(tx, writer, "IfcDoor", { wall, type, id: resolved.id, name: resolved.name, offset, sill: resolved.sill }, lengthTolerance(model));
+            createFilling(tx, writer, "IfcDoor", { wall, type, id: resolved.id, name: resolved.name, offset: resolved.offset, sill: resolved.sill }, lengthTolerance(model));
         });
     }
 }

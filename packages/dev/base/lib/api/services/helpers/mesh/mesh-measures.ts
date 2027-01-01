@@ -1,3 +1,5 @@
+import { cross3, length3, subtract3, vectorAt } from "../geometry/vectors";
+
 const CORNERS = 3;
 const TETRAHEDRA_PER_PARALLELEPIPED = 6;
 
@@ -26,4 +28,15 @@ export const signedVolumeOf = (positions: ArrayLike<number>, indices: ArrayLike<
         sixfold += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
     }
     return sixfold / TETRAHEDRA_PER_PARALLELEPIPED;
+};
+
+export const surfaceAreaOf = (positions: ArrayLike<number>, indices: ArrayLike<number>): number => {
+    let twice = 0;
+    for (let at = 0; at + CORNERS <= indices.length; at += CORNERS) {
+        const corner = vectorAt(positions, indices[at]!);
+        const along = subtract3(vectorAt(positions, indices[at + 1]!), corner);
+        const across = subtract3(vectorAt(positions, indices[at + 2]!), corner);
+        twice += length3(cross3(along, across));
+    }
+    return twice / 2;
 };

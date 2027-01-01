@@ -1,9 +1,11 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { InputError } from "../../../kernel-calls/errors";
+import { isFiniteNumber } from "../../../kernel-calls/unknown-values";
 import type { NumberLimits } from "../helper-types";
 import { isFrameShaped, isTriple, squareFrame, unitOf } from "./frame-axes";
 import { composed, isTransformMatrix } from "./matrices";
 import { POSITION_SIZE } from "./matrices.constants";
+import { isQuaternion, unitQuaternion } from "./quaternions";
 
 type Point3 = Inputs.Base.Point3;
 type Vec3 = Inputs.Base.Vector3;
@@ -11,8 +13,6 @@ type Vec3 = Inputs.Base.Vector3;
 const NORMALS_AND_POSITIONS = 2;
 
 export const propertyOf = (prefix: string, field: string): string => (prefix === "" ? field : prefix.slice(0, -1));
-
-const isFiniteNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 const rangeWords = (least: number, most: number): string => (most === Infinity ? `${least} or more` : `from ${least} to ${most}`);
 
@@ -58,6 +58,16 @@ export const checkedNumberList = (value: unknown, property: string, bounds: Numb
     const faulty = value.findIndex(item => !isWithin(item, bounds));
     if (faulty !== -1) {
         throw new InputError(`\`${property}\` holds ${String(value[faulty])} at position ${faulty}; each is ${wordsOf(bounds)}.`, property);
+    }
+    return value as number[];
+};
+
+export const checkedBounds = (value: unknown, property: string, length: number, open: number): number[] => {
+    if (value === undefined) {
+        return new Array<number>(length).fill(open);
+    }
+    if (!Array.isArray(value) || value.length !== length || !value.every(bound => isFiniteNumber(bound) || bound === open)) {
+        throw new InputError(`\`${property}\` has to hold ${length} numbers, one for each value; ${open} leaves a value open.`, property);
     }
     return value as number[];
 };
@@ -136,6 +146,14 @@ const directionOf = (value: unknown, property: string, shown: string): [given: V
 export const checkedDirection = (value: unknown, property: string, shown = property): Vec3 => directionOf(value, property, shown)[0];
 
 export const checkedUnitDirection = (value: unknown, property: string, shown = property): Vec3 => directionOf(value, property, shown)[1];
+
+export const checkedUnitQuaternion = (value: unknown, property: string): Inputs.Base.Quaternion => {
+    const unit = isQuaternion(value) ? unitQuaternion(value) : undefined;
+    if (unit === undefined) {
+        throw new InputError(`\`${property}\` has to be four finite numbers, not all 0.`, property);
+    }
+    return unit;
+};
 
 export const checkedFrame = (value: unknown, property: string): Inputs.Base.Frame => {
     if (!isFrameShaped(value)) {

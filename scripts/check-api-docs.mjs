@@ -4,9 +4,11 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { targets } from "./inputs.config.mjs";
+import { isUnit, isUntold, tagIssues, usualIssues } from "./lib/length-rules.mjs";
 import { ROOT, HAND_DIRS, HAND_FILES, INPUTS_CHAINS, sourceFiles, parse, isPublic, nameOf, classesUnder } from "./lib/surface.mjs";
 
 const BASELINE = path.join(ROOT, "scripts/api-docs-baseline.json");
+const LENGTHS_ALLOWED = "scripts/dto-lengths.allow.json";
 const DEV = "packages/dev";
 const VERSION = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")).version;
 
@@ -71,7 +73,7 @@ const stem = (w) => w.replace(/(ies)$/, "y").replace(/(es|s)$/, "").replace(/(in
 const nameTokens = (name) => name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_.]/g, " ").toLowerCase().split(/\s+/).filter(Boolean).map(stem);
 const proseTokens = (text) => words(text).map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "")).filter((w) => w && !STOP.has(w) && !VENDOR.has(w)).map(stem);
 
-const KNOWN_TAGS = new Set(["param", "returns", "typeParam", "group", "shortname", "drawable", "ignore", "optional", "default", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "step", "link", "image", "disposableOutput", "example", "deprecated", "remarks", "see", "throws", "beta"]);
+const KNOWN_TAGS = new Set(["param", "returns", "typeParam", "group", "shortname", "drawable", "ignore", "optional", "default", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "step", "lengthIn", "usual", "link", "image", "disposableOutput", "example", "deprecated", "remarks", "see", "throws", "beta"]);
 const BOOLEAN_TAGS = new Set(["drawable", "optional", "ignore", "disposableOutput", "exclusiveMinimum", "exclusiveMaximum"]);
 const NUMERIC_TAGS = new Set(["minimum", "maximum", "step"]);
 
@@ -103,6 +105,7 @@ const SEVERITY = {
     "default-needs-initializer": "error", "default-tag-missing": "error", "required-spelling": "error", "optional-spelling": "error", "optional-with-default": "error",
     "defaulted-spelling": "error",
     "exclusive-without-bound": "error",
+    "length-in-unknown": "error", "length-untold": "error", "default-in-words": "error", "stale-length-reason": "error",
     "pair-parity": "warn",
     "missing-example": "info", "duplicate-description": "info", "sibling-echo": "info", "url-in-method-doc": "info", "thin-returns": "info", "doubled-word": "info",
 };
@@ -580,6 +583,37 @@ export function checkConstructor(item) {
     }
 }
 
+const propertiesOf = (dto) => {
+    const own = props.filter((p) => p.dto === dto);
+    const names = new Set(own.map((p) => p.name));
+    return [...own, ...ancestorsOf(dto).flatMap((ancestor) => props.filter((p) => p.dto === ancestor)).filter((p) => !names.has(p.name))];
+};
+
+export function checkLengths(allowed) {
+    const used = new Set();
+    const told = new Set();
+    for (const dto of dtos) {
+        const properties = propertiesOf(dto);
+        for (const item of properties.filter((p) => p.dto === dto)) {
+            tagIssues(item, properties).forEach((message) => { add("length-in-unknown", item, message); });
+            usualIssues(item, properties).forEach((message) => { add("default-in-words", item, message); });
+        }
+        for (const item of properties.filter((p) => isUntold(p, properties))) {
+            const reason = [`${item.dto.namespace}.${item.path}`, `${dto.namespace}.${dto.name}`].find((name) => allowed.has(name));
+            if (reason !== undefined) {
+                used.add(reason);
+            } else if (!told.has(item)) {
+                told.add(item);
+                const beside = properties.some(isUnit) ? "a unit without saying whether it is a length in it" : "another length without saying whether it is one";
+                add("length-untold", item, `stands beside ${beside}: tag it with @lengthIn, or name it in ${LENGTHS_ALLOWED} with the reason`);
+            }
+        }
+    }
+    [...allowed].filter((name) => !used.has(name)).forEach((name) => {
+        add("stale-length-reason", { kind: "P", file: path.join(ROOT, LENGTHS_ALLOWED), line: 1, path: name }, "has a reason that is no longer needed; remove it");
+    });
+}
+
 export function checkProperty(item) {
     checkOptionalAgreement(item);
     checkDefaultAgreement(item);
@@ -816,8 +850,9 @@ export function collectInputs(inputsSourceFiles, libSourceFiles) {
     }
 }
 
-export function checkDtos() {
+export function checkDtos(notLengths = new Set()) {
     for (const d of dtos) { checkClass(d); checkConstructor(d); }
+    checkLengths(notLengths);
     checkPairParity();
     for (const p of props) {
         checkProperty(p);
@@ -872,7 +907,7 @@ function main() {
     for (const c of classes) {
         checkClass(c);
     }
-    checkDtos();
+    checkDtos(new Set(JSON.parse(readFileSync(path.join(ROOT, LENGTHS_ALLOWED), "utf8")).allow.flatMap(({ names }) => names)));
 
     const byClass = new Map();
     for (const item of [...methods, ...props]) {

@@ -1,7 +1,7 @@
 import { InputError } from "../../../kernel-calls";
 import { draftOfCage, finishedCage, refusal, tagLike } from "./draft";
 import { checkedEdgeList, creaseEdge } from "./guards";
-import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
+import { groupsOf, joinRoots, separateRoots } from "../geometry/joined-groups";
 import { LEAST_FACE_CORNERS, NO_NEXT_POINT, PASSING_POINT_FACES } from "./subd.constants";
 import { boundaryLoopAt, edgeBetween, edgeCountOf, faceCountOf, isBoundaryEdge } from "./topology";
 import type { CageDraft, CheckedCage, EditRequest, SubdCage, SubdCrease } from "./subd-types";

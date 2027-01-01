@@ -1,12 +1,13 @@
 import type { BitbybitSettings, KernelFailureDetails, KernelFailureKind } from "@bitbybit-dev/base";
-import { KernelCallError, SettingsRelay } from "@bitbybit-dev/base";
+import { AnsweredObjects, KernelCallError, SettingsRelay } from "@bitbybit-dev/base";
 import { Subject } from "rxjs";
 import type { ManifoldInfo } from "./manifold-info";
 import { ManifoldStateEnum } from "./manifold-state.enum";
 import type { ManifoldWorkerMock } from "./manifold-worker-mock";
 
 type WorkerResponse = "manifold-initialised" | "busy" | { uid: string, result?: unknown, error?: string, errorKind?: KernelFailureKind, code?: string, details?: KernelFailureDetails, stack?: string };
-type PendingCall = { promise?: Promise<unknown>, uid: string, functionName: string, resolve?: (value: unknown) => void, reject?: (reason?: unknown) => void };
+type WorkerEvent = { data: WorkerResponse };
+type PendingCall = { promise?: Promise<unknown>, uid: string, functionName: string, call: number, resolve?: (value: unknown) => void, reject?: (reason?: unknown) => void };
 
 /**
  * This is a manager of Manifold worker. Promisified API allows to deal with the worker in a more natural
@@ -17,6 +18,12 @@ export class ManifoldWorkerManager {
     manifoldWorkerState$: Subject<ManifoldInfo> = new Subject();
     errorCallback!: (err: string) => void;
     private manifoldWorker!: Worker | ManifoldWorkerMock;
+    /**
+     * The manifolds and cross sections the answers of the worker named, for a caller that lets go of its own once it has
+     * replaced them, as a live value does.
+     * @beta Its members may change.
+     */
+    readonly answered = new AnsweredObjects("manifold-shape", ({ epoch, objects }) => this.genericCallToWorkerPromise("deleteUnsharedManifoldsOrCrossSections", { epoch, manifoldsOrCrossSections: objects }));
     private promisesMade: PendingCall[] = [];
     private readonly settingsRelay = new SettingsRelay((settings) => this.genericCallToWorkerPromise("setSettings", settings), (reason) => this.settingsRefused(reason));
 
@@ -26,7 +33,8 @@ export class ManifoldWorkerManager {
 
     setManifoldWorker(worker: Worker | ManifoldWorkerMock): void {
         this.manifoldWorker = worker;
-        this.manifoldWorker.onmessage = ({ data }: { data: WorkerResponse }) => {
+        this.answered.reset();
+        this.manifoldWorker.onmessage = ({ data }: WorkerEvent) => {
             if (data === "manifold-initialised") {
                 this.manifoldWorkerState$.next({
                     state: ManifoldStateEnum.initialised,
@@ -50,6 +58,7 @@ export class ManifoldWorkerManager {
                         promise.reject!(new KernelCallError(data.error, promise.functionName, data.errorKind ?? "kernel", data.stack, data.code, data.details));
                     }
                 } else if (promise) {
+                    this.answered.received(data.result, promise.call);
                     promise.resolve!(data.result);
                 }
                 this.promisesMade = this.promisesMade.filter(i => i.uid !== data.uid);
@@ -85,7 +94,7 @@ export class ManifoldWorkerManager {
      */
     genericCallToWorkerPromise<T = unknown>(functionName: string, inputs: unknown): Promise<T> {
         const uid = `call${Math.random()}${Date.now()}`;
-        const obj: PendingCall = { uid, functionName };
+        const obj: PendingCall = { uid, functionName, call: this.answered.sent() };
         const prom = new Promise((resolve, reject) => {
             obj.resolve = resolve;
             obj.reject = reject;

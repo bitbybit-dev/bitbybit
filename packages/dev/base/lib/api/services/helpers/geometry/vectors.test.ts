@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { add2, add3, average3, between2, between3, cross2, cross3, distance2, distance3, distanceToSegment3, dot2, dot3, leftOf2, length2, length3, polar2, rotated2, scale2, scale3, subtract2, subtract3, unit2Of, vectorAt } from "./vectors";
+import { add2, add3, average3, between2, between3, cross2, cross3, distance2, distance3, distanceToSegment3, dot2, dot3, leftOf2, length2, length3, polar2, rotated2, scale2, scale3, subtract2, subtract3, turnBetween2, unit2Of, vectorAt } from "./vectors";
 import { unitOf } from "./frame-axes";
 
 const PLAN_REACH = 20;
@@ -27,6 +27,14 @@ describe("vectors", () => {
         // Assert
         expect(left).toBe(1);
         expect(right).toBe(-1);
+    });
+
+    it("should give the turn between two plan directions, below 0 to the right", () => {
+        // Act
+        const turns = [turnBetween2([1, 0], [0, 2]), turnBetween2([0, 3], [1, 0]), turnBetween2([1, 1], [-1, 1]), turnBetween2([2, 0], [-1, 0])];
+
+        // Assert
+        expect(turns).toStrictEqual([Math.PI / 2, -Math.PI / 2, Math.PI / 2, Math.PI]);
     });
 
     it("should turn a plan direction a quarter turn counterclockwise to find its left", () => {

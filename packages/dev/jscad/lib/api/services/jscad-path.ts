@@ -7,6 +7,8 @@ import type * as JSCAD from "@jscad/modeling";
 import { asPath } from "./entity-narrowing";
 import type * as Resolved from "../resolved-inputs";
 
+const CLOSING_TOLERANCE = 0.00001;
+
 /**
  * Building JSCAD paths, the 2D polylines that walls are extruded along, offsets follow and filled
  * shapes are closed from. A path lies in the XY plane and is open or closed; it grows by appending
@@ -61,7 +63,7 @@ export class JSCADPath {
         return inputs.pointsLists.map(points => {
             const twoDimensionalPoints = points.map(pt => [pt[0], pt[1]]);
             if (twoDimensionalPoints.length > 1 &&
-                this.geometryHelper.vectorsTheSame(twoDimensionalPoints[0]!, twoDimensionalPoints[twoDimensionalPoints.length - 1]!, 0.00001)) {
+                this.geometryHelper.vectorsTheSame(twoDimensionalPoints[0]!, twoDimensionalPoints[twoDimensionalPoints.length - 1]!, CLOSING_TOLERANCE)) {
                 return this.removeDuplicatesAndCreateFromPoints(twoDimensionalPoints, true);
             }
             return this.removeDuplicatesAndCreateFromPoints(twoDimensionalPoints, false);

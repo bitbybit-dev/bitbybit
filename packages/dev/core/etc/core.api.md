@@ -2496,6 +2496,18 @@ export type FontReader = (url: string, signal?: AbortSignal) => Promise<Uint8Arr
 
 // @public
 namespace Frame {
+    class AimBetweenDto {
+        constructor(frame?: Base_2.Frame, target?: Base_2.Frame);
+        frame: Base_2.Frame;
+        target: Base_2.Frame;
+    }
+    class AimDto {
+        constructor(frame?: Base_2.Frame, turn?: number, tilt?: number, distance?: number);
+        distance?: number | undefined;
+        frame: Base_2.Frame;
+        tilt?: number | undefined;
+        turn?: number | undefined;
+    }
     class BestFitDto {
         constructor(points?: Base_2.Point3[]);
         points: Base_2.Point3[];
@@ -2516,6 +2528,12 @@ namespace Frame {
         direction?: Base_2.Vector3 | undefined;
         normal?: Base_2.Vector3 | undefined;
         origin?: Base_2.Point3 | undefined;
+    }
+    class FrameAimDto {
+        constructor(turn?: number, tilt?: number, distance?: number);
+        distance: number;
+        tilt: number;
+        turn: number;
     }
     enum frameAxisEnum {
         // (undocumented)
@@ -2590,6 +2608,11 @@ namespace Frame {
         normal?: Base_2.Vector3 | undefined;
         origin?: Base_2.Point3 | undefined;
     }
+    class PointAndQuaternionDto {
+        constructor(origin?: Base_2.Point3, quaternion?: Base_2.Quaternion);
+        origin?: Base_2.Point3 | undefined;
+        quaternion?: Base_2.Quaternion | undefined;
+    }
     class PolarDto {
         constructor(frame?: Base_2.Frame, count?: number, radius?: number, angle?: number, startAngle?: number, rotate?: boolean);
         angle?: number | undefined;
@@ -2637,6 +2660,10 @@ namespace Frame {
 // @public
 namespace Frame_2 {
     // (undocumented)
+    type AimBetweenDto = Inputs_6.Frame.AimBetweenDto;
+    // (undocumented)
+    type AimDto = WithDefaults<Inputs_6.Frame.AimDto, "turn" | "tilt" | "distance">;
+    // (undocumented)
     type BestFitDto = Inputs_6.Frame.BestFitDto;
     // (undocumented)
     type ChildFrameDto = Inputs_6.Frame.ChildFrameDto;
@@ -2646,6 +2673,8 @@ namespace Frame_2 {
     type ChildFrameSharedDto = Inputs_6.Frame.ChildFrameSharedDto;
     // (undocumented)
     type CreateFrameDto = WithDefaults<Inputs_6.Frame.CreateFrameDto, "origin" | "normal" | "direction">;
+    // (undocumented)
+    type FrameAimDto = WithDefaults<Inputs_6.Frame.FrameAimDto, "turn" | "tilt" | "distance">;
     // (undocumented)
     type FrameDto = Inputs_6.Frame.FrameDto;
     // (undocumented)
@@ -2672,6 +2701,8 @@ namespace Frame_2 {
     type OriginDto = WithDefaults<Inputs_6.Frame.OriginDto, "origin">;
     // (undocumented)
     type PointAndNormalDto = WithDefaults<Inputs_6.Frame.PointAndNormalDto, "origin" | "normal">;
+    // (undocumented)
+    type PointAndQuaternionDto = WithDefaults<Inputs_6.Frame.PointAndQuaternionDto, "origin" | "quaternion">;
     // (undocumented)
     type PolarDto = WithDefaults<Inputs_6.Frame.PolarDto, "count" | "radius" | "angle" | "startAngle" | "rotate">;
     // (undocumented)
@@ -2872,28 +2903,29 @@ namespace IFC {
         predefinedType?: elementAssemblyPredefinedTypeEnum | undefined;
     }
     class AddBeamDto<T> extends MemberSharedDto<T> {
-        constructor(model?: T, storey?: string, start?: Base_2.Point3, end?: Base_2.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string);
+        constructor(model?: T, storey?: string, start?: Base_2.Point3, end?: Base_2.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, unit?: Base_2.unitOfLengthEnum);
         end: Base_2.Point3;
         start: Base_2.Point3;
     }
     class AddColumnDto<T> extends MemberSharedDto<T> {
-        constructor(model?: T, storey?: string, position?: Base_2.Point2, height?: number, baseOffset?: number, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string);
+        constructor(model?: T, storey?: string, position?: Base_2.Point2, height?: number, baseOffset?: number, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, unit?: Base_2.unitOfLengthEnum);
         baseOffset?: number | undefined;
         height?: number | undefined;
         position?: Base_2.Point2 | undefined;
     }
     class AddDoorDto<T> {
-        constructor(model?: T, wall?: string, doorType?: string, id?: string, name?: string, offset?: number, sill?: number);
+        constructor(model?: T, wall?: string, doorType?: string, id?: string, name?: string, offset?: number, sill?: number, unit?: Base_2.unitOfLengthEnum);
         doorType: string;
         id?: string | undefined;
         model: T;
         name?: string | undefined;
         offset?: number | undefined;
         sill?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         wall: string;
     }
     class AddDoorTypeDto<T> {
-        constructor(model?: T, id?: string, name?: string, width?: number, height?: number, liningThickness?: number, liningDepth?: number, panelThickness?: number, operation?: doorOperationEnum, liningMaterial?: string, panelMaterial?: string, handle?: doorHandleEnum, handleMaterial?: string);
+        constructor(model?: T, id?: string, name?: string, width?: number, height?: number, liningThickness?: number, liningDepth?: number, panelThickness?: number, operation?: doorOperationEnum, liningMaterial?: string, panelMaterial?: string, handle?: doorHandleEnum, handleMaterial?: string, unit?: Base_2.unitOfLengthEnum);
         handle?: doorHandleEnum | undefined;
         handleMaterial?: string | undefined;
         height?: number | undefined;
@@ -2906,6 +2938,7 @@ namespace IFC {
         operation?: doorOperationEnum | undefined;
         panelMaterial?: string | undefined;
         panelThickness?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         width?: number | undefined;
     }
     class AddElementDto<T> extends ElementSharedDto<T> {
@@ -2927,19 +2960,20 @@ namespace IFC {
         transparency?: number | undefined;
     }
     class AddMemberDto<T> extends MemberSharedDto<T> {
-        constructor(model?: T, storey?: string, start?: Base_2.Point3, end?: Base_2.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, predefinedType?: memberPredefinedTypeEnum);
+        constructor(model?: T, storey?: string, start?: Base_2.Point3, end?: Base_2.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, predefinedType?: memberPredefinedTypeEnum, unit?: Base_2.unitOfLengthEnum);
         end: Base_2.Point3;
         predefinedType?: memberPredefinedTypeEnum | undefined;
         start: Base_2.Point3;
     }
     class AddOpeningDto<T> {
-        constructor(model?: T, wall?: string, id?: string, name?: string, offset?: number, sill?: number, width?: number, height?: number);
+        constructor(model?: T, wall?: string, id?: string, name?: string, offset?: number, sill?: number, width?: number, height?: number, unit?: Base_2.unitOfLengthEnum);
         height?: number | undefined;
         id?: string | undefined;
         model: T;
         name?: string | undefined;
         offset?: number | undefined;
         sill?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         wall: string;
         width?: number | undefined;
     }
@@ -2951,7 +2985,7 @@ namespace IFC {
         properties: PropertyDto[];
     }
     class AddRoofDto<T> {
-        constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base_2.Point2[], kind?: roofKindEnum, pitch?: number, thickness?: number, layerSet?: string, overhang?: number, baseOffset?: number);
+        constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base_2.Point2[], kind?: roofKindEnum, pitch?: number, thickness?: number, layerSet?: string, overhang?: number, baseOffset?: number, unit?: Base_2.unitOfLengthEnum);
         baseOffset?: number | undefined;
         id?: string | undefined;
         kind?: roofKindEnum | undefined;
@@ -2963,6 +2997,7 @@ namespace IFC {
         pitch?: number | undefined;
         storey: string;
         thickness?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddShapeElementDto<T, S> extends ElementSharedDto<T> {
         constructor(model?: T, storey?: string, shape?: S, millimetresPerUnit?: number, id?: string, name?: string, type?: string, predefinedType?: string, objectType?: string, position?: Base_2.Point3, rotation?: number, material?: string);
@@ -2970,7 +3005,7 @@ namespace IFC {
         shape: S;
     }
     class AddSlabDto<T> {
-        constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base_2.Point2[], holes?: Base_2.Point2[][], thickness?: number, layerSet?: string, topOffset?: number, predefinedType?: slabPredefinedTypeEnum);
+        constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base_2.Point2[], holes?: Base_2.Point2[][], thickness?: number, layerSet?: string, topOffset?: number, predefinedType?: slabPredefinedTypeEnum, unit?: Base_2.unitOfLengthEnum);
         holes?: Base_2.Point2[][] | undefined;
         id?: string | undefined;
         layerSet?: string | undefined;
@@ -2981,6 +3016,7 @@ namespace IFC {
         storey: string;
         thickness?: number | undefined;
         topOffset?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddSlabOpeningDto<T> {
         constructor(model?: T, slab?: string, id?: string, name?: string, outline?: Base_2.Point2[]);
@@ -2991,7 +3027,7 @@ namespace IFC {
         slab: string;
     }
     class AddSpaceDto<T> {
-        constructor(model?: T, storey?: string, id?: string, name?: string, longName?: string, outline?: Base_2.Point2[], height?: number, baseOffset?: number, predefinedType?: spacePredefinedTypeEnum);
+        constructor(model?: T, storey?: string, id?: string, name?: string, longName?: string, outline?: Base_2.Point2[], height?: number, baseOffset?: number, predefinedType?: spacePredefinedTypeEnum, unit?: Base_2.unitOfLengthEnum);
         baseOffset?: number | undefined;
         height?: number | undefined;
         id?: string | undefined;
@@ -3001,16 +3037,18 @@ namespace IFC {
         outline: Base_2.Point2[];
         predefinedType?: spacePredefinedTypeEnum | undefined;
         storey: string;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddStoreyDto<T> {
-        constructor(model?: T, id?: string, name?: string, elevation?: number);
+        constructor(model?: T, id?: string, name?: string, elevation?: number, unit?: Base_2.unitOfLengthEnum);
         elevation?: number | undefined;
         id?: string | undefined;
         model: T;
         name?: string | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddTerrainDto<T> {
-        constructor(model?: T, id?: string, name?: string, outline?: Base_2.Point2[], holes?: Base_2.Point2[][], depth?: number, elevation?: number, material?: string);
+        constructor(model?: T, id?: string, name?: string, outline?: Base_2.Point2[], holes?: Base_2.Point2[][], depth?: number, elevation?: number, material?: string, unit?: Base_2.unitOfLengthEnum);
         depth?: number | undefined;
         elevation?: number | undefined;
         holes?: Base_2.Point2[][] | undefined;
@@ -3019,9 +3057,10 @@ namespace IFC {
         model: T;
         name?: string | undefined;
         outline: Base_2.Point2[];
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddTreeDto<T> {
-        constructor(model?: T, id?: string, name?: string, species?: string, position?: Base_2.Point2, elevation?: number, height?: number, crownRadius?: number, trunkRadius?: number, crownMaterial?: string, trunkMaterial?: string);
+        constructor(model?: T, id?: string, name?: string, species?: string, position?: Base_2.Point2, elevation?: number, height?: number, crownRadius?: number, trunkRadius?: number, crownMaterial?: string, trunkMaterial?: string, unit?: Base_2.unitOfLengthEnum);
         crownMaterial?: string | undefined;
         crownRadius?: number | undefined;
         elevation?: number | undefined;
@@ -3033,9 +3072,10 @@ namespace IFC {
         species?: string | undefined;
         trunkMaterial?: string | undefined;
         trunkRadius?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     class AddWallDto<T> {
-        constructor(model?: T, storey?: string, id?: string, name?: string, start?: Base_2.Point2, end?: Base_2.Point2, height?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, baseOffset?: number, wallType?: string, predefinedType?: wallPredefinedTypeEnum);
+        constructor(model?: T, storey?: string, id?: string, name?: string, start?: Base_2.Point2, end?: Base_2.Point2, height?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, baseOffset?: number, wallType?: string, predefinedType?: wallPredefinedTypeEnum, unit?: Base_2.unitOfLengthEnum);
         alignment?: wallAlignmentEnum | undefined;
         baseOffset?: number | undefined;
         end: Base_2.Point2;
@@ -3048,6 +3088,7 @@ namespace IFC {
         start: Base_2.Point2;
         storey: string;
         thickness?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         wallType?: string | undefined;
     }
     class AddWallTypeDto<T> {
@@ -3059,17 +3100,18 @@ namespace IFC {
         predefinedType?: wallPredefinedTypeEnum | undefined;
     }
     class AddWindowDto<T> {
-        constructor(model?: T, wall?: string, windowType?: string, id?: string, name?: string, offset?: number, sill?: number);
+        constructor(model?: T, wall?: string, windowType?: string, id?: string, name?: string, offset?: number, sill?: number, unit?: Base_2.unitOfLengthEnum);
         id?: string | undefined;
         model: T;
         name?: string | undefined;
         offset?: number | undefined;
         sill?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         wall: string;
         windowType: string;
     }
     class AddWindowTypeDto<T> {
-        constructor(model?: T, id?: string, name?: string, width?: number, height?: number, frameThickness?: number, frameDepth?: number, glassThickness?: number, frameMaterial?: string, glassMaterial?: string);
+        constructor(model?: T, id?: string, name?: string, width?: number, height?: number, frameThickness?: number, frameDepth?: number, glassThickness?: number, frameMaterial?: string, glassMaterial?: string, unit?: Base_2.unitOfLengthEnum);
         frameDepth?: number | undefined;
         frameMaterial?: string | undefined;
         frameThickness?: number | undefined;
@@ -3079,6 +3121,7 @@ namespace IFC {
         id?: string | undefined;
         model: T;
         name?: string | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         width?: number | undefined;
     }
     class ClipWallByRoofDto<T> {
@@ -3134,16 +3177,17 @@ namespace IFC {
         slidingToRight = "SLIDING_TO_RIGHT"
     }
     class EditOpeningDto<T> {
-        constructor(model?: T, opening?: string, offset?: number, sill?: number, width?: number, height?: number);
+        constructor(model?: T, opening?: string, offset?: number, sill?: number, width?: number, height?: number, unit?: Base_2.unitOfLengthEnum);
         height?: number | undefined;
         model: T;
         offset?: number | undefined;
         opening: string;
         sill?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         width?: number | undefined;
     }
     class EditWallDto<T> {
-        constructor(model?: T, wall?: string, start?: Base_2.Point2, end?: Base_2.Point2, height?: number, baseOffset?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum);
+        constructor(model?: T, wall?: string, start?: Base_2.Point2, end?: Base_2.Point2, height?: number, baseOffset?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, unit?: Base_2.unitOfLengthEnum);
         alignment?: wallAlignmentEnum | undefined;
         baseOffset?: number | undefined;
         end?: Base_2.Point2 | undefined;
@@ -3152,6 +3196,7 @@ namespace IFC {
         model: T;
         start?: Base_2.Point2 | undefined;
         thickness?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         wall: string;
     }
     enum elementAssemblyPredefinedTypeEnum {
@@ -3286,10 +3331,11 @@ namespace IFC {
         millimetre = "millimetre"
     }
     class MaterialLayerDto {
-        constructor(material?: string, thickness?: number, name?: string);
+        constructor(material?: string, thickness?: number, name?: string, unit?: Base_2.unitOfLengthEnum);
         material?: string | undefined;
         name?: string | undefined;
         thickness?: number | undefined;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     enum memberPredefinedTypeEnum {
         brace = "BRACE",
@@ -3317,6 +3363,7 @@ namespace IFC {
         radius?: number | undefined;
         rotation?: number | undefined;
         storey: string;
+        unit?: Base_2.unitOfLengthEnum | undefined;
         webThickness?: number | undefined;
         width?: number | undefined;
     }
@@ -3397,10 +3444,11 @@ namespace IFC {
         properties: PropertyDto[];
     }
     class SetStoreyElevationDto<T> {
-        constructor(model?: T, storey?: string, elevation?: number);
+        constructor(model?: T, storey?: string, elevation?: number, unit?: Base_2.unitOfLengthEnum);
         elevation?: number | undefined;
         model: T;
         storey: string;
+        unit?: Base_2.unitOfLengthEnum | undefined;
     }
     enum slabPredefinedTypeEnum {
         baseSlab = "BASESLAB",
@@ -3497,13 +3545,13 @@ namespace IFC_2 {
     // (undocumented)
     type AddAssemblyDto<T> = WithDefaults<Inputs_5.IFC.AddAssemblyDto<T>, "predefinedType">;
     // (undocumented)
-    type AddBeamDto<T> = WithDefaults<Inputs_5.IFC.AddBeamDto<T>, "profile" | "rotation">;
+    type AddBeamDto<T> = WithDefaults<Inputs_5.IFC.AddBeamDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddColumnDto<T> = WithDefaults<Inputs_5.IFC.AddColumnDto<T>, "position" | "baseOffset" | "profile" | "rotation">;
+    type AddColumnDto<T> = WithDefaults<Inputs_5.IFC.AddColumnDto<T>, "position" | "height" | "baseOffset" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddDoorDto<T> = WithDefaults<Inputs_5.IFC.AddDoorDto<T>, "sill">;
+    type AddDoorDto<T> = WithDefaults<Inputs_5.IFC.AddDoorDto<T>, "offset" | "sill">;
     // (undocumented)
-    type AddDoorTypeDto<T> = WithDefaults<Inputs_5.IFC.AddDoorTypeDto<T>, "name" | "operation" | "handle">;
+    type AddDoorTypeDto<T> = WithDefaults<Inputs_5.IFC.AddDoorTypeDto<T>, "name" | "width" | "height" | "liningThickness" | "liningDepth" | "panelThickness" | "operation" | "handle">;
     // (undocumented)
     type AddElementDto<T> = WithDefaults<Inputs_5.IFC.AddElementDto<T>, "name" | "type" | "position" | "rotation">;
     // (undocumented)
@@ -3511,35 +3559,35 @@ namespace IFC_2 {
     // (undocumented)
     type AddMaterialDto<T> = WithDefaults<Inputs_5.IFC.AddMaterialDto<T>, "name" | "transparency">;
     // (undocumented)
-    type AddMemberDto<T> = WithDefaults<Inputs_5.IFC.AddMemberDto<T>, "predefinedType" | "profile" | "rotation">;
+    type AddMemberDto<T> = WithDefaults<Inputs_5.IFC.AddMemberDto<T>, "predefinedType" | "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
-    type AddOpeningDto<T> = WithDefaults<Inputs_5.IFC.AddOpeningDto<T>, "sill">;
+    type AddOpeningDto<T> = WithDefaults<Inputs_5.IFC.AddOpeningDto<T>, "offset" | "sill" | "width" | "height">;
     // (undocumented)
     type AddPropertySetDto<T> = WithDefaults<Inputs_5.IFC.AddPropertySetDto<T>, "name">;
     // (undocumented)
-    type AddRoofDto<T> = WithDefaults<Inputs_5.IFC.AddRoofDto<T>, "kind" | "pitch" | "overhang" | "baseOffset">;
+    type AddRoofDto<T> = WithDefaults<Inputs_5.IFC.AddRoofDto<T>, "kind" | "pitch" | "thickness" | "overhang" | "baseOffset">;
     // (undocumented)
     type AddShapeElementDto<T, S> = WithDefaults<Inputs_5.IFC.AddShapeElementDto<T, S>, "millimetresPerUnit" | "name" | "type" | "position" | "rotation">;
     // (undocumented)
-    type AddSlabDto<T> = WithDefaults<Inputs_5.IFC.AddSlabDto<T>, "topOffset" | "predefinedType">;
+    type AddSlabDto<T> = WithDefaults<Inputs_5.IFC.AddSlabDto<T>, "thickness" | "topOffset" | "predefinedType">;
     // (undocumented)
     type AddSlabOpeningDto<T> = Inputs_5.IFC.AddSlabOpeningDto<T>;
     // (undocumented)
-    type AddSpaceDto<T> = WithDefaults<Inputs_5.IFC.AddSpaceDto<T>, "baseOffset" | "predefinedType">;
+    type AddSpaceDto<T> = WithDefaults<Inputs_5.IFC.AddSpaceDto<T>, "height" | "baseOffset" | "predefinedType">;
     // (undocumented)
     type AddStoreyDto<T> = WithDefaults<Inputs_5.IFC.AddStoreyDto<T>, "name" | "elevation">;
     // (undocumented)
-    type AddTerrainDto<T> = WithDefaults<Inputs_5.IFC.AddTerrainDto<T>, "name" | "elevation">;
+    type AddTerrainDto<T> = WithDefaults<Inputs_5.IFC.AddTerrainDto<T>, "name" | "depth" | "elevation">;
     // (undocumented)
-    type AddTreeDto<T> = WithDefaults<Inputs_5.IFC.AddTreeDto<T>, "name" | "species" | "position" | "elevation">;
+    type AddTreeDto<T> = WithDefaults<Inputs_5.IFC.AddTreeDto<T>, "name" | "species" | "position" | "elevation" | "height" | "crownRadius" | "trunkRadius">;
     // (undocumented)
-    type AddWallDto<T> = WithDefaults<Inputs_5.IFC.AddWallDto<T>, "alignment" | "baseOffset" | "predefinedType">;
+    type AddWallDto<T> = WithDefaults<Inputs_5.IFC.AddWallDto<T>, "height" | "thickness" | "alignment" | "baseOffset" | "predefinedType">;
     // (undocumented)
     type AddWallTypeDto<T> = WithDefaults<Inputs_5.IFC.AddWallTypeDto<T>, "name" | "predefinedType">;
     // (undocumented)
-    type AddWindowDto<T> = Inputs_5.IFC.AddWindowDto<T>;
+    type AddWindowDto<T> = WithDefaults<Inputs_5.IFC.AddWindowDto<T>, "offset" | "sill">;
     // (undocumented)
-    type AddWindowTypeDto<T> = WithDefaults<Inputs_5.IFC.AddWindowTypeDto<T>, "name">;
+    type AddWindowTypeDto<T> = WithDefaults<Inputs_5.IFC.AddWindowTypeDto<T>, "name" | "width" | "height" | "frameThickness" | "frameDepth" | "glassThickness">;
     // (undocumented)
     type ClipWallByRoofDto<T> = Inputs_5.IFC.ClipWallByRoofDto<T>;
     // (undocumented)
@@ -3581,9 +3629,9 @@ namespace IFC_2 {
     // (undocumented)
     type GlobalIdOfDto<T> = Inputs_5.IFC.GlobalIdOfDto<T>;
     // (undocumented)
-    type MaterialLayerDto = Inputs_5.IFC.MaterialLayerDto;
+    type MaterialLayerDto = WithDefaults<Inputs_5.IFC.MaterialLayerDto, "thickness">;
     // (undocumented)
-    type MemberSharedDto<T> = WithDefaults<Inputs_5.IFC.MemberSharedDto<T>, "profile" | "rotation">;
+    type MemberSharedDto<T> = WithDefaults<Inputs_5.IFC.MemberSharedDto<T>, "profile" | "width" | "depth" | "radius" | "webThickness" | "flangeThickness" | "rotation">;
     // (undocumented)
     type ModelDto<T> = Inputs_5.IFC.ModelDto<T>;
     // (undocumented)
@@ -4913,6 +4961,11 @@ namespace Line {
         lines: LinePointsDto[];
         transformation: Base_2.TransformMatrixes[];
     }
+    class TwoLinesDto {
+        constructor(line1?: LinePointsDto, line2?: LinePointsDto);
+        line1: LinePointsDto;
+        line2: LinePointsDto;
+    }
 }
 
 // @public
@@ -4947,6 +5000,8 @@ namespace Line_2 {
     type TransformLinesDto = Inputs_6.Line.TransformLinesDto;
     // (undocumented)
     type TransformsLinesDto = Inputs_6.Line.TransformsLinesDto;
+    // (undocumented)
+    type TwoLinesDto = Inputs_6.Line.TwoLinesDto;
 }
 
 // @public
@@ -6281,6 +6336,30 @@ namespace Math_2 {
         min?: number | undefined;
         number?: number | undefined;
     }
+    // @beta
+    interface ClosestValues {
+        crossed: number;
+        levels: LevelMiss[];
+        met: boolean;
+        passes: number;
+        settled: boolean;
+        values: number[];
+    }
+    // @beta
+    class ClosestValuesDto {
+        constructor(start?: number[], misses?: (values: number[]) => number[], slopes?: (values: number[]) => number[][], levels?: number[], limits?: (values: number[]) => number[], limitSlopes?: (values: number[]) => number[][], least?: number[], most?: number[], paces?: number[], passes?: number, tolerance?: number);
+        least?: number[] | undefined;
+        levels?: number[] | undefined;
+        limits?: ((values: number[]) => number[]) | undefined;
+        limitSlopes?: ((values: number[]) => number[][]) | undefined;
+        misses: (values: number[]) => number[];
+        most?: number[] | undefined;
+        paces?: number[] | undefined;
+        passes?: number | undefined;
+        slopes?: ((values: number[]) => number[][]) | undefined;
+        start: number[];
+        tolerance?: number | undefined;
+    }
     class ConvertLengthDto {
         constructor(value?: number, from?: Base_2.unitOfLengthEnum, to?: Base_2.unitOfLengthEnum);
         from?: Base_2.unitOfLengthEnum | undefined;
@@ -6365,6 +6444,12 @@ namespace Math_2 {
         denominator?: number | undefined;
         number?: number | undefined;
     }
+    class HaltonNumbersDto {
+        constructor(count?: number, base?: number, skip?: number);
+        base?: number | undefined;
+        count?: number | undefined;
+        skip?: number | undefined;
+    }
     class InverseLerpDto {
         constructor(start?: number, end?: number, value?: number);
         end?: number | undefined;
@@ -6376,6 +6461,11 @@ namespace Math_2 {
         end?: number | undefined;
         start?: number | undefined;
         t?: number | undefined;
+    }
+    // @beta
+    interface LevelMiss {
+        met: boolean;
+        miss: number;
     }
     enum mathOneNrOperatorEnum {
         // (undocumented)
@@ -6488,11 +6578,31 @@ namespace Math_2 {
         decimalPlaces?: number | undefined;
         number?: number | undefined;
     }
+    class RoundToSignificantDigitsDto {
+        constructor(number?: number, digits?: number);
+        digits?: number | undefined;
+        number?: number | undefined;
+    }
+    class RoundToStepDto {
+        constructor(number?: number, step?: number, start?: number);
+        number?: number | undefined;
+        start?: number | undefined;
+        step?: number | undefined;
+    }
     class ShortestAngleDto {
         constructor(from?: number, to?: number, fullTurn?: number);
         from?: number | undefined;
         fullTurn?: number | undefined;
         to?: number | undefined;
+    }
+    interface SingularValues {
+        left: number[][];
+        right: number[][];
+        sizes: number[];
+    }
+    class SingularValuesDto {
+        constructor(rows?: number[][]);
+        rows: number[][];
     }
     class ToFixedDto {
         constructor(number?: number, decimalPlaces?: number);
@@ -6527,6 +6637,8 @@ namespace Math_3 {
     // (undocumented)
     type ClampDto = WithDefaults<Inputs_6.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
+    type ClosestValuesDto = WithDefaults<Inputs_6.Math.ClosestValuesDto, "passes" | "tolerance">;
+    // (undocumented)
     type ConvertLengthDto = WithDefaults<Inputs_6.Math.ConvertLengthDto, "value" | "from" | "to">;
     // (undocumented)
     type EaseDto = WithDefaults<Inputs_6.Math.EaseDto, "x" | "min" | "max" | "ease">;
@@ -6534,6 +6646,8 @@ namespace Math_3 {
     type EvalArithmeticDto = WithDefaults<Inputs_6.Math.EvalArithmeticDto, "expression">;
     // (undocumented)
     type FractionTextDto = WithDefaults<Inputs_6.Math.FractionTextDto, "number" | "denominator">;
+    // (undocumented)
+    type HaltonNumbersDto = WithDefaults<Inputs_6.Math.HaltonNumbersDto, "count" | "base" | "skip">;
     // (undocumented)
     type InverseLerpDto = WithDefaults<Inputs_6.Math.InverseLerpDto, "start" | "end" | "value">;
     // (undocumented)
@@ -6557,7 +6671,13 @@ namespace Math_3 {
     // (undocumented)
     type RoundToDecimalsDto = WithDefaults<Inputs_6.Math.RoundToDecimalsDto, "number" | "decimalPlaces">;
     // (undocumented)
+    type RoundToSignificantDigitsDto = WithDefaults<Inputs_6.Math.RoundToSignificantDigitsDto, "number" | "digits">;
+    // (undocumented)
+    type RoundToStepDto = WithDefaults<Inputs_6.Math.RoundToStepDto, "number" | "step" | "start">;
+    // (undocumented)
     type ShortestAngleDto = WithDefaults<Inputs_6.Math.ShortestAngleDto, "from" | "to" | "fullTurn">;
+    // (undocumented)
+    type SingularValuesDto = Inputs_6.Math.SingularValuesDto;
     // (undocumented)
     type ToFixedDto = WithDefaults<Inputs_6.Math.ToFixedDto, "decimalPlaces">;
     // (undocumented)
@@ -6584,10 +6704,25 @@ export interface MergedMeshBuffers {
 
 // @public
 namespace Mesh {
+    // @beta
+    class ConvexHullDto {
+        constructor(points?: Base_2.Point3[], mostCorners?: number);
+        mostCorners?: number | undefined;
+        points: Base_2.Point3[];
+    }
     class CreasedNormalsDto {
-        constructor(mesh?: Base_2.IndexedMesh, angle?: number);
+        constructor(mesh?: Base_2.IndexedMesh, angle?: number, keepFlat?: boolean);
         angle?: number | undefined;
+        keepFlat?: boolean | undefined;
         mesh: Base_2.IndexedMesh;
+    }
+    // @beta
+    class CrossingLinesDto {
+        constructor(mesh1?: Base_2.PreparedMesh, mesh2?: Base_2.PreparedMesh, transformation1?: Base_2.TransformMatrixes | Base_2.TransformMatrix, transformation2?: Base_2.TransformMatrixes | Base_2.TransformMatrix);
+        mesh1: Base_2.PreparedMesh;
+        mesh2: Base_2.PreparedMesh;
+        transformation1?: Base_2.TransformMatrixes | Base_2.TransformMatrix | undefined;
+        transformation2?: Base_2.TransformMatrixes | Base_2.TransformMatrix | undefined;
     }
     // @beta
     class DecalMeshDto {
@@ -6598,6 +6733,19 @@ namespace Mesh {
         mesh: Base_2.IndexedMesh;
         rotation?: number | undefined;
         size: Base_2.Vector2;
+    }
+    // @beta
+    class ExtrudeDto {
+        constructor(outline?: Base_2.Point2[], holes?: Base_2.Point2[][], depth?: number, cornerRadius?: number, rounding?: number, twist?: number, scales?: Base_2.Point2[], frame?: Base_2.Frame, segments?: number);
+        cornerRadius?: number | undefined;
+        depth?: number | undefined;
+        frame?: Base_2.Frame | undefined;
+        holes?: Base_2.Point2[][] | undefined;
+        outline: Base_2.Point2[];
+        rounding?: number | undefined;
+        scales?: Base_2.Point2[] | undefined;
+        segments?: number | undefined;
+        twist?: number | undefined;
     }
     class FrustumDto {
         constructor(center?: Base_2.Point3, direction?: Base_2.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
@@ -6617,6 +6765,16 @@ namespace Mesh {
     class IndexedMeshDto {
         constructor(mesh?: Base_2.IndexedMesh);
         mesh: Base_2.IndexedMesh;
+    }
+    // @beta
+    class JoinMassPropertiesDto {
+        constructor(properties?: Base_2.MassProperties[]);
+        properties: Base_2.MassProperties[];
+    }
+    // @beta
+    class JoinMeshesDto {
+        constructor(meshes?: Base_2.IndexedMesh[]);
+        meshes: Base_2.IndexedMesh[];
     }
     // @beta
     class MappedMeshDto {
@@ -6639,6 +6797,22 @@ namespace Mesh {
         rotation?: number | undefined;
         size?: Base_2.Vector2 | undefined;
     }
+    // @beta
+    class MassPropertiesDto {
+        constructor(mesh?: Base_2.IndexedMesh, density?: number);
+        density?: number | undefined;
+        mesh: Base_2.IndexedMesh;
+    }
+    // @beta
+    class MeshClearanceDto {
+        constructor(mesh1?: Base_2.PreparedMesh, mesh2?: Base_2.PreparedMesh, transformation1?: Base_2.TransformMatrixes | Base_2.TransformMatrix, transformation2?: Base_2.TransformMatrixes | Base_2.TransformMatrix, within?: number, before?: Base_2.MeshClearance3);
+        before?: Base_2.MeshClearance3 | undefined;
+        mesh1: Base_2.PreparedMesh;
+        mesh2: Base_2.PreparedMesh;
+        transformation1?: Base_2.TransformMatrixes | Base_2.TransformMatrix | undefined;
+        transformation2?: Base_2.TransformMatrixes | Base_2.TransformMatrix | undefined;
+        within?: number | undefined;
+    }
     class MeshDto {
         constructor(mesh?: Base_2.Mesh3);
         mesh: Base_2.Mesh3;
@@ -6655,6 +6829,12 @@ namespace Mesh {
         mesh2: Base_2.Mesh3;
         tolerance?: number | undefined;
     }
+    class MeshPlaneDto {
+        constructor(mesh?: Base_2.Mesh3, origin?: Base_2.Point3, normal?: Base_2.Vector3);
+        mesh: Base_2.Mesh3;
+        normal: Base_2.Vector3;
+        origin: Base_2.Point3;
+    }
     class MeshPointDto {
         constructor(mesh?: Base_2.Mesh3, point?: Base_2.Point3);
         mesh: Base_2.Mesh3;
@@ -6664,6 +6844,12 @@ namespace Mesh {
         constructor(mesh?: Base_2.Mesh3, points?: Base_2.Point3[]);
         mesh: Base_2.Mesh3;
         points: Base_2.Point3[];
+    }
+    class MeshRayDto {
+        constructor(mesh?: Base_2.Mesh3, origin?: Base_2.Point3, direction?: Base_2.Vector3);
+        direction: Base_2.Vector3;
+        mesh: Base_2.Mesh3;
+        origin: Base_2.Point3;
     }
     class MeshToIndexedDto {
         constructor(mesh?: Base_2.Mesh3, tolerance?: number);
@@ -6685,10 +6871,30 @@ namespace Mesh {
         holes?: Base_2.Point3[][] | undefined;
         points: Base_2.Point3[];
     }
+    // @beta
+    class RevolveDto {
+        constructor(profile?: Base_2.Point2[], rounding?: number, frame?: Base_2.Frame, segments?: number);
+        frame?: Base_2.Frame | undefined;
+        profile: Base_2.Point2[];
+        rounding?: number | undefined;
+        segments?: number | undefined;
+    }
     class SignedDistanceFromPlaneToPointDto {
         constructor(point?: Base_2.Point3, plane?: Base_2.TrianglePlane3);
         plane: Base_2.TrianglePlane3;
         point: Base_2.Point3;
+    }
+    // @beta
+    class TransformMassPropertiesDto {
+        constructor(properties?: Base_2.MassProperties, transformation?: Base_2.TransformMatrixes | Base_2.TransformMatrix);
+        properties: Base_2.MassProperties;
+        transformation: Base_2.TransformMatrixes | Base_2.TransformMatrix;
+    }
+    // @beta
+    class TransformMeshDto {
+        constructor(mesh?: Base_2.IndexedMesh, transformation?: Base_2.TransformMatrixes | Base_2.TransformMatrix);
+        mesh: Base_2.IndexedMesh;
+        transformation: Base_2.TransformMatrixes | Base_2.TransformMatrix;
     }
     class TriangleDto {
         constructor(triangle?: Base_2.Triangle3);
@@ -6715,9 +6921,15 @@ namespace Mesh {
 // @public
 namespace Mesh_2 {
     // (undocumented)
-    type CreasedNormalsDto = WithDefaults<Inputs_6.Mesh.CreasedNormalsDto, "angle">;
+    type ConvexHullDto = Inputs_6.Mesh.ConvexHullDto;
+    // (undocumented)
+    type CreasedNormalsDto = WithDefaults<Inputs_6.Mesh.CreasedNormalsDto, "angle" | "keepFlat">;
+    // (undocumented)
+    type CrossingLinesDto = Inputs_6.Mesh.CrossingLinesDto;
     // (undocumented)
     type DecalMeshDto = WithDefaults<Inputs_6.Mesh.DecalMeshDto, "rotation" | "lift">;
+    // (undocumented)
+    type ExtrudeDto = WithDefaults<Inputs_6.Mesh.ExtrudeDto, "depth" | "cornerRadius" | "rounding" | "twist" | "segments">;
     // (undocumented)
     type FrustumDto = WithDefaults<Inputs_6.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
@@ -6725,9 +6937,17 @@ namespace Mesh_2 {
     // (undocumented)
     type IndexedMeshDto = Inputs_6.Mesh.IndexedMeshDto;
     // (undocumented)
+    type JoinMassPropertiesDto = Inputs_6.Mesh.JoinMassPropertiesDto;
+    // (undocumented)
+    type JoinMeshesDto = Inputs_6.Mesh.JoinMeshesDto;
+    // (undocumented)
     type MappedMeshDto = WithDefaults<Inputs_6.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_6.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
+    // (undocumented)
+    type MassPropertiesDto = WithDefaults<Inputs_6.Mesh.MassPropertiesDto, "density">;
+    // (undocumented)
+    type MeshClearanceDto = Inputs_6.Mesh.MeshClearanceDto;
     // (undocumented)
     type MeshDto = Inputs_6.Mesh.MeshDto;
     // (undocumented)
@@ -6735,9 +6955,13 @@ namespace Mesh_2 {
     // (undocumented)
     type MeshMeshToleranceDto = WithDefaults<Inputs_6.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
+    type MeshPlaneDto = Inputs_6.Mesh.MeshPlaneDto;
+    // (undocumented)
     type MeshPointDto = Inputs_6.Mesh.MeshPointDto;
     // (undocumented)
     type MeshPointsDto = Inputs_6.Mesh.MeshPointsDto;
+    // (undocumented)
+    type MeshRayDto = Inputs_6.Mesh.MeshRayDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_6.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
@@ -6747,7 +6971,13 @@ namespace Mesh_2 {
     // (undocumented)
     type PolygonWithHolesDto = Inputs_6.Mesh.PolygonWithHolesDto;
     // (undocumented)
+    type RevolveDto = WithDefaults<Inputs_6.Mesh.RevolveDto, "rounding" | "segments">;
+    // (undocumented)
     type SignedDistanceFromPlaneToPointDto = Inputs_6.Mesh.SignedDistanceFromPlaneToPointDto;
+    // (undocumented)
+    type TransformMassPropertiesDto = Inputs_6.Mesh.TransformMassPropertiesDto;
+    // (undocumented)
+    type TransformMeshDto = Inputs_6.Mesh.TransformMeshDto;
     // (undocumented)
     type TriangleDto = Inputs_6.Mesh.TriangleDto;
     // (undocumented)
@@ -13117,6 +13347,11 @@ namespace Point {
         point2: Base_2.Point3;
         tolerance?: number | undefined;
     }
+    class WeightedPointsDto {
+        constructor(points?: Base_2.Point3[], weights?: number[]);
+        points: Base_2.Point3[];
+        weights: number[];
+    }
 }
 
 // @public
@@ -13181,10 +13416,21 @@ namespace Point_3 {
     type TwoPointsDto = Inputs_6.Point.TwoPointsDto;
     // (undocumented)
     type TwoPointsToleranceDto = WithDefaults<Inputs_6.Point.TwoPointsToleranceDto, "tolerance">;
+    // (undocumented)
+    type WeightedPointsDto = Inputs_6.Point.WeightedPointsDto;
 }
 
 // @public
 namespace Polyline {
+    // @beta
+    class CheckOutline2Dto {
+        constructor(outline?: Base_2.Point2[], holes?: Base_2.Point2[][], cornerRadius?: number, segments?: number, scales?: Base_2.Point2[]);
+        cornerRadius?: number | undefined;
+        holes?: Base_2.Point2[][] | undefined;
+        outline: Base_2.Point2[];
+        scales?: Base_2.Point2[] | undefined;
+        segments?: number | undefined;
+    }
     class ClipPolygonByLine2Dto {
         constructor(points?: Base_2.Point2[], point?: Base_2.Point2, direction?: Base_2.Vector2, keepLeft?: boolean);
         direction: Base_2.Vector2;
@@ -13215,9 +13461,18 @@ namespace Polyline {
         counterClockwise?: boolean | undefined;
         points: Base_2.Point2[];
     }
+    // @beta
+    interface OutlineIssue {
+        message: string;
+        path: string;
+    }
     class PointInPolygon2Dto {
         constructor(points?: Base_2.Point2[], point?: Base_2.Point2);
         point: Base_2.Point2;
+        points: Base_2.Point2[];
+    }
+    class Points2Dto {
+        constructor(points?: Base_2.Point2[]);
         points: Base_2.Point2[];
     }
     class Polygon2Dto {
@@ -13231,6 +13486,11 @@ namespace Polyline {
     }
     class PolylineDto {
         constructor(polyline?: PolylinePropertiesDto);
+        polyline: PolylinePropertiesDto;
+    }
+    class PolylineLengthDto {
+        constructor(polyline?: PolylinePropertiesDto, length?: number);
+        length?: number | undefined;
         polyline: PolylinePropertiesDto;
     }
     class PolylinePropertiesDto {
@@ -13293,6 +13553,8 @@ namespace Polyline {
 // @public
 namespace Polyline_2 {
     // (undocumented)
+    type CheckOutline2Dto = WithDefaults<Inputs_6.Polyline.CheckOutline2Dto, "cornerRadius" | "segments">;
+    // (undocumented)
     type ClipPolygonByLine2Dto = WithDefaults<Inputs_6.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     // (undocumented)
     type DrawPolylineDto<T> = WithDefaults<Inputs_6.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
@@ -13303,11 +13565,15 @@ namespace Polyline_2 {
     // (undocumented)
     type PointInPolygon2Dto = Inputs_6.Polyline.PointInPolygon2Dto;
     // (undocumented)
+    type Points2Dto = Inputs_6.Polyline.Points2Dto;
+    // (undocumented)
     type Polygon2Dto = Inputs_6.Polyline.Polygon2Dto;
     // (undocumented)
     type PolylineCreateDto = WithDefaults<Inputs_6.Polyline.PolylineCreateDto, "isClosed">;
     // (undocumented)
     type PolylineDto = Inputs_6.Polyline.PolylineDto;
+    // (undocumented)
+    type PolylineLengthDto = WithDefaults<Inputs_6.Polyline.PolylineLengthDto, "length">;
     // (undocumented)
     type PolylinePropertiesDto = WithDefaults<Inputs_6.Polyline.PolylinePropertiesDto, "isClosed">;
     // (undocumented)
@@ -13714,6 +13980,11 @@ export interface TagInterface {
 
 // @public
 namespace Text_2 {
+    // @beta
+    class ReadXmlDto {
+        constructor(text?: string);
+        text: string;
+    }
     class TextConcatDto {
         constructor(texts?: string[]);
         texts?: string[] | undefined;
@@ -13829,10 +14100,19 @@ namespace Text_2 {
         xOffset?: number | undefined;
         yOffset?: number | undefined;
     }
+    // @beta
+    interface XmlElement {
+        attributes: Record<string, string>;
+        children: XmlElement[];
+        name: string;
+        text: string;
+    }
 }
 
 // @public
 namespace Text_4 {
+    // (undocumented)
+    type ReadXmlDto = Inputs_6.Text.ReadXmlDto;
     // (undocumented)
     type TextConcatDto = WithDefaults<Inputs_6.Text.TextConcatDto, "texts">;
     // (undocumented)
@@ -13928,6 +14208,12 @@ namespace Transforms {
         constructor(angles?: Base_2.Vector3);
         angles?: Base_2.Vector3 | undefined;
     }
+    class QuaternionBlendDto {
+        constructor(start?: Base_2.Quaternion, end?: Base_2.Quaternion, fraction?: number);
+        end: Base_2.Quaternion;
+        fraction?: number | undefined;
+        start: Base_2.Quaternion;
+    }
     class QuaternionDto {
         constructor(quaternion?: Base_2.Quaternion);
         quaternion: Base_2.Quaternion;
@@ -13987,6 +14273,11 @@ namespace Transforms {
         constructor(translation?: Base_2.Vector3);
         translation?: Base_2.Vector3 | undefined;
     }
+    class TwoDirectionsDto {
+        constructor(from?: Base_2.Vector3, to?: Base_2.Vector3);
+        from?: Base_2.Vector3 | undefined;
+        to?: Base_2.Vector3 | undefined;
+    }
     class TwoQuaternionsDto {
         constructor(first?: Base_2.Quaternion, second?: Base_2.Quaternion);
         first: Base_2.Quaternion;
@@ -14009,6 +14300,8 @@ namespace Transforms_2 {
     type AxisAngleDto = WithDefaults<Inputs_6.Transforms.AxisAngleDto, "axis" | "angle">;
     // (undocumented)
     type EulerAnglesDto = WithDefaults<Inputs_6.Transforms.EulerAnglesDto, "angles">;
+    // (undocumented)
+    type QuaternionBlendDto = WithDefaults<Inputs_6.Transforms.QuaternionBlendDto, "fraction">;
     // (undocumented)
     type QuaternionDto = Inputs_6.Transforms.QuaternionDto;
     // (undocumented)
@@ -14034,6 +14327,8 @@ namespace Transforms_2 {
     // (undocumented)
     type TranslationXYZDto = WithDefaults<Inputs_6.Transforms.TranslationXYZDto, "translation">;
     // (undocumented)
+    type TwoDirectionsDto = WithDefaults<Inputs_6.Transforms.TwoDirectionsDto, "from" | "to">;
+    // (undocumented)
     type TwoQuaternionsDto = Inputs_6.Transforms.TwoQuaternionsDto;
     // (undocumented)
     type UniformScaleDto = WithDefaults<Inputs_6.Transforms.UniformScaleDto, "scale">;
@@ -14058,6 +14353,12 @@ export function unwrapsOfLooks(looks: LooksOfFaces): Map<string, Inputs_7.OCCT.U
 
 // @public
 namespace Vector {
+    class AngleAroundAxisDto {
+        constructor(first?: Base_2.Vector3, second?: Base_2.Vector3, axis?: Base_2.Vector3);
+        axis: Base_2.Vector3;
+        first: Base_2.Vector3;
+        second: Base_2.Vector3;
+    }
     class FractionTwoVectorsDto {
         constructor(fraction?: number, first?: Base_2.Vector3, second?: Base_2.Vector3);
         first: Base_2.Vector3;
@@ -14162,6 +14463,8 @@ namespace Vector {
 
 // @public
 namespace Vector_2 {
+    // (undocumented)
+    type AngleAroundAxisDto = Inputs_6.Vector.AngleAroundAxisDto;
     // (undocumented)
     type FractionTwoVectorsDto = WithDefaults<Inputs_6.Vector.FractionTwoVectorsDto, "fraction">;
     // (undocumented)

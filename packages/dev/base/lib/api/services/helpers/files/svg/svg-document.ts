@@ -5,7 +5,7 @@ import { AFFINE_IDENTITY2, affineProduct2, affineScaling2, affineTranslation2 } 
 import type { ViewportSize } from "./svg-numbers";
 import { NO_VIEWPORT, lengthInPixels, millimetresPerPixel } from "./svg-numbers";
 import { scanSvgNumbers } from "./svg-path-data";
-import type { XmlNode } from "./svg-xml";
+import type { XmlNode } from "../xml-types";
 
 export type ViewBox = [number, number, number, number];
 

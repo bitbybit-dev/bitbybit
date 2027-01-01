@@ -67,6 +67,7 @@ export class DinParallelKeySizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     shaftDiameter?: number | undefined = 20;
     /**
@@ -93,6 +94,7 @@ export class AnsiParallelKeySizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     shaftDiameter?: number | undefined = 1;
     /**
@@ -146,6 +148,7 @@ export class DinRetainingRingSizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 20;
     /**
@@ -199,6 +202,7 @@ export class AnsiRetainingRingSizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 0.75;
     /**
@@ -292,6 +296,7 @@ export class AnsiKnurlSizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 0.5;
     /**
@@ -332,6 +337,7 @@ export class DinKnurlSizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 20;
     /**

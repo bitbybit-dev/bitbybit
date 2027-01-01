@@ -6,12 +6,14 @@ const FIRST_MIX = 2246822507;
 const SECOND_MIX = 3266489909;
 const LOW_WORD = 4294967296;
 const HIGH_BITS = 2097151;
+const FIRST_SHIFT = 16;
+const SECOND_SHIFT = 13;
 
 function folded(first: number, second: number): number {
-    let low = Math.imul(first ^ (first >>> 16), FIRST_MIX);
-    low ^= Math.imul(second ^ (second >>> 13), SECOND_MIX);
-    let high = Math.imul(second ^ (second >>> 16), FIRST_MIX);
-    high ^= Math.imul(low ^ (low >>> 13), SECOND_MIX);
+    let low = Math.imul(first ^ (first >>> FIRST_SHIFT), FIRST_MIX);
+    low ^= Math.imul(second ^ (second >>> SECOND_SHIFT), SECOND_MIX);
+    let high = Math.imul(second ^ (second >>> FIRST_SHIFT), FIRST_MIX);
+    high ^= Math.imul(low ^ (low >>> SECOND_SHIFT), SECOND_MIX);
     return LOW_WORD * (HIGH_BITS & high) + (low >>> 0);
 }
 

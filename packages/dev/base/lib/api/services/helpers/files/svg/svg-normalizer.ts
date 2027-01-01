@@ -18,7 +18,7 @@ import type { StyleProps, StyleState } from "./svg-style";
 import { INITIAL_STYLE, STYLE_PROPERTIES, computeStyle, isKeyword, specifiedValues, styleReadings, toSvgStyle } from "./svg-style";
 
 import { parseTransformList, transformSubpath } from "./svg-transform";
-import type { XmlNode } from "./svg-xml";
+import type { XmlNode } from "../xml-types";
 import { parseXml } from "./svg-xml";
 import {
     MAX_DASH_VALUES, MAX_LISTED_SELECTORS, MAX_LISTED_TAGS, MAX_USE_DEPTH, MAX_VISITED_ELEMENTS, MAX_WALK_DEPTH, SEGMENT_CEILING, SEGMENT_FLOOR,

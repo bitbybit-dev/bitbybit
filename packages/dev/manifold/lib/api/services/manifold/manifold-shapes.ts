@@ -1,6 +1,7 @@
 import * as Inputs from "../../inputs/manifold-inputs";
 import type * as Manifold3D from "manifold-3d";
 import { resolveDto } from "@bitbybit-dev/base";
+import { POINT3_SIZE, TRIANGLE_CORNERS } from "@bitbybit-dev/base/lib/api/recipes/limits.constants";
 import type * as Resolved from "../../resolved-inputs";
 import { asNewOriginal } from "../as-new-original";
 import { manifoldOfMesh } from "../manifold-of-mesh";
@@ -71,13 +72,13 @@ export class ManifoldShapes {
         let vertexIndexCounter = 0;
 
         for (const triangle of polygons) {
-            if (!triangle || triangle.length !== 3) {
+            if (!triangle || triangle.length !== TRIANGLE_CORNERS) {
                 console.warn(`Skipping invalid polygon data (expected 3 vertices): ${JSON.stringify(triangle)}`);
                 continue;
             }
 
             for (const point of triangle) {
-                if (!point || point.length !== 3 || point.some(isNaN)) {
+                if (!point || point.length !== POINT3_SIZE || point.some(isNaN)) {
                     console.warn(`Skipping invalid point data in triangle: ${JSON.stringify(point)}`);
                     throw new Error(`Invalid point data encountered: ${JSON.stringify(point)} in triangle ${JSON.stringify(triangle)}`);
                 }

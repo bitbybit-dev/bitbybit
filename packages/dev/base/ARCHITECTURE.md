@@ -11,6 +11,27 @@ are in `CLAUDE.md` beside this file.
 - A `KernelOperationError` is recognised by its `name`, not by `instanceof`: the error may have been
   thrown by another copy of the class than the one describing it, and `instanceof` matches only its
   own. Only a string `code` makes it a named failure.
+- A worker answers an identical call with the same object, so an object is only deleted once everyone who got it
+  has given it back. Giving one back late never deletes what somebody else made since.
+
+## Live values
+
+`lib/api/live` is the one place for values that change by themselves: a clock (`Clock`), a value somebody sets
+(`LiveVariable`) and a value worked out from others (`LiveResult`). It is here because `simulation` and `core` both
+need it and neither may import the other.
+
+- **Only sources hold state.** Everything else is worked out from them, so a snapshot of a running scene is the few
+  numbers its sources hold.
+- **The settings of a clock are followed as its time is,** by whatever reads them. Who follows the clock itself is
+  told only of its time and of its start and stop.
+- **A value is worked out when it is read,** once, however many of its sources changed.
+- **Nobody lists dependencies.** A recipe follows what it reads. After its first `await` it has to read with the `read`
+  it is given. Values that depend on each other in a circle are refused.
+- **An answer that takes a while replaces the last one when it is there.** Until then the last one is read, and a slow
+  recipe falls behind by one run at most.
+- **An answer stays usable while somebody works with it.** What a kernel made for it is given back only afterwards,
+  through the `hold` a caller may give. A `hold` that fails is the recipe failing: the error comes out where the value
+  is read.
 
 ## Settings
 
@@ -132,14 +153,15 @@ package that needs it on a hot path, in one folder per domain:
 
 | Folder | What it holds |
 |---|---|
-| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid and affine inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its center, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, a polygon cut by a line, rounded corners), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths, and the mitred offset that keeps a point a distance from the sides beside it), `triangulation`, `vector-grid` (duplicates under a tolerance), `nearest` (each point's nearest member within a radius, with the members no more than a tolerance farther), `sparse-rows` (rows of weights applied to flat points and composed by product, which the compiled NURBS and subdivision maps share), `compressed-lists` (values grouped by owner into two flat arrays, such as the faces round each point), `easing` (the easing curves behind `math.ease` and `subd.edit.softMove`) and `input-checks` (the checks of numbers, whole numbers, points, vectors, directions, frames and transformations that the services and the kernels run on what they are given, each refusal naming the property) |
-| `mesh/` | measures (signed volume), normals (smooth, also into a buffer the caller keeps, and creased), orientation and winding repair, primitives (icosphere, frustum) and proximity trees; the normals and the winding work on indexed meshes, `Base.IndexedMesh` in public |
+| `geometry/` | `vectors` (2D and 3D tuple operations), `scalars` (degree conversion, interpolation, rounding), `matrices` (composition, rigid and affine inverses, the 3x3 eigen solve), `frame-axes` (frames squared, points and vectors moved between a frame and the world, a frame as a matrix), `arcs` (the circle through three points), `ellipse-arcs` (an SVG arc from its end points to its center, and an elliptical arc's exact image under an affine map), `polygons` (signed area, winding, point in polygon, a polygon cut by a line, rounded corners, by as much of a radius as fits when asked so), `outline-checks` (what is wrong with an outline and its holes), `polygon-insets` (how far outlines can be drawn in with every side parallel to itself, and which way each corner goes), `polygon-nesting` (boxes, crossings, interior points, and nested outlines filled by the SVG fill rules), `loop-fill` (loops in one plane filled by a fill rule), `paths` (sweep frames along a polyline, rounded paths, and the mitred offset that keeps a point a distance from the sides beside it), `triangulation`, `vector-grid` (duplicates under a tolerance), `nearest` (each point's nearest member within a radius, with the members no more than a tolerance farther), `sparse-rows`, `compressed-lists` and `joined-groups` (grouped values that several modules share), `easing` (the easing curves behind `math.ease` and `subd.edit.softMove`) and `input-checks` (the checks of numbers, whole numbers, points, vectors, directions, frames and transformations that the services and the kernels run on what they are given, each refusal naming the property) |
+| `mesh/` | measures, normals (smooth and creased), orientation and winding repair, primitives (icosphere, frustum), closed bodies made from flat outlines (`mesh-solids`), and the distance between two meshes and the lines where they cross (`mesh-clearance`); the normals and the winding work on indexed meshes, `Base.IndexedMesh` in public |
 | `nurbs/` | the NURBS core behind `bitbybit.nurbs`, one theme per file: `knots` (knot vectors, spans and multiplicities, even knot placement), `basis` (basis functions and their derivatives), `evaluate` (curve and surface points and derivatives), `refine` (knot insertion, reversal, clamping), `elevate` (degree elevation), `decompose` (Bezier pieces), `periodic` (periodic knots), `frames` (tangents and normals), `maps` (a surface sampled once and evaluated again as its control points move), `checks` (the knot, weight and degree rules, as issues the nurbs service's guards and the recipe format check each word for themselves), `forms` (the input guards and the conversion of the public values), and `curve-operations` and `surface-operations`, which the service methods call |
-| `subd/` | the subdivision core behind `bitbybit.subd`: `cage` and `ids` (the input guards, and the ids points and faces are named by), `topology` (faces, edges and the faces around each point, from plain index arrays, with the manifold and orientation checks), `rules` and `subdivide` (Catmull-Clark levels with creases and held corners, directly or composed as sparse rows), `limit` (limit positions and the limit mesh), `compile` (a cage's limit mesh compiled once and evaluated again as its points move), `address` (points and frames at a face and two parameters), `info` and `create` (what a cage is made of, and the primitives); and the choosing and editing behind `subd.select` and `subd.edit`: `selection` (faces, points and edges by direction, box, tag, loop, ring and growth), `guards` (the cage inputs of an edit: ids, edges, tags and boxes), `draft` (an edit's working copy and the checks every edited cage passes), `regions` (chosen faces grouped by shared edges, and the points copied along their outlines), `extrude`, `edge-extrude` (strips grown from boundary edges), `loops`, `cuts` (points put on edges, and faces cut between their points), `dissolve` (edges taken out and their faces joined), `bridging`, `welding` (welding, merging, collapsing and deleting), `joined-groups` (members joined in pairs gathered into groups), `symmetry`, `marks` (creases, held points and tags), `moves` and `subdivided-cage` |
+| `subd/` | the subdivision core behind `bitbybit.subd`: `cage` and `ids` (the input guards, and the ids points and faces are named by), `topology` (faces, edges and the faces around each point, from plain index arrays, with the manifold and orientation checks), `rules` and `subdivide` (Catmull-Clark levels with creases and held corners, directly or composed as sparse rows), `limit` (limit positions and the limit mesh), `compile` (a cage's limit mesh compiled once and evaluated again as its points move), `address` (points and frames at a face and two parameters), `info` and `create` (what a cage is made of, and the primitives); and the choosing and editing behind `subd.select` and `subd.edit`: `selection` (faces, points and edges by direction, box, tag, loop, ring and growth), `guards` (the cage inputs of an edit: ids, edges, tags and boxes), `draft` (an edit's working copy and the checks every edited cage passes), `regions` (chosen faces grouped by shared edges, and the points copied along their outlines), `extrude`, `edge-extrude` (strips grown from boundary edges), `loops`, `cuts` (points put on edges, and faces cut between their points), `dissolve` (edges taken out and their faces joined), `bridging`, `welding` (welding, merging, collapsing and deleting), `symmetry`, `marks` (creases, held points and tags), `moves` and `subdivided-cage` |
 | `curves/` | `nurbs` (B-spline curve and surface evaluation in the point lists the IFC builder carries), `nurbs-forms` (knot insertion, clamping and Bezier pieces in the drawing model's point lists), `bezier-pieces` (rational Bezier evaluation, cubic fitting and sampling within a tolerance), `conic-arcs` (circle and ellipse arcs: points, exact bounds, sampling, rational quadratic form, bulges) and `surface-triangulation` (adaptive meshing of a curved face) |
+| `solve/` | what stands behind `math.closestValues`, `math.singularValues` and the constraints (see "Solving for values") |
 | `color/` | the sRGB conversions |
-| `text/` | the single-line stroke font: its glyphs, the Latin letters it composes from a base letter and a mark, and the advances and ink reach a line of text is measured by, behind `text.vectorChar`, `text.vectorText` and the drawing texts; and `wording`, the one singular or plural of a counted noun in base's messages |
-| `files/` | the zip and gzip readers over one inflater, the stored zip writer, crc32, and the drawing writers: `drawing/` (the model both read, and a dimension's picture), `dxf/` and `svg/`, which also holds the one SVG path data reader (numbers, commands, arcs to center form, sampling) |
+| `text/` | the single-line stroke font: its glyphs, the Latin letters it composes from a base letter and a mark, and the advances and ink reach a line of text is measured by, behind `text.vectorChar`, `text.vectorText` and the drawing texts |
+| `files/` | the zip and gzip readers, the stored zip writer, crc32, the XML reader (`xml`, and `xml-element` for `text.readXml`), the mesh files (glb, STL, Collada and OBJ, told apart by their content), and the drawing writers: `drawing/` (the model both read, and a dimension's picture), `dxf/` and `svg/`, which also holds the one SVG path data reader |
 
 **The readers take untrusted files, so they bound what a file can cost.** An archive's sizes are
 claims, and deflate can legitimately expand about a thousand times, so `inflateRaw` refuses a claimed
@@ -155,8 +177,8 @@ return tuples and flat arrays, never DTOs: a service call builds an object per c
 its defaults each time, which costs 10 to 300 times the arithmetic, and a file reader calls these per
 vertex. The services are the public face of the same code - `Frame` moves points through
 `frame-axes`, `Vector.cross` is `cross3`, `transforms.combine` is `composed`, `polyline.sweepFrames`
-is `transportedAxes`, `mesh.triangulateLoops` is `filledLoopTriangles`, and `mesh.triangulatePolygon`, `mesh.icosphere`, `polyline.polygonArea` and
-`point.arcThroughThreePoints` wrap the rest - so the helpers themselves stay internal and can change
+is `transportedAxes`, `mesh.triangulateLoops` is `filledLoopTriangles`, `mesh.planeSection` is `crossPlane`, `frame.aim` is `aimedAxes`, and
+`mesh.triangulatePolygon`, `mesh.icosphere`, `polyline.polygonArea` and `point.arcThroughThreePoints` wrap the rest - so the helpers themselves stay internal and can change
 shape freely.
 
 **Every helper is exposed, internal for a reason, or on its way.** The people who build 3D apps on
@@ -192,7 +214,10 @@ deprecated).
   neighboring face meets this one, and leaving it out would open the shell there, so when no proper
   ear is left it clips a flat one, and then any one, which keeps every edge of every loop in the
   result. A face with no area becomes a fan of flat triangles for the same reason. The triangles face
-  the way the outline turns; holes may be given either way round.
+  the way the outline turns; holes may be given either way round. A caller that does not trust
+  what it is given can bound the work, so a face that crosses itself over and over still comes to an end.
+- **A mesh file without normals is smoothed:** edges stay sharp, roundings look round and flat faces stay flat. The
+  normals in an STL file are not read, and of a file cut short only the whole triangles are.
 - **`filledLoopTriangles` fills loops whose roles nobody names**, as the letters of a STEP file's
   annotations come: rims of triangles in no order and no agreed direction. It projects every loop on
   the plane of the largest one's Newell normal, lets `polygon-nesting` decide which loop lies inside
@@ -201,6 +226,8 @@ deprecated).
   `triangulateFace`. Every triangle faces the largest loop's way, an outline wound the other way
   being reversed first. It returns corner indexes into the flat positions it was given, which is what
   a renderer uploads; `mesh.triangulateLoops` turns them into triangles of points.
+- **A mesh cut by a plane gives chains, not loose segments.** A chain that comes back to its start is closed; one that
+  does not says that the mesh is open.
 - **An arc through three points runs from the first through the second to the third**, about the
   normal of the three, so the same formula serves points in a plane and in space. Points on one line,
   or two at one place, fix no circle and give nothing.
@@ -224,6 +251,8 @@ deprecated).
   a mesh of one piece costs one point test as before. A ray counts as parallel to a triangle when it
   lies within a millionth of a radian of the triangle's plane: the test scales by the ray's length and
   the triangle's area rather than its edges, so a sliver still stops a ray that crosses it.
+- **`mesh.clearance` is 0 where two meshes touch, cross, or one lies inside the other.** Only a closed mesh has an
+  inside. Either mesh can be given a place of its own, so what only moves is prepared once.
 - **`curves/nurbs` and `curves/nurbs-forms` run on the `nurbs/` core.** They keep the point lists
   the IFC builder and the drawing model carry, and hand the evaluation, knot insertion, clamping and
   Bezier pieces to the same code `bitbybit.nurbs` calls, so each is written once; the Bezier pieces
@@ -243,6 +272,39 @@ deprecated).
   sum from dot and cross products: summing two `acos` values is ill-conditioned near flat angles, and
   on a cone whose parameters ran 0.92 along it the rounding made edges flip back and forth until the
   round limit, twenty times slower (the ifc package's bench holds that cone to a budget).
+
+## Solving for values
+
+`math.closestValues` finds the values that meet a set of rules and lie near where they are now. Mechanisms, constrained
+sketches and linked assemblies all ask that question, in packages that cannot import each other, so it is answered
+here, once. Its caller gives functions: how far each rule is from being met and, where it knows them, its slopes. What
+the values mean stays with the caller.
+
+What a caller can count on:
+
+- **Rules come in levels.** A level is met as well as it can be without giving up any level before it.
+- **Limits hold throughout.** When not all of them can be kept, what is missed is shared out and the result says so.
+- **Each value has a pace,** the size of a change that matters, so an angle and a length can be compared. The caller
+  scales its rules the same way, so that a miss of 1 means as much in every one. Then the answer does not depend on the
+  unit a model is drawn in.
+- **Close to the start, not any.** A dragged part does not jump to another solution, and the same start gives the same
+  answer, to the bit. `near` names another place to stay close to.
+- **Out of reach is an ordinary answer.** The values end where the miss is least. A value nothing asks about stays.
+- **Where a rule has no answer at the start it throws;** later on such a place is avoided.
+- **Do not loosen `isMet` to make a case pass.** A problem that ends just outside it has a rule scaled wrong.
+
+It suits up to a few hundred values that all depend on each other.
+
+### Many rules that share values
+
+`settleRules` and `explainRules` are for rules by the hundred, each about a few values, such as a sketch's. They know
+neither points nor lines, so an assembly in space can be put to them as well. A caller keeps to three things: values
+and misses are numbers of about 1, every rule reads at least one value and gives a number at the start, and a size that
+must not be lost is listed as a limit.
+
+`explainRules` says what the rules leave open: how many ways to move are `free`, which rules only repeat others, each
+with those it follows from, and which contradict each other and by how much. It is exact about the place it is asked
+for. For a rare group of contradictions it names one rule too many or leaves one out.
 
 ## Editing subdivision cages
 
@@ -701,8 +763,8 @@ every basic shape (rect, circle, ellipse, line, polyline, polygon, rounded corne
 shorthands) becoming those. Coordinates stay in the root's user space, y down. `occt.svg.loadSVG`
 builds the scene into shapes (`occt/ARCHITECTURE.md`, "SVG import").
 
-- **The XML reader** (`svg-xml.ts`) is a small scanner of its own, because a web worker has no
-  `DOMParser`. It reads quoted values character by character, so a `>` inside one does not end the
+- **The XML reader** (`files/xml.ts`, which SVG, Collada and `text.readXml` share; `svg-xml.ts` adds what is SVG's own) is a small scanner,
+  because a web worker has no `DOMParser`. It reads quoted values character by character, so a `>` inside one does not end the
   tag, takes unquoted values, keeps the text of `<style>` (CDATA included, as written) and steps over
   `<script>` without reading markup in it, expands the entities a DOCTYPE declares, and resolves each
   element's namespace from the `xmlns` declarations in scope, kept as one stack per prefix, pushed
@@ -852,10 +914,14 @@ with an `InputError` naming its input.
 | Drawing numbers | magnitude | finite and below 1e100 (a weighted control point too, and a weight at least 1e-100) | written: refused |
 | Writing (`writerBudgetOf`, `drawing-budget.ts`) | one step per character written, plus the control points blended in decomposing, bounding, sampling and fitting splines | min(2^25, max(2^20, 2^14 x the drawing's numbers)) | refused: "too large to write" |
 | Sampling tolerance | length | never below a millionth of the drawing's larger side | the coarser tolerance is used |
-| SVG entity expansion (`svg/svg-xml.ts`) | characters substituted | min(134,217,728, max(65,536, 8 x the file's characters)) | refused, `InputError` |
+| XML entity expansion (`files/xml.ts`) | characters substituted | min(134,217,728, max(65,536, 8 x the file's characters)) | refused, `InputError` |
 | SVG selector matching (`packages/dev/base/lib/api/services/helpers/files/svg/svg-css.ts`) | steps, as in "The style cascade" | min(64,000,000, max(2,000,000, 64 x the file's characters)) | the rest imported without the stylesheet, with a warning |
 | SVG path segments (`svg/svg-normalizer.ts`) | segments after `<use>`, a closing line included | min(120,000, max(25,000, 2 x the file's characters)) | that element and the rest left out, with a warning |
 | SVG dash arrays (`packages/dev/base/lib/api/services/helpers/files/svg/svg-style.ts`) | lengths in one `stroke-dasharray` | 64 | read as a solid line, with one warning |
+| Meshes placed by a glb or Collada file (`files/faces.constants.ts`) | corners of the triangles all its nodes place and 100 more for each part placed, counted before any is placed | max(9,000,000, 4 x the file's bytes) | refused, `Error` |
+| Numbers a glb's accessors read (`files/faces.constants.ts`) | numbers, each accessor once, a sparse one's replacements too; only those of meshes the scene shows are read | max(9,000,000, 4 x the bytes of its binary chunk) | refused, `Error` |
+| Collada nodes (`files/collada.constants.ts`) | nodes a scene places, and levels | 100,000; 256 deep | refused, `Error` |
+| glb nodes (`files/collada.constants.ts`) | names of the nodes one inside another | 256 | refused, `Error` |
 | SVG walk | elements visited, nesting, `<use>` depth | 500,000; XML 256 deep (refused); 512; 16 | the rest left out, with a warning |
 | Warnings | names per kind | 5 | the rest counted in one warning |
 

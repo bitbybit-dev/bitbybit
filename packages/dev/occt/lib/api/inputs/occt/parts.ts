@@ -14,6 +14,7 @@ export abstract class SpurGearSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.05
+     * @lengthIn
      */
     module?: number | undefined = 0.2;
     /**
@@ -51,6 +52,7 @@ export abstract class SpurGearSharedDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.01
+     * @lengthIn
      */
     backlash?: number | undefined = 0;
     /**
@@ -95,6 +97,7 @@ export abstract class SpurGearSharedDto {
      * toward the normal. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -156,6 +159,7 @@ export class SpurGearDto extends SpurGearSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     width?: number | undefined = 1;
     /**
@@ -165,6 +169,7 @@ export class SpurGearDto extends SpurGearSharedDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     bore?: number | undefined = 0;
     /**
@@ -174,6 +179,7 @@ export class SpurGearDto extends SpurGearSharedDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     hub?: number | undefined = 0;
     /**
@@ -182,6 +188,7 @@ export class SpurGearDto extends SpurGearSharedDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     hubLength?: number | undefined = 0;
     /**
@@ -526,6 +533,7 @@ export class HelicalGearDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.05
+     * @lengthIn
      */
     module?: number | undefined = 0.2;
     /**
@@ -580,6 +588,7 @@ export class HelicalGearDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.01
+     * @lengthIn
      */
     backlash?: number | undefined = 0;
     /**
@@ -624,6 +633,7 @@ export class HelicalGearDto {
      * toward the normal. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
     /**
@@ -634,6 +644,7 @@ export class HelicalGearDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     width?: number | undefined = 1;
     /**
@@ -643,6 +654,7 @@ export class HelicalGearDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     bore?: number | undefined = 0;
     /**
@@ -652,6 +664,7 @@ export class HelicalGearDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     hub?: number | undefined = 0;
     /**
@@ -660,6 +673,7 @@ export class HelicalGearDto {
      * @minimum 0
      * @maximum Infinity
      * @step 0.1
+     * @lengthIn
      */
     hubLength?: number | undefined = 0;
     /**
@@ -841,6 +855,7 @@ export abstract class IsoFastenerSharedDto {
      * the part. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -856,6 +871,7 @@ export abstract class IsoScrewSharedDto extends IsoFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -902,6 +918,7 @@ export class IsoFlatHeadScrewDto extends IsoFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -958,6 +975,7 @@ export class IsoFlangeBoltDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -982,6 +1000,7 @@ export class IsoFlangeBoltDto {
      * out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -1022,6 +1041,7 @@ export class IsoFlangeNutDto {
      * out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -1071,6 +1091,7 @@ export class IsoSetScrewDto extends IsoFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 5;
 }
@@ -1198,6 +1219,7 @@ export class IsoBallBearingDto {
      * Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -1220,6 +1242,7 @@ export class DinParallelKeyDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     shaftDiameter?: number | undefined = 20;
     /**
@@ -1229,6 +1252,7 @@ export class DinParallelKeyDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 20;
     /**
@@ -1241,6 +1265,7 @@ export class DinParallelKeyDto {
      * length along the direction. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -1269,6 +1294,7 @@ export class DinRetainingRingDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 20;
     /**
@@ -1281,6 +1307,7 @@ export class DinRetainingRingDto {
      * the direction. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }

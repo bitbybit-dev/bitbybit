@@ -20,10 +20,6 @@ export function isEditableSchema(name: string): boolean {
     return EDITABLE.has(name.trim().toUpperCase());
 }
 
-export function isSupportedSchema(identifier: string): boolean {
-    return TABLES.has(identifier.trim().toUpperCase());
-}
-
 export function readingSchemaFor(identifier: string): IfcSchema | undefined {
     const name = identifier.trim().toUpperCase();
     const through = READ_THROUGH.get(name);

@@ -1,8 +1,8 @@
 import type { ObjectDefinition } from "./cache-helper";
 import { CacheHelper } from "./cache-helper";
 import { ManifoldService, manifoldDtoRegistry } from "@bitbybit-dev/manifold";
-import type { BitbybitSettings } from "@bitbybit-dev/base";
-import { InputError, callByPath, checkedSettings, describeKernelFailure, prepareKernelCall, rehydrateReferences, settingsCacheKey } from "@bitbybit-dev/base";
+import type { BitbybitSettings, CacheEpoch } from "@bitbybit-dev/base";
+import { InputError, callByPath, checkedSettings, describeKernelFailure, isRecord, prepareKernelCall, referencesIn, rehydrateReferences, settingsCacheKey } from "@bitbybit-dev/base";
 
 const CACHE_THRESHOLD = 10000;
 
@@ -15,7 +15,7 @@ type Held = { call: DataInput; postMessage: (message: unknown) => void };
 
 let held: Held[] | undefined = [];
 
-export const initializationComplete = (mnf: any, _plugins?: any, doNotPost?: boolean) => {
+export const initializationComplete = (mnf: any, _plugins?: unknown, doNotPost?: boolean): void => {
     cacheHelper = new CacheHelper();
     manifold = new ManifoldService(mnf);
     settings = {};
@@ -27,29 +27,41 @@ export const initializationComplete = (mnf: any, _plugins?: any, doNotPost?: boo
     waiting.forEach(({ call, postMessage: answer }) => onMessageInput(call, answer));
 };
 
+/**
+ * The method to call and its inputs.
+ */
+export type DataAction = {
+    /**
+     * The dotted path of the method, such as `manifold.shapes.cube`.
+     */
+    functionName: string;
+    /**
+     * The method's inputs.
+     */
+    inputs: any;
+};
+
 export type DataInput = {
     /**
-     * Action data is used for cashing as a hashed number.
+     * Action data is used for caching as a hashed number.
      */
-    action: {
-        functionName: string;
-        inputs: any;
-    }
+    action: DataAction;
     uid: string;
 };
 
+type MaybeReference = { type?: unknown; hash?: unknown };
 
 type HashedManifold = { hash: string | number };
 
 const MANIFOLD_REFERENCE = "manifold-shape";
 
 const WORKER_COMMANDS = new Set([
-    "deleteManifoldOrCrossSection", "deleteManifoldsOrCrossSections",
+    "deleteManifoldOrCrossSection", "deleteManifoldsOrCrossSections", "deleteUnsharedManifoldsOrCrossSections",
     "manifoldToMeshPointer", "startedTheRun", "cleanAllCache", "addManifoldPluginDependency", "setSettings",
 ]);
 
 const manifoldHash = (value: object): string | number | undefined => {
-    const candidate = value as { type?: unknown; hash?: unknown };
+    const candidate = value as MaybeReference;
     return candidate.type === MANIFOLD_REFERENCE && (typeof candidate.hash === "string" || typeof candidate.hash === "number") ? candidate.hash : undefined;
 };
 
@@ -62,9 +74,10 @@ const lookupManifold = (hash: string | number): unknown => {
 };
 
 type Hashed = { hash: string | number };
+type MaybeObjectDefinition = { compound?: unknown; data?: unknown; manifolds?: unknown[] };
 
 const isObjectDefinition = (value: unknown): value is ObjectDefinition<unknown, Hashed> => {
-    const candidate = value as { compound?: unknown; data?: unknown; manifolds?: unknown[] } | null;
+    const candidate = value as MaybeObjectDefinition | null;
     return !!candidate && !!candidate.compound && !!candidate.data && Array.isArray(candidate.manifolds) && candidate.manifolds.length > 0;
 };
 
@@ -85,11 +98,30 @@ const serializeResult = (res: unknown): unknown => {
     return { hash: (res as Hashed).hash, type: MANIFOLD_REFERENCE };
 };
 
+const deleteUnshared = (inputs: Record<string, unknown>): CacheEpoch => {
+    const { manifoldsOrCrossSections, epoch } = inputs;
+    if (!Array.isArray(manifoldsOrCrossSections)) {
+        throw new InputError("`manifoldsOrCrossSections` is not a list of objects, each with the answers that carried it.", "manifoldsOrCrossSections");
+    }
+    if (epoch !== undefined && typeof epoch !== "number") {
+        throw new InputError("`epoch` is not a number: it is the epoch an earlier answer of deleteUnsharedManifoldsOrCrossSections named.", "epoch");
+    }
+    if (epoch === cacheHelper.answers.epoch) {
+        manifoldsOrCrossSections.filter(isRecord).forEach(object => {
+            const hash = manifoldHash(object);
+            if (hash !== undefined && cacheHelper.answers.of(hash) === object["answers"]) {
+                cacheHelper.cleanCacheForHash(hash);
+            }
+        });
+    }
+    return { epoch: cacheHelper.answers.epoch };
+};
+
 const unreportableFailure = (functionName: unknown): string => typeof functionName === "string" && functionName !== ""
     ? `Manifold '${functionName}' failed, and the failure could not be reported.`
     : "Manifold computation failed, and the failure could not be reported.";
 
-const executeStandardFunction = (action: DataInput["action"]): unknown => {
+const executeStandardFunction = (action: DataAction): unknown => {
     const call = prepareKernelCall("Manifold", manifoldDtoRegistry, action.functionName, action.inputs);
     return serializeResult(cacheHelper.cacheOp({ functionName: action.functionName, inputs: call.inputs, settings: settingsCacheKey(settings) }, () => {
         call.reportIssues();
@@ -97,7 +129,7 @@ const executeStandardFunction = (action: DataInput["action"]): unknown => {
     }));
 };
 
-export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => void) => {
+export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => void): void => {
     if (held !== undefined) {
         held.push({ call: d, postMessage });
         return;
@@ -138,6 +170,9 @@ export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => 
             d.action.inputs.manifoldsOrCrossSections.forEach((manifold: HashedManifold) => cacheHelper.cleanCacheForHash(manifold.hash));
             result = {};
         }
+        if (d.action.functionName === "deleteUnsharedManifoldsOrCrossSections") {
+            result = deleteUnshared(d.action.inputs);
+        }
         if (d.action.functionName === "startedTheRun") {
             if (cacheHelper && Object.keys(cacheHelper.usedHashes).length > CACHE_THRESHOLD) {
                 cacheHelper.cleanAllCache();
@@ -150,6 +185,7 @@ export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => 
             result = {};
         }
 
+        cacheHelper.answers.count(referencesIn(result, MANIFOLD_REFERENCE).map(reference => reference.hash));
         postMessage({
             uid: d.uid,
             result

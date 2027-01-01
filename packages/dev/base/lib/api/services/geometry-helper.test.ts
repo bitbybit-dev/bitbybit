@@ -470,6 +470,11 @@ describe("GeometryHelper unit tests", () => {
             expect(result[0]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
             expect(result[1]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1]);
         });
+
+        it("should flatten a list whose first list is empty", () => {
+            const matrix: Inputs.Base.TransformMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1];
+            expect(geometryHelper.getFlatTransformations([[], [matrix]])).toEqual([matrix]);
+        });
     });
 
     describe("transformControlPoints", () => {

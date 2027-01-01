@@ -13,10 +13,10 @@ const freshAudit = () => import(`./check-api-docs.mjs?instance=${++instances}`);
 
 const sourceOf = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 
-const auditOf = async (inputs, lib = "") => {
+const auditOf = async (inputs, lib = "", notLengths = new Set()) => {
     const audit = await freshAudit();
     audit.collectInputs([sourceOf(INPUTS_FILE, inputs)], [sourceOf(LIB_FILE, lib)]);
-    audit.checkDtos();
+    audit.checkDtos(notLengths);
     return audit;
 };
 
@@ -194,6 +194,135 @@ describe("exclusive-without-bound", () => {
 
         // Assert
         assert.deepEqual(reported(audit, "exclusive-without-bound"), []);
+    });
+});
+
+describe("lengths in a unit", () => {
+    const unit = "    /**\n     * @default metre\n     */\n    unit?: Base.unitOfLengthEnum | undefined = Base.unitOfLengthEnum.metre;";
+    const usualUnit = "    /**\n     * @default undefined\n     * @optional true\n     * @usual millimetre\n     */\n    unit?: Base.unitOfLengthEnum | undefined;";
+    const tagged = (tags, { type = "number", text = "The width, in `unit`.", initializer = " = 1" } = {}) => `    /**\n     * ${text}\n${["@default 1", ...tags].map((tag) => `     * ${tag}\n`).join("")}     */\n    width?: ${type} | undefined${initializer};`;
+    const lengthIn = (name, type) => tagged([`@lengthIn ${name}`.trim()], { type });
+    const messagesOf = async (rule, ...bodies) => (await Promise.all(bodies.map((body) => auditOf(boxWith(body))))).flatMap((audit) => reported(audit, rule));
+
+    it("should report a length whose unit is no property of the class, or one of another type", async () => {
+        // Act
+        const messages = await messagesOf("length-in-unknown", lengthIn("unit"), `${lengthIn("depth").replace("`unit`", "`depth`")}\n    depth!: number;`);
+
+        // Assert
+        assert.deepEqual(messages, ["unit", "depth"].map((name) => `BoxDto.width: @lengthIn ${name} names no property of the class that holds a unit of length`));
+    });
+
+    it("should report a tag on what holds no length, a second tag, and a text that does not name the unit", async () => {
+        // Arrange
+        const wrong = [lengthIn("unit", "string"), lengthIn("unit", "Base.colorEnum"), tagged(["@lengthIn", "@lengthIn unit"]), tagged(["@lengthIn unit"], { text: "The width." })];
+
+        // Act
+        const messages = await messagesOf("length-in-unknown", ...wrong.map((property) => `${property}\n${unit}`));
+
+        // Assert
+        assert.deepEqual(messages, [
+            "BoxDto.width: @lengthIn on a property of type string | undefined, which holds no length",
+            "BoxDto.width: @lengthIn on a property of type Base.colorEnum | undefined, which holds no length",
+            "BoxDto.width: says @lengthIn more than once",
+            "BoxDto.width: is a length in `unit`, and its text does not say so",
+        ]);
+    });
+
+    it("should report a bound that is another size in another unit, and take 0 and Infinity", async () => {
+        // Arrange
+        const bounded = (...tags) => `${tagged(["@lengthIn unit", ...tags])}\n${unit}`;
+
+        // Act
+        const messages = await messagesOf("length-in-unknown", bounded("@minimum 0.5", "@maximum 10"), bounded("@minimum 0", "@maximum Infinity"), bounded("@minimum -Infinity", "@maximum 0"));
+
+        // Assert
+        assert.deepEqual(messages, ["@minimum 0.5", "@maximum 10"].map((bound) => `BoxDto.width: is a length in \`unit\` with ${bound}, which is another size in every unit`));
+    });
+
+    it("should take numbers, points, frames and parts, with the unit in the class or in a parent", async () => {
+        // Arrange
+        const shared = `export abstract class SizedSharedDto {\n${unit}\n}\nexport class SmallBoxDto extends SizedSharedDto {\n${lengthIn("unit")}\n}\n`;
+        const types = ["number", "Base.Point3", "Base.Frame", "number[]", "LegDto[]"];
+
+        // Act
+        const audits = await Promise.all([...types.map((type) => auditOf(boxWith(`${lengthIn("", type)}\n${unit}`))), auditOf(boxWith(`${lengthIn("unit")}\n${unit}`)), auditOf(shared)]);
+
+        // Assert
+        assert.deepEqual(audits.flatMap((audit) => [...reported(audit, "length-in-unknown"), ...reported(audit, "length-untold")]), []);
+    });
+
+    it("should report a number, a point or a frame beside a unit that says nothing of itself, and leave words and choices alone", async () => {
+        // Arrange
+        const silent = ["number", "Base.Point3[]", "Base.Frame", "string", "Base.colorEnum"].map((type) => `${tagged([], { type })}\n${unit}`);
+
+        // Act
+        const messages = await messagesOf("length-untold", ...silent, tagged([]));
+
+        // Assert
+        assert.equal(messages.length, 3);
+        assert.match(messages[0], /^BoxDto\.width: stands beside a unit without saying whether it is a length in it/);
+    });
+
+    it("should report a point or a frame that says nothing beside a length in model units, and leave a number alone, which may be an angle or a count", async () => {
+        // Arrange
+        const origin = "    /**\n     * Where it stands.\n     * @default undefined\n     * @lengthIn\n     */\n    origin!: Base.Point3;";
+        const beside = ["Base.Point3", "Base.Frame[]", "Base.Vector3", "number"].map((type) => `${tagged([], { type })}\n${origin}`);
+
+        // Act
+        const messages = await messagesOf("length-untold", ...beside, tagged([], { type: "Base.Point3" }));
+
+        // Assert
+        assert.deepEqual(messages.map((message) => message.split(": tag")[0]), Array(2).fill("BoxDto.width: stands beside another length without saying whether it is one"));
+    });
+
+    it("should report one inherited number once, however many classes put a unit beside it", async () => {
+        // Arrange
+        const shared = `export abstract class PlainDto {\n${tagged([])}\n}\nexport class RedDto extends PlainDto {\n${unit}\n}\nexport class BlueDto extends PlainDto {\n${unit}\n}\n`;
+
+        // Act
+        const audit = await auditOf(shared);
+
+        // Assert
+        assert.deepEqual(reported(audit, "length-untold").map((message) => message.split(":")[0]), ["PlainDto.width"]);
+    });
+
+    it("should take the reason given for a property or for a whole class, and report a reason nothing needs", async () => {
+        // Arrange
+        const box = `export namespace Fixture {\n${boxWith(`${tagged([])}\n${unit}`)}}\n`;
+
+        // Act
+        const audits = await Promise.all([["Fixture.BoxDto.width"], ["Fixture.BoxDto"], ["Fixture.BoxDto.width", "Fixture.BoxDto.height"]].map((names) => auditOf(box, "", new Set(names))));
+
+        // Assert
+        assert.deepEqual(audits.flatMap((audit) => reported(audit, "length-untold")), []);
+        assert.deepEqual(audits.flatMap((audit) => reported(audit, "stale-length-reason")), ["Fixture.BoxDto.height: has a reason that is no longer needed; remove it"]);
+    });
+
+    it("should report a default told in words alone, and take one told with @usual", async () => {
+        // Arrange
+        const words = { text: "The width, in `unit`. Left out, 200 mm.", initializer: "" };
+        const told = tagged(["@lengthIn unit", "@usual 200"], words);
+
+        // Act
+        const messages = await messagesOf("default-in-words", tagged(["@lengthIn unit"], words), tagged([], { text: "Left out, 0.15 for an oval.", initializer: "" }), `${told}\n${usualUnit}`);
+
+        // Assert
+        assert.deepEqual(messages, ["BoxDto.width: tells its default in words alone: make it the initializer, or say it with @usual when another property decides its unit"]);
+    });
+
+    it("should report a usual size beside a default, or without a unit that says what it is in", async () => {
+        // Arrange
+        const usual = tagged(["@lengthIn unit", "@usual 200"], { initializer: "" });
+
+        // Act
+        const messages = await messagesOf("default-in-words", `${tagged(["@lengthIn unit", "@usual 200"])}\n${usualUnit}`, `${usual}\n${unit}`, tagged(["@usual 200"], { initializer: "" }));
+
+        // Assert
+        assert.deepEqual(messages, [
+            "BoxDto.width: has both a default and an @usual value; the default alone says it",
+            "BoxDto.width: has an @usual value, but no @lengthIn naming a unit that has one too",
+            "BoxDto.width: has an @usual value, but no @lengthIn naming a unit that has one too",
+        ]);
     });
 });
 

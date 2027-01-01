@@ -399,7 +399,7 @@ export class Lists {
      */
     groupNth<T>(inputs: Inputs.Lists.GroupListDto<T>): T[][] {
         const resolved = resolveDto(Inputs.Lists.GroupListDto, inputs) as Resolved.Lists.GroupListDto<T>;
-        const groupElements = (inputs: Resolved.Lists.GroupListDto<T>) => {
+        const groupElements = (inputs: Resolved.Lists.GroupListDto<T>): T[][] => {
             const { nrElements, list, keepRemainder } = inputs;
             const nrElementsInGroup = nrElements;
             const result: T[][] = [];

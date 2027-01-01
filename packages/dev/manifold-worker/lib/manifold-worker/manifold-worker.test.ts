@@ -58,14 +58,19 @@ const { FakeCacheHelper, latest, kernelCalls, failure } = vi.hoisted(() => {
     return { FakeCacheHelper, latest, kernelCalls, failure };
 });
 
-vi.mock("./cache-helper", () => ({
-    CacheHelper: class extends FakeCacheHelper {
-        constructor() {
-            super();
-            latest.cache = this;
-        }
-    },
-}));
+vi.mock("./cache-helper", async () => {
+    const { AnswerCounts } = await import("@bitbybit-dev/base");
+    return {
+        CacheHelper: class extends FakeCacheHelper {
+            answers = new AnswerCounts();
+
+            constructor() {
+                super();
+                latest.cache = this;
+            }
+        },
+    };
+});
 
 const { answers, kernel } = vi.hoisted(() => {
     const kernel: { hasPlugins: boolean; dependencies: Record<string, string> } = { hasPlugins: true, dependencies: {} };
@@ -769,6 +774,51 @@ describe("the worker message loop", () => {
             // Assert
             expect(cacheOf().cleanedHashes).toEqual(["one", "two"]);
             expect(answer().result).toEqual({});
+        });
+    });
+
+    describe("deleting shapes nobody else was handed", () => {
+        const DELETE = "deleteUnsharedManifoldsOrCrossSections";
+        const CUBE = { functionName: "manifold.shapes.cube", inputs: { size: 1 } };
+        const SPHERE = { functionName: "manifold.shapes.sphere", inputs: { radius: 1, circularSegments: 8 } };
+        const answerTo = (action: { functionName?: string; inputs?: unknown }): Answer => {
+            const got: unknown[] = [];
+            onMessageInput({ action, uid: "uid-unshared" } as DataInput, (message: unknown) => got.push(message));
+            return got[1] as Answer;
+        };
+        const epochNow = (): unknown => (answerTo({ functionName: DELETE, inputs: { manifoldsOrCrossSections: [] } }).result as { epoch: unknown }).epoch;
+
+        it("should drop only those whose every answer was given back", () => {
+            // Arrange
+            const [cube, sphere] = [answerTo(CUBE).result, answerTo(SPHERE).result] as { hash: string }[];
+            answerTo(SPHERE);
+            const epoch = epochNow();
+
+            // Act
+            const { result } = answerTo({ functionName: DELETE, inputs: { epoch, manifoldsOrCrossSections: [{ ...cube, answers: 1 }, { ...sphere, answers: 1 }, { hash: "unknown", type: "manifold-shape" }, null] } });
+
+            // Assert
+            expect([cacheOf().cleanedHashes, result]).toEqual([[cube!.hash], { epoch }]);
+        });
+
+        it("should drop nothing for an epoch that is not the one now", () => {
+            // Arrange
+            const cube = answerTo(CUBE).result as { hash: string };
+            const epoch = epochNow() as number;
+
+            // Act
+            const results = [epoch - 1, undefined].map(named => answerTo({ functionName: DELETE, inputs: { epoch: named, manifoldsOrCrossSections: [{ ...cube, answers: 1 }] } }).result);
+
+            // Assert
+            expect([cacheOf().cleanedHashes, results]).toEqual([[], [{ epoch }, { epoch }]]);
+        });
+
+        it("should refuse a list that is none and an epoch that is no number", () => {
+            // Act
+            const refused = [{}, { manifoldsOrCrossSections: [], epoch: "1" }].map(inputs => answerTo({ functionName: DELETE, inputs }));
+
+            // Assert
+            expect(refused.map(({ errorKind, error }) => [errorKind, error?.includes("`manifoldsOrCrossSections`"), error?.includes("`epoch`")])).toEqual([["input", true, false], ["input", false, true]]);
         });
     });
 

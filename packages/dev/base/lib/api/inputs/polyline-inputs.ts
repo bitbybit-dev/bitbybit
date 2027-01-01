@@ -302,6 +302,19 @@ export namespace Polyline {
         points!: Base.Point2[];
     }
     /**
+     * Points of the plane in any order, for `polyline.convexHull2d`.
+     */
+    export class Points2Dto {
+        constructor(points?: Base.Point2[]) {
+            if (points !== undefined) { this.points = points; }
+        }
+        /**
+         * The points, each `[x, y]`, in any order.
+         * @default undefined
+         */
+        points!: Base.Point2[];
+    }
+    /**
      * A flat outline and a point for `polyline.isPointInside2d`.
      */
     export class PointInPolygon2Dto {
@@ -378,6 +391,69 @@ export namespace Polyline {
         segments?: number | undefined = 8;
     }
     /**
+     * One thing wrong with a flat outline or a hole in it.
+     * @beta
+     */
+    export interface OutlineIssue {
+        /**
+         * Which one it is: `outline`, or a hole by its place, such as `holes[1]`.
+         */
+        path: string;
+        /**
+         * What is wrong with it, in words that follow its name.
+         */
+        message: string;
+    }
+    /**
+     * A flat outline, its holes, the rounding of their corners and its scales, for
+     * `polyline.checkOutline2d`.
+     * @beta
+     */
+    export class CheckOutline2Dto {
+        constructor(outline?: Base.Point2[], holes?: Base.Point2[][], cornerRadius?: number, segments?: number, scales?: Base.Point2[]) {
+            if (outline !== undefined) { this.outline = outline; }
+            if (holes !== undefined) { this.holes = holes; }
+            if (cornerRadius !== undefined) { this.cornerRadius = cornerRadius; }
+            if (segments !== undefined) { this.segments = segments; }
+            if (scales !== undefined) { this.scales = scales; }
+        }
+        /**
+         * The outline's corners in order, in either direction; the last joins back to the first.
+         * @default undefined
+         */
+        outline!: Base.Point2[];
+        /**
+         * The outlines that are to stay open inside it, each its own list of corners.
+         * @default undefined
+         * @optional true
+         */
+        holes?: Base.Point2[][] | undefined;
+        /**
+         * The radius the corners will be rounded with, in model units, as `mesh.extrude` rounds them; it
+         * can cut off a corner that a hole lies in.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        cornerRadius?: number | undefined = 0;
+        /**
+         * How many straight pieces draw a quarter turn of a rounded corner.
+         * @default 8
+         * @minimum 1
+         * @maximum Infinity
+         * @step 1
+         */
+        segments?: number | undefined = 8;
+        /**
+         * How large `mesh.extrude` is to make it at each height: pairs of a rising height, 0 to 1, and a
+         * scale. Left out, there is nothing to check.
+         * @default undefined
+         * @optional true
+         */
+        scales?: Base.Point2[] | undefined;
+    }
+    /**
      * A flat outline and the line `polyline.clipByLine2d` cuts it by.
      */
     export class ClipPolygonByLine2Dto {
@@ -435,6 +511,28 @@ export namespace Polyline {
          * @optional true
          */
         endTangent?: Base.Vector3 | undefined;
+    }
+    /**
+     * A polyline and a length along it, for `polyline.pointAtLength` and `polyline.tangentAtLength`.
+     */
+    export class PolylineLengthDto {
+        constructor(polyline?: PolylinePropertiesDto, length?: number) {
+            if (polyline !== undefined) { this.polyline = polyline; }
+            if (length !== undefined) { this.length = length; }
+        }
+        /**
+         * The polyline, open or closed.
+         * @default undefined
+         */
+        polyline!: PolylinePropertiesDto;
+        /**
+         * How far along the polyline to go from its first point, in model units.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        length?: number | undefined = 0;
     }
     /**
      * A path and the direction a profile's X axis starts in, for `polyline.sweepFrames` and

@@ -1,5 +1,6 @@
 import type * as Inputs from "../../../inputs";
 import { InputError } from "../../../kernel-calls/errors";
+import { roundedToDigits } from "./scalars";
 import { add2, between2, cross2, distance2, dot2, leftOf2, length2, polar2, scale2, subtract2, unit2Of } from "./vectors";
 import type { RoundedCorner } from "../helper-types";
 
@@ -8,8 +9,8 @@ type Point2 = Inputs.Base.Point2;
 const STRAIGHT_TOLERANCE = 1e-9;
 const FIT_TOLERANCE = 1e-9;
 const MESSAGE_DIGITS = 12;
-
-const shown = (value: number): number => Number(value.toPrecision(MESSAGE_DIGITS));
+const QUARTER_TURN = Math.PI / 2;
+const PIECE_SLACK = 1e-9;
 
 export const signedArea2 = (points: readonly Point2[]): number => {
     const origin = points[0]!;
@@ -58,6 +59,8 @@ export const clippedByLine2 = (points: readonly Point2[], point: Point2, directi
 export const perimeter2 = (points: readonly Point2[]): number =>
     points.reduce((sum, point, at) => sum + length2(subtract2(points[(at + 1) % points.length]!, point)), 0);
 
+const hasCorner = (half: number): boolean => half >= STRAIGHT_TOLERANCE && half <= Math.PI / 2 - STRAIGHT_TOLERANCE;
+
 const cornerOf = (points: readonly Point2[], radii: readonly number[], at: number): RoundedCorner | undefined => {
     const corner = points[at]!;
     const radius = radii[at] ?? 0;
@@ -67,7 +70,7 @@ const cornerOf = (points: readonly Point2[], radii: readonly number[], at: numbe
         throw new Error(`The point at position ${at} lies on a point beside it, so the corner there has no sides`);
     }
     const half = Math.atan2(Math.abs(cross2(toPrevious, toNext)), dot2(toPrevious, toNext)) / 2;
-    if (!(radius > 0) || half < STRAIGHT_TOLERANCE || half > Math.PI / 2 - STRAIGHT_TOLERANCE || unit2Of(add2(toPrevious, toNext)) === undefined) {
+    if (!(radius > 0) || !hasCorner(half) || unit2Of(add2(toPrevious, toNext)) === undefined) {
         return undefined;
     }
     return { corner, radius, toPrevious, toNext, half, reach: radius / Math.tan(half) };
@@ -85,7 +88,7 @@ const requireFit = (points: readonly Point2[], corners: readonly (RoundedCorner 
         const single = first === undefined || second === undefined;
         throw new InputError(single
             ? `A corner radius of ${(first ?? second)!.radius} does not fit the edges beside its corner`
-            : `the arcs at the points at positions ${at} and ${next} need ${shown(need)} of the side between them, which is ${shown(side)} long`);
+            : `the arcs at the points at positions ${at} and ${next} need ${roundedToDigits(need, MESSAGE_DIGITS)} of the side between them, which is ${roundedToDigits(side, MESSAGE_DIGITS)} long`);
     });
 };
 
@@ -101,6 +104,22 @@ const meetingOf = (points: readonly Point2[], corners: readonly (RoundedCorner |
         return points[at];
     }
     return second === undefined ? points[next] : between2(points[at]!, points[next]!, first.reach / need);
+};
+
+export const withoutRepeats2 = (points: readonly Point2[]): Point2[] =>
+    points.filter((point, at) => distance2(point, points[(at + points.length - 1) % points.length]!) > 0);
+
+export const arcPieces = (piecesPerQuarter: number) => (sweep: number): number => Math.max(1, Math.ceil(piecesPerQuarter * sweep / QUARTER_TURN - PIECE_SLACK));
+
+export const fittingRadii2 = (points: readonly Point2[], radii: readonly number[]): number[] => {
+    const besides = points.map((point, at) => [at + points.length - 1, at + 1].map(beside => subtract2(points[beside % points.length]!, point)) as [Point2, Point2]);
+    const halves = besides.map(([toPrevious, toNext]) => Math.atan2(Math.abs(cross2(toPrevious, toNext)), dot2(toPrevious, toNext)) / 2);
+    const isRounded = points.map((_, at) => radii[at]! > 0 && hasCorner(halves[at]!));
+    const room = (side: Point2, beside: number): number => length2(side) / (isRounded[beside % points.length] ? 2 : 1);
+    return points.map((_, at) => {
+        const [toPrevious, toNext] = besides[at]!;
+        return isRounded[at] ? Math.min(radii[at]!, Math.tan(halves[at]!) * Math.min(room(toPrevious, at + points.length - 1), room(toNext, at + 1))) : 0;
+    });
 };
 
 export const roundedCorners2 = (points: readonly Point2[], radii: readonly number[], segmentsFor: (sweep: number) => number): Point2[] => {
@@ -140,4 +159,10 @@ export const roundedCorners2 = (points: readonly Point2[], radii: readonly numbe
         rounded.pop();
     }
     return rounded;
+};
+
+export const roundedOutline2 = (points: readonly Point2[], piecesPerQuarter: number, radiusAt: (point: Point2) => number): Point2[] => {
+    const outline = withoutRepeats2(points);
+    const radii = fittingRadii2(outline, outline.map(radiusAt));
+    return radii.some(radius => radius > 0) ? roundedCorners2(outline, radii, arcPieces(piecesPerQuarter)) : outline;
 };

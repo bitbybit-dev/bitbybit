@@ -1,6 +1,6 @@
 import type * as Inputs from "../inputs";
 import { movedCoordinate } from "./helpers/geometry/matrices";
-import { W_AXIS } from "./helpers/geometry/matrices.constants";
+import { POSITION_SIZE, W_AXIS } from "./helpers/geometry/matrices.constants";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
 
 export class GeometryHelper {
@@ -28,7 +28,7 @@ export class GeometryHelper {
     getFlatTransformations(transformation: Inputs.Base.TransformMatrixes | Inputs.Base.TransformMatrixes[]): Inputs.Base.TransformMatrixes {
         let transformationArrays: Inputs.Base.TransformMatrixes = [];
 
-        if (this.getArrayDepth(transformation) === 3) {
+        if (transformation.some(listed => Array.isArray(listed[0]))) {
             transformation.forEach(transform => {
                 transformationArrays.push(...(transform as Inputs.Base.TransformMatrixes));
             });
@@ -114,7 +114,7 @@ export class GeometryHelper {
      * Returns false if vectors have different lengths.
      * Example: [1.0000001, 2.0], [1.0, 2.0] with tolerance=1e-6 → true
      */
-    vectorsTheSame(vec1: number[], vec2: number[], tolerance: number) {
+    vectorsTheSame(vec1: number[], vec2: number[], tolerance: number): boolean {
         let result = false;
         if (vec1.length !== vec2.length) {
             return result;
@@ -181,7 +181,7 @@ export class GeometryHelper {
                 this.approxEq(pointA[1], pointB[1], tolerance)) {
                 result = true;
             }
-        } else if (pointA.length === 3 && pointB.length === 3) {
+        } else if (pointA.length === POSITION_SIZE && pointB.length === POSITION_SIZE) {
             if (this.approxEq(pointA[0], pointB[0], tolerance) &&
                 this.approxEq(pointA[1], pointB[1], tolerance) &&
                 this.approxEq(pointA[2], pointB[2], tolerance)) {

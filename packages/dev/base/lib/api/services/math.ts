@@ -1,10 +1,18 @@
 import * as Inputs from "../inputs";
 import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
-import { binomial, clamped, degreesOf, fractionOf, fractionText, interpolated, niceStep, radiansOf, roundedTo, shortestAngle, smoothstep, wrapped } from "./helpers/geometry/scalars";
+import { binomial, clamped, degreesOf, fractionOf, fractionText, interpolated, niceStep, radiansOf, radicalInverse, roundedTo, roundedToDigits, roundedToStep, shortestAngle, smoothstep, wrapped } from "./helpers/geometry/scalars";
 import { InputError } from "../kernel-calls/errors";
+import { counted } from "../kernel-calls/wording";
+import { checkedBounds, checkedNumber, checkedNumberList, checkedWhole, checkedWithin } from "./helpers/geometry/input-checks";
+import { askedProblem } from "./helpers/solve/asked-rules";
+import { closestValues } from "./helpers/solve/closest-values";
+import { singularValues } from "./helpers/solve/dense-rows";
 import { checkedUnitOfLength, lengthConverted, millimetresPerUnitOf } from "./helpers/geometry/lengths";
 import { eased } from "./helpers/geometry/easing";
+
+const MOST_SIGNIFICANT_DIGITS = 17;
+const LEAST_BASE = 2;
 
 /**
  * Arithmetic, rounding, ranges, random numbers and the trigonometric functions on plain numbers.
@@ -294,6 +302,32 @@ export class MathBitByBit {
             result.push(this.randomNumber(resolved));
         }
         return result;
+    }
+
+    /**
+     * Gives numbers between 0 and 1 that fill the range evenly however many are taken, and are the same
+     * every time.
+     *
+     * Random numbers leave gaps and clumps; these do not, which suits sampling. Pair numbers of
+     * different prime bases for points of a plane or of space.
+     * Example: base 2, count 5 -> [0.5, 0.25, 0.75, 0.125, 0.625]
+     * @param inputs - How many numbers, the base they count in, and how many to leave out first
+     * @returns The numbers, each above 0 and below 1
+     * @group generate
+     * @shortname halton numbers
+     * @drawable false
+     * @example
+     * ```typescript
+     * const x = bitbybit.math.haltonNumbers({ count: 100, base: 2 });
+     * const y = bitbybit.math.haltonNumbers({ count: 100, base: 3 });
+     * const points = x.map((value, at): Bit.Inputs.Base.Point3 => [value * 50, y[at] * 50, 0]);
+     * ```
+     */
+    haltonNumbers(inputs: Inputs.Math.HaltonNumbersDto): number[] {
+        const resolved = resolveDto(Inputs.Math.HaltonNumbersDto, inputs) as Resolved.Math.HaltonNumbersDto;
+        const base = checkedWhole(resolved.base, "base", LEAST_BASE);
+        const skip = checkedWhole(resolved.skip, "skip", 0);
+        return Array.from({ length: checkedWhole(resolved.count, "count", 0) }, (_, at) => radicalInverse(skip + at + 1, base));
     }
 
     /**
@@ -780,7 +814,7 @@ export class MathBitByBit {
      * const eased = bitbybit.math.ease({ x: 0.5, min: 0, max: 100, ease: Bit.Inputs.Math.easeEnum.easeInQuad });
      * ```
      */
-    ease(inputs: Inputs.Math.EaseDto) {
+    ease(inputs: Inputs.Math.EaseDto): number {
         const resolved = resolveDto(Inputs.Math.EaseDto, inputs) as Resolved.Math.EaseDto;
         const x = resolved.x;
         const min = resolved.min;
@@ -808,6 +842,49 @@ export class MathBitByBit {
     clamp(inputs: Inputs.Math.ClampDto): number {
         const resolved = resolveDto(Inputs.Math.ClampDto, inputs) as Resolved.Math.ClampDto;
         return clamped(resolved.number, resolved.min, resolved.max);
+    }
+
+    /**
+     * Rounds a number to a count of significant digits, however large or small the number is.
+     *
+     * Three digits suit a value shown to people: it reads the same in millimeters and in meters.
+     * Example: 1234.56 with 3 digits -> 1230, 0.00123456 with 3 digits -> 0.00123
+     * @param inputs - The number and how many digits to keep
+     * @returns The number with that many digits
+     * @group operations
+     * @shortname round to significant digits
+     * @drawable false
+     * @example
+     * ```typescript
+     * const shown = bitbybit.math.roundToSignificantDigits({ number: 0.00123456, digits: 3 });
+     * ```
+     */
+    roundToSignificantDigits(inputs: Inputs.Math.RoundToSignificantDigitsDto): number {
+        const { number, digits } = resolveDto(Inputs.Math.RoundToSignificantDigitsDto, inputs) as Resolved.Math.RoundToSignificantDigitsDto;
+        return roundedToDigits(checkedNumber(number, "number"), checkedWhole(digits, "digits", 1, MOST_SIGNIFICANT_DIGITS));
+    }
+
+    /**
+     * Rounds a number to the nearest step, the steps counted from `start`.
+     *
+     * From 1 with a step of 5 come 1, 6 and 11, as on a slider. Steps of 0.1 give 0.3,
+     * without trailing noise. An infinite number stays as it is.
+     * Example: 7.4 with step 5 -> 5, 7.4 with step 5 from 1 -> 6
+     * @param inputs - The number, the step and where the steps are counted from
+     * @returns The number on the nearest step
+     * @group operations
+     * @shortname round to step
+     * @drawable false
+     * @example
+     * ```typescript
+     * const width = bitbybit.math.roundToStep({ number: 161.3, step: 0.5, start: 100 });
+     * ```
+     */
+    roundToStep(inputs: Inputs.Math.RoundToStepDto): number {
+        const resolved = resolveDto(Inputs.Math.RoundToStepDto, inputs) as Resolved.Math.RoundToStepDto;
+        const step = checkedNumber(resolved.step, "step", 0);
+        const start = checkedNumber(resolved.start, "start");
+        return Math.abs(resolved.number) === Infinity ? resolved.number : roundedToStep(checkedNumber(resolved.number, "number"), step, start);
     }
 
     /**
@@ -1049,6 +1126,83 @@ export class MathBitByBit {
     }
 
     /**
+     * Finds values that meet a set of rules and stay close to where they start, for problems whose
+     * unknowns hang together: a sketch with dimensions, a linkage, a design with a target weight.
+     *
+     * Limits come first, then each level of rules in turn; a rule that cannot be met is brought as near
+     * as it goes. The answer is one near `start`, so another start may give another answer. A
+     * function has to give finite numbers at the start, and the search avoids places where it does not.
+     * @param inputs - The start, a function that says how far each rule is missed, and the limits
+     * @returns The values, how near each level of rules came, and whether the search came to an end
+     * @group operations
+     * @shortname closest values
+     * @drawable false
+     * @ignore true
+     * @beta
+     * @example
+     * ```typescript
+     * const box = bitbybit.math.closestValues({
+     *     start: [100, 60, 40],
+     *     misses: ([width, height, depth]) => [width * height * depth / 1e6 - 0.33, (width - 2 * height) / 100],
+     *     most: [Infinity, 70, Infinity],
+     * });
+     * const [width, height, depth] = box.values;
+     * ```
+     */
+    closestValues(inputs: Inputs.Math.ClosestValuesDto): Inputs.Math.ClosestValues {
+        const { start, misses, slopes, levels, limits, limitSlopes, least, most, paces, passes, tolerance } = resolveDto(Inputs.Math.ClosestValuesDto, inputs) as Resolved.Math.ClosestValuesDto;
+        const count = checkedNumberList(start, "start").length;
+        const [low, high] = [checkedBounds(least, "least", count, -Infinity), checkedBounds(most, "most", count, Infinity)];
+        const crossed = low.findIndex((value, at) => value > high[at]!);
+        if (crossed !== -1) {
+            throw new InputError(`\`least\` is above \`most\` at position ${crossed}.`, "least");
+        }
+        const rates = paces ?? start.map(() => 1);
+        if (checkedNumberList(rates, "paces", { above: 0 }).length !== count) {
+            throw new InputError(`\`paces\` holds ${counted(rates.length, "number")} for ${counted(count, "value")}; it needs one for each.`, "paces");
+        }
+        const problem = askedProblem({ start, misses, slopes, limits, limitSlopes, paces: rates, least: low, most: high, levels: levels === undefined ? undefined : levels.map(level => checkedWhole(level, "levels", 0)) });
+        const found = closestValues(problem, start, { passes: checkedWhole(passes, "passes", 1), tolerance: checkedWithin(tolerance, "tolerance", { above: 0 }) });
+        const [limitMiss, ...levelMisses] = found.misses;
+        return {
+            values: Array.from(found.values), met: found.isMet,
+            levels: levelMisses.map((miss, level) => ({ met: found.areLevelsMet[level]!, miss })),
+            crossed: limitMiss!, settled: !found.isCutShort, passes: found.passes,
+        };
+    }
+
+    /**
+     * Takes a table of numbers apart into the directions it stretches and how much it stretches each:
+     * its singular value decomposition.
+     *
+     * As many rows are independent as `sizes` are clearly above 0; the smallest over the largest says
+     * how close one is to being lost. Throws when rows differ in length.
+     * Example: [[3, 0], [0, 4]] -> sizes [4, 3]
+     * @param inputs - The rows of the table
+     * @returns The sizes, the largest first, and the directions that belong to them
+     * @group operations
+     * @shortname singular values
+     * @drawable false
+     * @example
+     * ```typescript
+     * const { sizes } = bitbybit.math.singularValues({ rows: [[1, 2, 3], [2, 4, 6], [0, 1, 0]] });
+     * const independentRows = sizes.filter(size => size > 1e-9 * sizes[0]).length;
+     * ```
+     */
+    singularValues(inputs: Inputs.Math.SingularValuesDto): Inputs.Math.SingularValues {
+        const rows: unknown = inputs.rows;
+        if (!Array.isArray(rows)) {
+            throw new InputError("`rows` is not a list of rows of numbers.", "rows");
+        }
+        const table = rows.map((row, at) => checkedNumberList(row, `rows[${at}]`));
+        const uneven = table.findIndex(({ length }) => length !== table[0]!.length);
+        if (uneven !== -1) {
+            throw new InputError(`\`rows[${uneven}]\` holds ${counted(table[uneven]!.length, "number")} where the first row holds ${table[0]!.length}.`, "rows");
+        }
+        return singularValues(table);
+    }
+
+    /**
      * Works out a simple arithmetic expression written as text: numbers, +, -, the multiplication
      * sign, /, parentheses and spaces.
      *
@@ -1104,7 +1258,7 @@ export class MathBitByBit {
         const ops: string[] = [];
         const prec: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2 };
 
-        const applyOp = () => {
+        const applyOp = (): void => {
             const op = ops.pop()!;
             const b = output.pop()!;
             const a = output.pop()!;

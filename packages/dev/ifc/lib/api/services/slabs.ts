@@ -1,12 +1,10 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite, requireOutline } from "../../build/checks";
 import { layerSetFor } from "../../build/materials";
 import { createSlab } from "../../build/slabs-columns-beams";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, oneOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Slabs: floors, roofs and landings, each an outline in a storey's plan with optional holes,
@@ -37,7 +35,7 @@ export class IFCSlabs {
      * ```
      */
     add(inputs: Inputs.IFC.AddSlabDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddSlabDto, inputs) as Resolved.IFC.AddSlabDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddSlabDto, inputs) as Resolved.IFC.AddSlabDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireOutline(resolved.outline, "outline");
         const holes = resolved.holes ?? [];
@@ -45,7 +43,6 @@ export class IFCSlabs {
         requireFinite(resolved.topOffset, "slab's top offset");
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         const predefinedType = oneOf(resolved.predefinedType, Inputs.IFC.slabPredefinedTypeEnum, "predefined type");
-        const thickness = lengthIn(model, resolved.thickness, DEFAULT_MILLIMETRES.slabThickness);
         return editModel(model, (tx, writer) => {
             createSlab(tx, writer, {
                 storey,
@@ -53,7 +50,7 @@ export class IFCSlabs {
                 name: resolved.name,
                 outline: resolved.outline,
                 holes,
-                layerSet: layerSetFor(tx, writer, resolved.layerSet, thickness, "Slab"),
+                layerSet: layerSetFor(tx, writer, resolved.layerSet, resolved.thickness, "Slab"),
                 topOffset: resolved.topOffset,
                 predefinedType,
             }, lengthTolerance(model));

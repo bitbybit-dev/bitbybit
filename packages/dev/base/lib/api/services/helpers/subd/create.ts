@@ -1,11 +1,10 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError, isFiniteNumber } from "../../../kernel-calls";
 import { unitOf } from "../geometry/frame-axes";
 import { checkedFlag, checkedPoint, checkedPoints, checkedWhole, checkedWithin } from "../geometry/input-checks";
 import { newellNormal } from "../geometry/triangulation";
 import { uniqueVectors } from "../geometry/vector-grid";
 import { add3, dot3, polar2, scale3, subtract3 } from "../geometry/vectors";
-import { counted } from "../text/wording";
 import { cageOfParts, checkedCage, copiedCage } from "./cage";
 import { boxNetUvs, cylinderUvs, planeGridUvs, sphereUvs, torusUvs } from "./shape-uvs";
 import { COORDINATES_3D, HALF, LEAST_AROUND_SPANS, LEAST_FACE_CORNERS, MAX_AROUND_SPANS, MAX_CAGE_POINTS, MAX_SPANS } from "./subd.constants";
@@ -216,7 +215,7 @@ const checkedIndexedMesh = (mesh: unknown): [Point3[], number[][]] => {
         throw new InputError("`mesh` is not an indexed mesh: an object with `positions` and `indices`.", "mesh");
     }
     const { positions, indices } = mesh as Record<string, unknown>;
-    if (!Array.isArray(positions) || positions.length % COORDINATES_3D !== 0 || !positions.every((value: unknown) => typeof value === "number" && Number.isFinite(value))) {
+    if (!Array.isArray(positions) || positions.length % COORDINATES_3D !== 0 || !positions.every(isFiniteNumber)) {
         throw new InputError("`mesh.positions` is not a list of finite numbers, three for each point.", "mesh");
     }
     if (!Array.isArray(indices) || indices.length === 0 || indices.length % LEAST_FACE_CORNERS !== 0) {

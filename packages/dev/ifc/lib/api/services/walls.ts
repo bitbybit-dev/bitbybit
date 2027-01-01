@@ -15,8 +15,7 @@ import type { IfcTransaction } from "../../model/transaction";
 import { enumValue } from "../../step/values";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, oneOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 function typeLayerSet(tx: IfcTransaction, wallType: number, name: string): number {
     const material = materialOf(tx, wallType);
@@ -56,7 +55,7 @@ export class IFCWalls {
      * ```
      */
     add(inputs: Inputs.IFC.AddWallDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddWallDto, inputs) as Resolved.IFC.AddWallDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddWallDto, inputs) as Resolved.IFC.AddWallDto<IfcModel>;
         const model = modelOf(resolved.model);
         requirePoint(resolved.start, POINT2_SIZE, "start");
         requirePoint(resolved.end, POINT2_SIZE, "end");
@@ -65,9 +64,7 @@ export class IFCWalls {
         const wallType = typeName === undefined ? undefined : resolveId(model, typeName, "IfcWallType", "wall type");
         const alignment = oneOf(resolved.alignment, Inputs.IFC.wallAlignmentEnum, "wall alignment");
         const predefinedType = oneOf(resolved.predefinedType, Inputs.IFC.wallPredefinedTypeEnum, "predefined type");
-        const height = lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.wallHeight);
-        const thickness = lengthIn(model, resolved.thickness, DEFAULT_MILLIMETRES.wallThickness);
-        requireFinite(height, "wall's height");
+        requireFinite(resolved.height, "wall's height");
         requireFinite(resolved.baseOffset, "base offset");
         return editModel(model, (tx, writer) => {
             createWall(tx, writer, {
@@ -76,9 +73,9 @@ export class IFCWalls {
                 name: resolved.name,
                 start: resolved.start,
                 end: resolved.end,
-                height,
+                height: resolved.height,
                 baseOffset: resolved.baseOffset,
-                layerSet: wallType === undefined || typeName === undefined ? layerSetFor(tx, writer, resolved.layerSet, thickness, "Wall") : typeLayerSet(tx, wallType, typeName),
+                layerSet: wallType === undefined || typeName === undefined ? layerSetFor(tx, writer, resolved.layerSet, resolved.thickness, "Wall") : typeLayerSet(tx, wallType, typeName),
                 alignment,
                 wallType,
                 predefinedType: wallType === undefined ? predefinedType : undefined,
@@ -148,7 +145,7 @@ export class IFCWalls {
      * ```
      */
     edit(inputs: Inputs.IFC.EditWallDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.EditWallDto, inputs) as Resolved.IFC.EditWallDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.EditWallDto, inputs) as Resolved.IFC.EditWallDto<IfcModel>;
         const model = modelOf(resolved.model);
         const wall = resolveId(model, resolved.wall, "IfcWall", "wall");
         if (resolved.start !== undefined) {

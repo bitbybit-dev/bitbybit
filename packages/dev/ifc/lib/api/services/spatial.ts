@@ -1,10 +1,9 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite } from "../../build/checks";
 import { addStorey, onlyBuilding, setStoreyElevation, storeysOf } from "../../build/spatial";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { editModel, modelOf, resolveId } from "./service-support";
+import { editModel, modelOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * The spatial structure of a model: the storeys of its building, which every wall, slab, column and
@@ -30,7 +29,7 @@ export class IFCSpatial {
      * ```
      */
     addStorey(inputs: Inputs.IFC.AddStoreyDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddStoreyDto, inputs) as Resolved.IFC.AddStoreyDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddStoreyDto, inputs) as Resolved.IFC.AddStoreyDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireFinite(resolved.elevation, "storey's elevation");
         const building = onlyBuilding(model);
@@ -53,7 +52,7 @@ export class IFCSpatial {
      * ```
      */
     setElevation(inputs: Inputs.IFC.SetStoreyElevationDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.SetStoreyElevationDto, inputs) as Resolved.IFC.SetStoreyElevationDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.SetStoreyElevationDto, inputs) as Resolved.IFC.SetStoreyElevationDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireFinite(resolved.elevation, "storey's elevation");
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");

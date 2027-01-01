@@ -1,8 +1,11 @@
+import { CornerCells } from "./corner-cells";
+
 const TRIANGLE = 3;
 const NO_NODE = -1;
 const STRICT_EAR = 0;
 const FLAT_EAR = 1;
 const ANY_EAR = 2;
+const MOST_SCANNED = 64;
 
 function withoutRepeats(loop: readonly number[]): number[] {
     const kept = loop.filter((vertex, at) => vertex !== loop[at === 0 ? loop.length - 1 : at - 1]);
@@ -70,6 +73,12 @@ class Ring {
     private readonly prev: number[] = [];
     private readonly next: number[] = [];
     private readonly triangles: number[] = [];
+    private cells: CornerCells | undefined;
+    private left = 0;
+    private leftInCells = 0;
+    private tested = 0;
+
+    constructor(private readonly mostTested: number) { }
 
     loop(vertices: readonly number[], xs: readonly number[], ys: readonly number[], reversed: boolean): number {
         let last = NO_NODE;
@@ -92,6 +101,8 @@ class Ring {
     }
 
     clip(start: number): number[] {
+        this.left = this.cornersFrom(start).length;
+        this.sortIntoCells(start);
         let ear = start;
         let stop = ear;
         let level = STRICT_EAR;
@@ -102,6 +113,7 @@ class Ring {
                 this.emit(previous, ear, following);
                 this.remove(ear);
                 ear = this.next[following]!;
+                this.sortIntoCells(ear);
                 stop = ear;
                 level = STRICT_EAR;
                 continue;
@@ -109,6 +121,9 @@ class Ring {
             ear = following;
             if (ear === stop) {
                 level = Math.min(level + 1, ANY_EAR);
+            }
+            if (this.tested > this.mostTested) {
+                level = ANY_EAR;
             }
         }
         return this.triangles;
@@ -137,6 +152,25 @@ class Ring {
         const after = this.next[node]!;
         this.next[before] = after;
         this.prev[after] = before;
+        this.next[node] = NO_NODE;
+        this.left -= 1;
+    }
+
+    private cornersFrom(start: number): number[] {
+        const corners = [start];
+        for (let p = this.next[start]!; p !== start; p = this.next[p]!) {
+            corners.push(p);
+        }
+        return corners;
+    }
+
+    private sortIntoCells(start: number): void {
+        if (this.left <= MOST_SCANNED) {
+            this.cells = undefined;
+        } else if (this.cells === undefined || this.left * 2 < this.leftInCells) {
+            this.cells = new CornerCells(this.x, this.y, this.cornersFrom(start));
+            this.leftInCells = this.left;
+        }
     }
 
     private emit(a: number, b: number, c: number): void {
@@ -172,11 +206,18 @@ class Ring {
         const minY = Math.min(ay, by, cy);
         const maxX = Math.max(ax, bx, cx);
         const maxY = Math.max(ay, by, cy);
-        for (let p = this.next[c]!; p !== a; p = this.next[p]!) {
+        const isInEar = (p: number): boolean => {
+            this.tested += 1;
             const px = this.x[p]!;
             const py = this.y[p]!;
-            if (!(px === ax && py === ay) && px >= minX && px <= maxX && py >= minY && py <= maxY
-                && pointInTriangle(ax, ay, bx, by, cx, cy, px, py) && this.area(this.prev[p]!, p, this.next[p]!) >= 0) {
+            return !(px === ax && py === ay) && px >= minX && px <= maxX && py >= minY && py <= maxY
+                && pointInTriangle(ax, ay, bx, by, cx, cy, px, py) && this.area(this.prev[p]!, p, this.next[p]!) >= 0;
+        };
+        if (this.cells !== undefined) {
+            return !this.cells.someIn(minX, minY, maxX, maxY, (p) => p !== a && p !== ear && p !== c && this.next[p] !== NO_NODE && isInEar(p));
+        }
+        for (let p = this.next[c]!; p !== a; p = this.next[p]!) {
+            if (isInEar(p)) {
                 return false;
             }
         }
@@ -298,7 +339,7 @@ function isConvex(xs: readonly number[], ys: readonly number[]): boolean {
     return true;
 }
 
-export function triangulateFace(positions: ArrayLike<number>, loops: readonly (readonly number[])[]): number[] {
+export function triangulateFace(positions: ArrayLike<number>, loops: readonly (readonly number[])[], mostTested = Infinity): number[] {
     const [outer, ...rest] = loops.map(withoutRepeats);
     if (!outer || outer.length < TRIANGLE) {
         return [];
@@ -323,7 +364,7 @@ export function triangulateFace(positions: ArrayLike<number>, loops: readonly (r
     if (holes.length === 0 && isConvex(xs, ys)) {
         return fan(outer);
     }
-    const ring = new Ring();
+    const ring = new Ring(mostTested);
     const start = ring.loop(outer, xs, ys, false);
     const holeStarts = holes.map((hole) => {
         const holeXs = xsOf(hole);

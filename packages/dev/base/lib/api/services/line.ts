@@ -4,7 +4,9 @@ import type { Point } from "./point";
 import type { Vector } from "./vector";
 import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
-import { add3, distanceToSegment3, scale3, subtract3 } from "./helpers/geometry/vectors";
+import { closestAlongLines } from "./helpers/geometry/lines";
+import { POSITION_SIZE } from "./helpers/geometry/matrices.constants";
+import { add3, closestOnSegment3, distanceToSegment3, scale3, subtract3 } from "./helpers/geometry/vectors";
 
 /**
  * Straight lines between two points, held as plain objects of the form `{ start, end }`, and the
@@ -76,6 +78,26 @@ export class Line {
      */
     distanceToPoint(inputs: Inputs.Line.LinePointDistanceDto): number {
         return distanceToSegment3(inputs.point, inputs.line.start, inputs.line.end);
+    }
+
+    /**
+     * Finds the point of a line that is nearest to a given point, between its start and its end.
+     *
+     * A point beside the line gives the foot of the perpendicular on it, and one past either end
+     * gives that end.
+     * @param inputs - The line and the point
+     * @returns Nearest point on the line
+     * @group get
+     * @shortname closest point
+     * @drawable true
+     * @example
+     * ```typescript
+     * const beside = bitbybit.line.closestPoint({ line: { start: [0, 0, 0], end: [10, 0, 0] }, point: [4, 3, 0] });
+     * const pastTheEnd = bitbybit.line.closestPoint({ line: { start: [0, 0, 0], end: [10, 0, 0] }, point: [13, 4, 0] });
+     * ```
+     */
+    closestPoint(inputs: Inputs.Line.LinePointDistanceDto): Inputs.Base.Point3 {
+        return closestOnSegment3(inputs.point, inputs.line.start, inputs.line.end);
     }
 
     /**
@@ -352,8 +374,8 @@ export class Line {
         const line2 = resolved.line2;
     
         if (!line1?.start || !line1.end || !line2?.start || !line2.end ||
-            line1.start.length !== 3 || line1.end.length !== 3 ||
-            line2.start.length !== 3 || line2.end.length !== 3) {
+            line1.start.length !== POSITION_SIZE || line1.end.length !== POSITION_SIZE ||
+            line2.start.length !== POSITION_SIZE || line2.end.length !== POSITION_SIZE) {
             console.error("Invalid line input to lineLineIntersection");
             return undefined;
         }
@@ -442,6 +464,33 @@ export class Line {
             Math.abs(intersectionPoint[1]) < epsilon ? 0 : intersectionPoint[1],
             Math.abs(intersectionPoint[2]) < epsilon ? 0 : intersectionPoint[2],
         ] as Inputs.Base.Point3;
+    }
+
+    /**
+     * Finds the shortest bridge between two lines: where each one comes nearest to the other.
+     *
+     * Both lines run on past their ends without limit. The bridge starts on the first line, ends on
+     * the second, and has no length where they cross. Parallel lines are equally far apart
+     * everywhere, so they give undefined, as does a line without a length.
+     * @param inputs - The two lines
+     * @returns A line from the first line to the second, or undefined when there is no single one
+     * @group intersection
+     * @shortname closest points of lines
+     * @drawable true
+     * @example
+     * ```typescript
+     * const bridge = bitbybit.line.closestPointsOfLines({
+     *     line1: { start: [0, 0, 0], end: [10, 0, 0] },
+     *     line2: { start: [5, -5, 3], end: [5, 5, 3] },
+     * });
+     * ```
+     */
+    closestPointsOfLines(inputs: Inputs.Line.TwoLinesDto): Inputs.Base.Line3 | undefined {
+        const { line1, line2 } = inputs;
+        const first = subtract3(line1.end, line1.start);
+        const second = subtract3(line2.end, line2.start);
+        const along = closestAlongLines(line1.start, first, line2.start, second);
+        return along && { start: add3(line1.start, scale3(first, along[0])), end: add3(line2.start, scale3(second, along[1])) };
     }
 
 }

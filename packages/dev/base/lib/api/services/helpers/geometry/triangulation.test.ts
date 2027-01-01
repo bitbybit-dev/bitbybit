@@ -316,6 +316,20 @@ describe("triangulateFace", () => {
         }
     });
 
+    it("should still use every edge of a loop once it has tested as many corners as it may", () => {
+        // Arrange
+        const count = 41;
+        const loop = Array.from({ length: count }, (_, at) => at);
+        const positions = loop.flatMap((at) => [Math.cos(at * 4 * Math.PI / count) * (2 + at % 3), Math.sin(at * 4 * Math.PI / count) * (2 + at % 3), 0]);
+
+        // Act
+        const triangles = triangulateFace(positions, [loop], 0);
+
+        // Assert
+        expect(triangles).toHaveLength((count - 2) * 3);
+        expect(loopEdges(loop).every((edge) => edges(triangles).includes(edge))).toBe(true);
+    });
+
     it("should fall back to the nearest outline vertex when no ray from a hole meets the outline", () => {
         // Arrange
         const positions = [...SQUARE, -2, 1, 0, -1, 1, 0, -1, 2, 0];
@@ -345,6 +359,23 @@ describe("triangulateFace", () => {
             expect(area(face.positions, triangles)).toBeCloseTo(face.area, 9);
             expect(boundaryOf(triangles)).toEqual([...loopEdges(face.outer), ...loopEdges(face.hole)].sort());
         });
+    });
+
+    it("should cover a plate with hundreds of holes exactly once, every hole left open", () => {
+        // Arrange
+        const across = 15;
+        const plate: [number, number][] = [[0, 0], [across, 0], [across, across], [0, across]];
+        const hole: [number, number][] = [[0.2, 0.5], [0.4, 0.8], [0.8, 0.7], [0.7, 0.3], [0.45, 0.4]];
+        const places = Array.from({ length: across * across }, (_, at) => [at % across, Math.floor(at / across)] as const);
+        const positions = [...plate, ...places.flatMap(([x, y]) => hole.map(([dx, dy]) => [x + dx, y + dy] as const))].flatMap(([x, y]) => [x, y, 0]);
+        const holes = places.map((_, at) => hole.map((__, corner) => plate.length + at * hole.length + corner));
+
+        // Act
+        const triangles = triangulateFace(positions, [[0, 1, 2, 3], ...holes]);
+
+        // Assert
+        expect(area(positions, triangles)).toBeCloseTo(across * across * (1 - 0.18), 9);
+        expect(boundaryOf(triangles)).toEqual([...loopEdges([0, 1, 2, 3]), ...holes.flatMap(loopEdges)].sort());
     });
 });
 

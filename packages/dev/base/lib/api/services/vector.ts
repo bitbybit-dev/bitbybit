@@ -6,6 +6,9 @@ import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
 import { cross3, dot3, length3, unitVectorOf } from "./helpers/geometry/vectors";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
+import { angleAround } from "./helpers/geometry/frame-axes";
+import { checkedUnitDirection, checkedVector } from "./helpers/geometry/input-checks";
+import { FULL_TURN_DEGREES } from "./helpers/geometry/angles.constants";
 import { angleOfCosine } from "./helpers/geometry/scalars";
 
 const SHORTEST_DIRECTION = 1e-8;
@@ -150,7 +153,28 @@ export class Vector {
      */
     positiveAngleBetween(inputs: Inputs.Vector.TwoVectorsReferenceDto): number {
         const angle = this.signedAngleBetween(inputs);
-        return angle < 0 ? 360 + angle : angle;
+        return angle < 0 ? FULL_TURN_DEGREES + angle : angle;
+    }
+
+    /**
+     * Finds how far one vector has to turn about an axis to point the way of another, in degrees
+     * from -180 to 180.
+     *
+     * Only the parts square to the axis count, so the vectors may lean along it; one that runs along
+     * it gives undefined.
+     * Example: [1,0,5] to [0,-1,0] about [0,0,1] -> -90
+     * @param inputs - The two vectors and the axis to turn about
+     * @returns Angle in degrees from -180 to 180, or undefined when a vector runs along the axis
+     * @group angles
+     * @shortname angle around axis
+     * @drawable false
+     * @example
+     * ```typescript
+     * const angle = bitbybit.vector.angleAroundAxis({ first: [1, 0, 0], second: [0, 3, 2], axis: [0, 0, 1] });
+     * ```
+     */
+    angleAroundAxis(inputs: Inputs.Vector.AngleAroundAxisDto): number | undefined {
+        return angleAround(checkedUnitDirection(inputs.axis, "axis"), checkedVector(inputs.first, "first"), checkedVector(inputs.second, "second"));
     }
 
     /**

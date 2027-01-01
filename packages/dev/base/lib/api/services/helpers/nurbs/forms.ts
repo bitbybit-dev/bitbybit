@@ -1,8 +1,7 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { checkedPoints, checkedWhole, propertyOf } from "../geometry/input-checks";
 import { wrapped } from "../geometry/scalars";
-import { counted } from "../text/wording";
 import { knotVectorIssue, weightsIssue } from "./checks";
 import { distinctKnots, fullKnots, heldInDomain, knotAverages, knotScale, sameKnot } from "./knots";
 import { HOMOGENEOUS_STRIDE_3D, MAX_NURBS_DEGREE, MAX_NURBS_POLES, PERIODIC_MARGIN_PERIODS } from "./nurbs.constants";

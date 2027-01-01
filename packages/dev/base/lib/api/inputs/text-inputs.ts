@@ -614,4 +614,42 @@ export namespace Text {
         strokeWidth?: number | undefined = 0.12;
     }
 
+    /**
+     * An XML text to read, such as a robot's URDF or an SVG.
+     * @beta
+     */
+    export class ReadXmlDto {
+        constructor(text?: string) {
+            if (text !== undefined) { this.text = text; }
+        }
+        /**
+         * The XML, from its first element to its last closing tag.
+         * @default undefined
+         */
+        text!: string;
+    }
+
+    /**
+     * One element of an XML text, with the elements inside it.
+     * @beta
+     */
+    export interface XmlElement {
+        /**
+         * Its name as it is written, with a prefix such as `svg:` when it has one.
+         */
+        name: string;
+        /**
+         * Its attributes by name, each as text.
+         */
+        attributes: Record<string, string>;
+        /**
+         * The elements directly inside it, in order.
+         */
+        children: XmlElement[];
+        /**
+         * The text directly inside it, without the spaces around it.
+         */
+        text: string;
+    }
+
 }

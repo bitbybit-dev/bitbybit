@@ -1,6 +1,8 @@
 import type { MeshArrays } from "../helper-types";
-import { unitOf } from "../geometry/frame-axes";
-import { between3, polar2 } from "../geometry/vectors";
+import { axesAlong, axesToMatrix, unitOf } from "../geometry/frame-axes";
+import type { FrameAxes } from "../geometry/frame-axes";
+import { movedPositions } from "../geometry/matrices";
+import { between3, distance3, polar2, subtract3 } from "../geometry/vectors";
 import { ICOSAHEDRON_FACES, ICOSAHEDRON_POINTS } from "./mesh-primitives.constants";
 
 function onUnitSphere(point: readonly [number, number, number]): [number, number, number] {
@@ -49,3 +51,14 @@ export const frustum = (sides: number, bottomRadius: number, topRadius: number, 
     }
     return { positions, indices };
 };
+
+export const placedMesh = ({ positions, indices }: MeshArrays, axes: FrameAxes): MeshArrays =>
+    ({ positions: Array.from(movedPositions(axesToMatrix(axes), positions)), indices });
+
+export const rodMesh = (from: [number, number, number], to: [number, number, number], radius: number, sides: number): MeshArrays | undefined => {
+    const axes = axesAlong(from, subtract3(to, from));
+    return axes === undefined ? undefined : placedMesh(frustum(sides, radius, radius, distance3(from, to)), axes);
+};
+
+export const ballMesh = (center: [number, number, number], radius: number, detail: number): MeshArrays =>
+    placedMesh(icosphere(detail), { origin: center, x: [radius, 0, 0], y: [0, radius, 0], z: [0, 0, radius] });

@@ -2,16 +2,16 @@ import * as Inputs from "../inputs";
 import type * as Models from "../models";
 import { defaultsVectorParams } from "../models/simplex";
 import type { Point } from "./point";
-import { resolveDto } from "../kernel-calls";
+import { InputError, resolveDto } from "../kernel-calls";
 import type { BitbybitSettings } from "../kernel-calls/settings";
 import { pointOnGround } from "./helpers/files/ground-axes";
 import { strokeGlyph } from "./helpers/text/stroke-font";
 import { textImagePngOf } from "./helpers/text/text-image-png";
 import { pngLinkOf } from "./helpers/files/png";
+import { xmlElementOf } from "./helpers/files/xml-element";
 import { checkedFlag } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
-
-type Line = { width: number, height: number, chars: Models.Text.VectorCharData[] };
+import type { Printable, TextLine } from "./text-types";
 
 /**
  * Working with text: splitting, joining, searching, trimming, padding, changing case, regular
@@ -106,7 +106,7 @@ export class TextBitByBit {
      * @drawable false
      */
     toString<T>(inputs: Inputs.Text.ToStringDto<T>): string {
-        return (inputs.item as { toString(): string }).toString();
+        return (inputs.item as Printable).toString();
     }
 
     /**
@@ -120,7 +120,7 @@ export class TextBitByBit {
      * @drawable false
      */
     toStringEach<T>(inputs: Inputs.Text.ToStringEachDto<T>): string[] {
-        return inputs.list.map(i => (i as { toString(): string }).toString());
+        return inputs.list.map(i => (i as Printable).toString());
     }
 
     /**
@@ -708,10 +708,10 @@ export class TextBitByBit {
         const extraLetterSpacing = (height * letterSpacing);
 
         let maxWidth = 0;
-        let line: Line = { width: 0, height: 0, chars: [] };
-        let lines: Line[] = [];
+        let line: TextLine = { width: 0, height: 0, chars: [] };
+        let lines: TextLine[] = [];
 
-        const pushLine = () => {
+        const pushLine = (): void => {
             maxWidth = Math.max(maxWidth, line.width);
 
             if (line.chars.length) {
@@ -751,9 +751,9 @@ export class TextBitByBit {
         lines = lines.map((line) => {
             const diff = maxWidth - line.width;
             if (align === Inputs.Base.horizontalAlignEnum.right) {
-                return this.translateLine({ x: diff }, line);
+                return this.translateLine(diff, line);
             } else if (align === Inputs.Base.horizontalAlignEnum.center) {
-                return this.translateLine({ x: diff / 2 }, line);
+                return this.translateLine(diff / 2, line);
             } else {
                 return line;
             }
@@ -818,6 +818,32 @@ export class TextBitByBit {
         return pngLinkOf(textImagePngOf({ ...resolved, font: resolved.font, letterHeight: fit ? undefined : resolved.letterHeight }));
     }
 
+    /**
+     * Reads an XML text into its outermost element, with everything inside it as plain JSON.
+     *
+     * Comments and processing instructions are left out, and entities such as `&amp;` become their
+     * characters. An element has a `name`, its `attributes`, its `children` and its `text`. XML that is
+     * cut off or closes its elements out of order is refused.
+     * @param inputs - The XML text
+     * @returns The outermost element
+     * @group parse
+     * @shortname read xml
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const robot = bitbybit.text.readXml({ text: "<robot name=\"arm\"><link name=\"base\"/></robot>" });
+     * const links = robot.children.filter(({ name }) => name === "link").map(({ attributes }) => attributes.name);
+     * ```
+     */
+    readXml(inputs: Inputs.Text.ReadXmlDto): Inputs.Text.XmlElement {
+        const { text } = resolveDto(Inputs.Text.ReadXmlDto, inputs);
+        if (typeof text !== "string") {
+            throw new InputError("`text` must be the XML as text.", "text");
+        }
+        return xmlElementOf(text, "text");
+    }
+
     private onGround(x: number, y: number): Inputs.Base.Point3 {
         return pointOnGround(x, y, this.settings().coordinateSystem);
     }
@@ -828,13 +854,12 @@ export class TextBitByBit {
         return params;
     }
 
-    private translateLine(options: { x?: number, y?: number }, line: Line): Line {
-        const { x, y } = Object.assign({ x: 0, y: 0 }, options);
+    private translateLine(x: number, line: TextLine): TextLine {
         line.chars = line.chars.map((vchar) => {
             vchar.paths = vchar.paths.map((path) => {
                 const pts = this.point.translatePoints({
                     points: path,
-                    translation: this.onGround(x, y),
+                    translation: this.onGround(x, 0),
                 });
                 return pts;
             });

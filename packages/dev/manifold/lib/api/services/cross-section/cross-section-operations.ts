@@ -10,7 +10,7 @@ import { asNewOriginal } from "../as-new-original";
 import { manifoldOfMesh } from "../manifold-of-mesh";
 import { withToleranceForItsSize } from "../solid-tolerance";
 import type { ProfileRings } from "../recipes/recipe-types";
-import { DEGENERATE_DETERMINANT, FULL_TURN, MIN_CIRCLE_SIDES, MIN_LOFT_FRAMES, NO_DIRECTION } from "./cross-section.constants";
+import { DEGENERATE_DETERMINANT, FULL_TURN, MIN_CIRCLE_SIDES, MIN_LOFT_FRAMES, NO_DIRECTION, Z_ONTO_Y_DEGREES } from "./cross-section.constants";
 
 function isPlacing(frame: unknown): frame is Base.TransformMatrix {
     return isTransformMatrix(frame) && frame[3] === 0 && frame[7] === 0 && frame[11] === 0 && frame[15] === 1 && Math.abs(linearDeterminant(frame)) > DEGENERATE_DETERMINANT;
@@ -98,7 +98,7 @@ export class CrossSectionOperations {
             return res;
         }
         try {
-            return res.rotate([-90, 0, 0]);
+            return res.rotate([Z_ONTO_Y_DEGREES, 0, 0]);
         } finally {
             res.delete();
         }

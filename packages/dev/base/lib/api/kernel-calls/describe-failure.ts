@@ -13,9 +13,12 @@ export type KernelFailure = {
     stack: string | undefined;
 };
 
+type NamedFailure = Pick<KernelFailure, "details"> & { code: string };
+
 const MAX_INPUT_TEXT = 200;
 const MAX_ERROR_TEXT = 1000;
 const TRUNCATED = "…(truncated)";
+const OBJECT_TAG = "[object ";
 
 function cut(text: string, limit: number): string {
     return text.length > limit ? `${text.slice(0, limit)}${TRUNCATED}` : text;
@@ -25,7 +28,7 @@ function binaryText(value: unknown): string | undefined {
     if (value === null || typeof value !== "object") {
         return undefined;
     }
-    const kind = Object.prototype.toString.call(value).slice(8, -1);
+    const kind = Object.prototype.toString.call(value).slice(OBJECT_TAG.length, -1);
     if (ArrayBuffer.isView(value)) {
         return "length" in value && typeof value.length === "number" ? `[${kind} length=${value.length}]` : `[${kind} byteLength=${value.byteLength}]`;
     }
@@ -104,7 +107,7 @@ function isWebAssemblyTrap(error: unknown): boolean {
     return error instanceof Error && error.name === "RuntimeError";
 }
 
-function namedFailure(error: unknown): { code: string; details: KernelFailureDetails | undefined } | undefined {
+function namedFailure(error: unknown): NamedFailure | undefined {
     if (!(error instanceof Error) || (error.name !== "KernelOperationError" && !isWebAssemblyTrap(error))) {
         return undefined;
     }

@@ -61,6 +61,7 @@ export const targets = [
         namespace: "Engineering",
         dir: "packages/dev/base/lib/api/inputs/engineering",
         out: "packages/dev/base/lib/api/inputs/engineering-inputs.ts",
+        lengthsFrom: "../kernel-calls/dto-lengths",
         header: [
             "/* eslint-disable @typescript-eslint/no-namespace */",
             "import { Base } from \"./base-inputs\";",

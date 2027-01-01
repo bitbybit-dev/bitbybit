@@ -1,9 +1,11 @@
 import type { DataInput } from "./jscad-worker";
 import { initializationComplete, onMessageInput } from "./jscad-worker";
 
+type WorkerMessage = { data: unknown };
+
 export class JSCADWorkerMock {
-    initializationComplete = (jscad: unknown, plugins: any, doNotPost?: boolean) => { initializationComplete(jscad, plugins, doNotPost); };
-    onMessageInput = (inputs: DataInput) => {
+    initializationComplete = (jscad: unknown, plugins: unknown, doNotPost?: boolean): void => { initializationComplete(jscad, plugins, doNotPost); };
+    onMessageInput = (inputs: DataInput): void => {
         onMessageInput(inputs, (res: unknown) => {
             if (this.onmessage) {
                 this.onmessage({ data: res });
@@ -13,11 +15,11 @@ export class JSCADWorkerMock {
         });
     };
 
-    postMessage(data: DataInput | "busy") {
+    postMessage(data: DataInput | "busy"): void {
         if (data !== "busy") {
             this.onMessageInput(data);
         }
     }
 
-    onmessage!: (message: { data: unknown }) => void;
+    onmessage!: (message: WorkerMessage) => void;
 }

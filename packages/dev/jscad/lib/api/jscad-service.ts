@@ -1,6 +1,7 @@
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { GeometryHelper, Lists, Point, Transforms, Vector, checkedSettings, resolveDto } from "@bitbybit-dev/base";
 import { MathBitByBit } from "@bitbybit-dev/base";
+import { POINT3_SIZE, TRIANGLE_CORNERS } from "@bitbybit-dev/base/lib/api/recipes/limits.constants";
 import { computeVertexNormals } from "@bitbybit-dev/base/lib/api/services/helpers/mesh/mesh-normals";
 import { meshMatrixInFile } from "@bitbybit-dev/base/lib/api/services/helpers/files/mesh-file-axes";
 import { JSCADExpansions } from "./services/jscad-expansions";
@@ -17,6 +18,9 @@ import { JSCADColors } from "./services/jscad-colors";
 import type * as JSCAD from "@jscad/modeling";
 import type * as Resolved from "./resolved-inputs";
 import { writeThreeMf } from "./three-mf/three-mf-writer";
+
+const TRANSFORMS_DEPTH = 2;
+const TRANSFORM_LISTS_DEPTH = 3;
 
 type JscadSerializer = { serialize: (options: object, ...objects: unknown[]) => BlobPart[] };
 type JscadWithSerializers = typeof JSCAD & {
@@ -117,14 +121,14 @@ export class Jscad {
 
         const polygons: Base.Mesh3 = [];
 
-        for (let i = 0; i < indices.length; i += 3) {
+        for (let i = 0; i < indices.length; i += TRIANGLE_CORNERS) {
             const index1 = indices[i]!;
             const index2 = indices[i + 1]!;
             const index3 = indices[i + 2]!;
 
-            const offset1 = index1 * 3;
-            const offset2 = index2 * 3;
-            const offset3 = index3 * 3;
+            const offset1 = index1 * POINT3_SIZE;
+            const offset2 = index2 * POINT3_SIZE;
+            const offset3 = index3 * POINT3_SIZE;
 
             const point1: Base.Point3 = [positions[offset1]!, positions[offset1 + 1]!, positions[offset1 + 2]!];
             const point2: Base.Point3 = [positions[offset2]!, positions[offset2 + 1]!, positions[offset2 + 2]!];
@@ -186,7 +190,7 @@ export class Jscad {
         let countIndices = 0;
 
         for (const polygon of polygons) {
-            if (polygon.vertices.length === 3) {
+            if (polygon.vertices.length === TRIANGLE_CORNERS) {
                 polygon.vertices.forEach((vert: Base.Point3) => {
                     positions.push(vert[0], vert[1], vert[2]);
                     indices.push(countIndices);
@@ -196,7 +200,7 @@ export class Jscad {
                 const triangles: Base.Triangle3[] = [];
                 const reversedVertices = polygon.vertices;
                 const firstVertex = reversedVertices[0]!;
-                for (let i = reversedVertices.length - 3; i >= 0; i--) {
+                for (let i = reversedVertices.length - TRIANGLE_CORNERS; i >= 0; i--) {
                     triangles.push(
                         [
                             firstVertex,
@@ -265,12 +269,12 @@ export class Jscad {
     transformSolid(inputs: Inputs.JSCAD.TransformSolidDto): Inputs.JSCAD.JSCADEntity {
         const transformation: unknown = inputs.transformation;
         let transformedMesh = this.asSolid(inputs.mesh, "transformSolid");
-        if (this.getArrayDepth(transformation) === 2) {
+        if (this.getArrayDepth(transformation) === TRANSFORMS_DEPTH) {
             (transformation as Base.TransformMatrixes).forEach((transform: Base.TransformMatrix) => {
                 transformedMesh = this.jscad.transforms.transform(transform, transformedMesh);
             });
         }
-        else if (this.getArrayDepth(transformation) === 3) {
+        else if (this.getArrayDepth(transformation) === TRANSFORM_LISTS_DEPTH) {
             (transformation as Base.TransformMatrixes[]).forEach((transforms) => {
                 transforms.forEach((mat: Base.TransformMatrix) => {
                     transformedMesh = this.jscad.transforms.transform(mat, transformedMesh);

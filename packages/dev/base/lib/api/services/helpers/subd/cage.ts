@@ -1,8 +1,7 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { isTriple, unitOf } from "../geometry/frame-axes";
 import { checkedNumber, checkedPoints, propertyOf } from "../geometry/input-checks";
-import { counted } from "../text/wording";
 import { checkedUvs, copiedUvs } from "./cage-uvs";
 import { checkedEnds, checkedIdList, checkedIds, checkedTags, generatedIds, indexOfIds } from "./ids";
 import { COORDINATES_3D, FACE_ID_PREFIX, INFINITE_SHARPNESS, MAX_CAGE_POINTS, POINT_ID_PREFIX } from "./subd.constants";

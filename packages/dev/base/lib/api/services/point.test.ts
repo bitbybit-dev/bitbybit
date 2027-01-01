@@ -2143,4 +2143,20 @@ describe("Point unit tests", () => {
             }
         });
     });
+
+    describe("weightedAveragePoint", () => {
+        it("should lie nearer to what counts more", () => {
+            // Act & Assert
+            expect(point.weightedAveragePoint({ points: [[0, 0, 0], [8, 4, 0]], weights: [3, 1] })).toEqual([2, 1, 0]);
+            expect(point.weightedAveragePoint({ points: [[1, 2, 3], [9, 9, 9]], weights: [5, 0] })).toEqual([1, 2, 3]);
+            expect(point.weightedAveragePoint({ points: [[0, 0, 0], [8, 4, 0]], weights: [1e308, 1e308] })).toEqual([4, 2, 0]);
+        });
+
+        it("should refuse weights that do not fit the points or count for nothing", () => {
+            // Act & Assert
+            expect(() => point.weightedAveragePoint({ points: [[0, 0, 0]], weights: [1, 2] })).toThrow("`weights` holds 2 numbers for 1 point; it needs one for each.");
+            expect(() => point.weightedAveragePoint({ points: [[0, 0, 0]], weights: [0] })).toThrow("`weights` add up to 0");
+            expect(() => point.weightedAveragePoint({ points: [[0, 0, 0], [1, 0, 0]], weights: [2, -1] })).toThrow("`weights` holds -1 at position 1");
+        });
+    });
 });

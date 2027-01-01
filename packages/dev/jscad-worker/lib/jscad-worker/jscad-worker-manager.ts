@@ -6,6 +6,7 @@ import { JscadStateEnum } from "./jscad-state.enum";
 import type { JSCADWorkerMock } from "./jscad-worker-mock";
 
 type WorkerResponse = "jscad-initialised" | "busy" | { uid: string, result?: unknown, error?: string, errorKind?: KernelFailureKind, code?: string, details?: KernelFailureDetails, stack?: string };
+type WorkerEvent = { data: WorkerResponse };
 type PendingCall = { promise?: Promise<unknown>, uid: string, functionName: string, resolve?: (value: unknown) => void, reject?: (reason?: unknown) => void };
 
 /**
@@ -27,7 +28,7 @@ export class JSCADWorkerManager {
 
     setJscadWorker(worker: Worker | JSCADWorkerMock): void {
         this.jscadWorker = worker;
-        this.jscadWorker.onmessage = ({ data }: { data: WorkerResponse }) => {
+        this.jscadWorker.onmessage = ({ data }: WorkerEvent) => {
             if (data === "jscad-initialised") {
                 this.jscadWorkerState$.next({
                     state: JscadStateEnum.initialised,

@@ -1,5 +1,8 @@
+import { POSITION_SIZE } from "./matrices.constants";
+import { degreesOf } from "./scalars";
 import { cross3, dot3, scale3, subtract3 } from "./vectors";
 import type * as Inputs from "../../../inputs";
+import { isFiniteNumber } from "../../../kernel-calls/unknown-values";
 
 type Vec3 = Inputs.Base.Vector3;
 
@@ -26,7 +29,7 @@ export interface FrameAxes {
 
 /** Whether a value is three finite numbers. */
 export const isTriple = (value: unknown): value is Vec3 =>
-    Array.isArray(value) && value.length === 3 && value.every(n => typeof n === "number" && Number.isFinite(n));
+    Array.isArray(value) && value.length === POSITION_SIZE && value.every(isFiniteNumber);
 
 /** Whether a value has the shape of a frame: an `origin`, a `normal` and a `direction`, three finite numbers each. */
 export const isFrameShaped = (value: unknown): value is Inputs.Base.Frame => {
@@ -37,7 +40,7 @@ export const isFrameShaped = (value: unknown): value is Inputs.Base.Frame => {
     return isTriple(fields["origin"]) && isTriple(fields["normal"]) && isTriple(fields["direction"]);
 };
 
-export const unitOf = (vector: Vec3): Vec3 | undefined => {
+export const unitOf = (vector: Readonly<Vec3>): Vec3 | undefined => {
     const largest = Math.max(Math.abs(vector[0]), Math.abs(vector[1]), Math.abs(vector[2]));
     if (!(largest > 0 && largest < Infinity)) {
         return undefined;
@@ -73,6 +76,16 @@ export const squareFrame = (origin: Vec3, normal: Vec3, direction: Vec3): FrameA
     const x = unitOf(withoutPartAlong(square, z))!;
     const y = cross3(z, x);
     return { origin: [origin[0], origin[1], origin[2]], x, y, z };
+};
+
+export const angleAround = (axis: Vec3, first: Vec3, second: Vec3): number | undefined => {
+    const axes = squareFrame([0, 0, 0], axis, first);
+    const unitSecond = unitOf(second);
+    if (typeof axes === "string" || unitSecond === undefined) {
+        return undefined;
+    }
+    const [ahead, aside] = [dot3(unitSecond, axes.x), dot3(unitSecond, axes.y)];
+    return Math.hypot(ahead, aside) > PARALLEL_SINE ? degreesOf(Math.atan2(aside, ahead)) : undefined;
 };
 
 /**

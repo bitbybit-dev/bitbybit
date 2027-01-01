@@ -223,6 +223,20 @@ describe("mesh: indexed meshes", () => {
             expect(creased.normals).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
         });
 
+        it("should lean a point to the larger flat face when asked to keep flat faces flat", () => {
+            // Arrange
+            const slope = Math.sqrt(0.5);
+            const mesh: Inputs.Base.IndexedMesh = { positions: [0, 0, 0, 10, 0, 0, 10, 1, 0, 0, 1, 0, 10 + slope, 0, -slope, 10 + slope, 1, -slope], indices: [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2] };
+
+            // Act
+            const [plain, flat] = [false, true].map(keepFlat => base.mesh.creasedNormals({ mesh, angle: 60, keepFlat }));
+
+            // Assert
+            const lean = ({ normals }: Inputs.Base.IndexedMesh): number => base.vector.angleBetween({ first: normals!.slice(3, 6), second: [0, 0, 1] });
+            expect(lean(flat!)).toBeCloseTo(Math.atan2(slope, 10 + slope) * 180 / Math.PI, 6);
+            expect(lean(plain!)).toBeGreaterThan(lean(flat!));
+        });
+
         it("should refuse an angle outside 0 to 180 degrees", () => {
             // Arrange
             const indexed = base.mesh.toIndexed({ mesh: cube() });

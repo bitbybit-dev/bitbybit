@@ -5,7 +5,7 @@ import type { Base } from "../base-inputs";
  * holes where a building or paving meets it, its top at `elevation` and reaching `depth` down.
  */
 export class AddTerrainDto<T> {
-    constructor(model?: T, id?: string, name?: string, outline?: Base.Point2[], holes?: Base.Point2[][], depth?: number, elevation?: number, material?: string) {
+    constructor(model?: T, id?: string, name?: string, outline?: Base.Point2[], holes?: Base.Point2[][], depth?: number, elevation?: number, material?: string, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (id !== undefined) { this.id = id; }
         if (name !== undefined) { this.name = name; }
@@ -14,6 +14,7 @@ export class AddTerrainDto<T> {
         if (depth !== undefined) { this.depth = depth; }
         if (elevation !== undefined) { this.elevation = elevation; }
         if (material !== undefined) { this.material = material; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -45,17 +46,20 @@ export class AddTerrainDto<T> {
      */
     holes?: Base.Point2[][] | undefined;
     /**
-     * How far the ground reaches down from its top. Left out, 1 m, in the model's length unit.
+     * How far the ground reaches down from its top, in `unit`. Left out, 1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 1000
      */
     depth?: number | undefined;
     /**
-     * How high the ground's top is above the site's origin.
+     * How high the ground's top is above the site's origin, in `unit`.
      * @default 0
+     * @lengthIn unit
      */
     elevation?: number | undefined = 0;
     /**
@@ -64,6 +68,14 @@ export class AddTerrainDto<T> {
      * @optional true
      */
     material?: string | undefined;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 
 /**
@@ -71,7 +83,7 @@ export class AddTerrainDto<T> {
  * `height` tall overall, written as a geographic element of the site.
  */
 export class AddTreeDto<T> {
-    constructor(model?: T, id?: string, name?: string, species?: string, position?: Base.Point2, elevation?: number, height?: number, crownRadius?: number, trunkRadius?: number, crownMaterial?: string, trunkMaterial?: string) {
+    constructor(model?: T, id?: string, name?: string, species?: string, position?: Base.Point2, elevation?: number, height?: number, crownRadius?: number, trunkRadius?: number, crownMaterial?: string, trunkMaterial?: string, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (id !== undefined) { this.id = id; }
         if (name !== undefined) { this.name = name; }
@@ -83,6 +95,7 @@ export class AddTreeDto<T> {
         if (trunkRadius !== undefined) { this.trunkRadius = trunkRadius; }
         if (crownMaterial !== undefined) { this.crownMaterial = crownMaterial; }
         if (trunkMaterial !== undefined) { this.trunkMaterial = trunkMaterial; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -111,35 +124,42 @@ export class AddTreeDto<T> {
      */
     position?: Base.Point2 | undefined = [0, 0];
     /**
-     * How high above the site's origin the trunk stands.
+     * How high above the site's origin the trunk stands, in `unit`.
      * @default 0
+     * @lengthIn unit
      */
     elevation?: number | undefined = 0;
     /**
-     * The tree's height from the ground to the top of its crown. Left out, 8 m, in the model's length unit.
+     * The tree's height from the ground to the top of its crown, in `unit`. Left out, 8 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 8000
      */
     height?: number | undefined;
     /**
-     * How far the crown spreads from the trunk. Left out, 2.5 m, in the model's length unit.
+     * How far the crown spreads from the trunk, in `unit`. Left out, 2.5 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 2500
      */
     crownRadius?: number | undefined;
     /**
-     * The trunk's radius at the ground; it narrows towards the crown. Left out, 150 mm, in the model's length unit.
+     * The trunk's radius at the ground, in `unit`; it narrows towards the crown. Left out, 150 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 150
      */
     trunkRadius?: number | undefined;
     /**
@@ -154,4 +174,12 @@ export class AddTreeDto<T> {
      * @optional true
      */
     trunkMaterial?: string | undefined;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }

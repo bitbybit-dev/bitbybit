@@ -481,4 +481,30 @@ export namespace Vector {
          */
         second!: Base.Vector3;
     }
+    /**
+     * Two vectors and an axis for `vector.angleAroundAxis`, which finds how far the first has to
+     * turn about the axis to point the way of the second.
+     */
+    export class AngleAroundAxisDto {
+        constructor(first?: Base.Vector3, second?: Base.Vector3, axis?: Base.Vector3) {
+            if (first !== undefined) { this.first = first; }
+            if (second !== undefined) { this.second = second; }
+            if (axis !== undefined) { this.axis = axis; }
+        }
+        /**
+         * The vector that turns.
+         * @default undefined
+         */
+        first!: Base.Vector3;
+        /**
+         * The vector it turns towards.
+         * @default undefined
+         */
+        second!: Base.Vector3;
+        /**
+         * The direction it turns about; the angle is counter-clockwise when this points toward you.
+         * @default undefined
+         */
+        axis!: Base.Vector3;
+    }
 }

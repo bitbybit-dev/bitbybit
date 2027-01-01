@@ -232,10 +232,16 @@ place it is not refused: `geometry.recipe` asked for such a GlobalId builds ever
 
 ## Lengths and defaults
 
-A DTO length whose default is a size has no initializer: it is optional, and the service fills it in
-the model's length unit (`DEFAULT_MILLIMETRES` divided by `millimetresPerUnit`, in `lengthIn`), so a
-model in metres gets a 3 m wall where one in millimetres gets 3000 mm. Geometric checks use the
-model's length tolerance, 1e-6 m in its unit (`lengthTolerance`).
+Everything below the services counts in the model's length unit. The sizes of an element may be given in
+another: its DTO has a `unit`, each size says `@lengthIn unit`, and `resolveInModel` brings them into the
+model's unit before anything reads them. Without a `unit` they are in the model's already. Points stay in
+the model's unit either way: they are places in the building's plan, shared by every element that meets
+there, and not a size of one of them.
+
+A size's usual value has no initializer, because the model decides its unit: `@usual` tells it in
+millimetres, and `resolveInModel` fills it in, so a model in metres gets a 3 m wall where one in
+millimetres gets 3000 mm. Geometric checks use the model's length tolerance, 1e-6 m in its unit
+(`lengthTolerance`).
 
 ## Contexts and relationships
 

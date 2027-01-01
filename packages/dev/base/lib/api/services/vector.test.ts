@@ -274,6 +274,28 @@ describe("Vector unit tests", () => {
         expect(res).toEqual(279.35918473906344);
     });
 
+    it("should measure the turn about an axis by the parts square to it, whichever way round is shorter", () => {
+        // Act
+        const angles = [
+            vector.angleAroundAxis({ first: [1, 0, 5], second: [0, 3, -2], axis: [0, 0, 1] }),
+            vector.angleAroundAxis({ first: [1, 0, 5], second: [0, 3, -2], axis: [0, 0, -4] }),
+            vector.angleAroundAxis({ first: [2, 0, 0], second: [1, 0, 1], axis: [0, 1, 0] }),
+            vector.angleAroundAxis({ first: [2, 0, 0], second: [-1, 0, 0], axis: [0, 0, 1] }),
+            vector.angleAroundAxis({ first: [2, 0, 0], second: [7, 0, 0], axis: [0, 0, 1] }),
+        ];
+
+        // Assert
+        [90, -90, -45, 180, 0].forEach((expected, at) => expect(angles[at]).toBeCloseTo(expected, 12));
+    });
+
+    it("should give no angle about an axis a vector runs along, and refuse an axis that points nowhere", () => {
+        // Act & Assert
+        expect(vector.angleAroundAxis({ first: [0, 0, 3], second: [1, 0, 0], axis: [0, 0, 1] })).toBeUndefined();
+        expect(vector.angleAroundAxis({ first: [1, 0, 0], second: [0, 0, -3], axis: [0, 0, 1] })).toBeUndefined();
+        expect(vector.angleAroundAxis({ first: [1, 0, 0], second: [0, 0, 0], axis: [0, 0, 1] })).toBeUndefined();
+        expect(() => vector.angleAroundAxis({ first: [1, 0, 0], second: [0, 1, 0], axis: [0, 0, 0] })).toThrow("`axis` is [0, 0, 0], which points nowhere.");
+    });
+
     it("should create span", () => {
         const res = vector.span({ min: 1, max: 5, step: 0.5 });
         expect(res).toEqual([

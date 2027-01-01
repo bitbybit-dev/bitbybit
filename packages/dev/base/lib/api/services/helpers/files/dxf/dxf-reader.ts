@@ -1,5 +1,5 @@
 import * as Inputs from "../../../../inputs";
-import { InputError } from "../../../../kernel-calls";
+import { InputError, plural } from "../../../../kernel-calls";
 import { hexOfChannels } from "../../color/color-forms";
 import { composeAxes, WORLD_AXES } from "../../geometry/frame-axes";
 import type { FrameAxes } from "../../geometry/frame-axes";
@@ -19,7 +19,6 @@ import {
 import type { DxfMeasurement } from "./dxf-tables";
 import { DXF_IMPERIAL_MEASUREMENT, DXF_MAX_NAME_LENGTH, DXF_POINT_CODES, DXF_WHITE_OR_BLACK } from "./dxf.constants";
 import { decodedText, dxfGroupsOf, headerGroupOf, numberIn, numberOf, recordsOf, sectionsOf, textOf } from "./dxf-tokens";
-import { plural } from "../../text/wording";
 
 type Point3 = Inputs.Base.Point3;
 

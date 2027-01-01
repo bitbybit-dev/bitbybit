@@ -4,7 +4,7 @@ import { remembered } from "./svg-memo";
 import type { SvgStyle } from "./svg-scene-types";
 import type { SvgLength, ViewportSize } from "./svg-numbers";
 import { pixelsOf, readLength } from "./svg-numbers";
-import type { XmlNode } from "./svg-xml";
+import type { XmlNode } from "../xml-types";
 import { COLOR_PARTS_WITH_ALPHA, MAX_DASH_VALUES, PERCENT } from "./svg-reader.constants";
 
 export type StyleProps = Record<string, string>;

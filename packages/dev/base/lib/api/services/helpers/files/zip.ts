@@ -1,5 +1,5 @@
 import { crc32 } from "./crc32";
-import type { DosDateTime, ZipEntry, ZipFile, ZipHeaderWriter, ZipStoredRecord } from "../helper-types";
+import type { DosDateTime, ZipDirectory, ZipEntry, ZipFile, ZipHeaderWriter, ZipStoredRecord } from "../helper-types";
 import { inflateRaw } from "./inflate";
 import { MOST_INFLATED_BYTES } from "./inflate.constants";
 import {
@@ -36,8 +36,17 @@ import {
     STORED_METHOD,
     UINT16_BYTES,
     UINT32_BYTES,
+    UINT32_VALUES,
+    UINT64_BYTES,
     UTF8_NAME_FLAG,
     ZIP64_COUNT,
+    ZIP64_END_DIRECTORY_OFFSET,
+    ZIP64_END_ENTRY_COUNT,
+    ZIP64_END_SIGNATURE,
+    ZIP64_EXTRA_FIELD,
+    ZIP64_LOCATOR_END_OFFSET,
+    ZIP64_LOCATOR_SIGNATURE,
+    ZIP64_LOCATOR_SIZE,
     ZIP64_SIZE,
     ZIP_MIME_TYPE,
     ZIP_VERSION,
@@ -60,6 +69,10 @@ function uint32(bytes: Uint8Array, at: number): number {
     return (uint16(bytes, at) | (uint16(bytes, at + UINT16_BYTES) << (BYTE_BITS * UINT16_BYTES))) >>> 0;
 }
 
+function uint64(bytes: Uint8Array, at: number): number {
+    return uint32(bytes, at) + uint32(bytes, at + UINT32_BYTES) * UINT32_VALUES;
+}
+
 export function isZip(bytes: Uint8Array): boolean {
     return bytes.length >= UINT32_BYTES && uint32(bytes, 0) === LOCAL_HEADER_SIGNATURE;
 }
@@ -74,35 +87,71 @@ function endOfCentralDirectory(bytes: Uint8Array): number {
     throw new Error("The zip archive has no end of central directory record");
 }
 
-export function zipEntries(bytes: Uint8Array): ZipEntry[] {
+function centralDirectory(bytes: Uint8Array): ZipDirectory {
     const end = endOfCentralDirectory(bytes);
     const count = uint16(bytes, end + END_ENTRY_COUNT);
-    const directorySize = uint32(bytes, end + END_DIRECTORY_SIZE);
-    const directory = uint32(bytes, end + END_DIRECTORY_OFFSET);
-    if (count === ZIP64_COUNT || directorySize === ZIP64_SIZE || directory === ZIP64_SIZE) {
-        throw new Error("The zip archive is a ZIP64 archive, which is not read");
+    const offset = uint32(bytes, end + END_DIRECTORY_OFFSET);
+    if (count !== ZIP64_COUNT && offset !== ZIP64_SIZE && uint32(bytes, end + END_DIRECTORY_SIZE) !== ZIP64_SIZE) {
+        return { count, offset };
     }
+    const locator = end - ZIP64_LOCATOR_SIZE;
+    const end64 = locator >= 0 && uint32(bytes, locator) === ZIP64_LOCATOR_SIGNATURE ? uint64(bytes, locator + ZIP64_LOCATOR_END_OFFSET) : bytes.length;
+    if (end64 >= locator || uint32(bytes, end64) !== ZIP64_END_SIGNATURE) {
+        throw new Error("The zip archive names ZIP64 records it does not hold");
+    }
+    return { count: uint64(bytes, end64 + ZIP64_END_ENTRY_COUNT), offset: uint64(bytes, end64 + ZIP64_END_DIRECTORY_OFFSET) };
+}
+
+function zip64Values(bytes: Uint8Array, start: number, length: number): number[] {
+    for (let at = start; at + 2 * UINT16_BYTES <= start + length;) {
+        const fieldLength = uint16(bytes, at + UINT16_BYTES);
+        const first = at + 2 * UINT16_BYTES;
+        if (uint16(bytes, at) === ZIP64_EXTRA_FIELD) {
+            return Array.from({ length: Math.floor(fieldLength / UINT64_BYTES) }, (_value, index) => uint64(bytes, first + index * UINT64_BYTES));
+        }
+        at = first + fieldLength;
+    }
+    return [];
+}
+
+function centralSizes(bytes: Uint8Array, at: number, name: string): Pick<ZipEntry, "size" | "compressedSize" | "localOffset"> {
+    const stated = [CENTRAL_SIZE, CENTRAL_COMPRESSED_SIZE, CENTRAL_LOCAL_OFFSET].map((field) => uint32(bytes, at + field));
+    if (stated.includes(ZIP64_SIZE)) {
+        const values = zip64Values(bytes, at + CENTRAL_HEADER_SIZE + uint16(bytes, at + CENTRAL_NAME_LENGTH), uint16(bytes, at + CENTRAL_EXTRA_LENGTH));
+        if (values.length < stated.filter((value) => value === ZIP64_SIZE).length) {
+            throw new Error(`${name} in the zip archive states no ZIP64 sizes, though it needs them`);
+        }
+        stated.forEach((value, field) => {
+            if (value === ZIP64_SIZE) {
+                stated[field] = values.shift()!;
+            }
+        });
+    }
+    return { size: stated[0]!, compressedSize: stated[1]!, localOffset: stated[2]! };
+}
+
+export function zipEntries(bytes: Uint8Array): ZipEntry[] {
+    const directory = centralDirectory(bytes);
     const entries: ZipEntry[] = [];
-    let at = directory;
-    for (let index = 0; index < count; index++) {
+    let at = directory.offset;
+    for (let index = 0; index < directory.count; index++) {
         if (uint32(bytes, at) !== CENTRAL_HEADER_SIGNATURE) {
             throw new Error(`The zip archive's central directory is corrupt at entry ${index}`);
         }
         const flags = uint16(bytes, at + CENTRAL_FLAGS);
         const nameLength = uint16(bytes, at + CENTRAL_NAME_LENGTH);
         const nameBytes = bytes.subarray(at + CENTRAL_HEADER_SIZE, at + CENTRAL_HEADER_SIZE + nameLength);
+        const name = (flags & UTF8_NAME_FLAG ? utf8 : windows1252).decode(nameBytes);
         entries.push({
-            name: (flags & UTF8_NAME_FLAG ? utf8 : windows1252).decode(nameBytes),
+            name,
             method: uint16(bytes, at + CENTRAL_METHOD),
             crc32: uint32(bytes, at + CENTRAL_CRC32),
-            compressedSize: uint32(bytes, at + CENTRAL_COMPRESSED_SIZE),
-            size: uint32(bytes, at + CENTRAL_SIZE),
-            localOffset: uint32(bytes, at + CENTRAL_LOCAL_OFFSET),
+            ...centralSizes(bytes, at, name),
             encrypted: (flags & ENCRYPTED_FLAG) !== 0,
         });
         at += CENTRAL_HEADER_SIZE + nameLength + uint16(bytes, at + CENTRAL_EXTRA_LENGTH) + uint16(bytes, at + CENTRAL_COMMENT_LENGTH);
     }
-    refuseOverlappingEntries(entries, directory);
+    refuseOverlappingEntries(entries, directory.offset);
     return entries;
 }
 

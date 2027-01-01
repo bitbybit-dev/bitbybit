@@ -6,7 +6,7 @@ import { wallAlignmentEnum, wallEndEnum, wallPredefinedTypeEnum } from "./pointe
  * either a `thickness` or the layer set it is made of.
  */
 export class AddWallDto<T> {
-    constructor(model?: T, storey?: string, id?: string, name?: string, start?: Base.Point2, end?: Base.Point2, height?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, baseOffset?: number, wallType?: string, predefinedType?: wallPredefinedTypeEnum) {
+    constructor(model?: T, storey?: string, id?: string, name?: string, start?: Base.Point2, end?: Base.Point2, height?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, baseOffset?: number, wallType?: string, predefinedType?: wallPredefinedTypeEnum, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (storey !== undefined) { this.storey = storey; }
         if (id !== undefined) { this.id = id; }
@@ -20,6 +20,7 @@ export class AddWallDto<T> {
         if (baseOffset !== undefined) { this.baseOffset = baseOffset; }
         if (wallType !== undefined) { this.wallType = wallType; }
         if (predefinedType !== undefined) { this.predefinedType = predefinedType; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -55,22 +56,26 @@ export class AddWallDto<T> {
      */
     end!: Base.Point2;
     /**
-     * The wall's height, up from its base. Left out, 3 m, in the model's length unit.
+     * The wall's height up from its base, in `unit`. Left out, 3 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 3000
      */
     height?: number | undefined;
     /**
-     * The wall's thickness, used when no `layerSet` is given; the wall is then one layer without a
-     * material. Left out, 200 mm, in the model's length unit.
+     * The wall's thickness, in `unit`, used when no `layerSet` is given; the wall is then one
+     * layer without a material. Left out, 200 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 200
      */
     thickness?: number | undefined;
     /**
@@ -87,10 +92,11 @@ export class AddWallDto<T> {
      */
     alignment?: wallAlignmentEnum | undefined = wallAlignmentEnum.center;
     /**
-     * How far above the storey's floor the wall starts.
+     * How far above the storey's floor the wall starts, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     baseOffset?: number | undefined = 0;
     /**
@@ -105,6 +111,14 @@ export class AddWallDto<T> {
      * @default standard
      */
     predefinedType?: wallPredefinedTypeEnum | undefined = wallPredefinedTypeEnum.standard;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * Two walls for `walls.connect`, which works out where they meet and trims both, or for
@@ -252,7 +266,7 @@ export class WallDto<T> {
  * What to change about a wall for `walls.edit`. Everything left out stays as it is.
  */
 export class EditWallDto<T> {
-    constructor(model?: T, wall?: string, start?: Base.Point2, end?: Base.Point2, height?: number, baseOffset?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum) {
+    constructor(model?: T, wall?: string, start?: Base.Point2, end?: Base.Point2, height?: number, baseOffset?: number, thickness?: number, layerSet?: string, alignment?: wallAlignmentEnum, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (wall !== undefined) { this.wall = wall; }
         if (start !== undefined) { this.start = start; }
@@ -262,6 +276,7 @@ export class EditWallDto<T> {
         if (thickness !== undefined) { this.thickness = thickness; }
         if (layerSet !== undefined) { this.layerSet = layerSet; }
         if (alignment !== undefined) { this.alignment = alignment; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -287,30 +302,34 @@ export class EditWallDto<T> {
      */
     end?: Base.Point2 | undefined;
     /**
-     * The new height, up from the wall's base.
+     * The new height up from the wall's base, in `unit`.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
      */
     height?: number | undefined;
     /**
-     * How far above its storey's floor the wall now starts; openings keep their sill above the
-     * wall's base.
+     * How far above its storey's floor the wall now starts, in `unit`; openings keep their sill
+     * above the wall's base.
      * @default undefined
      * @optional true
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     baseOffset?: number | undefined;
     /**
-     * A new thickness, as one layer without a material; used when no `layerSet` is given.
+     * A new thickness, in `unit`, as one layer without a material; used when no `layerSet` is
+     * given.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
      */
     thickness?: number | undefined;
     /**
@@ -326,6 +345,14 @@ export class EditWallDto<T> {
      * @optional true
      */
     alignment?: wallAlignmentEnum | undefined;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * One join of a wall, as `walls.parameters` lists it.

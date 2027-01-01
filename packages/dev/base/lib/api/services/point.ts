@@ -4,14 +4,20 @@ import type { Transforms } from "./transforms";
 import type { Vector } from "./vector";
 import type * as Models from "../models";
 import type { Lists } from "./lists";
-import { resolveDto } from "../kernel-calls";
+import { counted, InputError, resolveDto } from "../kernel-calls";
 import type { BitbybitSettings } from "../kernel-calls/settings";
 import { arcThroughThreePoints, pointsOnArc } from "./helpers/geometry/arcs";
-import { checkedPoints, checkedWhole, checkedWithin } from "./helpers/geometry/input-checks";
+import { checkedNumberList, checkedPoints, checkedWhole, checkedWithin } from "./helpers/geometry/input-checks";
+import { hexagonCorners, stretchesPastEdges } from "./helpers/geometry/hexagons";
+import { POSITION_SIZE } from "./helpers/geometry/matrices.constants";
 import { nearestWithin } from "./helpers/geometry/nearest";
-import { add3, average3, length3, scale3, subtract3 } from "./helpers/geometry/vectors";
+import { add3, average3, length3, scale3, subtract3, weightedAverage3 } from "./helpers/geometry/vectors";
 import { pointOnGround } from "./helpers/files/ground-axes";
 import type * as Resolved from "../resolved-inputs";
+import type { ClosestPoint } from "./point-types";
+
+const FEWEST_CORNER_POINTS = 3;
+const LEAST_SPAN = 1e-9;
 
 /**
  * Points as plain number arrays. A point is `[x, y, z]` with Y pointing up, the same shape as a
@@ -488,6 +494,34 @@ export class Point {
     }
 
     /**
+     * Averages points by how much each counts, such as the center of gravity of several masses.
+     *
+     * A point of weight 0 changes nothing. Throws when the two lists differ in length, a weight is
+     * negative, or the weights add up to 0.
+     * Example: [0,0,0] of weight 3 and [8,0,0] of weight 1 -> [2,0,0]
+     * @param inputs - The points and one weight for each
+     * @returns The weighted average point
+     * @group extract
+     * @shortname weighted average point
+     * @drawable true
+     * @example
+     * ```typescript
+     * const center = bitbybit.point.weightedAveragePoint({ points: [[0, 0, 0], [8, 0, 0]], weights: [3, 1] });
+     * ```
+     */
+    weightedAveragePoint(inputs: Inputs.Point.WeightedPointsDto): Inputs.Base.Point3 {
+        const points = checkedPoints(inputs.points, "points");
+        const weights = checkedNumberList(inputs.weights, "weights", { atLeast: 0 });
+        if (weights.length !== points.length) {
+            throw new InputError(`\`weights\` holds ${counted(weights.length, "number")} for ${counted(points.length, "point")}; it needs one for each.`, "weights");
+        }
+        if (!weights.some(weight => weight > 0)) {
+            throw new InputError("`weights` add up to 0, so no point counts.", "weights");
+        }
+        return weightedAverage3(points, weights);
+    }
+
+    /**
      * Builds a 3D point from its x, y and z values.
      *
      * Example: x=10, y=5, z=3 -> [10,5,3]
@@ -679,7 +713,7 @@ export class Point {
         }
 
         const unscaledHexagons: Inputs.Base.Point3[][] = unscaledCenters.map(center =>
-            this.getRegularHexagonVertices(center, BASE_RADIUS)
+            hexagonCorners(center, BASE_RADIUS)
         );
 
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -703,8 +737,8 @@ export class Point {
         const unscaledWidth = maxX - minX;
         const unscaledHeight = maxY - minY;
 
-        const scaleX = (unscaledWidth > 1e-9) ? width / unscaledWidth : 1;
-        const scaleY = (unscaledHeight > 1e-9) ? height / unscaledHeight : 1;
+        const scaleX = (unscaledWidth > LEAST_SPAN) ? width / unscaledWidth : 1;
+        const scaleY = (unscaledHeight > LEAST_SPAN) ? height / unscaledHeight : 1;
 
         let scaledCenters: Inputs.Base.Point3[] = unscaledCenters.map(p => [
             (p[0] - minX) * scaleX,
@@ -742,90 +776,11 @@ export class Point {
                 }
             });
 
-            if (extendTop || extendBottom || extendLeft || extendRight) {
-                const pt1Pointy = firstHex[0]!;
-                const pt2Pointy = firstHex[1]!;
-                const cellHeight = pt1Pointy[1] - pt2Pointy[1];
-                const cellWidth = pt2Pointy[0] - pt1Pointy[0];
-
-                if (extendTop && !extendBottom) {
-                    const transform = {
-                        center: [0, 0, 0],
-                        direction: [0, 1, 0],
-                        scale: height / (height - cellHeight),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
-                if (extendBottom && !extendTop) {
-                    const transform = {
-                        center: [0, height, 0],
-                        direction: [0, -1, 0],
-                        scale: height / (height - cellHeight),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
-                if (extendTop && extendBottom) {
-                    const transform = {
-                        center: [0, height / 2, 0],
-                        direction: [0, 1, 0],
-                        scale: height / (height - cellHeight * 2),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
-                if (extendLeft && !extendRight) {
-                    const transform = {
-                        center: [width, 0, 0],
-                        direction: [1, 0, 0],
-                        scale: width / (width - cellWidth),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
-                if (extendRight && !extendLeft) {
-                    const transform = {
-                        center: [0, 0, 0],
-                        direction: [1, 0, 0],
-                        scale: width / (width - cellWidth),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
-                if (extendLeft && extendRight) {
-                    const transform = {
-                        center: [width / 2, 0, 0],
-                        direction: [1, 0, 0],
-                        scale: width / (width - cellWidth * 2),
-                    } as Inputs.Point.StretchPointsDirFromCenterDto;
-                    scaledHexagons = scaledHexagons.map(hex => {
-                        transform.points = hex;
-                        return this.stretchPointsDirFromCenter(transform);
-                    });
-                    transform.points = scaledCenters;
-                    scaledCenters = this.stretchPointsDirFromCenter(transform);
-                }
+            const [topCorner, sideCorner] = firstHex as [Inputs.Base.Point3, Inputs.Base.Point3];
+            const past = { top: extendTop, bottom: extendBottom, left: extendLeft, right: extendRight };
+            for (const stretch of stretchesPastEdges(width, height, sideCorner[0] - topCorner[0], topCorner[1] - sideCorner[1], past)) {
+                scaledHexagons = scaledHexagons.map(points => this.stretchPointsDirFromCenter({ ...stretch, points }));
+                scaledCenters = this.stretchPointsDirFromCenter({ ...stretch, points: scaledCenters });
             }
         }
 
@@ -1073,7 +1028,7 @@ export class Point {
         const n = points.length;
         const results: number[] = [];
 
-        if (n < 3) {
+        if (n < FEWEST_CORNER_POINTS) {
             return results;
         }
 
@@ -1091,7 +1046,7 @@ export class Point {
             results.push(this.maxFilletRadiusHalfLine(cornerInput));
         }
 
-        if (checkLastWithFirst && n >= 3) {
+        if (checkLastWithFirst) {
             const p_prev_start = points[n - 1]!;
             const p_corner_start = points[0]!;
             const p_next_start = points[1]!;
@@ -1206,7 +1161,7 @@ export class Point {
         const p2 = resolved.point2;
         const p3 = resolved.point3;
 
-        if (!p1 || !p2 || !p3 || p1.length !== 3 || p2.length !== 3 || p3.length !== 3) {
+        if (!p1 || !p2 || !p3 || p1.length !== POSITION_SIZE || p2.length !== POSITION_SIZE || p3.length !== POSITION_SIZE) {
             throw new Error("All points must be arrays of 3 numbers [x, y, z]");
         }
 
@@ -1236,9 +1191,7 @@ export class Point {
         return this.vector.normalized({ vector: [nx, ny, nz] }) as Inputs.Base.Vector3;
     }
 
-    private closestPointFromPointData(inputs: Inputs.Point.ClosestPointFromPointsDto): {
-        index: number, point: Inputs.Base.Point3, distance: number
-    } {
+    private closestPointFromPointData(inputs: Inputs.Point.ClosestPointFromPointsDto): ClosestPoint {
         let distance = Number.MAX_SAFE_INTEGER;
         let closestPointIndex!: number;
         let point!: Inputs.Base.Point3;
@@ -1300,25 +1253,6 @@ export class Point {
             }
             return a[2] - b[2];
         });
-    }
-
-    private getRegularHexagonVertices(center: Inputs.Base.Point3, radius: number): Inputs.Base.Point3[] {
-        const vertices: Inputs.Base.Point3[] = [];
-        const cx = center[0];
-        const cy = center[1];
-        const cz = center[2];
-
-        const angleStep = Math.PI / 3;
-
-        for (let i = 0; i < 6; i++) {
-            const angle = angleStep * i;
-            vertices.push([
-                cx + radius * Math.sin(angle),
-                cy + radius * Math.cos(angle),
-                cz
-            ]);
-        }
-        return vertices;
     }
 
     /**

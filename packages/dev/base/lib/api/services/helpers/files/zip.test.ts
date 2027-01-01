@@ -82,18 +82,81 @@ describe("zipEntries and zipEntryData", () => {
         expect(() => zipEntryData(archive, bzip!)).toThrow("bzip.ifc is compressed with zip method 12; only stored and deflated entries are read");
     });
 
-    it("should refuse an archive without its directory, a ZIP64 one, a corrupt directory and entries that run past the end", () => {
+    it("should refuse an archive without its directory, one without the ZIP64 records it names, a corrupt directory and entries that run past the end", () => {
         // Arrange
         const archive = archiveOf([{ name: "house.ifc", data: HOUSE }]);
         const entry = zipEntries(archive)[0]!;
 
         // Act & Assert
         expect(() => zipEntries(HOUSE)).toThrow("The zip archive has no end of central directory record");
-        expect(() => zipEntries(archiveOf([{ name: "house.ifc", data: HOUSE }], "", 0xffff))).toThrow("The zip archive is a ZIP64 archive, which is not read");
+        expect(() => zipEntries(archiveOf([{ name: "house.ifc", data: HOUSE }], "", 0xffff))).toThrow("The zip archive names ZIP64 records it does not hold");
         expect(() => zipEntries(archiveOf([{ name: "house.ifc", data: HOUSE }], "", 2))).toThrow("The zip archive's central directory is corrupt at entry 1");
         expect(() => zipEntryData(archive, { ...entry, compressedSize: archive.length })).toThrow("house.ifc runs past the end of the zip archive");
         expect(() => zipEntryData(archive, { ...entry, localOffset: 4 })).toThrow("The zip archive's local header of house.ifc is missing");
         expect(() => zipEntryData(archive, { ...entry, method: 0, size: HOUSE.length })).toThrow(`house.ifc holds ${entry.compressedSize} bytes, not the ${HOUSE.length} its zip archive records`);
+    });
+});
+
+describe("ZIP64 archives", () => {
+    const LARGE = 0xffffffff;
+
+    function uint64(value: number): number[] {
+        return [...uint32(value % 2 ** 32), ...uint32(Math.floor(value / 2 ** 32))];
+    }
+
+    function zip64Of(files: readonly ArchivedFile[], extraOf: (sizes: readonly number[]) => number[] = (sizes) => [...uint16(0x0001), ...uint16(24), ...sizes.flatMap(uint64)]): Uint8Array {
+        const local: number[] = [];
+        const central: number[] = [];
+        for (const file of files) {
+            const stored = Array.from(deflateRawSync(file.data));
+            const name = Array.from(encoder.encode(file.name));
+            const localExtra = [...uint16(0x0001), ...uint16(16), ...uint64(file.data.length), ...uint64(stored.length)];
+            const extra = extraOf([file.data.length, stored.length, local.length]);
+            const shared = [...uint16(45), ...uint16(0), ...uint16(8), ...uint16(0), ...uint16(0), ...uint32(zlibCrc32(file.data)), ...uint32(LARGE), ...uint32(LARGE), ...uint16(name.length)];
+            central.push(...uint32(0x02014b50), ...uint16(45), ...shared, ...uint16(extra.length), ...uint16(0), ...uint16(0), ...uint16(0), ...uint32(0), ...uint32(LARGE), ...name, ...extra);
+            local.push(...uint32(0x04034b50), ...shared, ...uint16(localExtra.length), ...name, ...localExtra, ...stored);
+        }
+        const end64 = [...uint32(0x06064b50), ...uint64(44), ...uint16(45), ...uint16(45), ...uint32(0), ...uint32(0), ...uint64(files.length), ...uint64(files.length), ...uint64(central.length), ...uint64(local.length)];
+        const locator = [...uint32(0x07064b50), ...uint32(0), ...uint64(local.length + central.length), ...uint32(1)];
+        const end = [...uint32(0x06054b50), ...uint16(0), ...uint16(0), ...uint16(0xffff), ...uint16(0xffff), ...uint32(LARGE), ...uint32(LARGE), ...uint16(0)];
+        return Uint8Array.from([...local, ...central, ...end64, ...locator, ...end]);
+    }
+
+    it("should read an archive whose counts, sizes and offsets are all in its ZIP64 records, as 3MF files often are", () => {
+        // Arrange
+        const archive = zip64Of([{ name: "3D/3dmodel.model", data: HOUSE }, { name: "_rels/.rels", data: encoder.encode("<Relationships/>") }]);
+
+        // Act
+        const entries = zipEntries(archive);
+
+        // Assert
+        expect(entries.map((entry) => [entry.name, entry.size])).toEqual([["3D/3dmodel.model", HOUSE.length], ["_rels/.rels", 16]]);
+        expect(entries.map((entry) => Buffer.from(zipEntryData(archive, entry)))).toEqual([Buffer.from(HOUSE), Buffer.from("<Relationships/>")]);
+    });
+
+    it("should find an entry's ZIP64 field behind other extra fields", () => {
+        // Arrange
+        const archive = zip64Of([{ name: "house.ifc", data: HOUSE }], (sizes) => [...uint16(0x5455), ...uint16(1), 0, ...uint16(0x0001), ...uint16(24), ...sizes.flatMap(uint64)]);
+
+        // Act
+        const [house] = zipEntries(archive);
+
+        // Assert
+        expect(zipEntryData(archive, house!)).toStrictEqual(HOUSE);
+    });
+
+    it("should refuse an entry that leaves out the ZIP64 sizes it says it has, or has too few of them", () => {
+        // Act & Assert
+        expect(() => zipEntries(zip64Of([{ name: "house.ifc", data: HOUSE }], () => []))).toThrow("house.ifc in the zip archive states no ZIP64 sizes, though it needs them");
+        expect(() => zipEntries(zip64Of([{ name: "house.ifc", data: HOUSE }], ([size]) => [...uint16(0x0001), ...uint16(8), ...uint64(size!)]))).toThrow("house.ifc in the zip archive states no ZIP64 sizes, though it needs them");
+    });
+
+    it("should refuse sizes past the end of the archive, however large", () => {
+        // Arrange
+        const archive = zip64Of([{ name: "house.ifc", data: HOUSE }], ([size, , offset]) => [...uint16(0x0001), ...uint16(24), ...uint64(size!), ...uint64(2 ** 52), ...uint64(offset!)]);
+
+        // Act & Assert
+        expect(() => zipEntries(archive)).toThrow("house.ifc runs into the zip archive's central directory");
     });
 });
 

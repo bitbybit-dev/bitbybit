@@ -8,6 +8,7 @@ import { creasedMeshData, runsOf } from "./services/mesh-data";
 import { expectFirstNormalChannel } from "./services/normal-channel";
 import type { BitbybitSettings } from "@bitbybit-dev/base";
 import { BaseBitByBit, checkedSettings } from "@bitbybit-dev/base";
+import { POINT3_SIZE, TRIANGLE_CORNERS } from "@bitbybit-dev/base/lib/api/recipes/limits.constants";
 
 /**
  * The entry point to the Manifold kernel, a fast mesh-based solid modeler: `manifold` builds and
@@ -120,18 +121,18 @@ export class ManifoldService {
             const triVerts = mesh.triVerts;
             const numProp = mesh.numProp;
 
-            if (numProp < 3) {
+            if (numProp < POINT3_SIZE) {
                 throw new Error(`Cannot convert to PolygonPoints: Expected numProp >= 3 (for x, y, z), but found ${numProp}.`);
             }
 
-            if (triVerts.length % 3 !== 0) {
+            if (triVerts.length % TRIANGLE_CORNERS !== 0) {
                 throw new Error(`Mesh data corruption: triVerts length (${triVerts.length}) is not a multiple of 3.`);
             }
 
             const polygons: Inputs.Base.Mesh3 = [];
             const numVertices = vertProperties.length / numProp;
 
-            for (let i = 0; i < triVerts.length; i += 3) {
+            for (let i = 0; i < triVerts.length; i += TRIANGLE_CORNERS) {
                 const index1 = triVerts[i]!;
                 const index2 = triVerts[i + 1]!;
                 const index3 = triVerts[i + 2]!;

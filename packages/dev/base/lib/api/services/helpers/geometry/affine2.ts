@@ -1,5 +1,5 @@
 import type { Base } from "../../../inputs/base-inputs";
-import { cross2 } from "./vectors";
+import { cross2, dot2, subtract2 } from "./vectors";
 
 export type AffineMatrix2 = readonly [number, number, number, number, number, number];
 
@@ -24,5 +24,12 @@ export const affinePoint2 = (matrix: AffineMatrix2, point: Base.Point2): Base.Po
 export const affineTranslation2 = (x: number, y: number): AffineMatrix2 => [1, 0, 0, 1, x, y];
 
 export const affineScaling2 = (x: number, y: number): AffineMatrix2 => [x, 0, 0, y, 0, 0];
+
+export const affineBetween2 = ([from, to]: readonly [Base.Point2, Base.Point2], [newFrom, newTo]: readonly [Base.Point2, Base.Point2]): AffineMatrix2 => {
+    const [way, newWay] = [subtract2(to, from), subtract2(newTo, newFrom)];
+    const squared = dot2(way, way);
+    const [along, across] = [dot2(way, newWay) / squared, cross2(way, newWay) / squared];
+    return affineProduct2([along, across, -across, along, newFrom[0], newFrom[1]], affineTranslation2(-from[0], -from[1]));
+};
 
 export const affineAreaScale2 = (matrix: AffineMatrix2): number => Math.sqrt(Math.abs(cross2([matrix[0], matrix[1]], [matrix[2], matrix[3]])));

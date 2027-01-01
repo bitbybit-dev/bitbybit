@@ -1,12 +1,10 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite, requireOutline } from "../../build/checks";
 import { layerSetFor } from "../../build/materials";
 import { createRoof } from "../../build/roofs";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, oneOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Roofs: flat, mono-pitch, gable and hip roofs over a rectangle, each an `IfcRoof` whose parts are the
@@ -30,7 +28,7 @@ export class IFCRoofs {
      * ```
      */
     add(inputs: Inputs.IFC.AddRoofDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddRoofDto, inputs) as Resolved.IFC.AddRoofDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddRoofDto, inputs) as Resolved.IFC.AddRoofDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireOutline(resolved.outline, "outline");
         requireFinite(resolved.pitch, "pitch");
@@ -38,7 +36,6 @@ export class IFCRoofs {
         requireFinite(resolved.baseOffset, "base offset");
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         const kind = oneOf(resolved.kind, Inputs.IFC.roofKindEnum, "roof kind");
-        const thickness = lengthIn(model, resolved.thickness, DEFAULT_MILLIMETRES.slabThickness);
         return editModel(model, (tx, writer) => {
             createRoof(tx, writer, {
                 storey,
@@ -47,7 +44,7 @@ export class IFCRoofs {
                 outline: resolved.outline,
                 kind,
                 pitch: resolved.pitch,
-                layerSet: layerSetFor(tx, writer, resolved.layerSet, thickness, "Roof"),
+                layerSet: layerSetFor(tx, writer, resolved.layerSet, resolved.thickness, "Roof"),
                 overhang: resolved.overhang,
                 baseOffset: resolved.baseOffset,
             }, lengthTolerance(model));

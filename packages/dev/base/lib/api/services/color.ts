@@ -4,7 +4,13 @@ import { resolveDto } from "../kernel-calls";
 import type * as Resolved from "../resolved-inputs";
 import { linearToSrgb, srgbToLinear } from "./helpers/color/color-space";
 import { hexChannels, hexOfChannels, hslChannels } from "./helpers/color/color-forms";
+import { CHANNEL_MAX } from "./helpers/color/css-colors.constants";
 import { InputError } from "../kernel-calls/errors";
+
+const RED_BRIGHTNESS = 0.299;
+const GREEN_BRIGHTNESS = 0.587;
+const BLUE_BRIGHTNESS = 0.114;
+const BRIGHT_ABOVE = 186;
 
 /**
  * Colors in the two forms the library uses: a hex text such as `#ff5733`, and an object `{ r, g, b
@@ -231,8 +237,8 @@ export class Color {
     rgbToHex(inputs: Inputs.Color.RGBMinMaxDto): Inputs.Base.Color {
         const resolved = resolveDto(Inputs.Color.RGBMinMaxDto, inputs) as Resolved.Color.RGBMinMaxDto;
         const byteOf = (channel: number): number => {
-            const scaled = resolved.min === 0 && resolved.max === 255 ? channel : this.math.remap({ number: channel, fromLow: resolved.min, fromHigh: resolved.max, toLow: 0, toHigh: 255 });
-            return Math.min(255, Math.max(0, Math.round(scaled)));
+            const scaled = resolved.min === 0 && resolved.max === CHANNEL_MAX ? channel : this.math.remap({ number: channel, fromLow: resolved.min, fromHigh: resolved.max, toLow: 0, toHigh: CHANNEL_MAX });
+            return Math.min(CHANNEL_MAX, Math.max(0, Math.round(scaled)));
         };
         return hexOfChannels([byteOf(resolved.r), byteOf(resolved.g), byteOf(resolved.b)]);
     }
@@ -404,16 +410,16 @@ export class Color {
      */
     invert(inputs: Inputs.Color.InvertHexDto): Inputs.Base.Color {
         const resolved = resolveDto(Inputs.Color.InvertHexDto, inputs) as Resolved.Color.InvertHexDto;
-        const { r, g, b } = this.hexToRgbMapped({ color: resolved.color, from: 0, to: 255 });
+        const { r, g, b } = this.hexToRgbMapped({ color: resolved.color, from: 0, to: CHANNEL_MAX });
         if (resolved.blackAndWhite) {
-            return (r * 0.299 + g * 0.587 + b * 0.114) > 186
+            return (r * RED_BRIGHTNESS + g * GREEN_BRIGHTNESS + b * BLUE_BRIGHTNESS) > BRIGHT_ABOVE
                 ? "#000000"
                 : "#ffffff";
         }
-        const rInv = (255 - r);
-        const gInv = (255 - g);
-        const bInv = (255 - b);
-        return this.rgbToHex({ r: rInv, g: gInv, b: bInv, min: 0, max: 255 });
+        const rInv = (CHANNEL_MAX - r);
+        const gInv = (CHANNEL_MAX - g);
+        const bInv = (CHANNEL_MAX - b);
+        return this.rgbToHex({ r: rInv, g: gInv, b: bInv, min: 0, max: CHANNEL_MAX });
     }
 
     /**

@@ -1,4 +1,3 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requirePoint } from "../../build/checks";
 import { POINT3_SIZE } from "../../build/constants";
 import { createMember } from "../../build/slabs-columns-beams";
@@ -6,7 +5,7 @@ import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import { finiteRotation, memberMaterial, profileOf } from "./member-support";
-import { editModel, modelOf, oneOf, resolveId } from "./service-support";
+import { editModel, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Members: the linear parts of frames, roofs and facades that are neither columns nor beams, such as
@@ -30,12 +29,12 @@ export class IFCMembers {
      * ```
      */
     add(inputs: Inputs.IFC.AddMemberDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddMemberDto, inputs) as Resolved.IFC.AddMemberDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddMemberDto, inputs) as Resolved.IFC.AddMemberDto<IfcModel>;
         const model = modelOf(resolved.model);
         requirePoint(resolved.start, POINT3_SIZE, "start");
         requirePoint(resolved.end, POINT3_SIZE, "end");
         finiteRotation(resolved.rotation);
-        const profile = profileOf(model, resolved);
+        const profile = profileOf(resolved);
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         const predefinedType = oneOf(resolved.predefinedType, Inputs.IFC.memberPredefinedTypeEnum, "predefined type");
         return editModel(model, (tx, writer) => {

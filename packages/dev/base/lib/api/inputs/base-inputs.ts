@@ -55,6 +55,11 @@ export namespace Base {
      */
     export type Quaternion = [number, number, number, number];
     /**
+     * A rotation as the axis it turns about, of length 1, and the angle in degrees, positive
+     * counter-clockwise when the axis points toward you.
+     */
+    export type AxisAngle = { axis: Vector3; angle: number; };
+    /**
      * An axis in space: an origin point and a direction vector. Used wherever an operation needs both
      * a position and an orientation - rotating about an arbitrary line, revolving a profile, mirroring
      * across a line.
@@ -88,6 +93,14 @@ export namespace Base {
      */
     export type TrianglePoint3 = { point: Point3; weights: Vector3; };
     /**
+     * Where a ray meets a mesh: the `point`, the number of the `triangle` it lies on, counted from 0,
+     * how much each corner of that triangle counts towards the point, and its `distance` from the
+     * start of the ray, in model units. The `weights` add up to 1, so a value the corners carry, such
+     * as a temperature, is at the point `weights[0]` times the first corner's plus `weights[1]` times
+     * the second's plus `weights[2]` times the third's.
+     */
+    export type MeshRayHit3 = { point: Point3; triangle: number; weights: Vector3; distance: number; };
+    /**
      * A mesh as a flat list of triangles. The simplest possible mesh representation - no shared
      * vertices and no index buffer - which makes it easy to build and to reason about, at the cost of
      * repeating coordinates.
@@ -107,6 +120,101 @@ export namespace Base {
      * numbered from 0 and `count` says how many there are.
      */
     export type MeshWindingPieces = { turnOver: boolean[], pieces: number[], count: number };
+    /**
+     * A mesh made ready for many distance questions. `mesh.prepare` makes one; keep it for as long as
+     * the mesh keeps its shape and move it with a transformation instead of making it again. Its
+     * contents are for the library alone. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface PreparedMesh {
+        /**
+         * Part of the prepared data.
+         */
+        corners: Float64Array;
+        /**
+         * Part of the prepared data.
+         */
+        boxes: Float64Array;
+        /**
+         * Part of the prepared data.
+         */
+        starts: Uint32Array;
+        /**
+         * Part of the prepared data.
+         */
+        counts: Uint32Array;
+        /**
+         * Part of the prepared data.
+         */
+        lefts: Int32Array;
+        /**
+         * Part of the prepared data.
+         */
+        rights: Int32Array;
+    }
+    /**
+     * How near two meshes come: the `distance` in model units, 0 where they touch, cross or one holds
+     * the other, the nearest points `point1` on the first mesh and `point2` on the second, and the
+     * numbers of the triangles they lie on, counted from 0 in the order of the prepared meshes.
+     * Experimental: the shape may still change.
+     * @beta
+     */
+    export type MeshClearance3 = { distance: number; point1: Point3; point2: Point3; triangle1: number; triangle2: number; };
+    /**
+     * How hard a body is to turn about a point, along the axes X, Y and Z: the six numbers of its inertia
+     * tensor, as a URDF file writes them. The last three are 0 for a body that lies evenly about the
+     * axes. Experimental: the shape may still change.
+     * @beta
+     */
+    export interface InertiaTensor {
+        /**
+         * About the X axis.
+         */
+        xx: number;
+        /**
+         * About the Y axis.
+         */
+        yy: number;
+        /**
+         * About the Z axis.
+         */
+        zz: number;
+        /**
+         * Between X and Y: below 0 where the weight lies along their diagonal.
+         */
+        xy: number;
+        /**
+         * Between X and Z.
+         */
+        xz: number;
+        /**
+         * Between Y and Z.
+         */
+        yz: number;
+    }
+    /**
+     * What a body of an even material weighs, where its middle is and how hard it is to turn about that.
+     * Experimental: the shape may still change.
+     * @beta
+     */
+    export interface MassProperties {
+        /**
+         * The space it takes, in cubic model units.
+         */
+        volume: number;
+        /**
+         * The volume times the density.
+         */
+        mass: number;
+        /**
+         * The middle of its mass.
+         */
+        center: Point3;
+        /**
+         * The inertia about that middle, in the unit of the mass times square model units.
+         */
+        inertia: InertiaTensor;
+    }
     /**
      * A NURBS curve as plain data: control points the curve is pulled towards, optional weights, and
      * knots that say where along the curve each control point acts. The knots are given as STEP and

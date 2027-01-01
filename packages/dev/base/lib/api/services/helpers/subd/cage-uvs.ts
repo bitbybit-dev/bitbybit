@@ -1,14 +1,13 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
-import { counted } from "../text/wording";
-import { joinRoots, rootOf, separateRoots } from "./joined-groups";
+import { counted, InputError, isFiniteNumber } from "../../../kernel-calls";
+import { joinRoots, rootOf, separateRoots } from "../geometry/joined-groups";
 import { COORDINATES_2D, COORDINATES_3D, NO_SLOT, NOT_NUMBERED } from "./subd.constants";
 import { edgeCountOf, faceCountOf, heldPoints, isBoundaryEdge, topologyOf } from "./topology";
 import type { CheckedCage, CheckedUvs, FaceLoops, SubdTopology, SubdUvs, SubdividedPoints } from "./subd-types";
 
 type Point2 = Inputs.Base.Point2;
 
-const isCoordinate = (value: unknown): value is Point2 => Array.isArray(value) && value.length === COORDINATES_2D && value.every((part) => typeof part === "number" && Number.isFinite(part));
+const isCoordinate = (value: unknown): value is Point2 => Array.isArray(value) && value.length === COORDINATES_2D && value.every(isFiniteNumber);
 
 const coordinatesOf = (list: unknown[], name: string, property: string): Float64Array => {
     const coordinates = new Float64Array(list.length * COORDINATES_2D);

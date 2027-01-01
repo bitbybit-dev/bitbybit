@@ -22,6 +22,7 @@ export abstract class AnsiFastenerSharedDto {
      * the part. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -44,6 +45,7 @@ export abstract class AnsiScrewSharedDto extends AnsiFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
     /**
@@ -97,6 +99,7 @@ export class AnsiFlatHeadScrewDto extends AnsiFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
     /**
@@ -224,6 +227,7 @@ export class AnsiSetScrewDto extends AnsiFastenerSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.0625
+     * @lengthIn unit
      */
     length?: number | undefined = 0.25;
 }
@@ -258,6 +262,7 @@ export class AnsiBallBearingDto {
      * Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -280,6 +285,7 @@ export class AnsiParallelKeyDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     shaftDiameter?: number | undefined = 1;
     /**
@@ -289,6 +295,7 @@ export class AnsiParallelKeyDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
     /**
@@ -301,6 +308,7 @@ export class AnsiParallelKeyDto {
      * length along the direction. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -328,6 +336,7 @@ export class AnsiRetainingRingDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 0.75;
     /**
@@ -340,6 +349,7 @@ export class AnsiRetainingRingDto {
      * the direction. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }

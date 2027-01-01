@@ -1,10 +1,9 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { axesAlong, squareFrame, unitOf } from "../geometry/frame-axes";
 import type { FrameAxes } from "../geometry/frame-axes";
 import { checkedNumber, checkedWhole } from "../geometry/input-checks";
 import { add3, between3, cross3, scale3, subtract3, vectorAt } from "../geometry/vectors";
-import { counted } from "../text/wording";
 import { checkedCage } from "./cage";
 import { checkedIdList, cornerQuadId, cornerQuadOf } from "./ids";
 import { checkedForLimit, limitMeshOf, limitPositionsOf, uvLimitOf } from "./limit";

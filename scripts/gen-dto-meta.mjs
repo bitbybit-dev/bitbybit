@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, INPUTS_CHAINS, sourceFiles, parse, classesUnder } from "./lib/surface.mjs";
 import { kernelSurface } from "./lib/kernel-surface.mjs";
+import { tagsOf } from "./lib/dto-lengths.mjs";
 
 const check = process.argv.includes("--check");
 
@@ -20,9 +21,10 @@ const REGENERATE = "do not edit; regenerate with `npm run gen:dto-meta`.";
 
 export const byName = (a, b) => a.localeCompare(b, "en-US");
 
+const hasUsualSize = (member) => Number.isFinite(Number(tagsOf(member).get("usual") || undefined));
+
 export function boundsOf(member) {
-    const docs = ts.getJSDocCommentsAndTags(member).filter(ts.isJSDoc);
-    const tags = new Map((docs[docs.length - 1]?.tags ?? []).map((t) => [t.tagName.text, (ts.getTextOfJSDocComment(t.comment) ?? "").trim()]));
+    const tags = tagsOf(member);
     const finite = (name) => (tags.has(name) && Number.isFinite(Number(tags.get(name))) ? Number(tags.get(name)) : undefined);
     const bounds = { min: finite("minimum"), max: finite("maximum") };
     if (bounds.min !== undefined && tags.get("exclusiveMinimum") === "true") {
@@ -64,7 +66,7 @@ export function dtoClasses(files, declared = new Map(), enums = new Map()) {
                 const parent = heritage && heritage.types[0] ? heritage.types[0].expression.getText(sf) : undefined;
                 const props = node.members
                     .filter((m) => ts.isPropertyDeclaration(m) && m.name && ts.isIdentifier(m.name))
-                    .map((m) => ({ name: m.name.text, namespace, type: m.type ? m.type.getText(sf) : "", defaulted: !!m.initializer, required: !!m.exclamationToken, bounds: boundsOf(m) }));
+                    .map((m) => ({ name: m.name.text, namespace, type: m.type ? m.type.getText(sf) : "", defaulted: !!m.initializer, usual: hasUsualSize(m), required: !!m.exclamationToken, bounds: boundsOf(m) }));
                 const typeParams = (node.typeParameters || []).map((tp) => ({ name: tp.name.text, text: tp.getText(sf) }));
                 const abstract = (node.modifiers || []).some((m) => m.kind === ts.SyntaxKind.AbstractKeyword);
                 classes.set(`${namespace}.${node.name.text}`, { namespace, name: node.name.text, props, parent, typeParams, abstract });
@@ -319,7 +321,7 @@ export function generateResolved(target, { files = sourceFiles(path.join(ROOT, t
     const qualify = (text, namespace) => text.replace(/(^|[^.\w])([A-Za-z_]\w*)\b/g, (whole, lead, name) => (declared.get(namespace)?.has(name) ? `${lead}Inputs.${namespace}.${name}` : whole));
     const byNamespace = new Map();
     for (const [key, entry] of own) {
-        const defaulted = [...new Set(allProps(classes, key).filter((p) => p.defaulted).map((p) => p.name))];
+        const defaulted = [...new Set(allProps(classes, key).filter((p) => p.defaulted || p.usual).map((p) => p.name))];
         const params = entry.typeParams.length ? `<${entry.typeParams.map((t) => qualify(t.text, entry.namespace)).join(", ")}>` : "";
         const args = entry.typeParams.length ? `<${entry.typeParams.map((t) => t.name).join(", ")}>` : "";
         const source = `Inputs.${entry.namespace}.${entry.name}${args}`;

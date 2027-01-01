@@ -34,6 +34,7 @@ export class AnsiKeywayToolDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 1;
     /**
@@ -43,6 +44,7 @@ export class AnsiKeywayToolDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
     /**
@@ -94,6 +96,7 @@ export class AnsiRingGrooveToolDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 0.75;
 }
@@ -137,6 +140,7 @@ export class AnsiKnurlToolDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     diameter?: number | undefined = 0.5;
     /**
@@ -147,6 +151,7 @@ export class AnsiKnurlToolDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 0.5;
     /**
@@ -216,6 +221,7 @@ export class AnsiSplineDto extends AnsiMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
 }
@@ -280,6 +286,7 @@ export class AnsiThreadToolDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 0.5;
     /**
@@ -298,6 +305,7 @@ export class AnsiThreadToolDto {
      * thread runs against it. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }

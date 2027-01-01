@@ -1,4 +1,5 @@
 import type { DtoConstraints } from "./constraints";
+import { lengthsLeftOut } from "./dto-lengths";
 import { isRecord } from "./unknown-values";
 import { layUpAxisFlags } from "./up-axis-aliases";
 
@@ -30,6 +31,11 @@ export type DtoRegistry = Readonly<Record<string, DtoEntry>>;
  */
 export type WithDefaults<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: Exclude<T[P], undefined> };
 
+const hasDefault = (key: string, defaults: Readonly<Record<string, unknown>>): boolean => Object.prototype.hasOwnProperty.call(defaults, key) && defaults[key] !== undefined;
+
+const isUnset = (value: unknown, key: string, defaults: Readonly<Record<string, unknown>>): boolean =>
+    value === undefined || (value === null && hasDefault(key, defaults)) || (value === "" && !hasDefault(key, defaults));
+
 /**
  * Builds the DTO a service reads from what a caller passed: the defaults a new `Dto` holds, with the
  * caller's properties laid over them. A property the caller set to undefined keeps its default, and
@@ -41,7 +47,9 @@ export type WithDefaults<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: Excl
  * and no behaviour, and a plain object is what crosses a worker boundary and what a walk over the
  * inputs treats as data - and the caller's object is never changed. Properties named in `nested`
  * hold a DTO of their own and get its defaults the same way. On a DTO with an `upAxis` default, the
- * deprecated `adjustZtoY` and `adjustYtoZ` flags a caller gives are laid onto `upAxis` and dropped.
+ * deprecated `adjustZtoY` and `adjustYtoZ` flags a caller gives are laid onto `upAxis` and dropped. A
+ * length the caller left out while choosing another unit is its default converted into that unit; a
+ * number the caller gave is never converted.
  * @param Dto - The DTO class whose initializers are the defaults
  * @param inputs - What the caller passed, usually an object literal
  * @param nested - The properties that hold a DTO, and its class
@@ -49,20 +57,17 @@ export type WithDefaults<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: Excl
  * @throws InputError when a deprecated up-axis flag asks for another turn than `upAxis` or the other flag
  */
 export function resolveDto<T extends object>(Dto: DtoConstructor<T>, inputs: unknown, nested?: Readonly<Record<string, DtoConstructor>>): T {
-    const resolved: Record<string, unknown> = {};
-    const defaults: Record<string, unknown> = { ...(new Dto() as Record<string, unknown>) };
-    Object.assign(resolved, defaults);
-    const hasDefault = (key: string): boolean => Object.prototype.hasOwnProperty.call(resolved, key) && resolved[key] !== undefined;
-    const isUnset = (key: string, value: unknown): boolean => value === undefined
-        || (value === null && hasDefault(key))
-        || (value === "" && !hasDefault(key));
+    const defaults = new Dto() as Record<string, unknown>;
+    const resolved: Record<string, unknown> = { ...defaults };
     if (isRecord(inputs)) {
-        for (const [key, value] of Object.entries(inputs)) {
-            if (!isUnset(key, value)) {
+        for (const key of Object.keys(inputs)) {
+            const value = inputs[key];
+            if (!isUnset(value, key, defaults)) {
                 resolved[key] = value;
             }
         }
         layUpAxisFlags(resolved, inputs, defaults);
+        Object.assign(resolved, lengthsLeftOut(Dto, { defaults, resolved, isLeftOut: name => isUnset(inputs[name], name, defaults) }));
     }
     if (nested) {
         for (const [key, NestedDto] of Object.entries(nested)) {

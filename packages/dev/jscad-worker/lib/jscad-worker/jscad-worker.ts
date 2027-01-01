@@ -14,7 +14,7 @@ type Held = { call: DataInput; postMessage: (message: unknown) => void };
 
 let held: Held[] | undefined = [];
 
-export const initializationComplete = (jcd: any, _plugins?: any, doNotPost?: boolean) => {
+export const initializationComplete = (jcd: any, _plugins?: unknown, doNotPost?: boolean): void => {
     cacheHelper = new CacheHelper();
     jscad = new Jscad(jcd);
     settings = {};
@@ -26,22 +26,34 @@ export const initializationComplete = (jcd: any, _plugins?: any, doNotPost?: boo
     waiting.forEach(({ call, postMessage: answer }) => onMessageInput(call, answer));
 };
 
+/**
+ * The method to call and its inputs.
+ */
+export type DataAction = {
+    /**
+     * The dotted path of the method, such as `shapes.cube`.
+     */
+    functionName: string;
+    /**
+     * The method's inputs.
+     */
+    inputs: unknown;
+};
+
 export type DataInput = {
     /**
-     * Action data is used for cashing as a hashed number.
+     * Action data is used for caching as a hashed number.
      */
-    action: {
-        functionName: string;
-        inputs: any;
-    }
+    action: DataAction;
     uid: string;
 };
 
+type MaybeReference = { type?: unknown; hash?: unknown };
 
 const GEOMETRY_REFERENCE = "jscad-geometry";
 
 const geometryHash = (value: object): string | number | undefined => {
-    const candidate = value as { type?: unknown; hash?: unknown };
+    const candidate = value as MaybeReference;
     return candidate.type === GEOMETRY_REFERENCE && (typeof candidate.hash === "string" || typeof candidate.hash === "number") ? candidate.hash : undefined;
 };
 
@@ -59,7 +71,7 @@ const unreportableFailure = (functionName: unknown): string => typeof functionNa
     ? `JSCAD '${functionName}' failed, and the failure could not be reported.`
     : "JSCAD computation failed, and the failure could not be reported.";
 
-const executeStandardFunction = (action: DataInput["action"]): unknown => {
+const executeStandardFunction = (action: DataAction): unknown => {
     const call = prepareKernelCall("JSCAD", jscadDtoRegistry, action.functionName, action.inputs, jscadDtoRules);
     return cacheHelper.cacheOp({ functionName: action.functionName, inputs: call.inputs, settings: settingsCacheKey(settings) }, () => {
         call.reportIssues();
@@ -67,7 +79,7 @@ const executeStandardFunction = (action: DataInput["action"]): unknown => {
     });
 };
 
-export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => void) => {
+export const onMessageInput = (d: DataInput, postMessage: (message: unknown) => void): void => {
     if (held !== undefined) {
         held.push({ call: d, postMessage });
         return;

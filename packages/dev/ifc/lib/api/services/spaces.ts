@@ -1,11 +1,9 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite, requireOutline } from "../../build/checks";
 import { createSpace, spacesOf } from "../../build/spaces";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, oneOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, oneOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Spaces: the rooms and areas of a storey, each an outline in the storey's plan extruded up to its
@@ -28,14 +26,13 @@ export class IFCSpaces {
      * ```
      */
     add(inputs: Inputs.IFC.AddSpaceDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddSpaceDto, inputs) as Resolved.IFC.AddSpaceDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddSpaceDto, inputs) as Resolved.IFC.AddSpaceDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireOutline(resolved.outline, "outline");
         requireFinite(resolved.baseOffset, "base offset");
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         const predefinedType = oneOf(resolved.predefinedType, Inputs.IFC.spacePredefinedTypeEnum, "predefined type");
-        const height = lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.spaceHeight);
-        requireFinite(height, "space's height");
+        requireFinite(resolved.height, "space's height");
         return editModel(model, (tx, writer) => {
             createSpace(tx, writer, {
                 storey,
@@ -43,7 +40,7 @@ export class IFCSpaces {
                 name: resolved.name,
                 longName: resolved.longName,
                 outline: resolved.outline,
-                height,
+                height: resolved.height,
                 baseOffset: resolved.baseOffset,
                 predefinedType,
             }, lengthTolerance(model));

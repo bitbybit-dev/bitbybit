@@ -1,4 +1,4 @@
-import { hashOfBytes, hashOfText } from "@bitbybit-dev/base";
+import { AnswerCounts, hashOfBytes, hashOfText } from "@bitbybit-dev/base";
 export declare class ManifoldWithId<U> {
     id: string;
     manifold: U;
@@ -10,6 +10,8 @@ export declare class ObjectDefinition<M, U> {
 }
 
 type ItemList = { itemHashes: (string | number)[] };
+
+type Deletable = { delete: () => void };
 
 const isItemList = (entry: unknown): entry is ItemList => typeof entry === "object" && entry !== null && "itemHashes" in entry && Array.isArray(entry.itemHashes);
 
@@ -70,6 +72,8 @@ export class CacheHelper {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     argCache: Record<string, any> = {};
     manifoldObjectHashes = new Set<string | number>();
+    /** How many answers have carried each object since `cleanAllCache` last emptied this cache */
+    readonly answers = new AnswerCounts();
 
     cleanAllCache(): void {
         const allCacheKeys = Object.keys(this.argCache);
@@ -99,6 +103,7 @@ export class CacheHelper {
         this.argCache = {};
         this.usedHashes = {};
         this.manifoldObjectHashes.clear();
+        this.answers.clear();
     }
 
     cleanCacheForHash(hash: string | number): void {
@@ -188,7 +193,7 @@ export class CacheHelper {
             const previous: unknown = this.argCache[hash];
             if (!kept.has(previous) && this.isManifoldObject(previous) && !Array.isArray(previous)) {
                 try {
-                    (previous as { delete: () => void }).delete();
+                    (previous as Deletable).delete();
                 } catch {
                 }
             }

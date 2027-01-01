@@ -1,7 +1,9 @@
 import type * as Inputs from "../../../inputs";
+import type { MeasuredPath, PathPlace } from "../helper-types";
 import { arcThroughThreePoints, pointsOnArc } from "./arcs";
-import { add3, cross3, distance3, dot3, length3, scale3, subtract3 } from "./vectors";
+import { add3, between3, cross3, distance3, dot3, length3, scale3, subtract3 } from "./vectors";
 import { axesAlong, unitOf } from "./frame-axes";
+import { clamped, wrapped } from "./scalars";
 
 type Vec3 = Inputs.Base.Vector3;
 type Point3 = Inputs.Base.Point3;
@@ -31,6 +33,38 @@ const anyAcross = (tangent: Vec3): Vec3 => axesAlong([0, 0, 0], tangent)!.x;
 
 export const pathLength3 = (points: readonly Point3[]): number =>
     points.reduce((length, point, at) => (at === 0 ? length : length + length3(subtract3(point, points[at - 1]!))), 0);
+
+export const measuredPath = (points: readonly Point3[], closed: boolean): MeasuredPath | undefined => {
+    const all = closed ? [...points, ...points.slice(0, 1)] : points;
+    const kept = all.slice(0, 1);
+    const lengths = kept.map(() => 0);
+    let total = 0;
+    for (const point of all) {
+        const length = total + distance3(point, kept[kept.length - 1]!);
+        if (length !== total) {
+            kept.push(point);
+            lengths.push(length);
+            total = length;
+        }
+    }
+    return total > 0 && total < Infinity ? { points: kept, lengths, total, closed } : undefined;
+};
+
+export const placeAlongPath = ({ points, lengths, total, closed }: MeasuredPath, length: number): PathPlace => {
+    const at = closed ? wrapped(length, 0, total) : clamped(length, 0, total);
+    let first = 0;
+    let last = points.length - 1;
+    while (last - first > 1) {
+        const middle = (first + last) >> 1;
+        if (lengths[middle]! <= at) {
+            first = middle;
+        } else {
+            last = middle;
+        }
+    }
+    const [start, end] = [points[first]!, points[last]!];
+    return { point: between3(start, end, (at - lengths[first]!) / (lengths[last]! - lengths[first]!)), direction: unitOf(subtract3(end, start))! };
+};
 
 export const pathTangents = (points: readonly Point3[], start?: Vec3, end?: Vec3): Vec3[] => {
     const directions = points.slice(1).map((point, at) => unitOf(subtract3(point, points[at]!))!);

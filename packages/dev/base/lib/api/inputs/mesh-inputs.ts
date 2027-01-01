@@ -213,6 +213,97 @@ export namespace Mesh {
         distance?: number | undefined = 0;
     }
     /**
+     * Two prepared meshes, where each stands and how far to look, for `mesh.clearance`.
+     * @beta
+     */
+    export class MeshClearanceDto {
+        constructor(mesh1?: Base.PreparedMesh, mesh2?: Base.PreparedMesh, transformation1?: Base.TransformMatrixes | Base.TransformMatrix, transformation2?: Base.TransformMatrixes | Base.TransformMatrix, within?: number, before?: Base.MeshClearance3) {
+            if (mesh1 !== undefined) { this.mesh1 = mesh1; }
+            if (mesh2 !== undefined) { this.mesh2 = mesh2; }
+            if (transformation1 !== undefined) { this.transformation1 = transformation1; }
+            if (transformation2 !== undefined) { this.transformation2 = transformation2; }
+            if (within !== undefined) { this.within = within; }
+            if (before !== undefined) { this.before = before; }
+        }
+        /**
+         * The first mesh, as `mesh.prepare` makes it.
+         * @default undefined
+         */
+        mesh1!: Base.PreparedMesh;
+        /**
+         * The second mesh, as `mesh.prepare` makes it.
+         * @default undefined
+         */
+        mesh2!: Base.PreparedMesh;
+        /**
+         * Where the first mesh stands, as a transformation that only moves and turns; without it the
+         * mesh stays where it is.
+         * @default undefined
+         * @optional true
+         */
+        transformation1?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        /**
+         * Where the second mesh stands, as a transformation that only moves and turns; without it the
+         * mesh stays where it is.
+         * @default undefined
+         * @optional true
+         */
+        transformation2?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        /**
+         * How far to look, in model units: meshes farther apart give no answer, which is much quicker.
+         * Without it the distance is always found.
+         * @default undefined
+         * @optional true
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        within?: number | undefined;
+        /**
+         * The last answer for the same two meshes, where the search starts; it makes the next one
+         * quicker when they moved only a little and never changes the distance.
+         * @default undefined
+         * @optional true
+         */
+        before?: Base.MeshClearance3 | undefined;
+    }
+    /**
+     * Two prepared meshes and where each stands, for `mesh.crossingLines`.
+     * @beta
+     */
+    export class CrossingLinesDto {
+        constructor(mesh1?: Base.PreparedMesh, mesh2?: Base.PreparedMesh, transformation1?: Base.TransformMatrixes | Base.TransformMatrix, transformation2?: Base.TransformMatrixes | Base.TransformMatrix) {
+            if (mesh1 !== undefined) { this.mesh1 = mesh1; }
+            if (mesh2 !== undefined) { this.mesh2 = mesh2; }
+            if (transformation1 !== undefined) { this.transformation1 = transformation1; }
+            if (transformation2 !== undefined) { this.transformation2 = transformation2; }
+        }
+        /**
+         * The first mesh, as `mesh.prepare` makes it.
+         * @default undefined
+         */
+        mesh1!: Base.PreparedMesh;
+        /**
+         * The second mesh, as `mesh.prepare` makes it.
+         * @default undefined
+         */
+        mesh2!: Base.PreparedMesh;
+        /**
+         * Where the first mesh stands, as a transformation that only moves and turns; without it the
+         * mesh stays where it is.
+         * @default undefined
+         * @optional true
+         */
+        transformation1?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        /**
+         * Where the second mesh stands, as a transformation that only moves and turns; without it the
+         * mesh stays where it is.
+         * @default undefined
+         * @optional true
+         */
+        transformation2?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+    }
+    /**
      * A closed triangle mesh and a point, for `mesh.isPointInside`.
      */
     export class MeshPointDto {
@@ -249,6 +340,56 @@ export namespace Mesh {
          * @default undefined
          */
         points!: Base.Point3[];
+    }
+    /**
+     * A triangle mesh and a ray that may meet it, for `mesh.rayHit`.
+     */
+    export class MeshRayDto {
+        constructor(mesh?: Base.Mesh3, origin?: Base.Point3, direction?: Base.Vector3) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (origin !== undefined) { this.origin = origin; }
+            if (direction !== undefined) { this.direction = direction; }
+        }
+        /**
+         * The mesh, as a list of triangles; it need not be closed.
+         * @default undefined
+         */
+        mesh!: Base.Mesh3;
+        /**
+         * The point the ray starts from.
+         * @default undefined
+         */
+        origin!: Base.Point3;
+        /**
+         * The way the ray runs, without end; its length does not matter.
+         * @default undefined
+         */
+        direction!: Base.Vector3;
+    }
+    /**
+     * A triangle mesh and the plane that cuts it, for `mesh.planeSection`.
+     */
+    export class MeshPlaneDto {
+        constructor(mesh?: Base.Mesh3, origin?: Base.Point3, normal?: Base.Vector3) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (origin !== undefined) { this.origin = origin; }
+            if (normal !== undefined) { this.normal = normal; }
+        }
+        /**
+         * The mesh, as a list of triangles; it need not be closed.
+         * @default undefined
+         */
+        mesh!: Base.Mesh3;
+        /**
+         * A point the plane runs through.
+         * @default undefined
+         */
+        origin!: Base.Point3;
+        /**
+         * The way the plane faces, square to it; its length does not matter.
+         * @default undefined
+         */
+        normal!: Base.Vector3;
     }
     /**
      * A triangle mesh, for `mesh.signedVolume` and other methods that read one.
@@ -353,6 +494,136 @@ export namespace Mesh {
         sides?: number | undefined = 24;
     }
     /**
+     * A half section and the frame it is turned about, for `mesh.revolve`.
+     * @beta
+     */
+    export class RevolveDto {
+        constructor(profile?: Base.Point2[], rounding?: number, frame?: Base.Frame, segments?: number) {
+            if (profile !== undefined) { this.profile = profile; }
+            if (rounding !== undefined) { this.rounding = rounding; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (segments !== undefined) { this.segments = segments; }
+        }
+        /**
+         * The corners of the half section, each a distance from the axis and a height along it, in
+         * either direction round; the last joins back to the first.
+         * @default undefined
+         */
+        profile!: Base.Point2[];
+        /**
+         * The radius the corners are rounded with, in model units; a corner whose sides are too short
+         * for it takes less, and one on the axis stays sharp.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        rounding?: number | undefined = 0;
+        /**
+         * Where the solid stands: heights count from the frame's origin along its normal; left out, up
+         * the Y axis from the origin.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+        /**
+         * How many flat pieces go around, at least 3. With 10 or fewer the edges between upright ones
+         * stay sharp, so 6 makes a hexagonal bar.
+         * @default 48
+         * @minimum 3
+         * @maximum Infinity
+         * @step 1
+         */
+        segments?: number | undefined = 48;
+    }
+    /**
+     * A flat outline and how it is raised to a solid, for `mesh.extrude`.
+     * @beta
+     */
+    export class ExtrudeDto {
+        constructor(outline?: Base.Point2[], holes?: Base.Point2[][], depth?: number, cornerRadius?: number, rounding?: number, twist?: number, scales?: Base.Point2[], frame?: Base.Frame, segments?: number) {
+            if (outline !== undefined) { this.outline = outline; }
+            if (holes !== undefined) { this.holes = holes; }
+            if (depth !== undefined) { this.depth = depth; }
+            if (cornerRadius !== undefined) { this.cornerRadius = cornerRadius; }
+            if (rounding !== undefined) { this.rounding = rounding; }
+            if (twist !== undefined) { this.twist = twist; }
+            if (scales !== undefined) { this.scales = scales; }
+            if (frame !== undefined) { this.frame = frame; }
+            if (segments !== undefined) { this.segments = segments; }
+        }
+        /**
+         * The outline's corners in order, in either direction; the last joins back to the first.
+         * @default undefined
+         */
+        outline!: Base.Point2[];
+        /**
+         * Outlines inside it that stay open through the whole depth, each its own list of corners.
+         * @default undefined
+         * @optional true
+         */
+        holes?: Base.Point2[][] | undefined;
+        /**
+         * How far the outline is raised, in model units.
+         * @default 1
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.1
+         */
+        depth?: number | undefined = 1;
+        /**
+         * The radius the corners of the outline and the holes are rounded with, in model units; a corner
+         * whose sides are too short for it takes less.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        cornerRadius?: number | undefined = 0;
+        /**
+         * The radius of the edges round the bottom and the top, in model units; it is made smaller
+         * where the solid is too thin for it.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        rounding?: number | undefined = 0;
+        /**
+         * How far the top is turned against the bottom about the frame's normal, in degrees, as the
+         * flutes of a drill are.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 15
+         */
+        twist?: number | undefined = 0;
+        /**
+         * How large it is at each height, roundings included, about the frame's origin: pairs of a rising
+         * height, 0 to 1, and a scale. Left out, 1 throughout.
+         * @default undefined
+         * @optional true
+         */
+        scales?: Base.Point2[] | undefined;
+        /**
+         * Where the outline lies: its X along the frame's direction, raised along the normal. Left out,
+         * it lies on the ground, its Y along minus Z.
+         * @default undefined
+         * @optional true
+         */
+        frame?: Base.Frame | undefined;
+        /**
+         * How many straight pieces draw a quarter turn of a rounded corner or of the twist. A rounded
+         * edge takes half as many, at least 3.
+         * @default 8
+         * @minimum 1
+         * @maximum Infinity
+         * @step 1
+         */
+        segments?: number | undefined = 8;
+    }
+    /**
      * A list of triangles and a tolerance for `mesh.toIndexed`.
      */
     export class MeshToIndexedDto {
@@ -376,8 +647,8 @@ export namespace Mesh {
         tolerance?: number | undefined = 1e-7;
     }
     /**
-     * An indexed mesh for `mesh.fromIndexed`, `mesh.smoothNormals`, `mesh.windingPieces` and
-     * `mesh.orientConsistently`.
+     * An indexed mesh for `mesh.fromIndexed`, `mesh.smoothNormals`, `mesh.windingPieces`,
+     * `mesh.orientConsistently`, `mesh.isClosed` and `mesh.prepare`.
      */
     export class IndexedMeshDto {
         constructor(mesh?: Base.IndexedMesh) {
@@ -390,12 +661,131 @@ export namespace Mesh {
         mesh!: Base.IndexedMesh;
     }
     /**
+     * An indexed mesh and where to put it, for `mesh.transformMesh`.
+     * @beta
+     */
+    export class TransformMeshDto {
+        constructor(mesh?: Base.IndexedMesh, transformation?: Base.TransformMatrixes | Base.TransformMatrix) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (transformation !== undefined) { this.transformation = transformation; }
+        }
+        /**
+         * The mesh, with its points stored once and its triangles as point numbers.
+         * @default undefined
+         */
+        mesh!: Base.IndexedMesh;
+        /**
+         * The matrix to move the mesh by, or a list of them applied in order, as `transforms` gives them.
+         * @default undefined
+         */
+        transformation!: Base.TransformMatrixes | Base.TransformMatrix;
+    }
+    /**
+     * The indexed meshes that `mesh.joinMeshes` puts into one.
+     * @beta
+     */
+    export class JoinMeshesDto {
+        constructor(meshes?: Base.IndexedMesh[]) {
+            if (meshes !== undefined) { this.meshes = meshes; }
+        }
+        /**
+         * The meshes, in the order their points and triangles follow in the joined one.
+         * @default undefined
+         */
+        meshes!: Base.IndexedMesh[];
+    }
+    /**
+     * A closed indexed mesh and the density of what it is made of, for `mesh.massProperties`.
+     * @beta
+     */
+    export class MassPropertiesDto {
+        constructor(mesh?: Base.IndexedMesh, density?: number) {
+            if (mesh !== undefined) { this.mesh = mesh; }
+            if (density !== undefined) { this.density = density; }
+        }
+        /**
+         * The mesh, closed, with its points stored once and its triangles as point numbers.
+         * @default undefined
+         */
+        mesh!: Base.IndexedMesh;
+        /**
+         * How heavy one cubic model unit of it is: steel is 7850 kg in a cubic meter, or 7.85e-6 kg in
+         * a cubic millimeter. `simulation.physics` always takes cubic meters.
+         * @default 1
+         * @minimum 0
+         * @exclusiveMinimum true
+         * @maximum Infinity
+         * @step 0.1
+         */
+        density?: number | undefined = 1;
+    }
+    /**
+     * Mass properties and where to take them, for `mesh.transformMassProperties`.
+     * @beta
+     */
+    export class TransformMassPropertiesDto {
+        constructor(properties?: Base.MassProperties, transformation?: Base.TransformMatrixes | Base.TransformMatrix) {
+            if (properties !== undefined) { this.properties = properties; }
+            if (transformation !== undefined) { this.transformation = transformation; }
+        }
+        /**
+         * The mass properties, as `mesh.massProperties` gives them.
+         * @default undefined
+         */
+        properties!: Base.MassProperties;
+        /**
+         * The matrix, or the matrices in order. They may turn and move, not mirror or resize.
+         * @default undefined
+         */
+        transformation!: Base.TransformMatrixes | Base.TransformMatrix;
+    }
+    /**
+     * The mass properties of several bodies, for `mesh.joinMassProperties`.
+     * @beta
+     */
+    export class JoinMassPropertiesDto {
+        constructor(properties?: Base.MassProperties[]) {
+            if (properties !== undefined) { this.properties = properties; }
+        }
+        /**
+         * The mass properties of each body, all in one coordinate system.
+         * @default undefined
+         */
+        properties!: Base.MassProperties[];
+    }
+    /**
+     * Points to wrap and how many corners the wrapping may have, for `mesh.convexHull`.
+     * @beta
+     */
+    export class ConvexHullDto {
+        constructor(points?: Base.Point3[], mostCorners?: number) {
+            if (points !== undefined) { this.points = points; }
+            if (mostCorners !== undefined) { this.mostCorners = mostCorners; }
+        }
+        /**
+         * The points, in any order.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+        /**
+         * The most corners the hull may have. With fewer than it needs it stays a little inside the points.
+         * Left out, it has as many as it needs.
+         * @default undefined
+         * @optional true
+         * @minimum 4
+         * @maximum Infinity
+         * @step 1
+         */
+        mostCorners?: number | undefined;
+    }
+    /**
      * An indexed mesh and the angle of its sharp edges for `mesh.creasedNormals`.
      */
     export class CreasedNormalsDto {
-        constructor(mesh?: Base.IndexedMesh, angle?: number) {
+        constructor(mesh?: Base.IndexedMesh, angle?: number, keepFlat?: boolean) {
             if (mesh !== undefined) { this.mesh = mesh; }
             if (angle !== undefined) { this.angle = angle; }
+            if (keepFlat !== undefined) { this.keepFlat = keepFlat; }
         }
         /**
          * The mesh, with its points stored once and its triangles as point numbers.
@@ -411,6 +801,12 @@ export namespace Mesh {
          * @step 1
          */
         angle?: number | undefined = 30;
+        /**
+         * Whether a whole flat face counts by its size, so it stays flat beside the roundings it meets.
+         * An angle near 50 then suits most parts.
+         * @default false
+         */
+        keepFlat?: boolean | undefined = false;
     }
     /**
      * An indexed mesh, the mapping that lays texture coordinates on it and where an image goes on

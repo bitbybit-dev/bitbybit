@@ -585,6 +585,122 @@ describe("Mesh unit tests", () => {
         });
     });
 
+    describe("surfaceArea", () => {
+        const step: Inputs.Base.Mesh3 = [[[0, 0, 0], [2, 0, 0], [2, 3, 0]], [[2, 0, 0], [2, 0, 4], [2, 3, 0]]];
+
+        it("should add up the triangles of an open mesh, and count one drawn twice twice", () => {
+            // Act
+            const areas = [step, [...step, step[0]!]].map((mesh) => meshBitByBit.surfaceArea({ mesh }));
+
+            // Assert
+            expect(areas).toEqual([9, 12]);
+        });
+
+        it("should measure an empty mesh and a triangle without an area as nothing", () => {
+            // Act
+            const areas = [[], [[[0, 0, 0], [1, 1, 1], [3, 3, 3]]] satisfies Inputs.Base.Mesh3].map((mesh) => meshBitByBit.surfaceArea({ mesh }));
+
+            // Assert
+            expect(areas).toEqual([0, 0]);
+        });
+    });
+
+    describe("planeSection", () => {
+        const across: Inputs.Base.Mesh3 = [[[0, 0, 0], [2, 0, 0], [0, 2, 0]], [[0, 0, 0], [0, 2, 0], [0, 0, 2]]];
+
+        it("should give the outline of a mesh with the points as they lie on the plane, wherever on it the plane is given from", () => {
+            // Act
+            const outlines = meshBitByBit.planeSection({ mesh: across, origin: [40, 1, -7], normal: [0, 5, 0] });
+
+            // Assert
+            expect(outlines).toEqual([{ points: [[1, 1, 0], [0, 1, 0], [0, 1, 1]], isClosed: false }]);
+        });
+
+        it("should mark the outlines of a closed mesh as closed, which fill to the area the plane cuts", () => {
+            // Arrange
+            const ball = meshBitByBit.icosphere({ center: [1, 2, 3], radius: 5, detail: 4 });
+
+            // Act
+            const outlines = meshBitByBit.planeSection({ mesh: ball, origin: [1, 2, 6], normal: [0, 0, 1] });
+
+            // Assert
+            expect(outlines.map(({ isClosed }) => isClosed)).toEqual([true]);
+            expect(meshBitByBit.surfaceArea({ mesh: meshBitByBit.triangulateLoops({ loops: outlines.map(({ points }) => points) }) }) / (16 * Math.PI)).toBeCloseTo(1, 1);
+        });
+
+        it("should give nothing for an empty mesh", () => {
+            // Act
+            const outlines = meshBitByBit.planeSection({ mesh: [], origin: [0, 0, 0], normal: [0, 1, 0] });
+
+            // Assert
+            expect(outlines).toEqual([]);
+        });
+
+        it.each<[string, Partial<Inputs.Mesh.MeshPlaneDto>, string]>([
+            ["a normal without a length", { normal: [0, 0, 0] }, "normal"],
+            ["a normal that is no vector", { normal: [1, Number.NaN, 0] }, "normal"],
+            ["an origin that is no point", { origin: [0, 0, Number.NaN] }, "origin"],
+        ])("should refuse %s", (_, wrong, property) => {
+            // Act & Assert
+            expect(() => meshBitByBit.planeSection({ mesh: across, origin: [0, 0, 0], normal: [0, 1, 0], ...wrong })).toThrow(`\`${property}\``);
+        });
+    });
+
+    describe("rayHit", () => {
+        const square: Inputs.Base.Mesh3 = [[[0, 0, 0], [2, 0, 0], [2, 2, 0]], [[0, 0, 0], [2, 2, 0], [0, 2, 0]]];
+
+        it("should find the nearest of several triangles, with its number and the distance", () => {
+            // Arrange
+            const mesh: Inputs.Base.Mesh3 = [...square, ...square.map((triangle) => triangle.map(([x, y]): Inputs.Base.Point3 => [x, y, 3]) as Inputs.Base.Triangle3)];
+
+            // Act
+            const hits = [
+                meshBitByBit.rayHit({ mesh, origin: [0.5, 1.5, 10], direction: [0, 0, -2] }),
+                meshBitByBit.rayHit({ mesh, origin: [1.5, 0.5, -4], direction: [0, 0, 1] }),
+            ];
+
+            // Assert
+            expect(hits).toEqual([{ point: [0.5, 1.5, 3], triangle: 3, weights: [0.25, 0.25, 0.5], distance: 7 }, { point: [1.5, 0.5, 0], triangle: 0, weights: [0.25, 0.5, 0.25], distance: 4 }]);
+        });
+
+        it("should give nothing for a ray that passes by, runs away or runs along the mesh", () => {
+            // Arrange
+            const rays: [Inputs.Base.Point3, Inputs.Base.Vector3][] = [[[3, 1, 5], [0, 0, -1]], [[1, 1, 5], [0, 0, 1]], [[-1, 1, 0], [1, 0, 0]]];
+
+            // Act
+            const hits = rays.map(([origin, direction]) => meshBitByBit.rayHit({ mesh: square, origin, direction }));
+
+            // Assert
+            expect(hits).toEqual([undefined, undefined, undefined]);
+        });
+
+        it("should meet the mesh at once where the ray starts on it", () => {
+            // Arrange
+            const [origin, direction]: [Inputs.Base.Point3, Inputs.Base.Vector3] = [[1.5, 0.5, 0], [0, 1, 2]];
+
+            // Act
+            const hit = meshBitByBit.rayHit({ mesh: square, origin, direction });
+
+            // Assert
+            expect(hit).toEqual({ point: origin, triangle: 0, weights: [0.25, 0.5, 0.25], distance: 0 });
+        });
+
+        it("should refuse a start that is no point and a direction without a length", () => {
+            // Arrange
+            const notPoint: unknown = [0, 0];
+
+            // Act
+            const refusals = [
+                (): unknown => meshBitByBit.rayHit({ mesh: square, origin: notPoint as Inputs.Base.Point3, direction: [0, 0, 1] }),
+                (): unknown => meshBitByBit.rayHit({ mesh: square, origin: [0, 0, 0], direction: [0, 0, 0] }),
+            ];
+
+            // Assert
+            expect(refusals[0]).toThrow("`origin` is not a point of three finite numbers.");
+            expect(refusals[1]).toThrow("`direction` is not a vector of three finite numbers with a length.");
+        });
+    });
+
     describe("meshesWithin and isPointInside", () => {
         const cubeAt = (x: number, y: number, z: number, size: number): Inputs.Base.Mesh3 => [
             [[0, 0, 0], [0, 1, 0], [1, 1, 0]], [[0, 0, 0], [1, 1, 0], [1, 0, 0]],
@@ -642,6 +758,23 @@ describe("Mesh unit tests", () => {
 
             // Assert
             expect(answers).toEqual([true, true]);
+        });
+
+        it("should tell a mesh is within another where two pieces of it overlap, and where every face is written for both sides", () => {
+            // Arrange
+            const onBothSides = (mesh: Inputs.Base.Mesh3): Inputs.Base.Mesh3 => [...mesh, ...mesh.map(([first, second, third]): Inputs.Base.Triangle3 => [third, second, first])];
+            const overlapping = [...cubeAt(0, 0, 0, 2), ...cubeAt(1, 0, 0, 2)];
+            const hollow = onBothSides([...cubeAt(0, 0, 0, 2), ...cubeAt(0.5, 0.5, 0.5, 1)]);
+            const pin = cubeAt(1.33, 0.93, 1.07, 0.1);
+
+            // Act
+            const answers = [overlapping, onBothSides(cubeAt(0, 0, 0, 2)), hollow].map(mesh => [
+                meshBitByBit.meshesWithin({ mesh1: mesh, mesh2: pin, distance: 0.01 }),
+                meshBitByBit.meshesWithin({ mesh1: pin, mesh2: mesh, distance: 0.01 }),
+            ]);
+
+            // Assert
+            expect(answers).toEqual([[true, true], [true, true], [false, false]]);
         });
 
         it("should refuse a negative distance", () => {

@@ -281,6 +281,20 @@ describe("indexed meshes against independent oracles", () => {
         });
     });
 
+    describe("surfaceArea", () => {
+        it("should measure any box, turned and moved however far, as the sum of its sides' areas, by the square of a scale", () => {
+            // Act & Assert
+            fc.assert(fc.property(fc.tuple(fc.double({ min: 0.01, max: 10, noNaN: true }), fc.double({ min: 0.01, max: 10, noNaN: true }), fc.double({ min: 0.01, max: 10, noNaN: true })), turnArbitrary, fc.constantFrom(0, 1e3, 1e6), direction, fc.double({ min: 1e-3, max: 1e3, noNaN: true }), ([x, y, z], turn, far, toward, scale) => {
+                const box = boxOf(times(toward, far), [x, y, z], turn);
+                const expected = 2 * (x * y + y * z + z * x);
+                const area = base.mesh.surfaceArea({ mesh: box.mesh });
+                const scaled = base.mesh.surfaceArea({ mesh: box.mesh.map(triangle => triangle.map(corner => times(corner, scale)) as Triangle) });
+                expect(Math.abs(area - expected)).toBeLessThanOrEqual(1e-13 * Math.max(1, far) * Math.max(x, y, z) * 100);
+                expect(Math.abs(scaled - area * scale ** 2)).toBeLessThanOrEqual(1e-13 * Math.max(1, far) * Math.max(x, y, z) * 100 * scale ** 2);
+            }), { seed: SEED, numRuns: RUNS });
+        });
+    });
+
     describe("smoothNormals", () => {
         it("should give every point a triangle with area touches a normal of length 1 pointing out of a closed convex mesh, and an unused point a normal of 0", () => {
             // Act & Assert

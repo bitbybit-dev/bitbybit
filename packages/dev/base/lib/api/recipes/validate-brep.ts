@@ -1,4 +1,4 @@
-import { isRecord } from "../kernel-calls/unknown-values";
+import { isFiniteNumber, isRecord } from "../kernel-calls/unknown-values";
 import type { Base } from "../inputs/base-inputs";
 import { cross3, length3 } from "../services/helpers/geometry/vectors";
 import { degreeIssue, knotVectorIssue, weightsIssue } from "../services/helpers/nurbs/checks";
@@ -224,7 +224,7 @@ function checkEdge(checker: Checker, edge: unknown, sizes: BrepSizes, path: stri
         report(checker.issues, `${path}.sameSense`, "must be true or false, or be left out");
     }
     const parameters = edge["parameters"];
-    if (parameters !== undefined && (!Array.isArray(parameters) || parameters.length !== 2 || !parameters.every((value) => typeof value === "number" && Number.isFinite(value)) || parameters[0] === parameters[1])) {
+    if (parameters !== undefined && (!Array.isArray(parameters) || parameters.length !== 2 || !parameters.every(isFiniteNumber) || parameters[0] === parameters[1])) {
         report(checker.issues, `${path}.parameters`, "must be two different finite numbers, or be left out");
     }
     return start === undefined || end === undefined ? undefined : { start, end };

@@ -1,11 +1,9 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite } from "../../build/checks";
 import { createFilling, createWindowType } from "../../build/fillings";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Windows: window types, each a frame around one pane of glass, and windows of those types placed
@@ -34,16 +32,16 @@ export class IFCWindows {
      * ```
      */
     addType(inputs: Inputs.IFC.AddWindowTypeDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddWindowTypeDto, inputs) as Resolved.IFC.AddWindowTypeDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddWindowTypeDto, inputs) as Resolved.IFC.AddWindowTypeDto<IfcModel>;
         const model = modelOf(resolved.model);
         const spec = {
             id: resolved.id,
             name: resolved.name,
-            width: lengthIn(model, resolved.width, DEFAULT_MILLIMETRES.windowWidth),
-            height: lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.windowHeight),
-            frameThickness: lengthIn(model, resolved.frameThickness, DEFAULT_MILLIMETRES.frameThickness),
-            frameDepth: lengthIn(model, resolved.frameDepth, DEFAULT_MILLIMETRES.frameDepth),
-            glassThickness: lengthIn(model, resolved.glassThickness, DEFAULT_MILLIMETRES.glassThickness),
+            width: resolved.width,
+            height: resolved.height,
+            frameThickness: resolved.frameThickness,
+            frameDepth: resolved.frameDepth,
+            glassThickness: resolved.glassThickness,
             frameMaterial: resolved.frameMaterial,
             glassMaterial: resolved.glassMaterial,
         };
@@ -69,16 +67,14 @@ export class IFCWindows {
      * ```
      */
     add(inputs: Inputs.IFC.AddWindowDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddWindowDto, inputs) as Resolved.IFC.AddWindowDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddWindowDto, inputs) as Resolved.IFC.AddWindowDto<IfcModel>;
         const model = modelOf(resolved.model);
         const wall = resolveId(model, resolved.wall, "IfcWall", "wall");
         const type = resolveId(model, resolved.windowType, "IfcWindowType", "window type");
-        const offset = lengthIn(model, resolved.offset, DEFAULT_MILLIMETRES.openingOffset);
-        const sill = lengthIn(model, resolved.sill, DEFAULT_MILLIMETRES.windowSill);
-        requireFinite(offset, "window's offset");
-        requireFinite(sill, "window's sill");
+        requireFinite(resolved.offset, "window's offset");
+        requireFinite(resolved.sill, "window's sill");
         return editModel(model, (tx, writer) => {
-            createFilling(tx, writer, "IfcWindow", { wall, type, id: resolved.id, name: resolved.name, offset, sill }, lengthTolerance(model));
+            createFilling(tx, writer, "IfcWindow", { wall, type, id: resolved.id, name: resolved.name, offset: resolved.offset, sill: resolved.sill }, lengthTolerance(model));
         });
     }
 }

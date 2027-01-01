@@ -6,7 +6,7 @@ import { doorHandleEnum, doorOperationEnum } from "./pointers-and-enums";
  * its start.
  */
 export class AddOpeningDto<T> {
-    constructor(model?: T, wall?: string, id?: string, name?: string, offset?: number, sill?: number, width?: number, height?: number) {
+    constructor(model?: T, wall?: string, id?: string, name?: string, offset?: number, sill?: number, width?: number, height?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (wall !== undefined) { this.wall = wall; }
         if (id !== undefined) { this.id = id; }
@@ -15,6 +15,7 @@ export class AddOpeningDto<T> {
         if (sill !== undefined) { this.sill = sill; }
         if (width !== undefined) { this.width = width; }
         if (height !== undefined) { this.height = height; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model the wall is in.
@@ -39,51 +40,66 @@ export class AddOpeningDto<T> {
      */
     name?: string | undefined;
     /**
-     * How far along the wall's axis, from its start, the opening begins. Left out, 1 m, in the model's length unit.
+     * How far along the wall's axis, from its start, the opening begins, in `unit`. Left out, 1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
+     * @usual 1000
      */
     offset?: number | undefined;
     /**
-     * How high above the wall's base the opening's bottom is.
+     * How high above the wall's base the opening's bottom is, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     sill?: number | undefined = 0;
     /**
-     * The opening's width, along the wall. Left out, 1 m, in the model's length unit.
+     * The opening's width along the wall, in `unit`. Left out, 1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 1000
      */
     width?: number | undefined;
     /**
-     * How high the opening is, from its sill up. Left out, 2 m, in the model's length unit.
+     * How high the opening is from its sill up, in `unit`. Left out, 2 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 2000
      */
     height?: number | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * Where to move an opening to, or what size to make it, for `openings.edit`. Everything left out stays
  * as it is.
  */
 export class EditOpeningDto<T> {
-    constructor(model?: T, opening?: string, offset?: number, sill?: number, width?: number, height?: number) {
+    constructor(model?: T, opening?: string, offset?: number, sill?: number, width?: number, height?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (opening !== undefined) { this.opening = opening; }
         if (offset !== undefined) { this.offset = offset; }
         if (sill !== undefined) { this.sill = sill; }
         if (width !== undefined) { this.width = width; }
         if (height !== undefined) { this.height = height; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -96,39 +112,52 @@ export class EditOpeningDto<T> {
      */
     opening!: string;
     /**
-     * How far along the wall's axis, from its start, the opening now begins.
+     * How far along the wall's axis, from its start, the opening now begins, in `unit`.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
      */
     offset?: number | undefined;
     /**
-     * How high above the wall's base the opening's bottom now is.
+     * How high above the wall's base the opening's bottom now is, in `unit`.
      * @default undefined
      * @optional true
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     sill?: number | undefined;
     /**
-     * The opening's new width, along the wall; an opening with a door or window in it keeps their size.
+     * The opening's new width along the wall, in `unit`; an opening with a door or window in it
+     * keeps their size.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
      */
     width?: number | undefined;
     /**
-     * The opening's new height; an opening with a door or window in it keeps their size.
+     * The opening's new height, in `unit`; an opening with a door or window in it keeps their
+     * size.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
      */
     height?: number | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * An opening to cut through a slab for `openings.addInSlab`: an outline in the plan of the slab's
@@ -176,7 +205,7 @@ export class AddSlabOpeningDto<T> {
  * shares, so the geometry is written once however many doors there are.
  */
 export class AddDoorTypeDto<T> {
-    constructor(model?: T, id?: string, name?: string, width?: number, height?: number, liningThickness?: number, liningDepth?: number, panelThickness?: number, operation?: doorOperationEnum, liningMaterial?: string, panelMaterial?: string, handle?: doorHandleEnum, handleMaterial?: string) {
+    constructor(model?: T, id?: string, name?: string, width?: number, height?: number, liningThickness?: number, liningDepth?: number, panelThickness?: number, operation?: doorOperationEnum, liningMaterial?: string, panelMaterial?: string, handle?: doorHandleEnum, handleMaterial?: string, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (id !== undefined) { this.id = id; }
         if (name !== undefined) { this.name = name; }
@@ -190,6 +219,7 @@ export class AddDoorTypeDto<T> {
         if (panelMaterial !== undefined) { this.panelMaterial = panelMaterial; }
         if (handle !== undefined) { this.handle = handle; }
         if (handleMaterial !== undefined) { this.handleMaterial = handleMaterial; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -208,48 +238,61 @@ export class AddDoorTypeDto<T> {
      */
     name?: string | undefined = "Door";
     /**
-     * The overall width, lining included; the opening a door of this type cuts is this wide. Left out, 900 mm, in the model's length unit.
+     * The overall width, lining included, in `unit`; the opening a door of this type cuts is this
+     * wide. Left out, 900 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 900
      */
     width?: number | undefined;
     /**
-     * The overall height, lining included. Left out, 2.1 m, in the model's length unit.
+     * The overall height, lining included, in `unit`. Left out, 2.1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 2100
      */
     height?: number | undefined;
     /**
-     * The width of the lining's sides and head; twice it must be less than `width`. Left out, 50 mm, in the model's length unit.
+     * The width of the lining's sides and head, in `unit`; twice it must be less than `width`.
+     * Left out, 50 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 50
      */
     liningThickness?: number | undefined;
     /**
-     * How deep the lining is, across the wall; the door is centred in the wall's thickness. Left out, 100 mm, in the model's length unit.
+     * How deep the lining is across the wall, in `unit`; the door is centred in the wall's
+     * thickness. Left out, 100 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 100
      */
     liningDepth?: number | undefined;
     /**
-     * The panel's thickness, no more than `liningDepth`. Left out, 40 mm, in the model's length unit.
+     * The panel's thickness, in `unit`, no more than `liningDepth`. Left out, 40 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 40
      */
     panelThickness?: number | undefined;
     /**
@@ -284,13 +327,20 @@ export class AddDoorTypeDto<T> {
      * @optional true
      */
     handleMaterial?: string | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A window type to add for `windows.addType`: a frame around one pane of glass, which every window
  * of the type shares.
  */
 export class AddWindowTypeDto<T> {
-    constructor(model?: T, id?: string, name?: string, width?: number, height?: number, frameThickness?: number, frameDepth?: number, glassThickness?: number, frameMaterial?: string, glassMaterial?: string) {
+    constructor(model?: T, id?: string, name?: string, width?: number, height?: number, frameThickness?: number, frameDepth?: number, glassThickness?: number, frameMaterial?: string, glassMaterial?: string, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (id !== undefined) { this.id = id; }
         if (name !== undefined) { this.name = name; }
@@ -301,6 +351,7 @@ export class AddWindowTypeDto<T> {
         if (glassThickness !== undefined) { this.glassThickness = glassThickness; }
         if (frameMaterial !== undefined) { this.frameMaterial = frameMaterial; }
         if (glassMaterial !== undefined) { this.glassMaterial = glassMaterial; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -319,48 +370,61 @@ export class AddWindowTypeDto<T> {
      */
     name?: string | undefined = "Window";
     /**
-     * The overall width, frame included; the opening a window of this type cuts is this wide. Left out, 1.2 m, in the model's length unit.
+     * The overall width, frame included, in `unit`; the opening a window of this type cuts is this
+     * wide. Left out, 1.2 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 1200
      */
     width?: number | undefined;
     /**
-     * The overall height, frame included. Left out, 1.2 m, in the model's length unit.
+     * The overall height, frame included, in `unit`. Left out, 1.2 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 1200
      */
     height?: number | undefined;
     /**
-     * The width of the frame's members; twice it must be less than both `width` and `height`. Left out, 60 mm, in the model's length unit.
+     * The width of the frame's members, in `unit`; twice it must be less than both `width` and
+     * `height`. Left out, 60 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 60
      */
     frameThickness?: number | undefined;
     /**
-     * How deep the frame is, across the wall; the window is centred in the wall's thickness. Left out, 80 mm, in the model's length unit.
+     * How deep the frame is across the wall, in `unit`; the window is centred in the wall's
+     * thickness. Left out, 80 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 80
      */
     frameDepth?: number | undefined;
     /**
-     * The thickness of the glass, no more than `frameDepth`. Left out, 24 mm, in the model's length unit.
+     * The thickness of the glass, in `unit`, no more than `frameDepth`. Left out, 24 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 24
      */
     glassThickness?: number | undefined;
     /**
@@ -377,13 +441,20 @@ export class AddWindowTypeDto<T> {
      * @optional true
      */
     glassMaterial?: string | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A door to place in a wall for `doors.add`: a door type and where along the wall it goes. The door
  * cuts its own opening, as wide and high as its type.
  */
 export class AddDoorDto<T> {
-    constructor(model?: T, wall?: string, doorType?: string, id?: string, name?: string, offset?: number, sill?: number) {
+    constructor(model?: T, wall?: string, doorType?: string, id?: string, name?: string, offset?: number, sill?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (wall !== undefined) { this.wall = wall; }
         if (doorType !== undefined) { this.doorType = doorType; }
@@ -391,6 +462,7 @@ export class AddDoorDto<T> {
         if (name !== undefined) { this.name = name; }
         if (offset !== undefined) { this.offset = offset; }
         if (sill !== undefined) { this.sill = sill; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model the wall is in.
@@ -420,27 +492,37 @@ export class AddDoorDto<T> {
      */
     name?: string | undefined;
     /**
-     * How far along the wall's axis, from its start, the door begins. Left out, 1 m, in the model's length unit.
+     * How far along the wall's axis, from its start, the door begins, in `unit`. Left out, 1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
+     * @usual 1000
      */
     offset?: number | undefined;
     /**
-     * How high above the wall's base the door's bottom is.
+     * How high above the wall's base the door's bottom is, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     sill?: number | undefined = 0;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A window to place in a wall for `windows.add`: a window type and where along the wall it goes.
  * The window cuts its own opening, as wide and high as its type.
  */
 export class AddWindowDto<T> {
-    constructor(model?: T, wall?: string, windowType?: string, id?: string, name?: string, offset?: number, sill?: number) {
+    constructor(model?: T, wall?: string, windowType?: string, id?: string, name?: string, offset?: number, sill?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (wall !== undefined) { this.wall = wall; }
         if (windowType !== undefined) { this.windowType = windowType; }
@@ -448,6 +530,7 @@ export class AddWindowDto<T> {
         if (name !== undefined) { this.name = name; }
         if (offset !== undefined) { this.offset = offset; }
         if (sill !== undefined) { this.sill = sill; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model the wall is in.
@@ -477,19 +560,30 @@ export class AddWindowDto<T> {
      */
     name?: string | undefined;
     /**
-     * How far along the wall's axis, from its start, the window begins. Left out, 1 m, in the model's length unit.
+     * How far along the wall's axis, from its start, the window begins, in `unit`. Left out, 1 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
+     * @usual 1000
      */
     offset?: number | undefined;
     /**
-     * How high above the wall's base the window's bottom is. Left out, 900 mm, in the model's length unit.
+     * How high above the wall's base the window's bottom is, in `unit`. Left out, 900 mm.
      * @default undefined
      * @optional true
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
+     * @usual 900
      */
     sill?: number | undefined;
+    /**
+     * The unit the sizes here are in. Left out, the model's length unit.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }

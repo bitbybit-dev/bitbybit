@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import type * as Inputs from "./inputs";
 import { GeometryHelper, MathBitByBit, Vector } from "./services";
+import { MATRIX_SIZE } from "./services/helpers/geometry/matrices.constants";
 
 export const TOLERANCE = 1e-7;
 
@@ -15,7 +16,7 @@ export class UnitTestHelper {
     expectPointCloseTo(
         received: Inputs.Base.Point3 | Inputs.Base.Vector3 | undefined,
         expected: Inputs.Base.Point3 | Inputs.Base.Vector3
-    ) {
+    ): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
@@ -31,7 +32,7 @@ export class UnitTestHelper {
     expectPointsCloseTo(
         received: Inputs.Base.Point3[] | Inputs.Base.Vector3[],
         expected: Inputs.Base.Point3[] | Inputs.Base.Vector3[]
-    ) {
+    ): void {
         expect(received.length).toEqual(expected.length);
         received.forEach((p, i) => this.expectPointCloseTo(p, expected[i]!));
     }
@@ -39,7 +40,7 @@ export class UnitTestHelper {
     expectLineCloseTo(
         received: Inputs.Base.Line3 | undefined,
         expected: Inputs.Base.Line3
-    ) {
+    ): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
@@ -51,7 +52,7 @@ export class UnitTestHelper {
     expectLinesCloseTo(
         received: Inputs.Base.Line3[],
         expected: Inputs.Base.Line3[]
-    ) {
+    ): void {
         expect(received.length).toEqual(expected.length);
         received.forEach((l, i) => this.expectLineCloseTo(l, expected[i]!));
     }
@@ -60,7 +61,7 @@ export class UnitTestHelper {
         received: Inputs.Base.Segment3 | undefined,
         expected: Inputs.Base.Segment3,
         precision = TOLERANCE
-    ) {
+    ): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
@@ -77,7 +78,7 @@ export class UnitTestHelper {
         received: Inputs.Base.TrianglePlane3 | undefined,
         expected: Inputs.Base.TrianglePlane3,
         precision = TOLERANCE
-    ) {
+    ): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
@@ -90,19 +91,19 @@ export class UnitTestHelper {
         expect(received.d).toBeCloseTo(dir1Match ? expected.d : -expected.d, precision);
     }
 
-    expectMatrixCloseTo(received: Inputs.Base.TransformMatrix | undefined, expected: Inputs.Base.TransformMatrix) {
+    expectMatrixCloseTo(received: Inputs.Base.TransformMatrix | undefined, expected: Inputs.Base.TransformMatrix): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
         }
-        expect(received).toHaveLength(16);
-        expect(expected).toHaveLength(16);
-        for (let i = 0; i < 16; i++) {
+        expect(received).toHaveLength(MATRIX_SIZE);
+        expect(expected).toHaveLength(MATRIX_SIZE);
+        for (let i = 0; i < MATRIX_SIZE; i++) {
             expect(received[i]).toBeCloseTo(expected[i]!, TOLERANCE);
         }
     }
 
-    expectMatrixesCloseTo(received: Inputs.Base.TransformMatrixes | undefined, expected: Inputs.Base.TransformMatrixes) {
+    expectMatrixesCloseTo(received: Inputs.Base.TransformMatrixes | undefined, expected: Inputs.Base.TransformMatrixes): void {
         expect(received).toBeDefined();
         if (!received) {
             return;
@@ -116,8 +117,8 @@ export class UnitTestHelper {
         actual: Inputs.Base.Point3[] | undefined,
         expected: Inputs.Base.Point3[],
         tolerance = 1e-6
-    ) {
-        const expectPointsClose = (act: Inputs.Base.Point3 | undefined, exp: Inputs.Base.Point3 | undefined, tol = 1e-6) => {
+    ): void {
+        const expectPointsClose = (act: Inputs.Base.Point3 | undefined, exp: Inputs.Base.Point3 | undefined, tol = 1e-6): void => {
             const precision = Math.max(0, Math.ceil(-Math.log10(tol)) - 1);
             if (exp === undefined) {
                 expect(act).toBeUndefined();
@@ -171,7 +172,7 @@ export class UnitTestHelper {
         });
     }
 
-    expectFloatArraysClose(actual: number[], expected: number[], precision: number) {
+    expectFloatArraysClose(actual: number[], expected: number[], precision: number): void {
         expect(actual.length).toBe(expected.length);
         actual.forEach((val, index) => {
             expect(val).toBeCloseTo(expected[index]!, precision);

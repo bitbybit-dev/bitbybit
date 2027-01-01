@@ -16,6 +16,10 @@ export namespace Base {
         origin: Base.Point3;
         direction: Base.Vector3;
     };
+    export type AxisAngle = {
+        axis: Vector3;
+        angle: number;
+    };
     export enum basicAlignmentEnum {
         // (undocumented)
         bottomLeft = "bottomLeft",
@@ -81,6 +85,15 @@ export namespace Base {
         normals?: number[];
         uvs?: number[];
     };
+    // @beta
+    export interface InertiaTensor {
+        xx: number;
+        xy: number;
+        xz: number;
+        yy: number;
+        yz: number;
+        zz: number;
+    }
     export type Line2 = {
         start: Base.Point2;
         end: Base.Point2;
@@ -95,8 +108,29 @@ export namespace Base {
         // (undocumented)
         nonZero = "nonZero"
     }
+    // @beta
+    export interface MassProperties {
+        center: Point3;
+        inertia: InertiaTensor;
+        mass: number;
+        volume: number;
+    }
     export type Material = any;
     export type Mesh3 = Triangle3[];
+    // @beta
+    export type MeshClearance3 = {
+        distance: number;
+        point1: Point3;
+        point2: Point3;
+        triangle1: number;
+        triangle2: number;
+    };
+    export type MeshRayHit3 = {
+        point: Point3;
+        triangle: number;
+        weights: Vector3;
+        distance: number;
+    };
     export type MeshWindingPieces = {
         turnOver: boolean[];
         pieces: number[];
@@ -167,6 +201,15 @@ export namespace Base {
         isClosed?: boolean;
         color?: string | number[];
     };
+    // @beta
+    export interface PreparedMesh {
+        boxes: Float64Array;
+        corners: Float64Array;
+        counts: Uint32Array;
+        lefts: Int32Array;
+        rights: Int32Array;
+        starts: Uint32Array;
+    }
     export type Quaternion = [number, number, number, number];
     // @beta
     export interface Recipe {
@@ -1597,6 +1640,18 @@ namespace Engineering_2 {
 
 // @public
 export namespace Frame {
+    export class AimBetweenDto {
+        constructor(frame?: Base.Frame, target?: Base.Frame);
+        frame: Base.Frame;
+        target: Base.Frame;
+    }
+    export class AimDto {
+        constructor(frame?: Base.Frame, turn?: number, tilt?: number, distance?: number);
+        distance?: number | undefined;
+        frame: Base.Frame;
+        tilt?: number | undefined;
+        turn?: number | undefined;
+    }
     export class BestFitDto {
         constructor(points?: Base.Point3[]);
         points: Base.Point3[];
@@ -1617,6 +1672,12 @@ export namespace Frame {
         direction?: Base.Vector3 | undefined;
         normal?: Base.Vector3 | undefined;
         origin?: Base.Point3 | undefined;
+    }
+    export class FrameAimDto {
+        constructor(turn?: number, tilt?: number, distance?: number);
+        distance: number;
+        tilt: number;
+        turn: number;
     }
     export enum frameAxisEnum {
         // (undocumented)
@@ -1691,6 +1752,11 @@ export namespace Frame {
         normal?: Base.Vector3 | undefined;
         origin?: Base.Point3 | undefined;
     }
+    export class PointAndQuaternionDto {
+        constructor(origin?: Base.Point3, quaternion?: Base.Quaternion);
+        origin?: Base.Point3 | undefined;
+        quaternion?: Base.Quaternion | undefined;
+    }
     export class PolarDto {
         constructor(frame?: Base.Frame, count?: number, radius?: number, angle?: number, startAngle?: number, rotate?: boolean);
         angle?: number | undefined;
@@ -1738,6 +1804,10 @@ export namespace Frame {
 // @public
 namespace Frame_2 {
     // (undocumented)
+    type AimBetweenDto = Inputs_2.Frame.AimBetweenDto;
+    // (undocumented)
+    type AimDto = WithDefaults<Inputs_2.Frame.AimDto, "turn" | "tilt" | "distance">;
+    // (undocumented)
     type BestFitDto = Inputs_2.Frame.BestFitDto;
     // (undocumented)
     type ChildFrameDto = Inputs_2.Frame.ChildFrameDto;
@@ -1747,6 +1817,8 @@ namespace Frame_2 {
     type ChildFrameSharedDto = Inputs_2.Frame.ChildFrameSharedDto;
     // (undocumented)
     type CreateFrameDto = WithDefaults<Inputs_2.Frame.CreateFrameDto, "origin" | "normal" | "direction">;
+    // (undocumented)
+    type FrameAimDto = WithDefaults<Inputs_2.Frame.FrameAimDto, "turn" | "tilt" | "distance">;
     // (undocumented)
     type FrameDto = Inputs_2.Frame.FrameDto;
     // (undocumented)
@@ -1773,6 +1845,8 @@ namespace Frame_2 {
     type OriginDto = WithDefaults<Inputs_2.Frame.OriginDto, "origin">;
     // (undocumented)
     type PointAndNormalDto = WithDefaults<Inputs_2.Frame.PointAndNormalDto, "origin" | "normal">;
+    // (undocumented)
+    type PointAndQuaternionDto = WithDefaults<Inputs_2.Frame.PointAndQuaternionDto, "origin" | "quaternion">;
     // (undocumented)
     type PolarDto = WithDefaults<Inputs_2.Frame.PolarDto, "count" | "radius" | "angle" | "startAngle" | "rotate">;
     // (undocumented)
@@ -2907,6 +2981,11 @@ export namespace Line {
         lines: LinePointsDto[];
         transformation: Base.TransformMatrixes[];
     }
+    export class TwoLinesDto {
+        constructor(line1?: LinePointsDto, line2?: LinePointsDto);
+        line1: LinePointsDto;
+        line2: LinePointsDto;
+    }
 }
 
 // @public
@@ -2941,6 +3020,8 @@ namespace Line_2 {
     type TransformLinesDto = Inputs_2.Line.TransformLinesDto;
     // (undocumented)
     type TransformsLinesDto = Inputs_2.Line.TransformsLinesDto;
+    // (undocumented)
+    type TwoLinesDto = Inputs_2.Line.TwoLinesDto;
 }
 
 // @public
@@ -3283,6 +3364,30 @@ namespace Math_2 {
         min?: number | undefined;
         number?: number | undefined;
     }
+    // @beta
+    interface ClosestValues {
+        crossed: number;
+        levels: LevelMiss[];
+        met: boolean;
+        passes: number;
+        settled: boolean;
+        values: number[];
+    }
+    // @beta
+    class ClosestValuesDto {
+        constructor(start?: number[], misses?: (values: number[]) => number[], slopes?: (values: number[]) => number[][], levels?: number[], limits?: (values: number[]) => number[], limitSlopes?: (values: number[]) => number[][], least?: number[], most?: number[], paces?: number[], passes?: number, tolerance?: number);
+        least?: number[] | undefined;
+        levels?: number[] | undefined;
+        limits?: ((values: number[]) => number[]) | undefined;
+        limitSlopes?: ((values: number[]) => number[][]) | undefined;
+        misses: (values: number[]) => number[];
+        most?: number[] | undefined;
+        paces?: number[] | undefined;
+        passes?: number | undefined;
+        slopes?: ((values: number[]) => number[][]) | undefined;
+        start: number[];
+        tolerance?: number | undefined;
+    }
     class ConvertLengthDto {
         constructor(value?: number, from?: Base.unitOfLengthEnum, to?: Base.unitOfLengthEnum);
         from?: Base.unitOfLengthEnum | undefined;
@@ -3367,6 +3472,12 @@ namespace Math_2 {
         denominator?: number | undefined;
         number?: number | undefined;
     }
+    class HaltonNumbersDto {
+        constructor(count?: number, base?: number, skip?: number);
+        base?: number | undefined;
+        count?: number | undefined;
+        skip?: number | undefined;
+    }
     class InverseLerpDto {
         constructor(start?: number, end?: number, value?: number);
         end?: number | undefined;
@@ -3378,6 +3489,11 @@ namespace Math_2 {
         end?: number | undefined;
         start?: number | undefined;
         t?: number | undefined;
+    }
+    // @beta
+    interface LevelMiss {
+        met: boolean;
+        miss: number;
     }
     enum mathOneNrOperatorEnum {
         // (undocumented)
@@ -3490,11 +3606,31 @@ namespace Math_2 {
         decimalPlaces?: number | undefined;
         number?: number | undefined;
     }
+    class RoundToSignificantDigitsDto {
+        constructor(number?: number, digits?: number);
+        digits?: number | undefined;
+        number?: number | undefined;
+    }
+    class RoundToStepDto {
+        constructor(number?: number, step?: number, start?: number);
+        number?: number | undefined;
+        start?: number | undefined;
+        step?: number | undefined;
+    }
     class ShortestAngleDto {
         constructor(from?: number, to?: number, fullTurn?: number);
         from?: number | undefined;
         fullTurn?: number | undefined;
         to?: number | undefined;
+    }
+    interface SingularValues {
+        left: number[][];
+        right: number[][];
+        sizes: number[];
+    }
+    class SingularValuesDto {
+        constructor(rows?: number[][]);
+        rows: number[][];
     }
     class ToFixedDto {
         constructor(number?: number, decimalPlaces?: number);
@@ -3530,6 +3666,8 @@ namespace Math_3 {
     // (undocumented)
     type ClampDto = WithDefaults<Inputs_2.Math.ClampDto, "number" | "min" | "max">;
     // (undocumented)
+    type ClosestValuesDto = WithDefaults<Inputs_2.Math.ClosestValuesDto, "passes" | "tolerance">;
+    // (undocumented)
     type ConvertLengthDto = WithDefaults<Inputs_2.Math.ConvertLengthDto, "value" | "from" | "to">;
     // (undocumented)
     type EaseDto = WithDefaults<Inputs_2.Math.EaseDto, "x" | "min" | "max" | "ease">;
@@ -3537,6 +3675,8 @@ namespace Math_3 {
     type EvalArithmeticDto = WithDefaults<Inputs_2.Math.EvalArithmeticDto, "expression">;
     // (undocumented)
     type FractionTextDto = WithDefaults<Inputs_2.Math.FractionTextDto, "number" | "denominator">;
+    // (undocumented)
+    type HaltonNumbersDto = WithDefaults<Inputs_2.Math.HaltonNumbersDto, "count" | "base" | "skip">;
     // (undocumented)
     type InverseLerpDto = WithDefaults<Inputs_2.Math.InverseLerpDto, "start" | "end" | "value">;
     // (undocumented)
@@ -3560,7 +3700,13 @@ namespace Math_3 {
     // (undocumented)
     type RoundToDecimalsDto = WithDefaults<Inputs_2.Math.RoundToDecimalsDto, "number" | "decimalPlaces">;
     // (undocumented)
+    type RoundToSignificantDigitsDto = WithDefaults<Inputs_2.Math.RoundToSignificantDigitsDto, "number" | "digits">;
+    // (undocumented)
+    type RoundToStepDto = WithDefaults<Inputs_2.Math.RoundToStepDto, "number" | "step" | "start">;
+    // (undocumented)
     type ShortestAngleDto = WithDefaults<Inputs_2.Math.ShortestAngleDto, "from" | "to" | "fullTurn">;
+    // (undocumented)
+    type SingularValuesDto = Inputs_2.Math.SingularValuesDto;
     // (undocumented)
     type ToFixedDto = WithDefaults<Inputs_2.Math.ToFixedDto, "decimalPlaces">;
     // (undocumented)
@@ -3573,10 +3719,25 @@ namespace Math_3 {
 
 // @public
 export namespace Mesh {
+    // @beta
+    export class ConvexHullDto {
+        constructor(points?: Base.Point3[], mostCorners?: number);
+        mostCorners?: number | undefined;
+        points: Base.Point3[];
+    }
     export class CreasedNormalsDto {
-        constructor(mesh?: Base.IndexedMesh, angle?: number);
+        constructor(mesh?: Base.IndexedMesh, angle?: number, keepFlat?: boolean);
         angle?: number | undefined;
+        keepFlat?: boolean | undefined;
         mesh: Base.IndexedMesh;
+    }
+    // @beta
+    export class CrossingLinesDto {
+        constructor(mesh1?: Base.PreparedMesh, mesh2?: Base.PreparedMesh, transformation1?: Base.TransformMatrixes | Base.TransformMatrix, transformation2?: Base.TransformMatrixes | Base.TransformMatrix);
+        mesh1: Base.PreparedMesh;
+        mesh2: Base.PreparedMesh;
+        transformation1?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        transformation2?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
     }
     // @beta
     export class DecalMeshDto {
@@ -3587,6 +3748,19 @@ export namespace Mesh {
         mesh: Base.IndexedMesh;
         rotation?: number | undefined;
         size: Base.Vector2;
+    }
+    // @beta
+    export class ExtrudeDto {
+        constructor(outline?: Base.Point2[], holes?: Base.Point2[][], depth?: number, cornerRadius?: number, rounding?: number, twist?: number, scales?: Base.Point2[], frame?: Base.Frame, segments?: number);
+        cornerRadius?: number | undefined;
+        depth?: number | undefined;
+        frame?: Base.Frame | undefined;
+        holes?: Base.Point2[][] | undefined;
+        outline: Base.Point2[];
+        rounding?: number | undefined;
+        scales?: Base.Point2[] | undefined;
+        segments?: number | undefined;
+        twist?: number | undefined;
     }
     export class FrustumDto {
         constructor(center?: Base.Point3, direction?: Base.Vector3, bottomRadius?: number, topRadius?: number, height?: number, sides?: number);
@@ -3606,6 +3780,16 @@ export namespace Mesh {
     export class IndexedMeshDto {
         constructor(mesh?: Base.IndexedMesh);
         mesh: Base.IndexedMesh;
+    }
+    // @beta
+    export class JoinMassPropertiesDto {
+        constructor(properties?: Base.MassProperties[]);
+        properties: Base.MassProperties[];
+    }
+    // @beta
+    export class JoinMeshesDto {
+        constructor(meshes?: Base.IndexedMesh[]);
+        meshes: Base.IndexedMesh[];
     }
     // @beta
     export class MappedMeshDto {
@@ -3628,6 +3812,22 @@ export namespace Mesh {
         rotation?: number | undefined;
         size?: Base.Vector2 | undefined;
     }
+    // @beta
+    export class MassPropertiesDto {
+        constructor(mesh?: Base.IndexedMesh, density?: number);
+        density?: number | undefined;
+        mesh: Base.IndexedMesh;
+    }
+    // @beta
+    export class MeshClearanceDto {
+        constructor(mesh1?: Base.PreparedMesh, mesh2?: Base.PreparedMesh, transformation1?: Base.TransformMatrixes | Base.TransformMatrix, transformation2?: Base.TransformMatrixes | Base.TransformMatrix, within?: number, before?: Base.MeshClearance3);
+        before?: Base.MeshClearance3 | undefined;
+        mesh1: Base.PreparedMesh;
+        mesh2: Base.PreparedMesh;
+        transformation1?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        transformation2?: Base.TransformMatrixes | Base.TransformMatrix | undefined;
+        within?: number | undefined;
+    }
     export class MeshDto {
         constructor(mesh?: Base.Mesh3);
         mesh: Base.Mesh3;
@@ -3644,6 +3844,12 @@ export namespace Mesh {
         mesh2: Base.Mesh3;
         tolerance?: number | undefined;
     }
+    export class MeshPlaneDto {
+        constructor(mesh?: Base.Mesh3, origin?: Base.Point3, normal?: Base.Vector3);
+        mesh: Base.Mesh3;
+        normal: Base.Vector3;
+        origin: Base.Point3;
+    }
     export class MeshPointDto {
         constructor(mesh?: Base.Mesh3, point?: Base.Point3);
         mesh: Base.Mesh3;
@@ -3653,6 +3859,12 @@ export namespace Mesh {
         constructor(mesh?: Base.Mesh3, points?: Base.Point3[]);
         mesh: Base.Mesh3;
         points: Base.Point3[];
+    }
+    export class MeshRayDto {
+        constructor(mesh?: Base.Mesh3, origin?: Base.Point3, direction?: Base.Vector3);
+        direction: Base.Vector3;
+        mesh: Base.Mesh3;
+        origin: Base.Point3;
     }
     export class MeshToIndexedDto {
         constructor(mesh?: Base.Mesh3, tolerance?: number);
@@ -3674,10 +3886,30 @@ export namespace Mesh {
         holes?: Base.Point3[][] | undefined;
         points: Base.Point3[];
     }
+    // @beta
+    export class RevolveDto {
+        constructor(profile?: Base.Point2[], rounding?: number, frame?: Base.Frame, segments?: number);
+        frame?: Base.Frame | undefined;
+        profile: Base.Point2[];
+        rounding?: number | undefined;
+        segments?: number | undefined;
+    }
     export class SignedDistanceFromPlaneToPointDto {
         constructor(point?: Base.Point3, plane?: Base.TrianglePlane3);
         plane: Base.TrianglePlane3;
         point: Base.Point3;
+    }
+    // @beta
+    export class TransformMassPropertiesDto {
+        constructor(properties?: Base.MassProperties, transformation?: Base.TransformMatrixes | Base.TransformMatrix);
+        properties: Base.MassProperties;
+        transformation: Base.TransformMatrixes | Base.TransformMatrix;
+    }
+    // @beta
+    export class TransformMeshDto {
+        constructor(mesh?: Base.IndexedMesh, transformation?: Base.TransformMatrixes | Base.TransformMatrix);
+        mesh: Base.IndexedMesh;
+        transformation: Base.TransformMatrixes | Base.TransformMatrix;
     }
     export class TriangleDto {
         constructor(triangle?: Base.Triangle3);
@@ -3704,9 +3936,15 @@ export namespace Mesh {
 // @public
 namespace Mesh_2 {
     // (undocumented)
-    type CreasedNormalsDto = WithDefaults<Inputs_2.Mesh.CreasedNormalsDto, "angle">;
+    type ConvexHullDto = Inputs_2.Mesh.ConvexHullDto;
+    // (undocumented)
+    type CreasedNormalsDto = WithDefaults<Inputs_2.Mesh.CreasedNormalsDto, "angle" | "keepFlat">;
+    // (undocumented)
+    type CrossingLinesDto = Inputs_2.Mesh.CrossingLinesDto;
     // (undocumented)
     type DecalMeshDto = WithDefaults<Inputs_2.Mesh.DecalMeshDto, "rotation" | "lift">;
+    // (undocumented)
+    type ExtrudeDto = WithDefaults<Inputs_2.Mesh.ExtrudeDto, "depth" | "cornerRadius" | "rounding" | "twist" | "segments">;
     // (undocumented)
     type FrustumDto = WithDefaults<Inputs_2.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     // (undocumented)
@@ -3714,9 +3952,17 @@ namespace Mesh_2 {
     // (undocumented)
     type IndexedMeshDto = Inputs_2.Mesh.IndexedMeshDto;
     // (undocumented)
+    type JoinMassPropertiesDto = Inputs_2.Mesh.JoinMassPropertiesDto;
+    // (undocumented)
+    type JoinMeshesDto = Inputs_2.Mesh.JoinMeshesDto;
+    // (undocumented)
     type MappedMeshDto = WithDefaults<Inputs_2.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     // (undocumented)
     type MappedUvsDto = WithDefaults<Inputs_2.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
+    // (undocumented)
+    type MassPropertiesDto = WithDefaults<Inputs_2.Mesh.MassPropertiesDto, "density">;
+    // (undocumented)
+    type MeshClearanceDto = Inputs_2.Mesh.MeshClearanceDto;
     // (undocumented)
     type MeshDto = Inputs_2.Mesh.MeshDto;
     // (undocumented)
@@ -3724,9 +3970,13 @@ namespace Mesh_2 {
     // (undocumented)
     type MeshMeshToleranceDto = WithDefaults<Inputs_2.Mesh.MeshMeshToleranceDto, "tolerance">;
     // (undocumented)
+    type MeshPlaneDto = Inputs_2.Mesh.MeshPlaneDto;
+    // (undocumented)
     type MeshPointDto = Inputs_2.Mesh.MeshPointDto;
     // (undocumented)
     type MeshPointsDto = Inputs_2.Mesh.MeshPointsDto;
+    // (undocumented)
+    type MeshRayDto = Inputs_2.Mesh.MeshRayDto;
     // (undocumented)
     type MeshToIndexedDto = WithDefaults<Inputs_2.Mesh.MeshToIndexedDto, "tolerance">;
     // (undocumented)
@@ -3736,7 +3986,13 @@ namespace Mesh_2 {
     // (undocumented)
     type PolygonWithHolesDto = Inputs_2.Mesh.PolygonWithHolesDto;
     // (undocumented)
+    type RevolveDto = WithDefaults<Inputs_2.Mesh.RevolveDto, "rounding" | "segments">;
+    // (undocumented)
     type SignedDistanceFromPlaneToPointDto = Inputs_2.Mesh.SignedDistanceFromPlaneToPointDto;
+    // (undocumented)
+    type TransformMassPropertiesDto = Inputs_2.Mesh.TransformMassPropertiesDto;
+    // (undocumented)
+    type TransformMeshDto = Inputs_2.Mesh.TransformMeshDto;
     // (undocumented)
     type TriangleDto = Inputs_2.Mesh.TriangleDto;
     // (undocumented)
@@ -4115,6 +4371,11 @@ export namespace Point {
         point2: Base.Point3;
         tolerance?: number | undefined;
     }
+    export class WeightedPointsDto {
+        constructor(points?: Base.Point3[], weights?: number[]);
+        points: Base.Point3[];
+        weights: number[];
+    }
 }
 
 // @public
@@ -4179,10 +4440,21 @@ namespace Point_2 {
     type TwoPointsDto = Inputs_2.Point.TwoPointsDto;
     // (undocumented)
     type TwoPointsToleranceDto = WithDefaults<Inputs_2.Point.TwoPointsToleranceDto, "tolerance">;
+    // (undocumented)
+    type WeightedPointsDto = Inputs_2.Point.WeightedPointsDto;
 }
 
 // @public
 export namespace Polyline {
+    // @beta
+    export class CheckOutline2Dto {
+        constructor(outline?: Base.Point2[], holes?: Base.Point2[][], cornerRadius?: number, segments?: number, scales?: Base.Point2[]);
+        cornerRadius?: number | undefined;
+        holes?: Base.Point2[][] | undefined;
+        outline: Base.Point2[];
+        scales?: Base.Point2[] | undefined;
+        segments?: number | undefined;
+    }
     export class ClipPolygonByLine2Dto {
         constructor(points?: Base.Point2[], point?: Base.Point2, direction?: Base.Vector2, keepLeft?: boolean);
         direction: Base.Vector2;
@@ -4213,9 +4485,18 @@ export namespace Polyline {
         counterClockwise?: boolean | undefined;
         points: Base.Point2[];
     }
+    // @beta
+    export interface OutlineIssue {
+        message: string;
+        path: string;
+    }
     export class PointInPolygon2Dto {
         constructor(points?: Base.Point2[], point?: Base.Point2);
         point: Base.Point2;
+        points: Base.Point2[];
+    }
+    export class Points2Dto {
+        constructor(points?: Base.Point2[]);
         points: Base.Point2[];
     }
     export class Polygon2Dto {
@@ -4229,6 +4510,11 @@ export namespace Polyline {
     }
     export class PolylineDto {
         constructor(polyline?: PolylinePropertiesDto);
+        polyline: PolylinePropertiesDto;
+    }
+    export class PolylineLengthDto {
+        constructor(polyline?: PolylinePropertiesDto, length?: number);
+        length?: number | undefined;
         polyline: PolylinePropertiesDto;
     }
     export class PolylinePropertiesDto {
@@ -4291,6 +4577,8 @@ export namespace Polyline {
 // @public
 namespace Polyline_2 {
     // (undocumented)
+    type CheckOutline2Dto = WithDefaults<Inputs_2.Polyline.CheckOutline2Dto, "cornerRadius" | "segments">;
+    // (undocumented)
     type ClipPolygonByLine2Dto = WithDefaults<Inputs_2.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     // (undocumented)
     type DrawPolylineDto<T> = WithDefaults<Inputs_2.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
@@ -4301,11 +4589,15 @@ namespace Polyline_2 {
     // (undocumented)
     type PointInPolygon2Dto = Inputs_2.Polyline.PointInPolygon2Dto;
     // (undocumented)
+    type Points2Dto = Inputs_2.Polyline.Points2Dto;
+    // (undocumented)
     type Polygon2Dto = Inputs_2.Polyline.Polygon2Dto;
     // (undocumented)
     type PolylineCreateDto = WithDefaults<Inputs_2.Polyline.PolylineCreateDto, "isClosed">;
     // (undocumented)
     type PolylineDto = Inputs_2.Polyline.PolylineDto;
+    // (undocumented)
+    type PolylineLengthDto = WithDefaults<Inputs_2.Polyline.PolylineLengthDto, "length">;
     // (undocumented)
     type PolylinePropertiesDto = WithDefaults<Inputs_2.Polyline.PolylinePropertiesDto, "isClosed">;
     // (undocumented)
@@ -4811,6 +5103,11 @@ namespace Subd_2 {
 
 // @public
 namespace Text_2 {
+    // @beta
+    class ReadXmlDto {
+        constructor(text?: string);
+        text: string;
+    }
     class TextConcatDto {
         constructor(texts?: string[]);
         texts?: string[] | undefined;
@@ -4926,11 +5223,20 @@ namespace Text_2 {
         xOffset?: number | undefined;
         yOffset?: number | undefined;
     }
+    // @beta
+    interface XmlElement {
+        attributes: Record<string, string>;
+        children: XmlElement[];
+        name: string;
+        text: string;
+    }
 }
 export { Text_2 as Text }
 
 // @public
 namespace Text_3 {
+    // (undocumented)
+    type ReadXmlDto = Inputs_2.Text.ReadXmlDto;
     // (undocumented)
     type TextConcatDto = WithDefaults<Inputs_2.Text.TextConcatDto, "texts">;
     // (undocumented)
@@ -4979,6 +5285,12 @@ export namespace Transforms {
     export class EulerAnglesDto {
         constructor(angles?: Base.Vector3);
         angles?: Base.Vector3 | undefined;
+    }
+    export class QuaternionBlendDto {
+        constructor(start?: Base.Quaternion, end?: Base.Quaternion, fraction?: number);
+        end: Base.Quaternion;
+        fraction?: number | undefined;
+        start: Base.Quaternion;
     }
     export class QuaternionDto {
         constructor(quaternion?: Base.Quaternion);
@@ -5039,6 +5351,11 @@ export namespace Transforms {
         constructor(translation?: Base.Vector3);
         translation?: Base.Vector3 | undefined;
     }
+    export class TwoDirectionsDto {
+        constructor(from?: Base.Vector3, to?: Base.Vector3);
+        from?: Base.Vector3 | undefined;
+        to?: Base.Vector3 | undefined;
+    }
     export class TwoQuaternionsDto {
         constructor(first?: Base.Quaternion, second?: Base.Quaternion);
         first: Base.Quaternion;
@@ -5061,6 +5378,8 @@ namespace Transforms_2 {
     type AxisAngleDto = WithDefaults<Inputs_2.Transforms.AxisAngleDto, "axis" | "angle">;
     // (undocumented)
     type EulerAnglesDto = WithDefaults<Inputs_2.Transforms.EulerAnglesDto, "angles">;
+    // (undocumented)
+    type QuaternionBlendDto = WithDefaults<Inputs_2.Transforms.QuaternionBlendDto, "fraction">;
     // (undocumented)
     type QuaternionDto = Inputs_2.Transforms.QuaternionDto;
     // (undocumented)
@@ -5086,6 +5405,8 @@ namespace Transforms_2 {
     // (undocumented)
     type TranslationXYZDto = WithDefaults<Inputs_2.Transforms.TranslationXYZDto, "translation">;
     // (undocumented)
+    type TwoDirectionsDto = WithDefaults<Inputs_2.Transforms.TwoDirectionsDto, "from" | "to">;
+    // (undocumented)
     type TwoQuaternionsDto = Inputs_2.Transforms.TwoQuaternionsDto;
     // (undocumented)
     type UniformScaleDto = WithDefaults<Inputs_2.Transforms.UniformScaleDto, "scale">;
@@ -5095,6 +5416,12 @@ namespace Transforms_2 {
 
 // @public
 export namespace Vector {
+    export class AngleAroundAxisDto {
+        constructor(first?: Base.Vector3, second?: Base.Vector3, axis?: Base.Vector3);
+        axis: Base.Vector3;
+        first: Base.Vector3;
+        second: Base.Vector3;
+    }
     export class FractionTwoVectorsDto {
         constructor(fraction?: number, first?: Base.Vector3, second?: Base.Vector3);
         first: Base.Vector3;
@@ -5199,6 +5526,8 @@ export namespace Vector {
 
 // @public
 namespace Vector_2 {
+    // (undocumented)
+    type AngleAroundAxisDto = Inputs_2.Vector.AngleAroundAxisDto;
     // (undocumented)
     type FractionTwoVectorsDto = WithDefaults<Inputs_2.Vector.FractionTwoVectorsDto, "fraction">;
     // (undocumented)

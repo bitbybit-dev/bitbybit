@@ -993,6 +993,64 @@ describe("Math unit tests", () => {
         });
     });
 
+    describe("roundToSignificantDigits", () => {
+        it("should keep as many digits of a large number as of a small one", () => {
+            // Act
+            const rounded = [1234.56, 0.00123456, -98765, 0, 5].map(number => math.roundToSignificantDigits({ number }));
+
+            // Assert
+            expect(rounded).toEqual([1230, 0.00123, -98800, 0, 5]);
+            expect(math.roundToSignificantDigits({ number: Math.PI, digits: 1 })).toBe(3);
+        });
+
+        it.each([0, 2.5, 18])("should refuse to keep %d digits", digits => {
+            // Act & Assert
+            expect(() => math.roundToSignificantDigits({ number: 1, digits })).toThrow("`digits`");
+        });
+
+        it("should refuse a number written as text", () => {
+            // Arrange
+            const text: unknown = "12";
+
+            // Act & Assert
+            expect(() => math.roundToSignificantDigits({ number: text as number })).toThrow("`number` must be a finite number; it is 12.");
+        });
+    });
+
+    describe("roundToStep", () => {
+        it("should round to the steps counted from the start", () => {
+            // Act
+            const values = [math.roundToStep({ number: 7.4, step: 5 }), math.roundToStep({ number: 7.4, step: 5, start: 1 }), math.roundToStep({ number: 7.4 })];
+
+            // Assert
+            expect(values).toEqual([5, 6, 7]);
+        });
+
+        it("should leave a number as it is at a step of 0, and the open end of a range at any", () => {
+            // Act
+            const values = [math.roundToStep({ number: 7.4, step: 0 }), math.roundToStep({ number: -Infinity, step: 5 }), math.roundToStep({ number: Infinity, step: 5, start: 1 })];
+
+            // Assert
+            expect(values).toEqual([7.4, -Infinity, Infinity]);
+        });
+
+        it.each([
+            ["number", { number: NaN }],
+            ["step", { number: 7.4, step: -5 }],
+            ["step", { number: 7.4, step: NaN }],
+            ["step", { number: 7.4, step: Infinity }],
+            ["start", { number: 7.4, step: 5, start: NaN }],
+            ["start", { number: -Infinity, step: 5, start: Infinity }],
+        ])("should refuse a `%s` that gives no steps: %o", (property, inputs) => {
+            // Act
+            const act = (): number => math.roundToStep(inputs);
+
+            // Assert
+            expect(act).toThrow(InputError);
+            expect(act).toThrow(`\`${property}\` must be`);
+        });
+    });
+
     describe("niceStep beyond the largest number", () => {
         it("should refuse a number whose step up is too large to hold", () => {
             // Act & Assert

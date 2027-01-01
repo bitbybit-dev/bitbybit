@@ -245,6 +245,58 @@ describe("Line unit tests", () => {
             });
         });
 
+        describe("closestPoint", () => {
+            const slanted: Inputs.Base.Line3 = { start: [1, 2, 3], end: [1, 12, 13] };
+
+            it.each([
+                ["the foot of the perpendicular for a point beside the line", [9, 2, 13] as Inputs.Base.Point3, [1, 7, 8] as Inputs.Base.Point3],
+                ["the start for a point before it", [4, -5, 1] as Inputs.Base.Point3, [1, 2, 3] as Inputs.Base.Point3],
+                ["the end for a point past it", [0, 20, 13] as Inputs.Base.Point3, [1, 12, 13] as Inputs.Base.Point3],
+            ])("should give %s", (_name, point, expected) => {
+                // Act
+                const nearest = line.closestPoint({ line: slanted, point });
+
+                // Assert
+                uh.expectPointCloseTo(nearest, expected);
+            });
+
+            it("should give the one point a line whose ends meet is", () => {
+                // Act
+                const nearest = line.closestPoint({ line: { start: [1, 1, 1], end: [1, 1, 1] }, point: [4, 5, 1] });
+
+                // Assert
+                uh.expectPointCloseTo(nearest, [1, 1, 1]);
+            });
+        });
+
+        describe("closestPointsOfLines", () => {
+            it("should bridge two lines that pass each other, past their ends when it has to", () => {
+                // Act
+                const bridge = line.closestPointsOfLines({ line1: { start: [0, 0, 0], end: [1, 0, 0] }, line2: { start: [5, 2, 3], end: [5, 4, 3] } })!;
+
+                // Assert
+                uh.expectPointCloseTo(bridge.start, [5, 0, 0]);
+                uh.expectPointCloseTo(bridge.end, [5, 0, 3]);
+            });
+
+            it("should give a bridge without length where the lines cross", () => {
+                // Act
+                const bridge = line.closestPointsOfLines({ line1: { start: [0, 0, 0], end: [10, 0, 0] }, line2: { start: [5, -5, 0], end: [5, 5, 0] } })!;
+
+                // Assert
+                uh.expectPointCloseTo(bridge.start, [5, 0, 0]);
+                uh.expectPointCloseTo(bridge.end, [5, 0, 0]);
+            });
+
+            it("should give undefined for parallel lines", () => {
+                // Act
+                const bridge = line.closestPointsOfLines({ line1: { start: [0, 0, 0], end: [10, 0, 0] }, line2: { start: [0, 1, 0], end: [4, 1, 0] } });
+
+                // Assert
+                expect(bridge).toBeUndefined();
+            });
+        });
+
         describe("getPointOnLine", () => {
             const testLine: Inputs.Base.Line3 = { start: [0, 0, 0], end: [10, 20, -30] };
 

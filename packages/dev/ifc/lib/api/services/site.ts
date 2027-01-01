@@ -1,11 +1,9 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { requireFinite, requireOutline } from "../../build/checks";
 import { createTerrain, createTree } from "../../build/site";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf } from "./service-support";
+import { editModel, lengthTolerance, modelOf, resolveInModel } from "./service-support";
 
 /**
  * The site around the building: its terrain and its trees, written as geographic elements of the
@@ -28,20 +26,19 @@ export class IFCSite {
      * ```
      */
     addTerrain(inputs: Inputs.IFC.AddTerrainDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddTerrainDto, inputs) as Resolved.IFC.AddTerrainDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddTerrainDto, inputs) as Resolved.IFC.AddTerrainDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireOutline(resolved.outline, "outline");
         (resolved.holes ?? []).forEach((hole, index) => requireOutline(hole, `hole ${index}`));
         requireFinite(resolved.elevation, "elevation");
-        const depth = lengthIn(model, resolved.depth, DEFAULT_MILLIMETRES.terrainDepth);
-        requireFinite(depth, "terrain's depth");
+        requireFinite(resolved.depth, "terrain's depth");
         return editModel(model, (tx, writer) => {
             createTerrain(tx, writer, {
                 id: resolved.id,
                 name: resolved.name,
                 outline: resolved.outline,
                 holes: resolved.holes ?? [],
-                depth,
+                depth: resolved.depth,
                 elevation: resolved.elevation,
                 material: resolved.material,
             }, lengthTolerance(model));
@@ -62,7 +59,7 @@ export class IFCSite {
      * ```
      */
     addTree(inputs: Inputs.IFC.AddTreeDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddTreeDto, inputs) as Resolved.IFC.AddTreeDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddTreeDto, inputs) as Resolved.IFC.AddTreeDto<IfcModel>;
         const model = modelOf(resolved.model);
         requireFinite(resolved.position[0], "position's x");
         requireFinite(resolved.position[1], "position's y");
@@ -74,9 +71,9 @@ export class IFCSite {
                 species: resolved.species,
                 position: resolved.position,
                 elevation: resolved.elevation,
-                height: lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.treeHeight),
-                crownRadius: lengthIn(model, resolved.crownRadius, DEFAULT_MILLIMETRES.crownRadius),
-                trunkRadius: lengthIn(model, resolved.trunkRadius, DEFAULT_MILLIMETRES.trunkRadius),
+                height: resolved.height,
+                crownRadius: resolved.crownRadius,
+                trunkRadius: resolved.trunkRadius,
                 crownMaterial: resolved.crownMaterial,
                 trunkMaterial: resolved.trunkMaterial,
             });

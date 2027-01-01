@@ -2,7 +2,7 @@ import type * as Inputs from "../inputs";
 import { InputError } from "../kernel-calls/errors";
 import type { GearOutline, HelicalGearSizes, HelicalGearSpec, SpurGearSpec } from "./gear-types";
 import { MAX_HELIX_ANGLE, MAX_PRESSURE_ANGLE, SHOWN_DIGITS } from "./gears.constants";
-import { degreesOf, radiansOf } from "../services/helpers/geometry/scalars";
+import { degreesOf, radiansOf, roundedToDigits } from "../services/helpers/geometry/scalars";
 import { spurGearOutline, spurGearSizes } from "./gears";
 
 export function helicalTransverseSpec(spec: HelicalGearSpec): SpurGearSpec {
@@ -13,7 +13,7 @@ export function helicalTransverseSpec(spec: HelicalGearSpec): SpurGearSpec {
     const cos = Math.cos(radiansOf(spec.helixAngle));
     const pressureAngle = degreesOf(Math.atan(Math.tan(radiansOf(spec.pressureAngle)) / cos));
     if (!(pressureAngle < MAX_PRESSURE_ANGLE)) {
-        throw new InputError(`\`pressureAngle\` ${String(spec.pressureAngle)} with \`helixAngle\` ${String(spec.helixAngle)} gives a transverse pressure angle of ${String(Number(pressureAngle.toPrecision(SHOWN_DIGITS)))} degrees, above ${String(MAX_PRESSURE_ANGLE)}: lower one of them.`, "pressureAngle");
+        throw new InputError(`\`pressureAngle\` ${String(spec.pressureAngle)} with \`helixAngle\` ${String(spec.helixAngle)} gives a transverse pressure angle of ${String(roundedToDigits(pressureAngle, SHOWN_DIGITS))} degrees, above ${String(MAX_PRESSURE_ANGLE)}: lower one of them.`, "pressureAngle");
     }
     return {
         module: spec.module / cos,

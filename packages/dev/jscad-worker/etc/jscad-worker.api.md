@@ -37,17 +37,20 @@ export class CacheHelper {
     usedHashes: Record<string, string | number>;
 }
 
+// @public
+export type DataAction = {
+    functionName: string;
+    inputs: unknown;
+};
+
 // @public (undocumented)
 export type DataInput = {
-    action: {
-        functionName: string;
-        inputs: any;
-    };
+    action: DataAction;
     uid: string;
 };
 
 // @public (undocumented)
-export const initializationComplete: (jcd: any, _plugins?: any, doNotPost?: boolean) => void;
+export const initializationComplete: (jcd: any, _plugins?: unknown, doNotPost?: boolean) => void;
 
 // @public
 export class JSCAD {

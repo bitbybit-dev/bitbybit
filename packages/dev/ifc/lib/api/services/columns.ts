@@ -1,12 +1,10 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { createMember } from "../../build/slabs-columns-beams";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import { requireFinite, requirePoint, requirePositive } from "../../build/checks";
 import { POINT2_SIZE } from "../../build/constants";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, modelOf, resolveId } from "./service-support";
+import { editModel, modelOf, resolveId, resolveInModel } from "./service-support";
 import { finiteRotation, memberMaterial, profileOf } from "./member-support";
 
 /**
@@ -33,15 +31,14 @@ export class IFCColumns {
      * ```
      */
     add(inputs: Inputs.IFC.AddColumnDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddColumnDto, inputs) as Resolved.IFC.AddColumnDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddColumnDto, inputs) as Resolved.IFC.AddColumnDto<IfcModel>;
         const model = modelOf(resolved.model);
         const position = resolved.position;
         requirePoint(position, POINT2_SIZE, "position");
-        const height = lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.columnHeight);
-        requirePositive(height, "column's height");
+        requirePositive(resolved.height, "column's height");
         requireFinite(resolved.baseOffset, "column's base offset");
         finiteRotation(resolved.rotation);
-        const profile = profileOf(model, resolved);
+        const profile = profileOf(resolved);
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         return editModel(model, (tx, writer) => {
             createMember(tx, writer, "IfcColumn", {
@@ -49,7 +46,7 @@ export class IFCColumns {
                 id: resolved.id,
                 name: resolved.name,
                 start: [position[0], position[1], resolved.baseOffset],
-                end: [position[0], position[1], resolved.baseOffset + height],
+                end: [position[0], position[1], resolved.baseOffset + resolved.height],
                 profile,
                 rotation: resolved.rotation,
                 material: memberMaterial(tx, resolved.material),

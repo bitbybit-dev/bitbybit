@@ -1,7 +1,10 @@
 import type * as Inputs from "../../../inputs";
+import { isFiniteNumber } from "../../../kernel-calls/unknown-values";
 import type { FrameAxes } from "./frame-axes";
+import { axesAlong } from "./frame-axes";
 import { degreesOf, radiansOf } from "./scalars";
-import { GIMBAL_SINE, QUARTER_TURN_DEGREES, QUATERNION_LENGTH } from "./quaternions.constants";
+import { GIMBAL_SINE, LEAST_SQUARE, QUARTER_TURN_DEGREES, QUATERNION_LENGTH, SMALL_TURN } from "./quaternions.constants";
+import { cross3, dot3, length3, scale3, subtract3 } from "./vectors";
 
 type Quaternion = Inputs.Base.Quaternion;
 type Vec3 = Inputs.Base.Vector3;
@@ -9,14 +12,16 @@ type Vec3 = Inputs.Base.Vector3;
 const HALF = 0.5;
 
 export const isQuaternion = (value: unknown): value is Quaternion =>
-    Array.isArray(value) && value.length === QUATERNION_LENGTH && value.every(n => typeof n === "number" && Number.isFinite(n));
+    Array.isArray(value) && value.length === QUATERNION_LENGTH && value.every(isFiniteNumber);
 
 export const unitQuaternion = (quaternion: Quaternion): Quaternion | undefined => {
-    const length = Math.hypot(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+    const [x, y, z, w] = quaternion;
+    const square = x * x + y * y + z * z + w * w;
+    const length = square > LEAST_SQUARE && square < 1 / LEAST_SQUARE ? Math.sqrt(square) : Math.hypot(x, y, z, w);
     if (!(length > 0 && length < Infinity)) {
         return undefined;
     }
-    return [quaternion[0] / length, quaternion[1] / length, quaternion[2] / length, quaternion[3] / length];
+    return [x / length, y / length, z / length, w / length];
 };
 
 export const quaternionAbout = (unitAxis: Vec3, degrees: number): Quaternion => {
@@ -31,6 +36,45 @@ export const quaternionProduct = (a: Quaternion, b: Quaternion): Quaternion => [
     a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
     a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
 ];
+
+export const oppositeQuaternion = (unit: Quaternion): Quaternion => [-unit[0], -unit[1], -unit[2], unit[3]];
+
+export const quaternionOfTurn = (turn: Vec3): Quaternion => {
+    const angle = length3(turn);
+    const share = angle < SMALL_TURN ? HALF : Math.sin(angle * HALF) / angle;
+    return [turn[0] * share, turn[1] * share, turn[2] * share, Math.cos(angle * HALF)];
+};
+
+export const turnOfQuaternion = (unit: Quaternion): Vec3 => {
+    const sine = Math.hypot(unit[0], unit[1], unit[2]);
+    const share = sine < SMALL_TURN ? 2 / unit[3] : 2 * Math.atan2(unit[3] < 0 ? -sine : sine, Math.abs(unit[3])) / sine;
+    return [unit[0] * share, unit[1] * share, unit[2] * share];
+};
+
+export const quaternionBetween = (from: Quaternion, to: Quaternion): Quaternion => quaternionProduct(to, oppositeQuaternion(from));
+
+export const blendedQuaternion = (from: Quaternion, to: Quaternion, share: number): Quaternion =>
+    quaternionProduct(quaternionOfTurn(scale3(turnOfQuaternion(quaternionBetween(from, to)), share)), from);
+
+const turnWithinQuarter = (from: Vec3, to: Vec3): Quaternion => {
+    const about = cross3(from, to);
+    const sine = length3(about);
+    return quaternionOfTurn(sine === 0 ? about : scale3(about, Math.atan2(sine, dot3(from, to)) / sine));
+};
+
+const axisSquareTo = (direction: Vec3, wished: Vec3): Vec3 => {
+    const square = subtract3(wished, scale3(direction, dot3(wished, direction)));
+    const length = length3(square);
+    return length > HALF * length3(wished) ? scale3(square, 1 / length) : axesAlong([0, 0, 0], direction)!.x;
+};
+
+export const quaternionOnto = (from: Vec3, to: Vec3): Quaternion => {
+    if (dot3(from, to) >= 0) {
+        return turnWithinQuarter(from, to);
+    }
+    const halfTurn: Quaternion = [...axisSquareTo(from, cross3(from, to)), 0];
+    return quaternionProduct(turnWithinQuarter(scale3(from, -1), to), halfTurn);
+};
 
 export const quaternionOfDegrees = (angles: Vec3): Quaternion =>
     quaternionProduct(quaternionAbout([0, 0, 1], angles[2]), quaternionProduct(quaternionAbout([0, 1, 0], angles[1]), quaternionAbout([1, 0, 0], angles[0])));

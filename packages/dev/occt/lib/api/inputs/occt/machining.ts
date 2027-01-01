@@ -11,6 +11,7 @@ export abstract class MachiningFrameSharedDto {
      * direction. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }
@@ -46,6 +47,7 @@ export class DinKeywayToolDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 20;
     /**
@@ -55,6 +57,7 @@ export class DinKeywayToolDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 20;
     /**
@@ -165,6 +168,7 @@ export class DinRingGrooveToolDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 20;
 }
@@ -208,6 +212,7 @@ export class DinKnurlToolDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     diameter?: number | undefined = 10;
     /**
@@ -218,6 +223,7 @@ export class DinKnurlToolDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -293,6 +299,7 @@ export class DinSplineDto extends DinMachiningSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 20;
 }
@@ -351,6 +358,7 @@ export class IsoThreadToolDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -369,6 +377,7 @@ export class IsoThreadToolDto {
      * thread runs against it. Left out, the ground, facing +Y.
      * @default undefined
      * @optional true
+     * @lengthIn
      */
     frame?: Base.Frame | undefined;
 }

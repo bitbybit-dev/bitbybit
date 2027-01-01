@@ -1,5 +1,5 @@
 import type { WorkBudget } from "../work-budget";
-import type { XmlNode } from "./svg-xml";
+import type { XmlNode } from "../xml-types";
 import {
     MAX_AT_RULE_NESTING, SPECIFICITY_CLASS, SPECIFICITY_ID, SPECIFICITY_TYPE, STEPS_PER_ANCESTOR_TABLE, STEPS_PER_MATCHED_DECLARATION,
 } from "./svg-reader.constants";

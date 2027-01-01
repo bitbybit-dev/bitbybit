@@ -1,11 +1,10 @@
-import { resolveDto } from "@bitbybit-dev/base";
 import { POINT3_SIZE } from "../../build/constants";
 import { createMember } from "../../build/slabs-columns-beams";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
 import { requirePoint } from "../../build/checks";
-import { editModel, modelOf, resolveId } from "./service-support";
+import { editModel, modelOf, resolveId, resolveInModel } from "./service-support";
 import { finiteRotation, memberMaterial, profileOf } from "./member-support";
 
 /**
@@ -39,12 +38,12 @@ export class IFCBeams {
      * ```
      */
     add(inputs: Inputs.IFC.AddBeamDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddBeamDto, inputs) as Resolved.IFC.AddBeamDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddBeamDto, inputs) as Resolved.IFC.AddBeamDto<IfcModel>;
         const model = modelOf(resolved.model);
         requirePoint(resolved.start, POINT3_SIZE, "start");
         requirePoint(resolved.end, POINT3_SIZE, "end");
         finiteRotation(resolved.rotation);
-        const profile = profileOf(model, resolved);
+        const profile = profileOf(resolved);
         const storey = resolveId(model, resolved.storey, "IfcBuildingStorey", "storey");
         return editModel(model, (tx, writer) => {
             createMember(tx, writer, "IfcBeam", {

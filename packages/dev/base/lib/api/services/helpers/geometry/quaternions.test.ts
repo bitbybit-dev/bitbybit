@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
 import { movedPoint } from "./matrices";
-import { degreesOfQuaternion, quaternionAbout, quaternionMatrix, quaternionOfAxes, quaternionOfDegrees, quaternionProduct, quaternionTurned, unitQuaternion } from "./quaternions";
+import { blendedQuaternion, degreesOfQuaternion, oppositeQuaternion, quaternionAbout, quaternionBetween, quaternionMatrix, quaternionOfAxes, quaternionOfDegrees, quaternionOfTurn, quaternionOnto, quaternionProduct, quaternionTurned, turnOfQuaternion, unitQuaternion } from "./quaternions";
 
 type Quaternion = Inputs.Base.Quaternion;
 type Vec3 = Inputs.Base.Vector3;
@@ -115,5 +115,49 @@ describe("quaternions", () => {
         // Assert
         close(scaled!, [0, 0, HALF_ROOT, HALF_ROOT]);
         expect(nothing).toEqual([undefined, undefined, undefined]);
+    });
+
+    it.each<Vec3>([[0, 0, 0], [1e-9, -2e-9, 0], [0.3, -0.2, 0.9], [0, 3.1, 0], [-1, 1, 2.5]])("should read the turn %j back from the quaternion it builds, whichever of its two signs it has", (...turn) => {
+        // Act
+        const quaternion = quaternionOfTurn(turn);
+
+        // Assert
+        close(turnOfQuaternion(quaternion), turn);
+        close(turnOfQuaternion(quaternion.map(value => -value) as Quaternion), turn);
+        close(quaternionProduct(quaternion, oppositeQuaternion(quaternion)), [0, 0, 0, 1]);
+    });
+
+    it("should build the turn of an angle about an axis", () => {
+        // Act & Assert
+        sameTurn(quaternionOfTurn([0, 0, Math.PI / 3]), quaternionAbout([0, 0, 1], 60));
+    });
+
+    it("should lead from one turn to another, and part of the way there", () => {
+        // Arrange
+        const [from, to] = [quaternionOfDegrees([10, 20, 30]), quaternionOfDegrees([-60, 5, 80])];
+
+        // Act
+        const between = quaternionBetween(from, to);
+        const thirds = [1, 2, 3].map(third => blendedQuaternion(from, to, third / 3));
+
+        // Assert
+        sameTurn(quaternionProduct(between, from), to);
+        sameTurn(thirds[2]!, to);
+        close(turnOfQuaternion(quaternionBetween(from, thirds[0]!)), turnOfQuaternion(quaternionBetween(thirds[0]!, thirds[1]!)));
+    });
+
+    it.each<[string, Vec3, Vec3, number]>([
+        ["square directions", [0, 0, 1], [1, 0, 0], 90],
+        ["one direction", [0, 0.6, 0.8], [0, 0.6, 0.8], 0],
+        ["nearly one direction", [0, 0, 1], [1e-9, 0, 1], 1e-9 * 180 / Math.PI],
+        ["opposite directions", [0, 0.6, 0.8], [0, -0.6, -0.8], 180],
+        ["nearly opposite directions", [0, 0, 1], [1e-9, 0, -1], 180],
+    ])("should turn one direction onto another by the shortest way, for %s", (_, from, to, degrees) => {
+        // Act
+        const turn = quaternionOnto(from, to);
+
+        // Assert
+        close(quaternionTurned(turn, from), to, 12);
+        expect(Math.hypot(...turnOfQuaternion(turn)) * 180 / Math.PI).toBeCloseTo(degrees, 6);
     });
 });

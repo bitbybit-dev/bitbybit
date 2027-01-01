@@ -1,12 +1,11 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { eased, isEaseCurve } from "../geometry/easing";
 import { checkedPoint, checkedPoints, checkedTransformation, checkedVector, checkedWithin } from "../geometry/input-checks";
 import { affineInverse, composed, movedPoint } from "../geometry/matrices";
 import { nearestWithin } from "../geometry/nearest";
 import { uniqueVectors } from "../geometry/vector-grid";
 import { add3, distance3, scale3, subtract3 } from "../geometry/vectors";
-import { counted } from "../text/wording";
 import { draftOfCage, finishedOnSameFaces } from "./draft";
 import { checkedPointList } from "./guards";
 import { checkedIdList } from "./ids";
@@ -19,7 +18,7 @@ const MOVE: EditRequest = { request: "Moving the points", property: "offset" };
 const TRANSFORM: EditRequest = { request: "Transforming the points", property: "transformation" };
 const PLACE: EditRequest = { request: "Placing the points", property: "points" };
 const MOST_SYMMETRIES = 1024;
-const SAME_MATRIX_SHARE = 1e-9;
+const SAME_MATRIX_SHARE = 1e-5;
 
 const withMoved = (cage: unknown, ids: unknown, move: (point: Point3) => Point3, request: EditRequest): SubdCage => {
     const [checked, draft] = draftOfCage(cage);

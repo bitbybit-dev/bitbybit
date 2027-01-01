@@ -117,11 +117,14 @@ export namespace Engineering {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Frame {
+    export type AimBetweenDto = Inputs.Frame.AimBetweenDto;
+    export type AimDto = WithDefaults<Inputs.Frame.AimDto, "turn" | "tilt" | "distance">;
     export type BestFitDto = Inputs.Frame.BestFitDto;
     export type ChildFrameDto = Inputs.Frame.ChildFrameDto;
     export type ChildFramesDto = Inputs.Frame.ChildFramesDto;
     export type ChildFrameSharedDto = Inputs.Frame.ChildFrameSharedDto;
     export type CreateFrameDto = WithDefaults<Inputs.Frame.CreateFrameDto, "origin" | "normal" | "direction">;
+    export type FrameAimDto = WithDefaults<Inputs.Frame.FrameAimDto, "turn" | "tilt" | "distance">;
     export type FrameDto = Inputs.Frame.FrameDto;
     export type FramePointDto = Inputs.Frame.FramePointDto;
     export type FramePointsDto = Inputs.Frame.FramePointsDto;
@@ -135,6 +138,7 @@ export namespace Frame {
     export type OffsetSharedDto = WithDefaults<Inputs.Frame.OffsetSharedDto, "distance">;
     export type OriginDto = WithDefaults<Inputs.Frame.OriginDto, "origin">;
     export type PointAndNormalDto = WithDefaults<Inputs.Frame.PointAndNormalDto, "origin" | "normal">;
+    export type PointAndQuaternionDto = WithDefaults<Inputs.Frame.PointAndQuaternionDto, "origin" | "quaternion">;
     export type PolarDto = WithDefaults<Inputs.Frame.PolarDto, "count" | "radius" | "angle" | "startAngle" | "rotate">;
     export type RotateDto = WithDefaults<Inputs.Frame.RotateDto, "axis" | "angle">;
     export type RotateFramesDto = WithDefaults<Inputs.Frame.RotateFramesDto, "axis" | "angle">;
@@ -208,6 +212,7 @@ export namespace Line {
     export type TransformLineDto = Inputs.Line.TransformLineDto;
     export type TransformLinesDto = Inputs.Line.TransformLinesDto;
     export type TransformsLinesDto = Inputs.Line.TransformsLinesDto;
+    export type TwoLinesDto = Inputs.Line.TwoLinesDto;
 }
 
 /**
@@ -269,10 +274,12 @@ export namespace Math {
     export type ActionOnTwoNumbersDto = WithDefaults<Inputs.Math.ActionOnTwoNumbersDto, "first" | "second" | "operation">;
     export type BinomialDto = WithDefaults<Inputs.Math.BinomialDto, "n" | "k">;
     export type ClampDto = WithDefaults<Inputs.Math.ClampDto, "number" | "min" | "max">;
+    export type ClosestValuesDto = WithDefaults<Inputs.Math.ClosestValuesDto, "passes" | "tolerance">;
     export type ConvertLengthDto = WithDefaults<Inputs.Math.ConvertLengthDto, "value" | "from" | "to">;
     export type EaseDto = WithDefaults<Inputs.Math.EaseDto, "x" | "min" | "max" | "ease">;
     export type EvalArithmeticDto = WithDefaults<Inputs.Math.EvalArithmeticDto, "expression">;
     export type FractionTextDto = WithDefaults<Inputs.Math.FractionTextDto, "number" | "denominator">;
+    export type HaltonNumbersDto = WithDefaults<Inputs.Math.HaltonNumbersDto, "count" | "base" | "skip">;
     export type InverseLerpDto = WithDefaults<Inputs.Math.InverseLerpDto, "start" | "end" | "value">;
     export type LerpDto = WithDefaults<Inputs.Math.LerpDto, "start" | "end" | "t">;
     export type ModulusDto = WithDefaults<Inputs.Math.ModulusDto, "number" | "modulus">;
@@ -284,7 +291,10 @@ export namespace Math {
     export type RandomNumbersDto = WithDefaults<Inputs.Math.RandomNumbersDto, "low" | "high" | "count">;
     export type RemapNumberDto = WithDefaults<Inputs.Math.RemapNumberDto, "number" | "fromLow" | "fromHigh" | "toLow" | "toHigh">;
     export type RoundToDecimalsDto = WithDefaults<Inputs.Math.RoundToDecimalsDto, "number" | "decimalPlaces">;
+    export type RoundToSignificantDigitsDto = WithDefaults<Inputs.Math.RoundToSignificantDigitsDto, "number" | "digits">;
+    export type RoundToStepDto = WithDefaults<Inputs.Math.RoundToStepDto, "number" | "step" | "start">;
     export type ShortestAngleDto = WithDefaults<Inputs.Math.ShortestAngleDto, "from" | "to" | "fullTurn">;
+    export type SingularValuesDto = Inputs.Math.SingularValuesDto;
     export type ToFixedDto = WithDefaults<Inputs.Math.ToFixedDto, "decimalPlaces">;
     export type TwoNumbersDto = WithDefaults<Inputs.Math.TwoNumbersDto, "first" | "second">;
     export type UnitOfLengthDto = WithDefaults<Inputs.Math.UnitOfLengthDto, "unit">;
@@ -296,23 +306,35 @@ export namespace Math {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Mesh {
-    export type CreasedNormalsDto = WithDefaults<Inputs.Mesh.CreasedNormalsDto, "angle">;
+    export type ConvexHullDto = Inputs.Mesh.ConvexHullDto;
+    export type CreasedNormalsDto = WithDefaults<Inputs.Mesh.CreasedNormalsDto, "angle" | "keepFlat">;
+    export type CrossingLinesDto = Inputs.Mesh.CrossingLinesDto;
     export type DecalMeshDto = WithDefaults<Inputs.Mesh.DecalMeshDto, "rotation" | "lift">;
+    export type ExtrudeDto = WithDefaults<Inputs.Mesh.ExtrudeDto, "depth" | "cornerRadius" | "rounding" | "twist" | "segments">;
     export type FrustumDto = WithDefaults<Inputs.Mesh.FrustumDto, "center" | "direction" | "bottomRadius" | "topRadius" | "height" | "sides">;
     export type IcosphereDto = WithDefaults<Inputs.Mesh.IcosphereDto, "center" | "radius" | "detail">;
     export type IndexedMeshDto = Inputs.Mesh.IndexedMeshDto;
+    export type JoinMassPropertiesDto = Inputs.Mesh.JoinMassPropertiesDto;
+    export type JoinMeshesDto = Inputs.Mesh.JoinMeshesDto;
     export type MappedMeshDto = WithDefaults<Inputs.Mesh.MappedMeshDto, "mapping" | "rotation" | "offset" | "angle">;
     export type MappedUvsDto = WithDefaults<Inputs.Mesh.MappedUvsDto, "mapping" | "rotation" | "offset">;
+    export type MassPropertiesDto = WithDefaults<Inputs.Mesh.MassPropertiesDto, "density">;
+    export type MeshClearanceDto = Inputs.Mesh.MeshClearanceDto;
     export type MeshDto = Inputs.Mesh.MeshDto;
     export type MeshesWithinDto = WithDefaults<Inputs.Mesh.MeshesWithinDto, "distance">;
     export type MeshMeshToleranceDto = WithDefaults<Inputs.Mesh.MeshMeshToleranceDto, "tolerance">;
+    export type MeshPlaneDto = Inputs.Mesh.MeshPlaneDto;
     export type MeshPointDto = Inputs.Mesh.MeshPointDto;
     export type MeshPointsDto = Inputs.Mesh.MeshPointsDto;
+    export type MeshRayDto = Inputs.Mesh.MeshRayDto;
     export type MeshToIndexedDto = WithDefaults<Inputs.Mesh.MeshToIndexedDto, "tolerance">;
     export type PointGridDto = Inputs.Mesh.PointGridDto;
     export type PointTriangleDto = Inputs.Mesh.PointTriangleDto;
     export type PolygonWithHolesDto = Inputs.Mesh.PolygonWithHolesDto;
+    export type RevolveDto = WithDefaults<Inputs.Mesh.RevolveDto, "rounding" | "segments">;
     export type SignedDistanceFromPlaneToPointDto = Inputs.Mesh.SignedDistanceFromPlaneToPointDto;
+    export type TransformMassPropertiesDto = Inputs.Mesh.TransformMassPropertiesDto;
+    export type TransformMeshDto = Inputs.Mesh.TransformMeshDto;
     export type TriangleDto = Inputs.Mesh.TriangleDto;
     export type TriangleToleranceDto = WithDefaults<Inputs.Mesh.TriangleToleranceDto, "tolerance">;
     export type TriangleTriangleToleranceDto = WithDefaults<Inputs.Mesh.TriangleTriangleToleranceDto, "tolerance">;
@@ -381,6 +403,7 @@ export namespace Point {
     export type TranslateXYZPointsDto = WithDefaults<Inputs.Point.TranslateXYZPointsDto, "x" | "y" | "z">;
     export type TwoPointsDto = Inputs.Point.TwoPointsDto;
     export type TwoPointsToleranceDto = WithDefaults<Inputs.Point.TwoPointsToleranceDto, "tolerance">;
+    export type WeightedPointsDto = Inputs.Point.WeightedPointsDto;
 }
 
 /**
@@ -388,14 +411,17 @@ export namespace Point {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Polyline {
+    export type CheckOutline2Dto = WithDefaults<Inputs.Polyline.CheckOutline2Dto, "cornerRadius" | "segments">;
     export type ClipPolygonByLine2Dto = WithDefaults<Inputs.Polyline.ClipPolygonByLine2Dto, "keepLeft">;
     export type DrawPolylineDto<T> = WithDefaults<Inputs.Polyline.DrawPolylineDto<T>, "opacity" | "colours" | "size" | "updatable">;
     export type DrawPolylinesDto<T> = WithDefaults<Inputs.Polyline.DrawPolylinesDto<T>, "opacity" | "colours" | "size" | "updatable">;
     export type OrientPolygon2Dto = WithDefaults<Inputs.Polyline.OrientPolygon2Dto, "counterClockwise">;
     export type PointInPolygon2Dto = Inputs.Polyline.PointInPolygon2Dto;
+    export type Points2Dto = Inputs.Polyline.Points2Dto;
     export type Polygon2Dto = Inputs.Polyline.Polygon2Dto;
     export type PolylineCreateDto = WithDefaults<Inputs.Polyline.PolylineCreateDto, "isClosed">;
     export type PolylineDto = Inputs.Polyline.PolylineDto;
+    export type PolylineLengthDto = WithDefaults<Inputs.Polyline.PolylineLengthDto, "length">;
     export type PolylinePropertiesDto = WithDefaults<Inputs.Polyline.PolylinePropertiesDto, "isClosed">;
     export type PolylinesDto = Inputs.Polyline.PolylinesDto;
     export type PolylineSweepDto = WithDefaults<Inputs.Polyline.PolylineSweepDto, "firstDirection">;
@@ -480,6 +506,7 @@ export namespace Subd {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Text {
+    export type ReadXmlDto = Inputs.Text.ReadXmlDto;
     export type TextConcatDto = WithDefaults<Inputs.Text.TextConcatDto, "texts">;
     export type TextDto = WithDefaults<Inputs.Text.TextDto, "text">;
     export type TextFormatDto = WithDefaults<Inputs.Text.TextFormatDto, "text" | "values">;
@@ -507,6 +534,7 @@ export namespace Text {
 export namespace Transforms {
     export type AxisAngleDto = WithDefaults<Inputs.Transforms.AxisAngleDto, "axis" | "angle">;
     export type EulerAnglesDto = WithDefaults<Inputs.Transforms.EulerAnglesDto, "angles">;
+    export type QuaternionBlendDto = WithDefaults<Inputs.Transforms.QuaternionBlendDto, "fraction">;
     export type QuaternionDto = Inputs.Transforms.QuaternionDto;
     export type QuaternionVectorDto = Inputs.Transforms.QuaternionVectorDto;
     export type RotationCenterAxisDto = WithDefaults<Inputs.Transforms.RotationCenterAxisDto, "angle" | "axis" | "center">;
@@ -519,6 +547,7 @@ export namespace Transforms {
     export type TransformationToleranceDto = WithDefaults<Inputs.Transforms.TransformationToleranceDto, "tolerance">;
     export type TranslationsXYZDto = Inputs.Transforms.TranslationsXYZDto;
     export type TranslationXYZDto = WithDefaults<Inputs.Transforms.TranslationXYZDto, "translation">;
+    export type TwoDirectionsDto = WithDefaults<Inputs.Transforms.TwoDirectionsDto, "from" | "to">;
     export type TwoQuaternionsDto = Inputs.Transforms.TwoQuaternionsDto;
     export type UniformScaleDto = WithDefaults<Inputs.Transforms.UniformScaleDto, "scale">;
     export type UniformScaleFromCenterDto = WithDefaults<Inputs.Transforms.UniformScaleFromCenterDto, "scale" | "center">;
@@ -529,6 +558,7 @@ export namespace Transforms {
  * the way `resolveDto` hands a DTO to the code that reads it.
  */
 export namespace Vector {
+    export type AngleAroundAxisDto = Inputs.Vector.AngleAroundAxisDto;
     export type FractionTwoVectorsDto = WithDefaults<Inputs.Vector.FractionTwoVectorsDto, "fraction">;
     export type RangeMaxDto = WithDefaults<Inputs.Vector.RangeMaxDto, "max">;
     export type RayPointDto = WithDefaults<Inputs.Vector.RayPointDto, "distance">;

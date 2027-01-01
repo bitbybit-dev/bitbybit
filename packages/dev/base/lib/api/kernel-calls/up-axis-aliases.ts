@@ -49,7 +49,7 @@ function decidedBy(given: Readonly<Record<string, unknown>>, axis: Base.upAxisCo
  */
 export function layUpAxisFlags(resolved: Record<string, unknown>, given: Readonly<Record<string, unknown>>, defaults: Readonly<Record<string, unknown>>): void {
     const fallback = defaults[UP_AXIS];
-    if (!UP_AXIS_VALUES.includes(fallback) || !FLAG_TURNS.some(([flag]) => typeof given[flag] === "boolean")) {
+    if (fallback === undefined || !UP_AXIS_VALUES.includes(fallback) || !FLAG_TURNS.some(([flag]) => typeof given[flag] === "boolean")) {
         return;
     }
     const axis = resolved[UP_AXIS];

@@ -31,6 +31,7 @@ export namespace Frame {
         /**
          * Where the frame sits.
          * @default [0, 0, 0]
+         * @lengthIn
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
         /**
@@ -57,6 +58,7 @@ export namespace Frame {
         /**
          * Where the frame sits.
          * @default [0, 0, 0]
+         * @lengthIn
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
     }
@@ -74,17 +76,20 @@ export namespace Frame {
         /**
          * Where the frame sits.
          * @default [0, 0, 0]
+         * @lengthIn
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
         /**
          * A point the X axis runs toward from `origin`.
          * @default [1, 0, 0]
+         * @lengthIn
          */
         xPoint?: Base.Point3 | undefined = [1, 0, 0];
         /**
          * A third point in the plane, on the side the Y axis points to; it must not lie on the line
          * through the other two.
          * @default [0, 1, 0]
+         * @lengthIn
          */
         planePoint?: Base.Point3 | undefined = [0, 1, 0];
     }
@@ -101,6 +106,7 @@ export namespace Frame {
         /**
          * Where the frame sits.
          * @default [0, 0, 0]
+         * @lengthIn
          */
         origin?: Base.Point3 | undefined = [0, 0, 0];
         /**
@@ -108,6 +114,27 @@ export namespace Frame {
          * @default [0, 0, 1]
          */
         normal?: Base.Vector3 | undefined = [0, 0, 1];
+    }
+
+    /**
+     * A point and a rotation for `frame.fromQuaternion`, which turns the world's axes by it.
+     */
+    export class PointAndQuaternionDto {
+        constructor(origin?: Base.Point3, quaternion?: Base.Quaternion) {
+            if (origin !== undefined) { this.origin = origin; }
+            if (quaternion !== undefined) { this.quaternion = quaternion; }
+        }
+        /**
+         * Where the frame sits.
+         * @default [0, 0, 0]
+         * @lengthIn
+         */
+        origin?: Base.Point3 | undefined = [0, 0, 0];
+        /**
+         * The rotation as [x, y, z, w]; any length but 0 is scaled to 1. The default does not turn.
+         * @default [0, 0, 0, 1]
+         */
+        quaternion?: Base.Quaternion | undefined = [0, 0, 0, 1];
     }
 
     /**
@@ -121,6 +148,7 @@ export namespace Frame {
          * The points to fit. Their order decides which way the normal points; where it turns
          * neither way, as in a bow-tie, the normal's largest component is positive.
          * @default undefined
+         * @lengthIn
          */
         points!: Base.Point3[];
     }
@@ -137,6 +165,7 @@ export namespace Frame {
         /**
          * The frame to read or change.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
     }
@@ -151,6 +180,7 @@ export namespace Frame {
         /**
          * The frames to change, each on its own.
          * @default undefined
+         * @lengthIn
          */
         frames!: Base.Frame[];
     }
@@ -163,6 +193,7 @@ export namespace Frame {
         /**
          * How far to move each origin, in world coordinates and model units.
          * @default [0, 0, 0]
+         * @lengthIn
          */
         translation?: Base.Vector3 | undefined = [0, 0, 0];
     }
@@ -179,6 +210,7 @@ export namespace Frame {
         /**
          * The frame to move.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
     }
@@ -196,6 +228,7 @@ export namespace Frame {
         /**
          * The frames to move.
          * @default undefined
+         * @lengthIn
          */
         frames!: Base.Frame[];
     }
@@ -212,6 +245,7 @@ export namespace Frame {
          * @minimum -Infinity
          * @maximum Infinity
          * @step 0.1
+         * @lengthIn
          */
         distance?: number | undefined = 1;
     }
@@ -229,6 +263,7 @@ export namespace Frame {
         /**
          * The frame to move.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
     }
@@ -246,6 +281,7 @@ export namespace Frame {
         /**
          * The frames to move.
          * @default undefined
+         * @lengthIn
          */
         frames!: Base.Frame[];
     }
@@ -285,6 +321,7 @@ export namespace Frame {
         /**
          * The frame to turn.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
     }
@@ -303,8 +340,102 @@ export namespace Frame {
         /**
          * The frames to turn.
          * @default undefined
+         * @lengthIn
          */
         frames!: Base.Frame[];
+    }
+
+    /**
+     * A frame, and how far `frame.aim` turns, tilts and moves it.
+     */
+    export class AimDto {
+        constructor(frame?: Base.Frame, turn?: number, tilt?: number, distance?: number) {
+            if (frame !== undefined) { this.frame = frame; }
+            if (turn !== undefined) { this.turn = turn; }
+            if (tilt !== undefined) { this.tilt = tilt; }
+            if (distance !== undefined) { this.distance = distance; }
+        }
+        /**
+         * The frame to start from.
+         * @default undefined
+         * @lengthIn
+         */
+        frame!: Base.Frame;
+        /**
+         * How far to turn about the frame's Y axis, in degrees; positive turns its normal towards its
+         * X axis.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 1
+         */
+        turn?: number | undefined = 0;
+        /**
+         * How far to tilt about the X axis it has once it is turned, in degrees; positive tilts its
+         * normal away from its Y axis.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 1
+         */
+        tilt?: number | undefined = 0;
+        /**
+         * How far to move along the normal it has in the end, in model units.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         * @lengthIn
+         */
+        distance?: number | undefined = 0;
+    }
+
+    /**
+     * The frame `frame.aimBetween` starts from and the frame it is to face as.
+     */
+    export class AimBetweenDto {
+        constructor(frame?: Base.Frame, target?: Base.Frame) {
+            if (frame !== undefined) { this.frame = frame; }
+            if (target !== undefined) { this.target = target; }
+        }
+        /**
+         * The frame to start from.
+         * @default undefined
+         * @lengthIn
+         */
+        frame!: Base.Frame;
+        /**
+         * The frame to face as, somewhere on its plane.
+         * @default undefined
+         * @lengthIn
+         */
+        target!: Base.Frame;
+    }
+
+    /**
+     * How far a frame is turned, tilted and moved, as `frame.aimBetween` gives it.
+     */
+    export class FrameAimDto {
+        constructor(turn?: number, tilt?: number, distance?: number) {
+            if (turn !== undefined) { this.turn = turn; }
+            if (tilt !== undefined) { this.tilt = tilt; }
+            if (distance !== undefined) { this.distance = distance; }
+        }
+        /**
+         * The turn about the frame's Y axis, in degrees from -180 to 180.
+         * @default 0
+         */
+        turn = 0;
+        /**
+         * The tilt about the X axis it has once it is turned, in degrees from -90 to 90.
+         * @default 0
+         */
+        tilt = 0;
+        /**
+         * The distance along the normal it has in the end, in model units.
+         * @default 0
+         */
+        distance = 0;
     }
 
     /**
@@ -315,6 +446,7 @@ export namespace Frame {
         /**
          * The frame whose coordinates the frames are given in or converted to.
          * @default undefined
+         * @lengthIn
          */
         parent!: Base.Frame;
     }
@@ -333,6 +465,7 @@ export namespace Frame {
          * The frame to convert: given in the coordinates of `parent` for `frameToWorld`, in world
          * coordinates for `frameToLocal`.
          * @default undefined
+         * @lengthIn
          */
         child!: Base.Frame;
     }
@@ -351,6 +484,7 @@ export namespace Frame {
          * The frames to convert: given in the coordinates of `parent` for `framesToWorld`, in world
          * coordinates for `framesToLocal`.
          * @default undefined
+         * @lengthIn
          */
         children!: Base.Frame[];
     }
@@ -367,12 +501,14 @@ export namespace Frame {
         /**
          * The frame whose coordinates the point is converted to or from.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
         /**
          * The point to convert: in the frame's coordinates for `pointToWorld`, in world coordinates
          * for `pointToLocal`.
          * @default undefined
+         * @lengthIn
          */
         point!: Base.Point3;
     }
@@ -389,12 +525,14 @@ export namespace Frame {
         /**
          * The frame whose coordinates the points are converted to or from.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
         /**
          * The points to convert: in the frame's coordinates for `pointsToWorld`, in world
          * coordinates for `pointsToLocal`.
          * @default undefined
+         * @lengthIn
          */
         points!: Base.Point3[];
     }
@@ -411,6 +549,7 @@ export namespace Frame {
         /**
          * The frame whose axes the vector is converted to or from.
          * @default undefined
+         * @lengthIn
          */
         frame!: Base.Frame;
         /**
@@ -449,12 +588,14 @@ export namespace Frame {
         /**
          * The frame to move onto.
          * @default undefined
+         * @lengthIn
          */
         to!: Base.Frame;
         /**
          * The frame to move from; left out, the world frame.
          * @default undefined
          * @optional true
+         * @lengthIn
          */
         from?: Base.Frame | undefined;
     }
@@ -476,6 +617,7 @@ export namespace Frame {
          * The frame whose plane and axes the grid follows; left out, the world frame.
          * @default undefined
          * @optional true
+         * @lengthIn
          */
         frame?: Base.Frame | undefined;
         /**
@@ -500,6 +642,7 @@ export namespace Frame {
          * @minimum -Infinity
          * @maximum Infinity
          * @step 0.1
+         * @lengthIn
          */
         spacingX?: number | undefined = 2;
         /**
@@ -508,6 +651,7 @@ export namespace Frame {
          * @minimum -Infinity
          * @maximum Infinity
          * @step 0.1
+         * @lengthIn
          */
         spacingY?: number | undefined = 2;
         /**
@@ -535,6 +679,7 @@ export namespace Frame {
          * The frame the ring turns around, about its normal; left out, the world frame.
          * @default undefined
          * @optional true
+         * @lengthIn
          */
         frame?: Base.Frame | undefined;
         /**
@@ -552,6 +697,7 @@ export namespace Frame {
          * @minimum 0
          * @maximum Infinity
          * @step 0.1
+         * @lengthIn
          */
         radius?: number | undefined = 3;
         /**
@@ -595,6 +741,7 @@ export namespace Frame {
          * The frame whose plane and axes the honeycomb follows; left out, the world frame.
          * @default undefined
          * @optional true
+         * @lengthIn
          */
         frame?: Base.Frame | undefined;
         /**
@@ -621,6 +768,7 @@ export namespace Frame {
          * @exclusiveMinimum true
          * @maximum Infinity
          * @step 0.1
+         * @lengthIn
          */
         radius?: number | undefined = 1;
         /**

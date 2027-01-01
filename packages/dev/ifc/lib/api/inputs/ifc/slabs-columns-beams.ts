@@ -6,7 +6,7 @@ import { elementAssemblyPredefinedTypeEnum, memberPredefinedTypeEnum, profileKin
  * from its top by its thickness.
  */
 export class AddSlabDto<T> {
-    constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base.Point2[], holes?: Base.Point2[][], thickness?: number, layerSet?: string, topOffset?: number, predefinedType?: slabPredefinedTypeEnum) {
+    constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base.Point2[], holes?: Base.Point2[][], thickness?: number, layerSet?: string, topOffset?: number, predefinedType?: slabPredefinedTypeEnum, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (storey !== undefined) { this.storey = storey; }
         if (id !== undefined) { this.id = id; }
@@ -17,6 +17,7 @@ export class AddSlabDto<T> {
         if (layerSet !== undefined) { this.layerSet = layerSet; }
         if (topOffset !== undefined) { this.topOffset = topOffset; }
         if (predefinedType !== undefined) { this.predefinedType = predefinedType; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -53,12 +54,14 @@ export class AddSlabDto<T> {
      */
     holes?: Base.Point2[][] | undefined;
     /**
-     * The slab's thickness, used when no `layerSet` is given. Left out, 200 mm, in the model's length unit.
+     * The slab's thickness, in `unit`, used when no `layerSet` is given. Left out, 200 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 200
      */
     thickness?: number | undefined;
     /**
@@ -69,10 +72,11 @@ export class AddSlabDto<T> {
      */
     layerSet?: string | undefined;
     /**
-     * How high the slab's top is above the storey's floor.
+     * How high the slab's top is above the storey's floor, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     topOffset?: number | undefined = 0;
     /**
@@ -80,6 +84,14 @@ export class AddSlabDto<T> {
      * @default floor
      */
     predefinedType?: slabPredefinedTypeEnum | undefined = slabPredefinedTypeEnum.floor;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * The section shared by `columns.add`, `beams.add` and `members.add`: its kind and the sizes that kind reads, a
@@ -115,48 +127,60 @@ export abstract class MemberSharedDto<T> {
      */
     profile?: profileKindEnum | undefined = profileKindEnum.rectangle;
     /**
-     * The section's size along its X: a rectangle's width, or an I section's flange width. Left out, 300 mm, in the model's length unit.
+     * The section's size along its X, in `unit`: a rectangle's width, or an I section's flange
+     * width. Left out, 300 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 300
      */
     width?: number | undefined;
     /**
-     * The section's size along its Y: a rectangle's depth, or an I section's overall depth. Left out, 300 mm, in the model's length unit.
+     * The section's size along its Y, in `unit`: a rectangle's depth, or an I section's overall
+     * depth. Left out, 300 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 300
      */
     depth?: number | undefined;
     /**
-     * A circular section's radius. Left out, 150 mm, in the model's length unit.
+     * A circular section's radius, in `unit`. Left out, 150 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 150
      */
     radius?: number | undefined;
     /**
-     * An I section's web thickness. Left out, 10 mm, in the model's length unit.
+     * An I section's web thickness, in `unit`. Left out, 10 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 10
      */
     webThickness?: number | undefined;
     /**
-     * An I section's flange thickness. Left out, 15 mm, in the model's length unit.
+     * An I section's flange thickness, in `unit`. Left out, 15 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 15
      */
     flangeThickness?: number | undefined;
     /**
@@ -172,12 +196,20 @@ export abstract class MemberSharedDto<T> {
      * @optional true
      */
     material?: string | undefined;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * A column to add for `columns.add`: a section standing upright on a point of a storey's plan.
  */
 export class AddColumnDto<T> extends MemberSharedDto<T> {
-    constructor(model?: T, storey?: string, position?: Base.Point2, height?: number, baseOffset?: number, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string) {
+    constructor(model?: T, storey?: string, position?: Base.Point2, height?: number, baseOffset?: number, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, unit?: Base.unitOfLengthEnum) {
         super();
         if (position !== undefined) { this.position = position; }
         if (height !== undefined) { this.height = height; }
@@ -194,6 +226,7 @@ export class AddColumnDto<T> extends MemberSharedDto<T> {
         if (flangeThickness !== undefined) { this.flangeThickness = flangeThickness; }
         if (rotation !== undefined) { this.rotation = rotation; }
         if (material !== undefined) { this.material = material; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * Where the column stands, as `[x, y]` in the storey's plan; the section is centred on it.
@@ -201,19 +234,22 @@ export class AddColumnDto<T> extends MemberSharedDto<T> {
      */
     position?: Base.Point2 | undefined = [0, 0];
     /**
-     * How tall the column is, from its base up. Left out, 3 m, in the model's length unit.
+     * How tall the column is from its base up, in `unit`. Left out, 3 m.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 3000
      */
     height?: number | undefined;
     /**
-     * How far above the storey's floor the column starts.
+     * How far above the storey's floor the column starts, in `unit`.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     baseOffset?: number | undefined = 0;
 }
@@ -222,7 +258,7 @@ export class AddColumnDto<T> extends MemberSharedDto<T> {
  * line, with its Y up when the beam is not vertical.
  */
 export class AddBeamDto<T> extends MemberSharedDto<T> {
-    constructor(model?: T, storey?: string, start?: Base.Point3, end?: Base.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string) {
+    constructor(model?: T, storey?: string, start?: Base.Point3, end?: Base.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, unit?: Base.unitOfLengthEnum) {
         super();
         if (start !== undefined) { this.start = start; }
         if (end !== undefined) { this.end = end; }
@@ -238,6 +274,7 @@ export class AddBeamDto<T> extends MemberSharedDto<T> {
         if (flangeThickness !== undefined) { this.flangeThickness = flangeThickness; }
         if (rotation !== undefined) { this.rotation = rotation; }
         if (material !== undefined) { this.material = material; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * Where the beam's axis starts, as `[x, y, z]` in the storey: X and Y in plan, Z up from the
@@ -256,7 +293,7 @@ export class AddBeamDto<T> extends MemberSharedDto<T> {
  * a rafter, a stud or a mullion.
  */
 export class AddMemberDto<T> extends MemberSharedDto<T> {
-    constructor(model?: T, storey?: string, start?: Base.Point3, end?: Base.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, predefinedType?: memberPredefinedTypeEnum) {
+    constructor(model?: T, storey?: string, start?: Base.Point3, end?: Base.Point3, id?: string, name?: string, profile?: profileKindEnum, width?: number, depth?: number, radius?: number, webThickness?: number, flangeThickness?: number, rotation?: number, material?: string, predefinedType?: memberPredefinedTypeEnum, unit?: Base.unitOfLengthEnum) {
         super();
         if (start !== undefined) { this.start = start; }
         if (end !== undefined) { this.end = end; }
@@ -273,6 +310,7 @@ export class AddMemberDto<T> extends MemberSharedDto<T> {
         if (rotation !== undefined) { this.rotation = rotation; }
         if (material !== undefined) { this.material = material; }
         if (predefinedType !== undefined) { this.predefinedType = predefinedType; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * Where the member's axis starts, as `[x, y, z]` in the storey: X and Y in plan, Z up from the
@@ -296,7 +334,7 @@ export class AddMemberDto<T> extends MemberSharedDto<T> {
  * plan, written as an `IfcRoof` whose parts are sloping slabs.
  */
 export class AddRoofDto<T> {
-    constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base.Point2[], kind?: roofKindEnum, pitch?: number, thickness?: number, layerSet?: string, overhang?: number, baseOffset?: number) {
+    constructor(model?: T, storey?: string, id?: string, name?: string, outline?: Base.Point2[], kind?: roofKindEnum, pitch?: number, thickness?: number, layerSet?: string, overhang?: number, baseOffset?: number, unit?: Base.unitOfLengthEnum) {
         if (model !== undefined) { this.model = model; }
         if (storey !== undefined) { this.storey = storey; }
         if (id !== undefined) { this.id = id; }
@@ -308,6 +346,7 @@ export class AddRoofDto<T> {
         if (layerSet !== undefined) { this.layerSet = layerSet; }
         if (overhang !== undefined) { this.overhang = overhang; }
         if (baseOffset !== undefined) { this.baseOffset = baseOffset; }
+        if (unit !== undefined) { this.unit = unit; }
     }
     /**
      * The model to change; it stays as it was, and the call returns the changed model.
@@ -350,12 +389,14 @@ export class AddRoofDto<T> {
      */
     pitch?: number | undefined = 30;
     /**
-     * The roof's thickness, used when no `layerSet` is given. Left out, 200 mm, in the model's length unit.
+     * The roof's thickness, in `unit`, used when no `layerSet` is given. Left out, 200 mm.
      * @default undefined
      * @optional true
      * @minimum 0
      * @maximum Infinity
      * @exclusiveMinimum true
+     * @lengthIn unit
+     * @usual 200
      */
     thickness?: number | undefined;
     /**
@@ -366,20 +407,30 @@ export class AddRoofDto<T> {
      */
     layerSet?: string | undefined;
     /**
-     * How far the roof reaches past the outline on every side, measured level.
+     * How far the roof reaches past the outline on every side, measured level, in `unit`.
      * @default 0
      * @minimum 0
      * @maximum Infinity
+     * @lengthIn unit
      */
     overhang?: number | undefined = 0;
     /**
-     * How high above the storey's floor the roof's underside meets the outline, such as the height of
-     * the walls under it.
+     * How high above the storey's floor the roof's underside meets the outline, in `unit`, such as
+     * the height of the walls under it.
      * @default 0
      * @minimum -Infinity
      * @maximum Infinity
+     * @lengthIn unit
      */
     baseOffset?: number | undefined = 0;
+    /**
+     * The unit the sizes here are in; points stay in the model's length unit. Left out, the sizes
+     * are in the model's as well.
+     * @default undefined
+     * @optional true
+     * @usual millimetre
+     */
+    unit?: Base.unitOfLengthEnum | undefined;
 }
 /**
  * An assembly to make for `assemblies.add`: an element made of other elements of the model, such as

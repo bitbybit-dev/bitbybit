@@ -458,6 +458,65 @@ export namespace Math {
         max?: number | undefined = 1;
     }
     /**
+     * A number and how many of its digits to keep, for `math.roundToSignificantDigits`.
+     */
+    export class RoundToSignificantDigitsDto {
+        constructor(number?: number, digits?: number) {
+            if (number !== undefined) { this.number = number; }
+            if (digits !== undefined) { this.digits = digits; }
+        }
+        /**
+         * The value to shorten, of any size and sign.
+         * @default 1234.56
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        number?: number | undefined = 1234.56;
+        /**
+         * How many digits to keep, counted from the first one that is not 0.
+         * @default 3
+         * @minimum 1
+         * @maximum 17
+         * @step 1
+         */
+        digits?: number | undefined = 3;
+    }
+    /**
+     * A number, a step and the place the steps are counted from, for `math.roundToStep`.
+     */
+    export class RoundToStepDto {
+        constructor(number?: number, step?: number, start?: number) {
+            if (number !== undefined) { this.number = number; }
+            if (step !== undefined) { this.step = step; }
+            if (start !== undefined) { this.start = start; }
+        }
+        /**
+         * The number to bring onto the nearest step.
+         * @default 7.4
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        number?: number | undefined = 7.4;
+        /**
+         * The distance between two steps; 0 leaves the number as it is.
+         * @default 1
+         * @minimum 0
+         * @maximum Infinity
+         * @step 0.1
+         */
+        step?: number | undefined = 1;
+        /**
+         * The number the steps are counted from, such as the lowest value of a range.
+         * @default 0
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 1
+         */
+        start?: number | undefined = 0;
+    }
+    /**
      * A start, an end and a fraction for `math.lerp`, which blends between them.
      */
     export class LerpDto {
@@ -787,5 +846,211 @@ export namespace Math {
          * @step 1
          */
         denominator?: number | undefined = 64;
+    }
+    /**
+     * Which numbers of an evenly spread sequence to give, for `math.haltonNumbers`: how many, of which
+     * base, and how many to leave out at the front.
+     */
+    export class HaltonNumbersDto {
+        constructor(count?: number, base?: number, skip?: number) {
+            if (count !== undefined) { this.count = count; }
+            if (base !== undefined) { this.base = base; }
+            if (skip !== undefined) { this.skip = skip; }
+        }
+        /**
+         * How many numbers to give.
+         * @default 10
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1
+         */
+        count?: number | undefined = 10;
+        /**
+         * The base the sequence counts in. For points take another prime for every direction, such as 2
+         * for x and 3 for y.
+         * @default 2
+         * @minimum 2
+         * @maximum Infinity
+         * @step 1
+         */
+        base?: number | undefined = 2;
+        /**
+         * How many numbers of the sequence to leave out before the first one given.
+         * @default 0
+         * @minimum 0
+         * @maximum Infinity
+         * @step 1
+         */
+        skip?: number | undefined = 0;
+    }
+    /**
+     * A table of numbers for `math.singularValues`, one list for each row.
+     */
+    export class SingularValuesDto {
+        constructor(rows?: number[][]) {
+            if (rows !== undefined) { this.rows = rows; }
+        }
+        /**
+         * The rows of the table, every one as long as the first.
+         * @default undefined
+         */
+        rows!: number[][];
+    }
+    /**
+     * What a table of numbers does to the directions it is applied to, as `math.singularValues` gives
+     * it, the strongest first.
+     */
+    export interface SingularValues {
+        /**
+         * How much each direction is stretched, 0 or more, the largest first; one for each row.
+         */
+        sizes: number[];
+        /**
+         * For each size, how much every row takes part in it; each list has length 1 and they stand at
+         * right angles to each other.
+         */
+        left: number[][];
+        /**
+         * For each size, the direction that is stretched by it, with length 1; all 0 where the size is.
+         */
+        right: number[][];
+    }
+    /**
+     * A start, rules and limits for `math.closestValues`: values that should change only as far as the
+     * rules ask.
+     * @beta
+     */
+    export class ClosestValuesDto {
+        constructor(start?: number[], misses?: (values: number[]) => number[], slopes?: (values: number[]) => number[][], levels?: number[], limits?: (values: number[]) => number[], limitSlopes?: (values: number[]) => number[][], least?: number[], most?: number[], paces?: number[], passes?: number, tolerance?: number) {
+            if (start !== undefined) { this.start = start; }
+            if (misses !== undefined) { this.misses = misses; }
+            if (slopes !== undefined) { this.slopes = slopes; }
+            if (levels !== undefined) { this.levels = levels; }
+            if (limits !== undefined) { this.limits = limits; }
+            if (limitSlopes !== undefined) { this.limitSlopes = limitSlopes; }
+            if (least !== undefined) { this.least = least; }
+            if (most !== undefined) { this.most = most; }
+            if (paces !== undefined) { this.paces = paces; }
+            if (passes !== undefined) { this.passes = passes; }
+            if (tolerance !== undefined) { this.tolerance = tolerance; }
+        }
+        /**
+         * The values to begin with, which the answer stays close to.
+         * @default undefined
+         */
+        start!: number[];
+        /**
+         * Says how far each rule is from being met, always one number a rule: 0 when it is met, positive to
+         * one side and negative to the other.
+         * @default undefined
+         */
+        misses!: (values: number[]) => number[];
+        /**
+         * Says how fast each miss changes with each value: a row for each rule, a number for each value.
+         * Measured by small steps when left out.
+         * @default undefined
+         * @optional true
+         */
+        slopes?: ((values: number[]) => number[][]) | undefined;
+        /**
+         * How many rules, in order, belong to each level, such as `[2, 3]`. A later level never undoes an
+         * earlier one. All rules share one level when left out.
+         * @default undefined
+         * @optional true
+         */
+        levels?: number[] | undefined;
+        /**
+         * Says how much room is left before each limit: 0 at the limit and positive on the allowed side.
+         * Limits come before every rule.
+         * @default undefined
+         * @optional true
+         */
+        limits?: ((values: number[]) => number[]) | undefined;
+        /**
+         * Says how fast each room in `limits` changes with each value, as `slopes` does for the misses.
+         * @default undefined
+         * @optional true
+         */
+        limitSlopes?: ((values: number[]) => number[][]) | undefined;
+        /**
+         * The least each value may be, `-Infinity` for one without a least.
+         * @default undefined
+         * @optional true
+         */
+        least?: number[] | undefined;
+        /**
+         * The most each value may be, `Infinity` for one without a most.
+         * @default undefined
+         * @optional true
+         */
+        most?: number[] | undefined;
+        /**
+         * How large a change of each value counts as one, such as 57 for an angle in degrees beside a length
+         * in units. All 1 when left out.
+         * @default undefined
+         * @optional true
+         */
+        paces?: number[] | undefined;
+        /**
+         * How many steps it may take before it gives up. Raise it for a large or difficult problem.
+         * @default 120
+         * @minimum 1
+         * @maximum Infinity
+         * @step 1
+         */
+        passes?: number | undefined = 120;
+        /**
+         * The largest miss that still counts as met, over the rules of a level together.
+         * @default 1e-9
+         * @minimum 0
+         * @maximum Infinity
+         * @exclusiveMinimum true
+         * @step 1e-9
+         */
+        tolerance?: number | undefined = 1e-9;
+    }
+    /**
+     * How near one level of rules came, as `math.closestValues` gives it.
+     * @beta
+     */
+    export interface LevelMiss {
+        /**
+         * Whether every rule of the level is met.
+         */
+        met: boolean;
+        /**
+         * How far the level is from being met: the root of its squared misses added up.
+         */
+        miss: number;
+    }
+    /**
+     * The values `math.closestValues` found and what came of the rules.
+     * @beta
+     */
+    export interface ClosestValues {
+        /**
+         * The values, in the order of the start.
+         */
+        values: number[];
+        /**
+         * Whether every rule is met within every limit.
+         */
+        met: boolean;
+        /**
+         * How near each level of rules came, in order.
+         */
+        levels: LevelMiss[];
+        /**
+         * How far the limits are crossed, 0 when all are kept.
+         */
+        crossed: number;
+        /**
+         * Whether the search came to an end; when it did not, start again from these values to go on.
+         */
+        settled: boolean;
+        /**
+         * How many steps it took in all its levels together.
+         */
+        passes: number;
     }
 }

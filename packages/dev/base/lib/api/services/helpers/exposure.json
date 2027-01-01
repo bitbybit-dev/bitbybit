@@ -10,6 +10,11 @@
             "exposedAs": "color.hslToHex"
         }
     },
+    "color/color-ramps.ts": {
+        "rampPixels": {
+            "internal": "texture plumbing: a color scale as a row of pixels, for the texture of a viewer, not a color a script works with"
+        }
+    },
     "color/color-space.ts": {
         "linearToSrgb": {
             "exposedAs": "color.linearToSrgb"
@@ -105,6 +110,14 @@
     "files/base64.ts": {
         "base64Of": {
             "internal": "file-format plumbing: the base64 text of a PNG data link, behind text.textImage"
+        }
+    },
+    "files/collada.ts": {
+        "isCollada": {
+            "internal": "file-format plumbing: whether a text is a Collada file"
+        },
+        "piecesOfCollada": {
+            "internal": "file-format plumbing: the meshes of a Collada file as they are stored, for `partsOfMeshFile`"
         }
     },
     "files/crc32.ts": {
@@ -417,17 +430,51 @@
             "internal": "file-format plumbing behind the DXF reader: the text as group codes, values and records"
         }
     },
+    "files/faces.ts": {
+        "cornerBudget": {
+            "internal": "file-format plumbing: how many triangles a mesh file may place, for the glb and Collada readers"
+        },
+        "fannedCorners": {
+            "internal": "file-format plumbing: the corners of a mesh file's faces as triangles, for the readers of glb, Collada and OBJ files"
+        },
+        "pairedCorners": {
+            "internal": "file-format plumbing: one point for each pair of place and normal a mesh file numbers apart"
+        },
+        "strippedCorners": {
+            "internal": "file-format plumbing: the corners of a mesh file's strips as triangles, for the Collada reader"
+        }
+    },
     "files/file-bytes.ts": {
         "bytesOfData": {
             "internal": "file-format plumbing: the bytes of a file given as text, an ArrayBuffer or a typed array, for the readers behind io and occt.io"
         }
     },
+    "files/glb-meshes.ts": {
+        "glbPrimitivesOf": {
+            "internal": "file-format plumbing: the numbers of a glb's meshes as its accessors store them, not geometry"
+        },
+        "primitivesOf": {
+            "internal": "file-format plumbing: `glbPrimitivesOf` for a glb already taken apart"
+        }
+    },
     "files/glb.ts": {
+        "glbContentOf": {
+            "internal": "file-format plumbing: a glb container taken apart into its glTF document and its binary chunk, not geometry"
+        },
         "glbFileOf": {
             "internal": "file-format plumbing: the glb container round a glTF document and its binary chunk, not geometry"
         },
         "glbWithRootScale": {
             "internal": "file-format plumbing behind the glb writers' unit, not geometry"
+        },
+        "gltfJsonOf": {
+            "internal": "file-format plumbing: a glTF document with its nodes, scenes and materials checked, not geometry"
+        },
+        "isGlb": {
+            "internal": "file-format plumbing: whether bytes begin as a glb does, not geometry"
+        },
+        "rootsOf": {
+            "internal": "file-format plumbing: the glTF nodes no other node holds, not geometry"
         }
     },
     "files/ground-axes.ts": {
@@ -462,6 +509,19 @@
             "internal": "file-format plumbing behind the mesh readers: the matrix a coordinate system and an up axis ask for, not geometry"
         }
     },
+    "files/mesh-file-parts.ts": {
+        "partsOfMeshFile": {
+            "internal": "the named meshes of a glb, STL, Collada or OBJ file, read by the draw calls that show a mechanism's shapes; no public method takes a file's bytes yet"
+        }
+    },
+    "files/obj.ts": {
+        "isObj": {
+            "internal": "file-format plumbing: whether a text is an OBJ file"
+        },
+        "piecesOfObj": {
+            "internal": "file-format plumbing: the meshes of an OBJ file as they are stored, for `partsOfMeshFile`"
+        }
+    },
     "files/png.ts": {
         "pngLinkOf": {
             "exposedAs": "text.textImage"
@@ -479,6 +539,12 @@
         }
     },
     "files/stl.ts": {
+        "cornersOfStl": {
+            "internal": "file-format plumbing: the numbers of an STL file's triangles as they are stored, not geometry"
+        },
+        "isStl": {
+            "internal": "file-format plumbing: whether bytes are an STL file"
+        },
         "stlOfTriangles": {
             "internal": "file-format plumbing behind the renderers' STL downloads: the bytes of a binary file, not geometry"
         },
@@ -665,6 +731,16 @@
             "internal": "the per-call work limit that keeps reading and writing DXF and SVG drawings in proportion to their size"
         }
     },
+    "files/xml-element.ts": {
+        "xmlElementOf": {
+            "exposedAs": "text.readXml"
+        }
+    },
+    "files/xml.ts": {
+        "readXml": {
+            "internal": "file-format plumbing: XML as nodes, behind `text.readXml` and the SVG reader"
+        }
+    },
     "files/zip.ts": {
         "dosDateTime": {
             "internal": "file-format plumbing behind io's readers and the apps' archive downloads, not geometry"
@@ -695,6 +771,9 @@
         "affineAreaScale2": {
             "internal": "the 2D affine form SVG transforms are written in, behind the SVG reader; base's public transforms are 4x4 matrices (`transforms`), so this form stays internal"
         },
+        "affineBetween2": {
+            "internal": "the turn, scale and shift that bring one segment onto another, in the 2D affine form, for the points of a sketch's curves that go along with their ends; base's public transforms are 4x4 matrices (`transforms`), so this form stays internal"
+        },
         "affinePoint2": {
             "internal": "the 2D affine form SVG transforms are written in, behind the SVG reader; base's public transforms are 4x4 matrices (`transforms`), so this form stays internal"
         },
@@ -722,6 +801,11 @@
             "exposedAs": "point.arcThroughThreePoints"
         }
     },
+    "geometry/corner-cells.ts": {
+        "CornerCells": {
+            "internal": "part of mesh.triangulatePolygon"
+        }
+    },
     "geometry/easing.ts": {
         "eased": {
             "exposedAs": "math.ease"
@@ -743,6 +827,14 @@
             "internal": "the SVG path reader's conversion of an arc from its end points to its centre (SVG 1.1, F.6.5)"
         }
     },
+    "geometry/frame-aims.ts": {
+        "aimBetween": {
+            "exposedAs": "frame.aimBetween"
+        },
+        "aimedAxes": {
+            "exposedAs": "frame.aim"
+        }
+    },
     "geometry/frame-axes.ts": {
         "PARALLEL_SINE": {
             "internal": "a tolerance the frame checks share, not an operation"
@@ -755,6 +847,9 @@
         },
         "GROUND_FRAME": {
             "internal": "a constant, the ground when Y points up as a frame, the frame texture projections take when none is given"
+        },
+        "angleAround": {
+            "exposedAs": "vector.angleAroundAxis"
         },
         "axesAlong": {
             "internal": "how a mesh primitive stands on a direction alone; a public frame takes the X direction its caller chooses (`frame.create`)"
@@ -793,7 +888,26 @@
             "exposedAs": "frame.vectorToWorld"
         }
     },
+    "geometry/hexagons.ts": {
+        "hexagonCorners": {
+            "internal": "one cell of point.hexGridScaledToFit, which gives the corners of every hexagon of the grid"
+        },
+        "stretchesPastEdges": {
+            "internal": "the stretches point.hexGridScaledToFit makes for its extend flags; point.stretchPointsDirFromCenter does one of any kind"
+        }
+    },
+    "geometry/hulls.ts": {
+        "convexHull2": {
+            "exposedAs": "polyline.convexHull2d"
+        },
+        "longSide2": {
+            "internal": "a rule of thumb for which way a flat outline runs, not a measure: by its straight outer sides, else the smallest rectangle round it; a public method waits for a second caller"
+        }
+    },
     "geometry/input-checks.ts": {
+        "checkedUnitQuaternion": {
+            "internal": "an input guard the services run on the quaternions they are given, which scales them to length 1"
+        },
         "isWholeNumberWithin": {
             "internal": "the whole-number rule the guards share, and the NURBS and subdivision checks that word their own refusals"
         },
@@ -856,11 +970,31 @@
         },
         "checkedMapBuffer": {
             "internal": "input guard for the points and the output buffer the compiled NURBS and subdivision maps are evaluated with"
+        },
+        "checkedBounds": {
+            "internal": "an input guard the services run on lists of least and most values, worded for the property that was refused"
+        }
+    },
+    "geometry/joined-groups.ts": {
+        "separateRoots": {
+            "internal": "groups of indexes joined pair by pair, behind the edits of subd.edit and the rules of constraints.sketch.solve that share values"
+        },
+        "rootOf": {
+            "internal": "groups of indexes joined pair by pair, behind the edits of subd.edit and the rules of constraints.sketch.solve that share values"
+        },
+        "joinRoots": {
+            "internal": "groups of indexes joined pair by pair, behind the edits of subd.edit and the rules of constraints.sketch.solve that share values"
+        },
+        "groupsOf": {
+            "internal": "groups of indexes joined pair by pair, behind the edits of subd.edit and the rules of constraints.sketch.solve that share values"
         }
     },
     "geometry/lengths.ts": {
         "checkedUnitOfLength": {
             "internal": "the input guard every unit-aware method runs on its `unit`, before `math.millimetresPerUnit` would see a value outside the enum"
+        },
+        "isUnitOfLength": {
+            "internal": "the guard that tells a unit of length from any other value where the resolver converts defaults, before a method checks its `unit`"
         },
         "lengthConverted": {
             "exposedAs": "math.convertLength"
@@ -874,8 +1008,16 @@
         "snappedLength": {
             "internal": "a table's length converted into the caller's unit, rounded so the conversion leaves no float noise"
         },
+        "snappedLengthTo": {
+            "internal": "the rounding `snappedLength` shares with a model that measures in its own millimetres per unit"
+        },
         "tableLength": {
             "internal": "a caller's length converted into a table's own unit and rounded to the table's resolution, so a size rounded in another unit still matches its row"
+        }
+    },
+    "geometry/lines.ts": {
+        "closestAlongLines": {
+            "exposedAs": "line.closestPointsOfLines"
         }
     },
     "geometry/loop-fill.ts": {
@@ -911,11 +1053,14 @@
         "movedPositions": {
             "internal": "the affine tuple and buffer forms of `point.transformPoint` for hot paths; `point.transformPoint` also divides by w"
         },
+        "normalMatrixOf": {
+            "internal": "the turn that keeps normals square to a mesh a matrix stretches or mirrors, for drawing and reading meshes; normals of a moved mesh are worked out again in public calls"
+        },
         "rigidInverse": {
             "exposedAs": "transforms.rigidInverse"
         },
         "symmetricEigen": {
-            "internal": "the solve behind `frame.bestFit`; a general linear-algebra API is outside base"
+            "internal": "the 3x3 solve behind `frame.bestFit`; `math.singularValues` is the general form"
         },
         "transposed": {
             "internal": "rows turned into columns, the step behind `lists.flipLists`, which also refuses rows of different lengths; for grids and tuple matrices on hot paths"
@@ -929,7 +1074,18 @@
             "exposedAs": "point.closestIndexesWithin"
         }
     },
+    "geometry/outline-checks.ts": {
+        "outlineIssues2": {
+            "exposedAs": "polyline.checkOutline2d"
+        }
+    },
     "geometry/paths.ts": {
+        "measuredPath": {
+            "internal": "a path with the length at each of its points, made once and read many times by `placeAlongPath`"
+        },
+        "placeAlongPath": {
+            "exposedAs": "polyline.pointAtLength"
+        },
         "pathLength3": {
             "exposedAs": "polyline.length"
         },
@@ -947,6 +1103,19 @@
         },
         "miterOffset": {
             "internal": "how far and which way a point moves to keep two sides a distance apart, its corner reaching at most four times the distance, behind subd.edit.insetFaces and subd.edit.extrudeEdges"
+        }
+    },
+    "geometry/plane-side.ts": {
+        "sideOfPlane": {
+            "internal": "the side of a plane a point lies on, for mesh.convexHull"
+        }
+    },
+    "geometry/polygon-insets.ts": {
+        "insetReach2": {
+            "internal": "how far `mesh.extrude` can round its edges before an outline drawn in meets itself"
+        },
+        "miters2": {
+            "internal": "how the outlines of `mesh.extrude` are drawn in at its rounded edges, on point tuples"
         }
     },
     "geometry/polygon-nesting.ts": {
@@ -979,8 +1148,14 @@
         }
     },
     "geometry/polygons.ts": {
+        "arcPieces": {
+            "internal": "how many straight pieces draw an arc, behind the `segments` of `polyline.roundCorners2d`, `mesh.extrude` and `mesh.revolve`"
+        },
         "clippedByLine2": {
             "exposedAs": "polyline.clipByLine2d"
+        },
+        "fittingRadii2": {
+            "internal": "the part of a radius the sides beside a corner have room for, behind `mesh.extrude` and `mesh.revolve`"
         },
         "isInsidePolygon2": {
             "exposedAs": "polyline.isPointInside2d"
@@ -991,8 +1166,14 @@
         "roundedCorners2": {
             "exposedAs": "polyline.roundCorners2d"
         },
+        "roundedOutline2": {
+            "internal": "the corner rounding of `mesh.extrude` and `mesh.revolve`, which takes less where `polyline.roundCorners2d` refuses, on point tuples"
+        },
         "signedArea2": {
             "exposedAs": "polyline.signedArea2d"
+        },
+        "withoutRepeats2": {
+            "internal": "input guard of `mesh.extrude` and `mesh.revolve`: an outline without repeated corners"
         },
         "wound2": {
             "exposedAs": "polyline.orient2d"
@@ -1025,6 +1206,24 @@
         },
         "unitQuaternion": {
             "internal": "the scaling to length 1 every quaternion method applies to what it is given"
+        },
+        "blendedQuaternion": {
+            "exposedAs": "transforms.quaternionBlend"
+        },
+        "oppositeQuaternion": {
+            "internal": "one step of quaternionBetween: the turn back"
+        },
+        "quaternionBetween": {
+            "exposedAs": "transforms.quaternionDifference"
+        },
+        "quaternionOfTurn": {
+            "internal": "the turn vector form `transforms.quaternionBlend` and `transforms.quaternionFromDirections` work in; transforms.quaternionFromAxisAngle builds the same rotation"
+        },
+        "turnOfQuaternion": {
+            "exposedAs": "transforms.quaternionToAxisAngle"
+        },
+        "quaternionOnto": {
+            "exposedAs": "transforms.quaternionFromDirections"
         }
     },
     "geometry/scalars.ts": {
@@ -1052,6 +1251,9 @@
         "roundedTo": {
             "exposedAs": "math.roundToDecimals"
         },
+        "roundedToStep": {
+            "exposedAs": "math.roundToStep"
+        },
         "shortestAngle": {
             "exposedAs": "math.shortestAngle"
         },
@@ -1072,6 +1274,12 @@
         },
         "wrappedIndex": {
             "internal": "the whole-number form of `math.wrap` for hot paths: an index wrapped into a count from either side"
+        },
+        "roundedToDigits": {
+            "exposedAs": "math.roundToSignificantDigits"
+        },
+        "radicalInverse": {
+            "exposedAs": "math.haltonNumbers"
         }
     },
     "geometry/sparse-rows.ts": {
@@ -1103,6 +1311,11 @@
         },
         "triangulateFace": {
             "exposedAs": "mesh.triangulatePolygon"
+        }
+    },
+    "geometry/truncated-octahedron.ts": {
+        "truncatedOctahedron": {
+            "internal": "the corners and edges of one cell, for drawing it"
         }
     },
     "geometry/vector-grid.ts": {
@@ -1171,17 +1384,78 @@
         "subtract3": {
             "internal": "the fixed-size tuple form of `vector.sub` for hot paths; `vector.sub` takes vectors of any length"
         },
+        "turnBetween2": {
+            "internal": "the plan form of `vector.signedAngleBetween`, in radians, for constraints.sketch.solve"
+        },
         "unit2Of": {
             "internal": "the plan tuple form of `vector.normalized` for hot paths, scaled as `unitOf` is so a plan direction normalises to the bits it has in space"
         },
         "unitVectorOf": {
             "exposedAs": "vector.normalized"
         },
+        "closestOnSegment3": {
+            "exposedAs": "line.closestPoint"
+        },
         "distanceToSegment3": {
             "exposedAs": "line.distanceToPoint"
         },
         "vectorAt": {
             "internal": "a vector read out of a flat list of x, y and z at an index, for hot paths over buffers"
+        },
+        "weightedAverage3": {
+            "exposedAs": "point.weightedAveragePoint"
+        }
+    },
+    "mesh/auto-smooth.ts": {
+        "autoSmoothed": {
+            "internal": "mesh.creasedNormals with keepFlat over mesh.toIndexed, at the angle files of shapes are smoothed with; for the corners a file reader hands over"
+        }
+    },
+    "mesh/convex-hull.ts": {
+        "convexHullOf": {
+            "exposedAs": "mesh.convexHull"
+        }
+    },
+    "mesh/flat-face-weights.ts": {
+        "flatFaceWeights": {
+            "exposedAs": "mesh.creasedNormals"
+        }
+    },
+    "mesh/mesh-checks.ts": {
+        "checkedIndexed": {
+            "internal": "an input guard the mesh service runs on the indexed meshes it is given, which names the property in its refusal"
+        },
+        "checkedMass": {
+            "internal": "an input guard the mesh service runs on the mass properties it is given"
+        },
+        "checkedMasses": {
+            "internal": "an input guard the mesh service runs on a list of mass properties"
+        },
+        "cornersOf": {
+            "internal": "an input guard the mesh service runs on meshes given as triangles"
+        },
+        "indexedOf": {
+            "internal": "an input guard the mesh service runs on an input's own `mesh`"
+        },
+        "checkedNormals": {
+            "internal": "an input guard the mesh service runs on a mesh's normals"
+        },
+        "checkedUvs": {
+            "internal": "an input guard the mesh service runs on a mesh's texture coordinates"
+        },
+        "checkedPrepared": {
+            "internal": "an input guard the mesh service runs on a mesh that `mesh.prepare` should have made"
+        }
+    },
+    "mesh/mesh-clearance.ts": {
+        "treesCrossing": {
+            "exposedAs": "mesh.crossingLines"
+        },
+        "treesGap": {
+            "internal": "part of mesh.clearance and mesh.meshesWithin"
+        },
+        "treesOverlap": {
+            "internal": "part of mesh.clearance and mesh.meshesWithin"
         }
     },
     "mesh/mesh-decals.ts": {
@@ -1194,9 +1468,37 @@
             "exposedAs": "mesh.mappedMesh"
         }
     },
+    "mesh/mesh-mass.ts": {
+        "joinedMassProperties": {
+            "exposedAs": "mesh.joinMassProperties"
+        },
+        "massPropertiesOf": {
+            "exposedAs": "mesh.massProperties"
+        },
+        "movedMassProperties": {
+            "exposedAs": "mesh.transformMassProperties"
+        }
+    },
     "mesh/mesh-measures.ts": {
         "signedVolumeOf": {
             "exposedAs": "mesh.signedVolume"
+        },
+        "surfaceAreaOf": {
+            "exposedAs": "mesh.surfaceArea"
+        }
+    },
+    "mesh/mesh-moved.ts": {
+        "joinedMesh": {
+            "exposedAs": "mesh.joinMeshes"
+        },
+        "movedMesh": {
+            "exposedAs": "mesh.transformMesh"
+        },
+        "movedNormals": {
+            "internal": "the normals of `movedMesh`, for a file read piece by piece"
+        },
+        "movedTriangles": {
+            "internal": "the triangles of `movedMesh`, turned over where the matrix mirrors, for a file read piece by piece"
         }
     },
     "mesh/mesh-normals.ts": {
@@ -1209,11 +1511,23 @@
         "creasedVertices": {
             "exposedAs": "mesh.creasedNormals"
         },
+        "faceNormalsOf": {
+            "internal": "the triangles' normals as long as twice their areas, the buffer the smoothing helpers share"
+        },
         "vertexNormalsInto": {
             "internal": "the buffer form of mesh.smoothNormals, behind subd.limit.evaluate and the limit mesh"
         }
     },
     "mesh/mesh-orientation.ts": {
+        "closedComponents": {
+            "internal": "which pieces of a mesh have an inside, read by the test for a piece held in another"
+        },
+        "flipsAgainstMost": {
+            "internal": "which triangles wind against most of their piece, where the pieces are already known, read by the test for a piece held in another"
+        },
+        "singleSided": {
+            "internal": "the triangles that count once where a mesh is written for both sides, read by the test for a piece held in another"
+        },
         "windingComponents": {
             "exposedAs": "mesh.windingPieces"
         },
@@ -1221,20 +1535,43 @@
             "exposedAs": "mesh.orientConsistently"
         }
     },
+    "mesh/mesh-plane-section.ts": {
+        "PlaneCrossings": {
+            "internal": "how `mesh.planeSection` welds what a plane crosses and joins it into outlines"
+        },
+        "crossPlane": {
+            "exposedAs": "mesh.planeSection"
+        }
+    },
     "mesh/mesh-primitives.ts": {
+        "ballMesh": {
+            "internal": "`mesh.frustum` and `mesh.icosphere` moved to where an app draws a small solid, as plain arrays on a draw path"
+        },
         "frustum": {
             "exposedAs": "mesh.frustum"
         },
         "icosphere": {
             "exposedAs": "mesh.icosphere"
+        },
+        "placedMesh": {
+            "internal": "`mesh.frustum` and `mesh.icosphere` moved to where an app draws a small solid, as plain arrays on a draw path"
+        },
+        "rodMesh": {
+            "internal": "`mesh.frustum` and `mesh.icosphere` moved to where an app draws a small solid, as plain arrays on a draw path"
         }
     },
     "mesh/mesh-proximity.ts": {
+        "clearanceOf": {
+            "exposedAs": "mesh.clearance"
+        },
         "closestOnTree": {
             "exposedAs": "mesh.closestPointsOnMesh"
         },
         "closestOnTriangle": {
             "exposedAs": "mesh.closestPointOnTriangle"
+        },
+        "piecesOf": {
+            "internal": "the separate pieces of a mesh and which are closed, part of mesh.prepare"
         },
         "pointBoxSquared": {
             "internal": "how near a point anything inside a box can lie, the bound the tree queries and the nearest faces of a shape skip boxes by"
@@ -1261,7 +1598,20 @@
             "exposedAs": "mesh.meshesWithin"
         },
         "triangleTree": {
-            "internal": "the acceleration structure the mesh queries build; users ask the query, not for the tree"
+            "internal": "part of the mesh queries"
+        }
+    },
+    "mesh/mesh-ray.ts": {
+        "firstAlongRay": {
+            "exposedAs": "mesh.rayHit"
+        }
+    },
+    "mesh/mesh-solids.ts": {
+        "extrudedSolid": {
+            "exposedAs": "mesh.extrude"
+        },
+        "revolvedSolid": {
+            "exposedAs": "mesh.revolve"
         }
     },
     "mesh/mesh-stretch.ts": {
@@ -1316,6 +1666,11 @@
         },
         "layingAxesOf": {
             "internal": "the axes mesh.mappedUvs lays coordinates along, squared from its `frame`, or from the frame's twin in a left-handed coordinate system"
+        }
+    },
+    "mesh/mesh-welding.ts": {
+        "weldedCorners": {
+            "internal": "the buffer form of mesh.toIndexed with no tolerance, for meshes too large for a point per corner"
         }
     },
     "nurbs/basis.ts": {
@@ -1951,20 +2306,6 @@
             "exposedAs": "subd.inspect.pointsOf"
         }
     },
-    "subd/joined-groups.ts": {
-        "separateRoots": {
-            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
-        },
-        "rootOf": {
-            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
-        },
-        "joinRoots": {
-            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
-        },
-        "groupsOf": {
-            "internal": "groups of indexes joined pair by pair, behind subd.edit.collapseEdges, subd.edit.dissolveEdges and the fan check of every edit"
-        }
-    },
     "subd/limit.ts": {
         "quadTriangles": {
             "internal": "the triangles of the limit mesh"
@@ -2347,12 +2688,106 @@
             "internal": "image plumbing: text placed and turned into pixels, behind text.textImage"
         }
     },
-    "text/wording.ts": {
-        "counted": {
-            "internal": "a count and its noun, singular or plural, in base's refusals and file readers' messages"
+    "solve/closest-values.ts": {
+        "closestValues": {
+            "exposedAs": "math.closestValues"
+        }
+    },
+    "solve/dense-rows.ts": {
+        "addDampedStep": {
+            "internal": "part of math.closestValues"
         },
-        "plural": {
-            "internal": "the singular or plural of a word for a count, in base's refusals and file readers' messages"
+        "addRow": {
+            "internal": "part of math.closestValues"
+        },
+        "factorInPlace": {
+            "internal": "part of math.closestValues"
+        },
+        "rowsProduct": {
+            "internal": "part of math.closestValues"
+        },
+        "singularRows": {
+            "internal": "the typed-row form behind math.singularValues"
+        },
+        "solveFactored": {
+            "internal": "part of math.closestValues"
+        },
+        "squaredRow": {
+            "internal": "part of math.closestValues"
+        },
+        "singularValues": {
+            "exposedAs": "math.singularValues"
+        },
+        "filledColumns": {
+            "internal": "part of math.closestValues"
+        }
+    },
+    "solve/asked-rules.ts": {
+        "askedProblem": {
+            "internal": "part of math.closestValues"
+        }
+    },
+    "solve/bent-pull.ts": {
+        "BentPull": {
+            "internal": "part of math.closestValues"
+        }
+    },
+    "solve/held-moves.ts": {
+        "HeldMoves": {
+            "internal": "part of math.closestValues"
+        }
+    },
+    "solve/settle-rules.ts": {
+        "settleRules": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "RuleSettling": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "solve/explain-rules.ts": {
+        "explainRules": {
+            "internal": "what a set of rules leaves free, repeats or contradicts, told by constraints.sketch.solve"
+        }
+    },
+    "solve/shared-values.ts": {
+        "SharedValues": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "solve/rule-groups.ts": {
+        "groupsSharing": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "solve/row-span.ts": {
+        "RowSpan": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "solve/rule-spans.ts": {
+        "spanOfRules": {
+            "internal": "part of constraints.sketch.solve"
+        },
+        "valuesRead": {
+            "internal": "part of constraints.sketch.solve"
+        }
+    },
+    "solve/rule-bends.ts": {
+        "addBends": {
+            "internal": "how the rules of constraints.sketch.solve bend across what they hold"
+        },
+        "openBends": {
+            "internal": "how the rules of constraints.sketch.solve bend across what they hold"
+        },
+        "directionsBent": {
+            "internal": "how the rules of constraints.sketch.solve bend across what they hold"
+        },
+        "bentTogether": {
+            "internal": "how the rules of constraints.sketch.solve bend across what they hold"
+        },
+        "isBentOnlyDown": {
+            "internal": "how the rules of constraints.sketch.solve bend across what they hold"
         }
     }
 }

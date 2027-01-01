@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import type { InputIssueReport } from "@bitbybit-dev/base";
-import { setInputIssueSink } from "@bitbybit-dev/base";
+import { LiveResult, LiveVariable, setInputIssueSink } from "@bitbybit-dev/base";
 import type { DataInput } from "./manifold-worker";
 import { initializationComplete, onMessageInput } from "./manifold-worker";
+import { ManifoldWorkerManager } from "./manifold-worker-manager";
+import { ManifoldWorkerMock } from "./manifold-worker-mock";
 
 type Pointer = { hash: string | number; type: string };
 type Answer = { uid: string; result?: Pointer | number; error?: string };
@@ -283,6 +285,52 @@ describe("the worker message loop over the real kernel", () => {
 
             // Assert
             expect(afterTheHit).toEqual([]);
+        });
+    });
+
+    describe("the manifolds of a live value", () => {
+        const HEIGHTS = [2, 3, 4, 5, 6, 7];
+
+        class LoopedWorker extends ManifoldWorkerMock {
+            override postMessage(message: DataInput | "busy"): void {
+                if (message !== "busy") {
+                    onMessageInput(structuredClone(message), (data: unknown) => { this.onmessage({ data: structuredClone(data) }); });
+                }
+            }
+        }
+
+        it("should be deleted once newer ones have replaced them, all but those somebody else was handed", async () => {
+            // Arrange
+            const manager = new ManifoldWorkerManager();
+            manager.setManifoldWorker(new LoopedWorker());
+            const handedOut: Pointer[] = [];
+            const sizes: number[] = [];
+            const cubeOf = async (size: number): Promise<Pointer> => {
+                sizes.push(size);
+                const made = await manager.genericCallToWorkerPromise<Pointer>("manifold.shapes.cube", { size, center: false });
+                handedOut.push(made);
+                return made;
+            };
+            const size = new LiveVariable(1);
+            let mark = 0;
+            const cube = new LiveResult(() => {
+                mark = manager.answered.mark();
+                return cubeOf(size.value);
+            }, made => manager.answered.hold(made, mark));
+            await cube.firstAnswer();
+            await cubeOf(3);
+
+            // Act
+            for (const next of HEIGHTS) {
+                size.value = next;
+                await cube.firstAnswer();
+                await new Promise(resolve => { setTimeout(resolve); });
+            }
+
+            // Assert
+            const deletedSizes = handedOut.filter(({ hash, type }) => answerTo({ functionName: "manifold.transforms.translate", inputs: { manifold: { hash, type }, vector: [1, 0, 0] } }).error !== undefined).map(made => sizes[handedOut.indexOf(made)]);
+            expect(sizes).toEqual([1, 3, 2, 3, 4, 5, 6, 7]);
+            expect(deletedSizes).toEqual([4, 5, 6]);
         });
     });
 });

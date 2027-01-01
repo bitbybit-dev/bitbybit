@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
-import { clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, signedArea2, wound2 } from "./polygons";
+import { clippedByLine2, isInsidePolygon2, perimeter2, roundedCorners2, roundedOutline2, signedArea2, wound2 } from "./polygons";
 
 const SQUARE: Inputs.Base.Point2[] = [[0, 0], [4, 0], [4, 3], [0, 3]];
 
@@ -210,5 +210,42 @@ describe("roundedCorners2", () => {
     it("should refuse a point that lies on the one before it, since the corner there has no sides", () => {
         // Act & Assert
         expect(() => roundedCorners2([[0, 0], [10, 0], [10, 0], [10, 10]], [1, 1, 1, 1], fine)).toThrow("The point at position 1 lies on a point beside it, so the corner there has no sides");
+    });
+});
+
+describe("roundedOutline2", () => {
+    const plank: Inputs.Base.Point2[] = [[0, 0], [10, 0], [10, 1], [0, 1]];
+    const lowestAt = (outline: readonly Inputs.Base.Point2[], from: number, to: number): number => Math.max(...outline.filter(([x, y]) => x > from && x < to && y < 0.5).map(([, y]) => y));
+
+    it("should round a corner by as much as its short side has room for and leave a sharp one", () => {
+        // Act
+        const rounded = roundedOutline2(plank, 4, ([x]) => (x === 0 ? 0 : 5));
+
+        // Assert
+        expect(rounded[0]).toEqual([0, 0]);
+        expect(rounded.at(-1)).toEqual([0, 1]);
+        expect(rounded.some(([x, y]) => x === 10 && Math.abs(y - 0.5) < 1e-9)).toBe(true);
+        expect(rounded.filter(([x]) => x > 9.5 - 1e-9)).toHaveLength(9);
+    });
+
+    it("should leave out points that repeat the one before them, the closing point too", () => {
+        // Act
+        const outline = roundedOutline2([[0, 0], [1, 0], [1, 0], [1, 1], [0, 0]], 4, () => 0);
+
+        // Assert
+        expect(outline).toHaveLength(3);
+    });
+
+    it("should round the corners beside a point on a straight side as if that point were not there", () => {
+        // Arrange
+        const square: Inputs.Base.Point2[] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+        const marked: Inputs.Base.Point2[] = [[0, 0], [2, 0], [10, 0], [10, 10], [0, 10]];
+
+        // Act
+        const [plain, withPoint] = [square, marked].map(points => roundedOutline2(points, 8, () => 2));
+
+        // Assert
+        expect(withPoint!.map(point => point.map(value => Math.round(value * 1e9) / 1e9 + 0))).toEqual(plain!.map(point => point.map(value => Math.round(value * 1e9) / 1e9 + 0)));
+        expect(lowestAt(plain!, 0, 2)).toBeGreaterThan(0);
     });
 });

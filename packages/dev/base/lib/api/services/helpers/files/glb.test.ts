@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glbFileOf, glbWithRootScale } from "./glb";
+import { glbContentOf, glbFileOf, glbWithRootScale } from "./glb";
 
 const encoder = new TextEncoder();
 
@@ -134,5 +134,48 @@ describe("a glb file is written round a glTF document and its binary data", () =
 
         // Assert
         expect([jsonOf(scaled).nodes[1], Array.from(scaled.subarray(scaled.length - 4))]).toStrictEqual([{ name: "unit scale", scale: [0.001, 0.001, 0.001], children: [0] }, [1, 2, 3, 4]]);
+    });
+});
+
+describe("a glb file is read back into its glTF document and its binary data", () => {
+    const json = { asset: { version: "2.0" }, nodes: [{ name: "part" }] };
+
+    it("should give what the file was written from, wherever the file starts in its buffer", () => {
+        // Arrange
+        const glb = glbFileOf(json, [new Uint8Array([1, 2, 3, 4]), new Uint8Array([5])]);
+        const among = new Uint8Array(glb.length + 7);
+        among.set(glb, 3);
+
+        // Act
+        const content = glbContentOf(among.subarray(3, 3 + glb.length));
+
+        // Assert
+        expect(content.json).toStrictEqual(json);
+        expect(Array.from(content.binary)).toStrictEqual([1, 2, 3, 4, 5, 0, 0, 0]);
+    });
+
+    it("should give no binary data when the file has none, or has another chunk after its JSON", () => {
+        // Arrange
+        const other = glbFileOf(json, [new Uint8Array([1, 2, 3, 4])]);
+        other[other.length - 8] = 0x58;
+
+        // Act
+        const lengths = [glbFileOf(json, []), other].map(glb => glbContentOf(glb).binary.length);
+
+        // Assert
+        expect(lengths).toStrictEqual([0, 0]);
+    });
+
+    it("should refuse data that is not a glb, a file cut short and a document that is no JSON", () => {
+        // Arrange
+        const glb = glbFileOf(json, [new Uint8Array([1, 2, 3, 4])]);
+        const garbled = glb.slice();
+        garbled[20] = 0x21;
+
+        // Act & Assert
+        expect(() => glbContentOf(new Uint8Array(4))).toThrow("not a version 2 glb");
+        expect(() => glbContentOf(glb.subarray(0, 40))).toThrow("runs past the end");
+        expect(() => glbContentOf(glb.subarray(0, glb.length - 1))).toThrow("binary chunk runs past the end");
+        expect(() => glbContentOf(garbled)).toThrow(SyntaxError);
     });
 });

@@ -1,6 +1,7 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type * as Inputs from "../../../inputs";
-import { miterOffset, pathLength3, pathTangents, roundedPath3, sweepMatrices, transportedAxes } from "./paths";
+import { measuredPath, miterOffset, pathLength3, pathTangents, placeAlongPath, roundedPath3, sweepMatrices, transportedAxes } from "./paths";
 
 const L_PATH: Inputs.Base.Point3[] = [[0, 0, 0], [1, 0, 0], [1, 1, 0]];
 const SQUARE_PATH: Inputs.Base.Point3[] = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]];
@@ -19,6 +20,45 @@ describe("pathLength3", () => {
 
         // Assert
         expect(lengths).toEqual([17, 0, 0]);
+    });
+});
+
+describe("measuredPath and placeAlongPath", () => {
+    it("should walk the length it is given, whatever the points are and however often one repeats", () => {
+        // Arrange
+        const coordinate = fc.integer({ min: -20, max: 20 });
+        const points = fc.array(fc.tuple(coordinate, coordinate, coordinate), { minLength: 2, maxLength: 9 }).filter((all) => all.some((point) => point.join() !== all[0]!.join()));
+
+        // Act
+        const property = fc.property(points, fc.boolean(), fc.double({ min: 0, max: 1, noNaN: true }), (all, closed, share) => {
+            const path = measuredPath(all, closed)!;
+            const { point, direction } = placeAlongPath(path, share * path.total);
+            const passed = path.points.filter((_, at) => path.lengths[at]! <= share * path.total);
+            const back = pathLength3([...passed, point]);
+            return Math.abs(back - share * path.total) < 1e-9 && Math.abs(Math.hypot(...direction) - 1) < 1e-12 && Math.abs(path.total - pathLength3(closed ? [...all, all[0]!] : all)) < 1e-9;
+        });
+
+        // Assert
+        fc.assert(property);
+    });
+
+    it("should be nothing for points in one place", () => {
+        // Act
+        const paths = [measuredPath([], true), measuredPath([[1, 2, 3]], true), measuredPath([[1, 2, 3], [1, 2, 3]], false)];
+
+        // Assert
+        expect(paths).toEqual([undefined, undefined, undefined]);
+    });
+
+    it("should leave out a point so near the one before it that the length does not grow", () => {
+        // Arrange
+        const path = measuredPath([[0, 0, 0], [1, 0, 0], [1, 1e-17, 0]], false)!;
+
+        // Act
+        const place = placeAlongPath(path, 1);
+
+        // Assert
+        expect(place).toEqual({ point: [1, 0, 0], direction: [1, 0, 0] });
     });
 });
 

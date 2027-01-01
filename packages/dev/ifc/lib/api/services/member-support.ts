@@ -1,29 +1,25 @@
 import type { ProfileSpec } from "../../build/build-types";
 import { requireTurn } from "../../build/checks";
 import { requireMaterial } from "../../build/materials";
-import type { ModelSnapshot } from "../../model/snapshot";
 import type { IfcTransaction } from "../../model/transaction";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { lengthIn, oneOf } from "./service-support";
+import { oneOf } from "./service-support";
 
-export function profileOf(model: ModelSnapshot, resolved: Resolved.IFC.AddColumnDto<unknown> | Resolved.IFC.AddBeamDto<unknown> | Resolved.IFC.AddMemberDto<unknown>): ProfileSpec {
-    const width = lengthIn(model, resolved.width, DEFAULT_MILLIMETRES.sectionWidth);
-    const depth = lengthIn(model, resolved.depth, DEFAULT_MILLIMETRES.sectionDepth);
+export function profileOf(resolved: Resolved.IFC.AddColumnDto<unknown> | Resolved.IFC.AddBeamDto<unknown> | Resolved.IFC.AddMemberDto<unknown>): ProfileSpec {
     switch (oneOf(resolved.profile, Inputs.IFC.profileKindEnum, "profile")) {
         case Inputs.IFC.profileKindEnum.circle:
-            return { kind: Inputs.IFC.profileKindEnum.circle, radius: lengthIn(model, resolved.radius, DEFAULT_MILLIMETRES.sectionRadius) };
+            return { kind: Inputs.IFC.profileKindEnum.circle, radius: resolved.radius };
         case Inputs.IFC.profileKindEnum.iShape:
             return {
                 kind: Inputs.IFC.profileKindEnum.iShape,
-                width,
-                depth,
-                webThickness: lengthIn(model, resolved.webThickness, DEFAULT_MILLIMETRES.webThickness),
-                flangeThickness: lengthIn(model, resolved.flangeThickness, DEFAULT_MILLIMETRES.flangeThickness),
+                width: resolved.width,
+                depth: resolved.depth,
+                webThickness: resolved.webThickness,
+                flangeThickness: resolved.flangeThickness,
             };
         default:
-            return { kind: Inputs.IFC.profileKindEnum.rectangle, width, depth };
+            return { kind: Inputs.IFC.profileKindEnum.rectangle, width: resolved.width, depth: resolved.depth };
     }
 }
 

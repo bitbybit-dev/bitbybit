@@ -6,7 +6,7 @@ import { draftOfCage, finishedCage } from "./draft";
 import { checkedWithin } from "../geometry/input-checks";
 import { checkedEdgeList, checkedFaceList, checkedPointList } from "./guards";
 import { checkedIdList } from "./ids";
-import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
+import { groupsOf, joinRoots, separateRoots } from "../geometry/joined-groups";
 import { LEAST_FACE_CORNERS } from "./subd.constants";
 import type { CageDraft, CheckedCage, DraftUvs, EditRequest, KeptFace, SubdCage } from "./subd-types";
 

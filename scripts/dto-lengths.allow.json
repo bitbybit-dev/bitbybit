@@ -1,0 +1,113 @@
+{
+  "//": "Numbers, points and frames of inputs that stand beside a unit of length and are not lengths in it, by reason; a class alone covers everything it holds. scripts/check-api-docs.mjs fails on any other without @lengthIn, and on a name here it no longer needs, so the list only shrinks.",
+  "allow": [
+    {
+      "reason": "A pitch, a module or a diameter the standard itself names in millimetres, whatever unit the part is made in.",
+      "names": [
+        "OCCT.DinKnurlToolDto.pitch",
+        "OCCT.DinSplineDto.referenceDiameter",
+        "OCCT.DinSplineDto.module",
+        "OCCT.IsoThreadToolDto.pitch",
+        "Engineering.IsoThreadDto.pitch",
+        "Engineering.DinInvoluteSplineSizesDto.referenceDiameter",
+        "Engineering.DinInvoluteSplineSizesDto.module",
+        "Engineering.DinKnurlSizesDto.pitch"
+      ]
+    },
+    {
+      "reason": "Teeth or threads to an inch, as the inch standards count them in every unit.",
+      "names": [
+        "OCCT.AnsiKnurlToolDto.diametralPitch",
+        "OCCT.AnsiThreadToolDto.threadsPerInch",
+        "Engineering.AnsiKnurlSizesDto.diametralPitch",
+        "Engineering.AnsiThreadDto.threadsPerInch",
+        "Engineering.ModuleFromDiametralPitchDto.diametralPitch"
+      ]
+    },
+    {
+      "reason": "A count.",
+      "names": [
+        "OCCT.AnsiSplineDto.teeth",
+        "OCCT.SpurGearSharedDto.teeth",
+        "OCCT.HelicalGearDto.teeth",
+        "Engineering.AnsiInvoluteSplineSizesDto.teeth"
+      ]
+    },
+    {
+      "reason": "An angle in degrees.",
+      "names": [
+        "OCCT.SpurGearSharedDto.pressureAngle",
+        "OCCT.SpurGearSharedDto.rotation",
+        "OCCT.HelicalGearDto.helixAngle",
+        "OCCT.HelicalGearDto.pressureAngle",
+        "OCCT.HelicalGearDto.rotation",
+        "Look.MaterialPresetDto.rotation",
+        "IFC.MemberSharedDto.rotation",
+        "IFC.AddRoofDto.pitch"
+      ]
+    },
+    {
+      "reason": "A share of the module.",
+      "names": [
+        "OCCT.SpurGearSharedDto.profileShift",
+        "OCCT.SpurGearSharedDto.addendum",
+        "OCCT.SpurGearSharedDto.dedendum",
+        "OCCT.SpurGearSharedDto.rootFillet",
+        "OCCT.HelicalGearDto.profileShift",
+        "OCCT.HelicalGearDto.addendum",
+        "OCCT.HelicalGearDto.dedendum",
+        "OCCT.HelicalGearDto.rootFillet"
+      ]
+    },
+    {
+      "reason": "How many times larger than its real size a material is laid.",
+      "names": [
+        "Look.MaterialPresetDto.scale"
+      ]
+    },
+    {
+      "reason": "A point of the building's plan, in the model's length unit whatever unit the element's own sizes are in.",
+      "names": [
+        "IFC.AddTerrainDto.outline",
+        "IFC.AddTerrainDto.holes",
+        "IFC.AddTreeDto.position",
+        "IFC.AddSlabDto.outline",
+        "IFC.AddSlabDto.holes",
+        "IFC.AddColumnDto.position",
+        "IFC.AddBeamDto.start",
+        "IFC.AddBeamDto.end",
+        "IFC.AddMemberDto.start",
+        "IFC.AddMemberDto.end",
+        "IFC.AddRoofDto.outline",
+        "IFC.AddSpaceDto.outline",
+        "IFC.AddWallDto.start",
+        "IFC.AddWallDto.end",
+        "IFC.EditWallDto.start",
+        "IFC.EditWallDto.end"
+      ]
+    },
+    {
+      "reason": "The question the method answers: another unit asks about another length.",
+      "names": [
+        "Math.ConvertLengthDto.value"
+      ]
+    },
+    {
+      "reason": "The unit names what the numbers of a file or a drawing already are; the numbers stay as they are.",
+      "names": [
+        "IO.DxfModelDto",
+        "IO.SvgModelDto",
+        "IO.SvgDrawingDto",
+        "IO.SvgToDxfDto",
+        "OCCT.DxfPathsPartsListDto",
+        "OCCT.SvgLayersDto",
+        "OCCT.LoadDxfDto",
+        "OCCT.SaveSvgDto",
+        "OCCT.SaveDxfDto",
+        "OCCT.ExportDocumentToGltfDto",
+        "OCCT.ExportDocumentToGltfWithDracoDto",
+        "OCCT.LoadSVGDto"
+      ]
+    }
+  ]
+}

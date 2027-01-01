@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeVertexNormals, creasedMesh, vertexNormalsInto } from "./mesh-normals";
+import { computeVertexNormals, creasedMesh, creasedVertices, faceNormalsOf, vertexNormalsInto } from "./mesh-normals";
 
 describe("computeVertexNormals", () => {
 
@@ -132,6 +132,16 @@ describe("vertexNormalsInto", () => {
     });
 });
 
+const spikes = (count: number): { positions: number[]; triangles: number[]; count: number } => {
+    const wayAt = (at: number): number[] => {
+        const [height, turn] = [1 - 2 * (at + 0.5) / (2 * count), at * Math.PI * (3 - Math.sqrt(5))];
+        const reach = Math.sqrt(1 - height * height);
+        return [reach * Math.cos(turn), reach * Math.sin(turn), height];
+    };
+    const ways = Array.from({ length: 2 * count }, (_, at) => wayAt(at * 7919 % (2 * count)));
+    return { positions: [0, 0, 0, ...ways.flat()], triangles: Array.from({ length: count }, (_, at) => [0, 2 * at + 1, 2 * at + 2]).flat(), count };
+};
+
 describe("creasedMesh", () => {
     it("should keep a cube's edges sharp, splitting every shared corner into one vertex per face", () => {
         // Act
@@ -195,6 +205,43 @@ describe("creasedMesh", () => {
         // Assert
         expect(normals[mesh.indices[0]!]).toEqual([0, 0, 1]);
         expect(normals[mesh.indices[3]!]).toEqual([0, 0, 0]);
+    });
+
+    it.each([
+        [0, false], [50, false], [120, false], [50, true],
+    ])("should sum the same triangles at a point of hundreds of them as at any other, at %i degrees, weighed by corner: %s", (angle, isWeighed) => {
+        // Arrange
+        const { positions, triangles, count } = spikes(700);
+        const faces = faceNormalsOf(positions, triangles);
+        const lengths = Array.from({ length: count }, (_, face) => Math.hypot(...faces.slice(face * 3, face * 3 + 3)));
+        const weights = isWeighed ? Float64Array.from(triangles, (_, corner) => 1 + corner % 7) : undefined;
+        const turnsLess = (first: number, second: number): boolean => [0, 1, 2].reduce((sum, axis) => sum + faces[first * 3 + axis]! * faces[second * 3 + axis]!, 0) / (lengths[first]! * lengths[second]!) >= Math.cos(angle * Math.PI / 180) - 1e-9;
+
+        // Act
+        const made = creasedVertices(positions, triangles, angle, weights);
+
+        // Assert
+        for (let face = 0; face < count; face += 23) {
+            const sum = [0, 0, 0];
+            for (let other = 0; other < count; other++) {
+                const share = turnsLess(face, other) ? (weights?.[other * 3] ?? lengths[other]!) / lengths[other]! : 0;
+                sum.forEach((value, axis) => { sum[axis] = value + share * faces[other * 3 + axis]!; });
+            }
+            sum.forEach((value, axis) => expect(made.normals[made.indices[face * 3]! * 3 + axis]).toBeCloseTo(value / Math.hypot(...sum), 12));
+        }
+    });
+
+    it("should not slow down where tens of thousands of triangles that face every way meet in a point", () => {
+        // Arrange
+        const { positions, triangles } = spikes(40_000);
+        const start = performance.now();
+
+        // Act
+        const mesh = creasedMesh(positions, triangles, 50);
+
+        // Assert
+        expect(mesh.indices).toHaveLength(triangles.length);
+        expect(performance.now() - start).toBeLessThan(4000);
     });
 
     it("should give nothing for a mesh with no triangles", () => {

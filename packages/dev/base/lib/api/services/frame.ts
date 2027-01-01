@@ -6,13 +6,25 @@ import type { MathBitByBit } from "./math";
 import type { Vector } from "./vector";
 import type { FrameAxes } from "./helpers/geometry/frame-axes";
 import { axesToMatrix, composeAxes, isFrameShaped, PARALLEL_SINE, pointToLocal, pointToWorld, relativeAxes, squareFrame, unitOf, vectorToLocal, vectorToWorld, WORLD_AXES } from "./helpers/geometry/frame-axes";
+import { aimBetween, aimedAxes } from "./helpers/geometry/frame-aims";
 import { composed, symmetricEigen } from "./helpers/geometry/matrices";
-import { checkedNumber, checkedPoint, checkedPoints, checkedTransformation, checkedVector, checkedWhole } from "./helpers/geometry/input-checks";
+import { POSITION_SIZE } from "./helpers/geometry/matrices.constants";
+import { quaternionTurned } from "./helpers/geometry/quaternions";
+import { checkedNumber, checkedPoint, checkedPoints, checkedTransformation, checkedUnitQuaternion, checkedVector, checkedWhole } from "./helpers/geometry/input-checks";
+import { FULL_TURN_DEGREES } from "./helpers/geometry/angles.constants";
+import { HEXAGON_ROW_STEP_IN_RADII, HEXAGON_WIDTH_IN_RADII } from "./helpers/geometry/hexagons.constants";
+import type { FrameFaults } from "./frame-types";
 
 type Vec3 = Inputs.Base.Vector3;
 type Axes = FrameAxes;
 
 const EQUAL_COMPONENT_TOLERANCE = 1e-12;
+const FEWEST_PLANE_POINTS = 3;
+const LEAST_SPREAD_SHARE = 1e-12;
+const LEAST_TURN_SHARE = 1e-9;
+const LEAST_STRETCH_SHARE = 1e-6;
+const LEAST_REACH_SHARE = 1e-9;
+const PERSPECTIVE_TOLERANCE = 1e-9;
 
 const reachOf = (vectors: readonly Vec3[]): number => {
     let reach = 0;
@@ -200,6 +212,31 @@ export class Frame {
     }
 
     /**
+     * Builds a frame from a point and a rotation: the world's axes turned by the quaternion.
+     *
+     * It is the way back from `transforms.quaternionFromFrame`, for turns that were combined or
+     * blended as quaternions.
+     * Example: a quarter turn about Z -> direction [0,1,0], normal [0,0,1]
+     * @param inputs - The origin and the rotation as [x, y, z, w]
+     * @returns A new frame
+     * @group create
+     * @shortname from quaternion
+     * @drawable true
+     * @example
+     * ```typescript
+     * const { transforms, frame } = bitbybit;
+     * const quaternion = transforms.quaternionFromAxisAngle({ axis: [0, 1, 0], angle: 30 });
+     * const turned = frame.fromQuaternion({ origin: [2, 0, 0], quaternion });
+     * ```
+     */
+    fromQuaternion(inputs: Inputs.Frame.PointAndQuaternionDto): Inputs.Base.Frame {
+        const resolved = resolveDto(Inputs.Frame.PointAndQuaternionDto, inputs) as Resolved.Frame.PointAndQuaternionDto;
+        const turn = checkedUnitQuaternion(resolved.quaternion, "quaternion");
+        const { x, y, z } = WORLD_AXES;
+        return this.frameOf({ origin: this.pointOf(resolved.origin, "origin"), x: quaternionTurned(turn, x), y: quaternionTurned(turn, y), z: quaternionTurned(turn, z) });
+    }
+
+    /**
      * Fits a frame to points that lie on or near one plane.
      *
      * It sits at their average. The normal follows their order by the right-hand rule, and X runs
@@ -217,7 +254,7 @@ export class Frame {
      */
     bestFit(inputs: Inputs.Frame.BestFitDto): Inputs.Base.Frame {
         const points = this.pointsOf(inputs.points, "points");
-        if (points.length < 3) {
+        if (points.length < FEWEST_PLANE_POINTS) {
             throw new InputError("`points` holds fewer than three points, so no plane fits them.", "points");
         }
         const center = points.reduce<Vec3>((total, point) => this.vector.add({ first: total, second: this.vector.mul({ vector: point, scalar: 1 / points.length }) }) as Vec3, [0, 0, 0]);
@@ -228,14 +265,14 @@ export class Frame {
         const offsets = points.map(point => this.vector.mul({ vector: this.vector.sub({ first: point, second: center }), scalar: 1 / reach }) as Vec3);
         const covariance = [0, 1, 2].map(i => [0, 1, 2].map(j => offsets.reduce((total, offset) => total + offset[i]! * offset[j]!, 0)));
         const [widest, middle, flattest] = symmetricEigen(covariance);
-        if (!(middle!.value > 1e-12 * widest!.value)) {
+        if (!(middle!.value > LEAST_SPREAD_SHARE * widest!.value)) {
             throw new InputError("`points` lie on one line, or so near one that their spread across it is under a millionth of their spread along it, so no plane fits them reliably.", "points");
         }
         const spread = offsets.reduce((total, offset) => total + this.vector.dot({ first: offset, second: offset }), 0);
         const turning = offsets.reduce<Vec3>((total, offset, i) => this.vector.add({ first: total, second: this.vector.cross({ first: offset, second: offsets[(i + 1) % offsets.length]! }) }) as Vec3, [0, 0, 0]);
         const turn = this.vector.dot({ first: turning, second: flattest!.vector });
-        const normal = Math.abs(turn) > 1e-9 * spread ? (turn < 0 ? this.vector.neg({ vector: flattest!.vector }) as Vec3 : flattest!.vector) : this.withLargestPositive(flattest!.vector);
-        const direction = widest!.value - middle!.value > 1e-6 * widest!.value
+        const normal = Math.abs(turn) > LEAST_TURN_SHARE * spread ? (turn < 0 ? this.vector.neg({ vector: flattest!.vector }) as Vec3 : flattest!.vector) : this.withLargestPositive(flattest!.vector);
+        const direction = widest!.value - middle!.value > LEAST_STRETCH_SHARE * widest!.value
             ? this.alongWidest(widest!.vector, offsets[0]!, spread)
             : this.towardFirstPoint(offsets, normal, spread) ?? widest!.vector;
         return this.frameOf(this.squared(center, normal, direction, { normal: "`points` do not fix a plane.", direction: "`points` do not fix a plane.", property: "points" }));
@@ -414,6 +451,51 @@ export class Frame {
         const axis = this.axisOf(resolved.axis);
         const angle = this.math.degToRad({ number: checkedNumber(resolved.angle, "angle") });
         return frames.map(axes => this.turned(axes, axis, angle));
+    }
+
+    /**
+     * Turns a frame about its Y axis, tilts it about the X axis it then has, and moves it along its
+     * normal: how a cutting plane, a camera or a lamp is aimed.
+     *
+     * The X axis stays level: it never leaves the plane square to the first Y axis. Angles are in
+     * degrees. `frame.aimBetween` finds the numbers for a frame.
+     * @param inputs - The frame, the turn, the tilt and the distance
+     * @returns A new frame
+     * @group change
+     * @shortname aim
+     * @drawable true
+     * @example
+     * ```typescript
+     * const cut = bitbybit.frame.aim({ frame: bitbybit.frame.world(), turn: 30, tilt: -10, distance: 5 });
+     * ```
+     */
+    aim(inputs: Inputs.Frame.AimDto): Inputs.Base.Frame {
+        const resolved = resolveDto(Inputs.Frame.AimDto, inputs) as Resolved.Frame.AimDto;
+        const [turn, tilt, distance] = [checkedNumber(resolved.turn, "turn"), checkedNumber(resolved.tilt, "tilt"), checkedNumber(resolved.distance, "distance")];
+        return this.frameOf(aimedAxes(this.axesOf(resolved.frame, "frame"), { turn, tilt, distance }));
+    }
+
+    /**
+     * Finds how far `frame.aim` turns, tilts and moves a frame so that it faces as another does and
+     * lies in the same plane.
+     *
+     * Where on that plane the other frame sits, and how it is turned about its own normal, is not
+     * told. Straight along the Y axis the turn is 0.
+     * @param inputs - The frame to start from and the frame to face as
+     * @returns The turn and the tilt in degrees, and the distance in model units
+     * @group change
+     * @shortname aim between
+     * @drawable false
+     * @example
+     * ```typescript
+     * const start = bitbybit.frame.world();
+     * const numbers = bitbybit.frame.aimBetween({ frame: start, target: bitbybit.frame.zx({ origin: [0, 4, 0] }) });
+     * const facing = bitbybit.frame.aim({ frame: start, ...numbers });
+     * ```
+     */
+    aimBetween(inputs: Inputs.Frame.AimBetweenDto): Inputs.Frame.FrameAimDto {
+        const target = this.axesOf(inputs.target, "target");
+        return { ...aimBetween(this.axesOf(inputs.frame, "frame"), target.origin, target.z) };
     }
 
     /**
@@ -682,7 +764,7 @@ export class Frame {
      */
     fromMatrix(inputs: Inputs.Frame.TransformationDto): Inputs.Base.Frame {
         const flat = checkedTransformation(inputs.transformation, "transformation", true);
-        const projective = flat.findIndex(matrix => Math.abs(matrix[3]) > 1e-9 || Math.abs(matrix[7]) > 1e-9 || Math.abs(matrix[11]) > 1e-9 || Math.abs(matrix[15] - 1) > 1e-9);
+        const projective = flat.findIndex(matrix => [matrix[3], matrix[7], matrix[11], matrix[15] - 1].some(entry => Math.abs(entry) > PERSPECTIVE_TOLERANCE));
         if (projective !== -1) {
             throw new InputError(`\`transformation\` has a perspective part: the bottom row of matrix ${projective} is not 0, 0, 0, 1, so no frame follows from it.`, "transformation");
         }
@@ -777,11 +859,11 @@ export class Frame {
             throw new InputError("`radius` is negative; a ring needs a radius of zero or more.", "radius");
         }
         const sweep = checkedNumber(resolved.angle, "angle");
-        if (Math.abs(sweep) > 360) {
+        if (Math.abs(sweep) > FULL_TURN_DEGREES) {
             throw new InputError(`\`angle\` is ${sweep}, beyond a full turn, where frames would land on each other; it must lie within -360 and 360.`, "angle");
         }
         const start = checkedNumber(resolved.startAngle, "startAngle");
-        const step = Math.abs(sweep) === 360 ? sweep / count : count > 1 ? sweep / (count - 1) : 0;
+        const step = Math.abs(sweep) === FULL_TURN_DEGREES ? sweep / count : count > 1 ? sweep / (count - 1) : 0;
         const frames: Inputs.Base.Frame[] = [];
         for (let i = 0; i < count; i++) {
             const angle = this.math.degToRad({ number: start + i * step });
@@ -820,8 +902,8 @@ export class Frame {
         if (!(radius > 0)) {
             throw new InputError("`radius` must be more than zero for the hexagons to have a size.", "radius");
         }
-        const columnSpacing = Math.sqrt(3) * radius;
-        const rowSpacing = 1.5 * radius;
+        const columnSpacing = HEXAGON_WIDTH_IN_RADII * radius;
+        const rowSpacing = HEXAGON_ROW_STEP_IN_RADII * radius;
         const shiftU = resolved.centered ? ((countX - 1) * columnSpacing + (countY > 1 ? columnSpacing / 2 : 0)) / 2 : 0;
         const shiftV = resolved.centered ? (countY - 1) * rowSpacing / 2 : 0;
         const frames: Inputs.Base.Frame[] = [];
@@ -836,7 +918,7 @@ export class Frame {
 
     private alongWidest(widest: Vec3, first: Vec3, spread: number): Vec3 {
         const toFirst = this.vector.dot({ first, second: widest });
-        if (!(Math.abs(toFirst) > 1e-9 * Math.sqrt(spread))) {
+        if (!(Math.abs(toFirst) > LEAST_REACH_SHARE * Math.sqrt(spread))) {
             return this.withLargestPositive(widest);
         }
         return toFirst < 0 ? this.vector.neg({ vector: widest }) as Vec3 : widest;
@@ -845,7 +927,7 @@ export class Frame {
     private towardFirstPoint(offsets: readonly Vec3[], normal: Vec3, spread: number): Vec3 | undefined {
         return offsets
             .map(offset => this.vector.sub({ first: offset, second: this.vector.mul({ vector: normal, scalar: this.vector.dot({ first: offset, second: normal }) }) }) as Vec3)
-            .find(inPlane => this.vector.length({ vector: inPlane }) > 1e-9 * Math.sqrt(spread));
+            .find(inPlane => this.vector.length({ vector: inPlane }) > LEAST_REACH_SHARE * Math.sqrt(spread));
     }
 
     private translated(axes: Axes, translation: Vec3): Inputs.Base.Frame {
@@ -886,7 +968,7 @@ export class Frame {
 
     private withLargestPositive(vector: Vec3): Vec3 {
         let largest = 0;
-        for (let i = 1; i < 3; i++) {
+        for (let i = 1; i < POSITION_SIZE; i++) {
             if (Math.abs(vector[i]!) > Math.abs(vector[largest]!) + EQUAL_COMPONENT_TOLERANCE) {
                 largest = i;
             }
@@ -930,7 +1012,7 @@ export class Frame {
         return axis;
     }
 
-    private squared(origin: Vec3, normal: Vec3, direction: Vec3, faults: { normal: string, direction: string, property?: string }): Axes {
+    private squared(origin: Vec3, normal: Vec3, direction: Vec3, faults: FrameFaults): Axes {
         const axes = squareFrame(origin, normal, direction);
         if (typeof axes === "string") {
             throw new InputError(faults[axes], faults.property ?? axes);

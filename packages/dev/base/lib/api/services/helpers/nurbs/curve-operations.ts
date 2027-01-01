@@ -1,9 +1,8 @@
 import type * as Inputs from "../../../inputs";
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { checkedNumber, checkedWhole, checkedWithin } from "../geometry/input-checks";
 import { wrapped } from "../geometry/scalars";
 import { vectorAt } from "../geometry/vectors";
-import { counted } from "../text/wording";
 import { bezierSegments } from "./decompose";
 import { elevatedCurve } from "./elevate";
 import { curveDerivativesInto, curveScratch } from "./evaluate";

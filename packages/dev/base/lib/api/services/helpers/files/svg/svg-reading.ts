@@ -1,12 +1,12 @@
 import { affineScaling2 } from "../../geometry/affine2";
 import * as Inputs from "../../../../inputs";
+import { plural } from "../../../../kernel-calls";
 import { cssColorHex } from "../../color/css-colors";
 import { angleWithinTurn, conicArcOfEllipseArc } from "../../curves/conic-arcs";
 import type { ConicArc } from "../../curves/conic-arcs";
 import { clampedUniformKnots } from "../../curves/nurbs-forms";
 import { millimetresPerUnitOf } from "../../geometry/lengths";
 import { distance2, distance3, length3, scale3 } from "../../geometry/vectors";
-import { plural } from "../../text/wording";
 import { drawingBounds, patternUnitOf } from "../drawing/drawing-geometry";
 import { writerBudgetOf } from "../drawing/drawing-budget";
 import { drawingPartsOf } from "../drawing/drawing-model";

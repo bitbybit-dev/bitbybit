@@ -19,6 +19,8 @@ export class BitByBitManifold {
 // @public (undocumented)
 export class CacheHelper {
     addToCache(hash: string | number, object: any): string | number;
+    // Warning: (ae-forgotten-export) The symbol "AnswerCounts" needs to be exported by the entry point index.d.ts
+    readonly answers: AnswerCounts;
     // (undocumented)
     argCache: Record<string, any>;
     bytesToHash(bytes: Uint8Array): number;
@@ -39,17 +41,20 @@ export class CacheHelper {
     usedHashes: Record<string, string | number>;
 }
 
+// @public
+export type DataAction = {
+    functionName: string;
+    inputs: any;
+};
+
 // @public (undocumented)
 export type DataInput = {
-    action: {
-        functionName: string;
-        inputs: any;
-    };
+    action: DataAction;
     uid: string;
 };
 
 // @public (undocumented)
-export const initializationComplete: (mnf: any, _plugins?: any, doNotPost?: boolean) => void;
+export const initializationComplete: (mnf: any, _plugins?: unknown, doNotPost?: boolean) => void;
 
 // @public
 export class ManifoldBitByBit {
@@ -107,6 +112,10 @@ export class ManifoldWithId<U> {
 
 // @public
 export class ManifoldWorkerManager {
+    // Warning: (ae-forgotten-export) The symbol "AnsweredObjects" needs to be exported by the entry point index.d.ts
+    //
+    // @beta
+    readonly answered: AnsweredObjects;
     cleanAllCache(): Promise<void>;
     // (undocumented)
     cleanPromisesMade(): void;

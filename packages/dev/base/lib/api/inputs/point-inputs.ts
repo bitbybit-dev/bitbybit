@@ -95,6 +95,26 @@ export namespace Point {
         points!: Base.Point3[];
     }
     /**
+     * Points and how much each counts, for `point.weightedAveragePoint`: masses for a center of
+     * gravity, areas for the middle of a surface.
+     */
+    export class WeightedPointsDto {
+        constructor(points?: Base.Point3[], weights?: number[]) {
+            if (points !== undefined) { this.points = points; }
+            if (weights !== undefined) { this.weights = weights; }
+        }
+        /**
+         * The points, each `[x, y, z]`.
+         * @default undefined
+         */
+        points!: Base.Point3[];
+        /**
+         * One weight for each point, 0 or more and not all 0, in any unit as long as it is the same one.
+         * @default undefined
+         */
+        weights!: number[];
+    }
+    /**
      * Two points, for methods that relate one point to another.
      */
     export class TwoPointsDto {

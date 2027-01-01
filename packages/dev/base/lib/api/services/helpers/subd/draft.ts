@@ -1,6 +1,5 @@
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { isTriple } from "../geometry/frame-axes";
-import { counted } from "../text/wording";
 import { checkedCage, copiedCage } from "./cage";
 import { carriedUvs } from "./carried-uvs";
 import { indexOfIds, tagIdsOf } from "./ids";

@@ -1,7 +1,6 @@
-import { InputError } from "../../../kernel-calls";
+import { counted, InputError } from "../../../kernel-calls";
 import { compressedLists } from "../geometry/compressed-lists";
-import { counted } from "../text/wording";
-import { groupsOf, joinRoots, separateRoots } from "./joined-groups";
+import { groupsOf, joinRoots, separateRoots } from "../geometry/joined-groups";
 import { INFINITE_SHARPNESS, LEAST_FACE_CORNERS, NO_EDGE, NO_FACE, NO_NEXT_POINT, NOT_A_CORNER, QUAD_CORNERS } from "./subd.constants";
 import type { FaceLoops, IndexedCrease, SubdLevel, SubdTopology } from "./subd-types";
 

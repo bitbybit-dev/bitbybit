@@ -1,11 +1,15 @@
 import type * as Inputs from "../../../inputs";
-import { IDENTITY_MATRIX, LINEAR_COLUMN_STARTS, MATRIX_COLUMN, POSITION_SIZE, RIGID_TOLERANCE, SINGULAR_RATIO, TRANSLATION_START } from "./matrices.constants";
+import { isFiniteNumber } from "../../../kernel-calls/unknown-values";
+import type { EigenPair } from "../helper-types";
+import {
+    EIGEN_RESIDUE_SHARE, IDENTITY_MATRIX, LINEAR_COLUMN_STARTS, MATRIX_COLUMN, MATRIX_SIZE, MOST_EIGEN_SWEEPS, POSITION_SIZE, RIGID_TOLERANCE, SINGULAR_RATIO, TRANSLATION_START, W_AXIS,
+} from "./matrices.constants";
 import { dot3, length3 } from "./vectors";
 
 type Vec3 = Inputs.Base.Vector3;
 
 export const isTransformMatrix = (value: unknown): value is Inputs.Base.TransformMatrix =>
-    Array.isArray(value) && value.length === 16 && value.every(n => typeof n === "number" && Number.isFinite(n));
+    Array.isArray(value) && value.length === MATRIX_SIZE && value.every(isFiniteNumber);
 
 export const movedCoordinate = (matrix: readonly number[], x: number, y: number, z: number, axis: number): number =>
     matrix[axis]! * x + matrix[MATRIX_COLUMN + axis]! * y + matrix[2 * MATRIX_COLUMN + axis]! * z + matrix[TRANSLATION_START + axis]!;
@@ -33,11 +37,11 @@ export const movedPositions = (matrix: readonly number[], positions: ArrayLike<n
 };
 
 export const followedBy = (first: readonly number[], second: readonly number[]): Inputs.Base.TransformMatrix => {
-    const product = Array.from({ length: 16 }, (_, index) => {
-        const column = Math.floor(index / 4);
-        const row = index % 4;
-        return second[row]! * first[column * 4]! + second[4 + row]! * first[column * 4 + 1]!
-            + second[8 + row]! * first[column * 4 + 2]! + second[12 + row]! * first[column * 4 + 3]!;
+    const product = Array.from({ length: MATRIX_SIZE }, (_, index) => {
+        const row = index % MATRIX_COLUMN;
+        const column = index - row;
+        return second[row]! * first[column]! + second[MATRIX_COLUMN + row]! * first[column + 1]!
+            + second[2 * MATRIX_COLUMN + row]! * first[column + 2]! + second[TRANSLATION_START + row]! * first[column + W_AXIS]!;
     });
     return product as Inputs.Base.TransformMatrix;
 };
@@ -64,6 +68,17 @@ export const linearDeterminant = (matrix: readonly number[]): number => {
     return a * (e * i - f * h) - d * (b * i - c * h) + g * (b * f - c * e);
 };
 
+export const normalMatrixOf = (matrix: readonly number[]): Inputs.Base.TransformMatrix => {
+    const [a, b, c, , d, e, f, , g, h, i] = matrix as [number, number, number, number, number, number, number, number, number, number, number];
+    const sign = Math.sign(linearDeterminant(matrix)) || 1;
+    return [
+        sign * (e * i - f * h), sign * (f * g - d * i), sign * (d * h - e * g), 0,
+        sign * (c * h - b * i), sign * (a * i - c * g), sign * (b * g - a * h), 0,
+        sign * (b * f - c * e), sign * (c * d - a * f), sign * (a * e - b * d), 0,
+        0, 0, 0, 1,
+    ];
+};
+
 export const isRigidMatrix = (matrix: readonly number[], tolerance = RIGID_TOLERANCE): boolean => {
     const [x, y, z] = LINEAR_COLUMN_STARTS.map((start): Vec3 => [matrix[start]!, matrix[start + 1]!, matrix[start + 2]!]) as [Vec3, Vec3, Vec3];
     return [x, y, z].every((column) => Math.abs(length3(column) - 1) <= tolerance)
@@ -76,15 +91,15 @@ export const composed = (matrices: readonly (readonly number[])[]): Inputs.Base.
 
 export const transposed = <T>(rows: readonly (readonly T[])[]): T[][] => rows.length === 0 ? [] : rows[0]!.map((_, column) => rows.map(row => row[column]!));
 
-export const symmetricEigen = (matrix: readonly (readonly number[])[]): { value: number, vector: Vec3 }[] => {
+export const symmetricEigen = (matrix: readonly (readonly number[])[]): EigenPair[] => {
     let a = matrix.map(row => [...row]);
     let v = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     const multiply = (p: number[][], q: number[][]): number[][] =>
         p.map((row, i) => q[0]!.map((_, j) => row.reduce((total, _unused, k) => total + p[i]![k]! * q[k]![j]!, 0)));
     const size = a.flat().reduce((total, entry) => total + entry * entry, 0);
-    for (let sweep = 0; sweep < 64; sweep++) {
+    for (let sweep = 0; sweep < MOST_EIGEN_SWEEPS; sweep++) {
         const off = a[0]![1]! ** 2 + a[0]![2]! ** 2 + a[1]![2]! ** 2;
-        if (off <= 1e-30 * size) {
+        if (off <= EIGEN_RESIDUE_SHARE * size) {
             break;
         }
         for (const [p, q] of [[0, 1], [0, 2], [1, 2]] as const) {

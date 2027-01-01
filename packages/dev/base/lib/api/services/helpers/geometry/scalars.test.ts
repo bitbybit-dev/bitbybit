@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { binomial, clamped, degreesOf, fractionOf, interpolated, niceStep, radiansOf, roundedTo, roundedToMillionths, shortestAngle, smoothstep, wrapped, wrappedIndex } from "./scalars";
+import { binomial, clamped, degreesOf, fractionOf, interpolated, niceStep, radiansOf, roundedTo, roundedToMillionths, roundedToStep, shortestAngle, smoothstep, wrapped, wrappedIndex } from "./scalars";
 
 describe("scalar helpers", () => {
     it("should ease from 0 to 1 with no slope at either end, held outside them", () => {
@@ -110,6 +110,33 @@ describe("scalar helpers", () => {
 
         // Assert
         expect(held).toEqual([0, 0, 1.5, 3, 3]);
+    });
+
+    it("should round to the nearest step counted from the start, with no trailing noise", () => {
+        // Act
+        const values = [roundedToStep(7.4, 5, 0), roundedToStep(7.4, 5, 1), roundedToStep(0.31, 0.1, 0), roundedToStep(-0.2, 1, 0), roundedToStep(-7.6, 5, 0), roundedToStep(161.3, 0.5, 100)];
+
+        // Assert
+        expect(values).toEqual([5, 6, 0.3, 0, -10, 161.5]);
+    });
+
+    it("should keep every digit of a large number and of a fine step, and add no noise", () => {
+        // Act
+        const values = [
+            roundedToStep(123456789.1234, 0.0001, 0), roundedToStep(1234567890123, 1, 0), roundedToStep(1234567890123.4, 0.5, 0), roundedToStep(12, 5, 0.1234567890123),
+            roundedToStep(3.2e-9, 1e-9, 0), roundedToStep(1000000.3, 0.1, 0), roundedToStep(1, 1 / 3, 0), roundedToStep(0.9, 0.1 + 0.2, 0), roundedToStep(1.7e21, 1e20, 0),
+        ];
+
+        // Assert
+        expect(values).toEqual([123456789.1234, 1234567890123, 1234567890123.5, 10.1234567890123, 3e-9, 1000000.3, 1, 0.9, 1.7e21]);
+    });
+
+    it("should leave a number as it is when there is no step to round to", () => {
+        // Act
+        const values = [0, -1, Number.NaN, Infinity].map(step => roundedToStep(7.4, step, 0));
+
+        // Assert
+        expect(values).toEqual([7.4, 7.4, 7.4, 7.4]);
     });
 
     it("should wrap a number into a range from either side, the start for an empty range", () => {

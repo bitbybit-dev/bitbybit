@@ -4,8 +4,7 @@ import { createLayerSet, createMaterial } from "../../build/materials";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, modelOf } from "./service-support";
+import { editModel, modelOf, sizesInModel } from "./service-support";
 
 const HEX_COLOUR = /^#?([0-9a-fA-F]{6})$/;
 const HEX_RADIX = 16;
@@ -84,8 +83,8 @@ export class IFCMaterials {
             throw new TypeError("Expected the layers as a list");
         }
         const layers = resolved.layers.map((layer) => {
-            const full: Resolved.IFC.MaterialLayerDto = resolveDto(Inputs.IFC.MaterialLayerDto, layer);
-            return { material: full.material, thickness: lengthIn(model, full.thickness, DEFAULT_MILLIMETRES.layerThickness), name: full.name };
+            const { material, thickness, name } = sizesInModel(Inputs.IFC.MaterialLayerDto, resolveDto(Inputs.IFC.MaterialLayerDto, layer), model) as Resolved.IFC.MaterialLayerDto;
+            return { material, thickness, name };
         });
         return editModel(model, (tx, writer) => {
             createLayerSet(tx, writer, resolved.name, layers);

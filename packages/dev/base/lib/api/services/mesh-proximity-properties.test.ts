@@ -46,8 +46,6 @@ const solidAngle = (point: Vec, [a, b, c]: Triangle): number => {
 
 const windingOf = (point: Vec, piece: readonly Triangle[]): number => piece.reduce((sum, triangle) => sum + solidAngle(point, triangle), 0) / (4 * Math.PI);
 
-const enclosingPieces = (point: Vec, solid: Solid): number => solid.pieces.filter(piece => Math.abs(windingOf(point, piece)) > 0.5).length;
-
 const pointSegment = (point: Vec, from: Vec, to: Vec): number => {
     const along = minus(to, from);
     const squared = dotOf(along, along);
@@ -90,19 +88,21 @@ const segmentSegment = (p1: Vec, q1: Vec, p2: Vec, q2: Vec): number => {
     return Math.min(ends, lengthOf(minus(plus(p1, times(d1, s)), plus(p2, times(d2, t)))));
 };
 
-const segmentPierces = (from: Vec, to: Vec, [a, b, c]: Triangle): boolean => {
+const piercedAt = (from: Vec, to: Vec, [a, b, c]: Triangle): Vec | undefined => {
     const normal = crossOf(minus(b, a), minus(c, a));
     if (dotOf(normal, normal) === 0) {
-        return false;
+        return undefined;
     }
     const sFrom = dotOf(minus(from, a), normal);
     const sTo = dotOf(minus(to, a), normal);
     if (sFrom * sTo > 0 || sFrom === sTo) {
-        return false;
+        return undefined;
     }
     const hit = plus(from, times(minus(to, from), sFrom / (sFrom - sTo)));
-    return [[a, b], [b, c], [c, a]].every(([p, q]) => dotOf(crossOf(minus(q!, p!), minus(hit, p!)), normal) >= 0);
+    return [[a, b], [b, c], [c, a]].every(([p, q]) => dotOf(crossOf(minus(q!, p!), minus(hit, p!)), normal) >= 0) ? hit : undefined;
 };
+
+const segmentPierces = (from: Vec, to: Vec, face: Triangle): boolean => piercedAt(from, to, face) !== undefined;
 
 const triangleTriangle = (first: Triangle, second: Triangle): number => {
     const edgesOf = ([a, b, c]: Triangle): [Vec, Vec][] => [[a, b], [b, c], [c, a]];
@@ -149,9 +149,23 @@ const meshOf = (solid: Solid): Triangle[] => solid.pieces.flat();
 
 const surfacePieces = (solid: Solid): Triangle[][] => solid.pieces;
 
-const nestedIn = (inner: Solid, outer: Solid): boolean => inner.pieces.some(piece => enclosingPieces(piece[0]![0], outer) % 2 === 1);
+const isHeldBy = (inner: Solid, outer: Solid): boolean => inner.pieces.some(piece => outer.pieces.reduce((layers, closed) => layers + Math.round(windingOf(piece[0]![0], closed)), 0) !== 0);
 
 const tetrahedron = (a: Vec, b: Vec, c: Vec, d: Vec): Triangle[] => [[a, c, b], [a, b, d], [b, c, d], [c, a, d]];
+
+const preparedOf = (triangles: Triangle[]): Inputs.Base.PreparedMesh => base.mesh.prepare({ mesh: base.mesh.toIndexed({ mesh: triangles, tolerance: 0 }) });
+
+const placedBy = (turn: Turn, translation: Vec): { moved: (triangles: Triangle[]) => Triangle[]; transformation: Inputs.Base.TransformMatrixes } => {
+    const [x, y, z] = [turned(turn, [1, 0, 0]), turned(turn, [0, 1, 0]), turned(turn, [0, 0, 1])];
+    return {
+        moved: triangles => triangles.map(triangle => triangle.map(corner => plus(turned(turn, corner), translation)) as Triangle),
+        transformation: [[...x, 0, ...y, 0, ...z, 0, ...translation, 1]],
+    };
+};
+
+const onMesh = (point: Vec, triangles: readonly Triangle[]): number => Math.min(...triangles.map(triangle => pointTriangle(point, triangle)));
+
+const solidOf = (solid: Solid, moved: (triangles: Triangle[]) => Triangle[]): Solid => ({ ...solid, pieces: solid.pieces.map(moved) });
 
 describe("mesh proximity against brute-force oracles", () => {
     describe("isPointInside", () => {
@@ -203,7 +217,7 @@ describe("mesh proximity against brute-force oracles", () => {
             fc.assert(fc.property(pairArbitrary, pairArbitrary, fc.double({ min: 0, max: 2, noNaN: true }), (first, second, distance) => {
                 const gap = meshGap(meshOf(first), meshOf(second));
                 fc.pre(Math.abs(gap - distance) > 1e-9);
-                const nested = gap > distance && (nestedIn(first, second) || nestedIn(second, first));
+                const nested = gap > distance && (isHeldBy(first, second) || isHeldBy(second, first));
                 expect(base.mesh.meshesWithin({ mesh1: meshOf(first), mesh2: meshOf(second), distance })).toBe(gap <= distance || nested);
             }), { seed: SEED, numRuns: 60, interruptAfterTimeLimit: 8000 });
         });
@@ -251,6 +265,74 @@ describe("mesh proximity against brute-force oracles", () => {
                 expect(base.mesh.meshesWithin({ mesh1: [sliver], mesh2: [crossing], distance: 0 })).toBe(true);
                 expect(base.mesh.meshesWithin({ mesh1: [crossing], mesh2: [sliver], distance: 0 })).toBe(true);
             }), { seed: SEED, numRuns: RUNS });
+        });
+    });
+
+    describe("clearance", () => {
+        it("should give the nearest distance between any two triangles of two placed meshes, with points on both that far apart, and 0 for a piece held in the other", () => {
+            // Act & Assert
+            fc.assert(fc.property(pairArbitrary, pairArbitrary, turnArbitrary, turnArbitrary, place, place, (one, other, turn1, turn2, move1, move2) => {
+                const [place1, place2] = [placedBy(turn1, move1), placedBy(turn2, move2)];
+                const [first, second] = [solidOf(one, place1.moved), solidOf(other, place2.moved)];
+                const gap = meshGap(meshOf(first), meshOf(second));
+                const nested = isHeldBy(first, second) || isHeldBy(second, first);
+                const asked = { mesh1: preparedOf(meshOf(one)), mesh2: preparedOf(meshOf(other)), transformation1: place1.transformation, transformation2: place2.transformation };
+                const near = base.mesh.clearance(asked)!;
+                expect(near.distance).toBeCloseTo(nested ? 0 : gap, 9);
+                expect(lengthOf(minus(near.point1, near.point2))).toBeCloseTo(near.distance, 9);
+                if (!nested) {
+                    expect(onMesh(near.point1, meshOf(first))).toBeLessThan(1e-9);
+                    expect(onMesh(near.point2, meshOf(second))).toBeLessThan(1e-9);
+                }
+                const turnedRound = base.mesh.clearance({ mesh1: asked.mesh2, mesh2: asked.mesh1, transformation1: place2.transformation, transformation2: place1.transformation });
+                expect(turnedRound!.distance).toBeCloseTo(near.distance, 9);
+            }), { seed: SEED, numRuns: 60, interruptAfterTimeLimit: 8000 });
+        });
+
+        it("should give the same distance whatever answer it starts from, and none for meshes farther apart than asked", () => {
+            // Act & Assert
+            fc.assert(fc.property(pairArbitrary, pairArbitrary, turnArbitrary, place, fc.nat(), fc.nat(), fc.double({ min: 0, max: 2, noNaN: true }), (one, other, turn, move, triangle1, triangle2, within) => {
+                const asked = { mesh1: preparedOf(meshOf(one)), mesh2: preparedOf(meshOf(other)), transformation2: placedBy(turn, move).transformation };
+                const near = base.mesh.clearance(asked)!;
+                const before = { ...near, triangle1: triangle1 % (2 * meshOf(one).length), triangle2: triangle2 % (2 * meshOf(other).length) };
+                expect(base.mesh.clearance({ ...asked, before })!.distance).toBeCloseTo(near.distance, 12);
+                fc.pre(Math.abs(near.distance - within) > 1e-9);
+                expect(base.mesh.clearance({ ...asked, before, within })?.distance).toBe(near.distance < within ? near.distance : undefined);
+            }), { seed: SEED, numRuns: 60 });
+        });
+
+        it("should measure from a triangle as thin as a needle as from the line it nearly is", () => {
+            // Act & Assert
+            fc.assert(fc.property(fc.constantFrom(1e-6, 1e-9, 1e-12, 0), turnArbitrary, turnArbitrary, place, (width, lean, turn, move) => {
+                const needle = ([[-1, 0, 0], [1, 0, 0], [0.3, width, 0]] as Triangle).map(corner => turned(lean, corner)) as Triangle;
+                const triangle: Triangle = [[-1, -1, 0], [1, -1, 0], [0, 1, 0]];
+                const face = placedBy(turn, times(move, 0.3));
+                const [moved] = face.moved([triangle]) as [Triangle];
+                const [from, to] = needle;
+                const sides: [Vec, Vec][] = [[moved[0], moved[1]], [moved[1], moved[2]], [moved[2], moved[0]]];
+                const line = segmentPierces(from, to, moved) ? 0 : Math.min(pointTriangle(from, moved), pointTriangle(to, moved), ...sides.map(([start, end]) => segmentSegment(from, to, start, end)));
+                const near = base.mesh.clearance({ mesh1: preparedOf([needle]), mesh2: preparedOf([triangle]), transformation2: face.transformation })!;
+                expect(Math.abs(near.distance - line)).toBeLessThanOrEqual(width + 1e-9);
+                expect(lengthOf(minus(near.point1, near.point2))).toBeCloseTo(near.distance, 9);
+            }), { seed: SEED, numRuns: 500 });
+        });
+    });
+
+    describe("crossingLines", () => {
+        it("should draw lines that lie on both meshes and pass every place where an edge of one goes through a face of the other", () => {
+            // Act & Assert
+            fc.assert(fc.property(pieceArbitrary, pieceArbitrary, turnArbitrary, (one, other, turn) => {
+                const second = placedBy(turn, [0.1, 0.2, 0.3]);
+                const placed = second.moved(other);
+                const lines = base.mesh.crossingLines({ mesh1: preparedOf(one), mesh2: preparedOf(other), transformation2: second.transformation });
+                lines.flatMap(({ start, end }) => [start, end]).forEach(point => {
+                    expect(onMesh(point, one)).toBeLessThan(1e-7);
+                    expect(onMesh(point, placed)).toBeLessThan(1e-7);
+                });
+                const piercings = [[one, placed], [placed, one]].flatMap(([edges, faces]) => edges!.flatMap(([a, b, c]) => faces!.flatMap(face => [piercedAt(a, b, face), piercedAt(b, c, face), piercedAt(c, a, face)].filter(point => point !== undefined))));
+                expect(lines.length > 0).toBe(piercings.length > 0);
+                piercings.forEach(point => { expect(Math.min(...lines.map(({ start, end }) => pointSegment(point, start, end)))).toBeLessThan(1e-7); });
+            }), { seed: SEED, numRuns: 60, interruptAfterTimeLimit: 8000 });
         });
     });
 });

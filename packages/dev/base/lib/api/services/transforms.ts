@@ -4,9 +4,9 @@ import * as Inputs from "../inputs";
 import type { MathBitByBit } from "./math";
 import type { Vector } from "./vector";
 import { InputError, resolveDto } from "../kernel-calls";
-import { checkedTransformation } from "./helpers/geometry/input-checks";
+import { checkedNumber, checkedTransformation, checkedUnitDirection, checkedUnitQuaternion } from "./helpers/geometry/input-checks";
 import { affineInverse, composed, isRigidMatrix, linearDeterminant, rigidInverse } from "./helpers/geometry/matrices";
-import { degreesOfQuaternion, isQuaternion, quaternionAbout, quaternionMatrix, quaternionOfAxes, quaternionOfDegrees, quaternionProduct, quaternionTurned, unitQuaternion } from "./helpers/geometry/quaternions";
+import { blendedQuaternion, degreesOfQuaternion, quaternionAbout, quaternionBetween, quaternionMatrix, quaternionOfAxes, quaternionOfDegrees, quaternionOnto, quaternionProduct, quaternionTurned, turnOfQuaternion } from "./helpers/geometry/quaternions";
 import { isTriple, squareFrame, unitOf } from "./helpers/geometry/frame-axes";
 import type * as Resolved from "../resolved-inputs";
 
@@ -473,6 +473,28 @@ export class Transforms {
     }
 
     /**
+     * Finds the shortest turn that leads from one direction to another, as a quaternion.
+     *
+     * The directions may have any length but 0. For two that point opposite ways every half turn is as
+     * short, and one of them is given.
+     * Example: [0,0,1] to [1,0,0] -> a quarter turn about Y
+     * @param inputs - The direction to turn and the one it should have
+     * @returns The turn as [x, y, z, w]
+     * @group quaternion
+     * @shortname quaternion from directions
+     * @drawable false
+     * @example
+     * ```typescript
+     * const turn = bitbybit.transforms.quaternionFromDirections({ from: [0, 0, 1], to: [0, 1, 1] });
+     * const { angle } = bitbybit.transforms.quaternionToAxisAngle({ quaternion: turn });
+     * ```
+     */
+    quaternionFromDirections(inputs: Inputs.Transforms.TwoDirectionsDto): Base.Quaternion {
+        const resolved = resolveDto(Inputs.Transforms.TwoDirectionsDto, inputs) as Resolved.Transforms.TwoDirectionsDto;
+        return quaternionOnto(checkedUnitDirection(resolved.from, "from"), checkedUnitDirection(resolved.to, "to"));
+    }
+
+    /**
      * Builds a quaternion from three angles in degrees: a turn about the X axis, then about Y, then
      * about Z, each about the fixed world axes, as `rotationCenterX`, `rotationCenterY` and
      * `rotationCenterZ` applied in that order.
@@ -514,7 +536,73 @@ export class Transforms {
      * ```
      */
     quaternionToEuler(inputs: Inputs.Transforms.QuaternionDto): Base.Vector3 {
-        return degreesOfQuaternion(this.unitQuaternionOf(inputs.quaternion, "quaternion"));
+        return degreesOfQuaternion(checkedUnitQuaternion(inputs.quaternion, "quaternion"));
+    }
+
+    /**
+     * Reads a rotation back as the axis it turns about and the angle in degrees, the two values
+     * `quaternionFromAxisAngle` takes.
+     *
+     * The angle is from 0 to 180: a turn the other way comes back about the opposite axis, and no
+     * turn gives the Z axis and 0.
+     * Example: [0, 0, -0.7071, 0.7071] -> axis [0, 0, -1], angle 90
+     * @param inputs - The rotation
+     * @returns The axis, of length 1, and the angle in degrees
+     * @group quaternion
+     * @shortname quaternion to axis angle
+     * @drawable false
+     * @example
+     * ```typescript
+     * const { axis, angle } = bitbybit.transforms.quaternionToAxisAngle({ quaternion: [0, 0, 0.7071, 0.7071] });
+     * ```
+     */
+    quaternionToAxisAngle(inputs: Inputs.Transforms.QuaternionDto): Base.AxisAngle {
+        const turn = turnOfQuaternion(checkedUnitQuaternion(inputs.quaternion, "quaternion"));
+        const axis = unitOf(turn);
+        return axis === undefined ? { axis: [0, 0, 1], angle: 0 } : { axis, angle: this.math.radToDeg({ number: Math.min(this.vector.length({ vector: turn }), Math.PI) }) };
+    }
+
+    /**
+     * Turns evenly from one rotation to another and gives the rotation part of the way along.
+     *
+     * The turn runs the shorter way round, about one axis and at one speed, which three angles
+     * blended one by one do not.
+     * Example: no turn and a quarter turn about Z, fraction 0.5 -> an eighth of a turn about Z
+     * @param inputs - The two rotations and how far along the turn
+     * @returns The rotation between them as [x, y, z, w]
+     * @group quaternion
+     * @shortname quaternion blend
+     * @drawable false
+     * @example
+     * ```typescript
+     * const halfway = bitbybit.transforms.quaternionBlend({ start: [0, 0, 0, 1], end: [0, 0, 0.7071, 0.7071], fraction: 0.5 });
+     * ```
+     */
+    quaternionBlend(inputs: Inputs.Transforms.QuaternionBlendDto): Base.Quaternion {
+        const resolved = resolveDto(Inputs.Transforms.QuaternionBlendDto, inputs) as Resolved.Transforms.QuaternionBlendDto;
+        const fraction = checkedNumber(resolved.fraction, "fraction");
+        return blendedQuaternion(checkedUnitQuaternion(resolved.start, "start"), checkedUnitQuaternion(resolved.end, "end"), fraction);
+    }
+
+    /**
+     * Finds the rotation that leads from one rotation to another: turning by `first` and then by
+     * the result is the same as turning by `second`.
+     *
+     * Read it with `quaternionToAxisAngle` for the angle between the two and the axis it is about.
+     * Example: a quarter turn about Z and half a turn about Z -> a quarter turn about Z
+     * @param inputs - The rotation to start from and the one to reach
+     * @returns The rotation between them as [x, y, z, w]
+     * @group quaternion
+     * @shortname quaternion difference
+     * @drawable false
+     * @example
+     * ```typescript
+     * const between = bitbybit.transforms.quaternionDifference({ first: [0, 0, 0.7071, 0.7071], second: [0, 0, 1, 0] });
+     * const { angle } = bitbybit.transforms.quaternionToAxisAngle({ quaternion: between });
+     * ```
+     */
+    quaternionDifference(inputs: Inputs.Transforms.TwoQuaternionsDto): Base.Quaternion {
+        return quaternionBetween(checkedUnitQuaternion(inputs.first, "first"), checkedUnitQuaternion(inputs.second, "second"));
     }
 
     /**
@@ -533,7 +621,7 @@ export class Transforms {
      * ```
      */
     quaternionCombine(inputs: Inputs.Transforms.TwoQuaternionsDto): Base.Quaternion {
-        return quaternionProduct(this.unitQuaternionOf(inputs.second, "second"), this.unitQuaternionOf(inputs.first, "first"));
+        return quaternionProduct(checkedUnitQuaternion(inputs.second, "second"), checkedUnitQuaternion(inputs.first, "first"));
     }
 
     /**
@@ -554,12 +642,12 @@ export class Transforms {
         if (!isTriple(inputs.vector)) {
             throw new InputError("`vector` has to be three finite numbers.", "vector");
         }
-        return quaternionTurned(this.unitQuaternionOf(inputs.quaternion, "quaternion"), inputs.vector);
+        return quaternionTurned(checkedUnitQuaternion(inputs.quaternion, "quaternion"), inputs.vector);
     }
 
     /**
      * Gives the rotation that turns the world axes onto a frame's: X onto its direction and Z onto
-     * its normal. The origin is left out.
+     * its normal. The origin is left out; `frame.fromQuaternion` goes back.
      *
      * The direction is squared to the normal first, so a rough direction is enough.
      * Example: normal [0,0,1], direction [0,1,0] -> a quarter turn about Z
@@ -598,27 +686,19 @@ export class Transforms {
      * ```
      */
     quaternionToMatrix(inputs: Inputs.Transforms.QuaternionDto): Base.TransformMatrix {
-        return quaternionMatrix(this.unitQuaternionOf(inputs.quaternion, "quaternion"));
+        return quaternionMatrix(checkedUnitQuaternion(inputs.quaternion, "quaternion"));
     }
 
-    private unitQuaternionOf(quaternion: Base.Quaternion, name: string): Base.Quaternion {
-        const unit = isQuaternion(quaternion) ? unitQuaternion(quaternion) : undefined;
-        if (unit === undefined) {
-            throw new InputError(`\`${name}\` has to be four finite numbers, not all 0.`, name);
-        }
-        return unit;
-    }
-
-    private translation(x: number, y: number, z: number) {
+    private translation(x: number, y: number, z: number): number[] {
         return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, x, y, z, 1.0];
     }
 
-    private scaling(x: number, y: number, z: number) {
+    private scaling(x: number, y: number, z: number): number[] {
         return [x, 0.0, 0.0, 0.0, 0.0, y, 0.0, 0.0, 0.0, 0.0, z, 0.0, 0.0, 0.0, 0.0, 1.0];
     }
 
 
-    private rotationAxis(axis: Base.Vector3, angle: number) {
+    private rotationAxis(axis: Base.Vector3, angle: number): Base.TransformMatrix {
         const s = Math.sin(-angle);
         const c = Math.cos(-angle);
         const c1 = 1 - c;
@@ -654,28 +734,28 @@ export class Transforms {
         return m;
     }
 
-    private rotationX(angle: number) {
+    private rotationX(angle: number): number[] {
         const s = Math.sin(angle);
         const c = Math.cos(angle);
         return [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0];
     }
 
-    private rotationY(angle: number) {
+    private rotationY(angle: number): number[] {
         const s = Math.sin(angle);
         const c = Math.cos(angle);
         return [c, 0.0, -s, 0.0, 0.0, 1.0, 0.0, 0.0, s, 0.0, c, 0.0, 0.0, 0.0, 0.0, 1.0];
     }
 
-    private rotationZ(angle: number) {
+    private rotationZ(angle: number): number[] {
         const s = Math.sin(angle);
         const c = Math.cos(angle);
         return [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
     }
 
-    private rotationYawPitchRoll(yaw: number, pitch: number, roll: number) {
-        const halfRoll = roll * 0.5;
-        const halfPitch = pitch * 0.5;
-        const halfYaw = yaw * 0.5;
+    private rotationYawPitchRoll(yaw: number, pitch: number, roll: number): Base.TransformMatrix {
+        const halfRoll = roll / 2;
+        const halfPitch = pitch / 2;
+        const halfYaw = yaw / 2;
 
         const sinRoll = Math.sin(halfRoll);
         const cosRoll = Math.cos(halfRoll);

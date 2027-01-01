@@ -3,7 +3,7 @@ import type { SvgArcSegment, SvgSegment, SvgSubpath } from "./svg-scene-types";
 import type { LengthAxis, ViewportSize } from "./svg-numbers";
 import { NO_VIEWPORT, lengthInPixels } from "./svg-numbers";
 import { scanSvgNumbers } from "./svg-path-data";
-import type { XmlAttributes } from "./svg-xml";
+import type { XmlAttributes } from "../xml-types";
 
 export type LengthOf = (name: string, axis: LengthAxis) => number | undefined;
 

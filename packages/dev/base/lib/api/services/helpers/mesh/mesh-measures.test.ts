@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signedVolumeOf } from "./mesh-measures";
+import { signedVolumeOf, surfaceAreaOf } from "./mesh-measures";
 
 const TETRAHEDRON = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
 const OUTWARD = [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3];
@@ -29,5 +29,17 @@ describe("signedVolumeOf", () => {
         expect(first).toBeCloseTo(1 / 6, 9);
         expect(second).toBeCloseTo(1 / 6, 9);
         expect(none).toBe(0);
+    });
+});
+
+describe("surfaceAreaOf", () => {
+    it("should add up the areas of the triangles, whichever way each of them faces", () => {
+        // Act
+        const outward = surfaceAreaOf(TETRAHEDRON, OUTWARD);
+        const mixed = surfaceAreaOf(TETRAHEDRON, [0, 1, 2, ...OUTWARD.slice(3)]);
+
+        // Assert
+        expect(outward).toBeCloseTo((3 + Math.sqrt(3)) / 2, 14);
+        expect(mixed).toBe(outward);
     });
 });

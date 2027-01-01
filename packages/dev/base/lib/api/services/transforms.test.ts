@@ -382,6 +382,95 @@ describe("Transforms unit tests", () => {
             close(movedPoint(matrix, [1, 2, 3]), transforms.quaternionRotateVector({ quaternion: turn, vector: [1, 2, 3] }));
         });
 
+        it("should read a rotation back as its axis and an angle from 0 to 180", () => {
+            // Act
+            const quarter = transforms.quaternionToAxisAngle({ quaternion: transforms.quaternionFromAxisAngle({ axis: [0, 3, 4], angle: 90 }) });
+            const past = transforms.quaternionToAxisAngle({ quaternion: transforms.quaternionFromAxisAngle({ axis: [0, 0, 1], angle: 270 }) });
+            const none = transforms.quaternionToAxisAngle({ quaternion: [0, 0, 0, 2] });
+
+            // Assert
+            close(quarter.axis, [0, 0.6, 0.8]);
+            expect(quarter.angle).toBeCloseTo(90, 9);
+            close(past.axis, [0, 0, -1]);
+            expect(past.angle).toBeCloseTo(90, 9);
+            expect(none).toEqual({ axis: [0, 0, 1], angle: 0 });
+        });
+
+        it("should never read an angle past a half turn", () => {
+            // Arrange
+            const angles = Array.from({ length: 400 }, (_, at) => transforms.quaternionToAxisAngle({ quaternion: [Math.sin(at), Math.cos(at * 3), Math.sin(at * 7 + 1), 0] }).angle);
+
+            // Act & Assert
+            expect(Math.max(...angles)).toBeLessThanOrEqual(180);
+            expect(Math.min(...angles)).toBeCloseTo(180, 10);
+        });
+
+        it("should blend evenly along the shorter way round, halfway when no fraction is given, and past the ends", () => {
+            // Arrange
+            const start = transforms.quaternionFromAxisAngle({ axis: [0, 0, 1], angle: 170 });
+            const end = transforms.quaternionFromAxisAngle({ axis: [0, 0, 1], angle: 230 });
+            const farEnd = transforms.quaternionFromAxisAngle({ axis: [0, 0, 1], angle: 410 });
+            const angleFrom = (first: Inputs.Base.Quaternion, second: Inputs.Base.Quaternion): Inputs.Base.AxisAngle =>
+                transforms.quaternionToAxisAngle({ quaternion: transforms.quaternionDifference({ first, second }) });
+
+            // Act
+            const halfway = angleFrom(start, transforms.quaternionBlend({ start, end }));
+            const tenth = angleFrom(start, transforms.quaternionBlend({ start, end, fraction: 0.1 }));
+            const past = angleFrom(end, transforms.quaternionBlend({ start, end, fraction: 1.5 }));
+            const shorter = angleFrom(start, transforms.quaternionBlend({ start, end: farEnd, fraction: 0.5 }));
+
+            // Assert
+            expect([halfway.angle, tenth.angle, past.angle, shorter.angle].map(angle => Math.round(angle * 1e6) / 1e6)).toEqual([30, 6, 30, 60]);
+            close(halfway.axis, [0, 0, 1]);
+            close(shorter.axis, [0, 0, -1]);
+        });
+
+        it("should find the rotation that leads from the first to the second", () => {
+            // Arrange
+            const first = transforms.quaternionFromEuler({ angles: [10, 40, -70] });
+            const second = transforms.quaternionFromEuler({ angles: [100, -20, 15] });
+
+            // Act
+            const between = transforms.quaternionDifference({ first, second });
+
+            // Assert
+            const both = transforms.quaternionCombine({ first, second: between });
+            close(transforms.quaternionRotateVector({ quaternion: both, vector: [1, 2, 3] }), transforms.quaternionRotateVector({ quaternion: second, vector: [1, 2, 3] }));
+        });
+
+        it("should refuse a blend without two rotations or with a fraction that is no number", () => {
+            // Act & Assert
+            expect(() => transforms.quaternionBlend({ start: [0, 0, 0, 0], end: [0, 0, 0, 1] })).toThrow(InputError);
+            expect(() => transforms.quaternionBlend({ start: [0, 0, 0, 1], end: [0, 0, 0, 1], fraction: Number.NaN })).toThrow(InputError);
+        });
+
+        it("should turn one direction onto another by the shortest way, whatever their lengths", () => {
+            // Act
+            const turn = transforms.quaternionFromDirections({ from: [0, 0, 5], to: [0, 2, 2] });
+
+            // Assert
+            const turned = transforms.quaternionRotateVector({ quaternion: turn, vector: [0, 0, 1] });
+            [0, Math.SQRT1_2, Math.SQRT1_2].forEach((part, at) => expect(turned[at]).toBeCloseTo(part, 12));
+            expect(transforms.quaternionToAxisAngle({ quaternion: turn }).angle).toBeCloseTo(45, 10);
+            expect(transforms.quaternionToAxisAngle({ quaternion: transforms.quaternionFromDirections({ from: [0, 0, 1], to: [0, 0, -1] }) }).angle).toBeCloseTo(180, 10);
+            expect(() => transforms.quaternionFromDirections({ from: [0, 0, 0], to: [1, 0, 0] })).toThrow("`from` is [0, 0, 0], which points nowhere.");
+        });
+
+        it("should turn a direction onto one that points almost or exactly the other way", () => {
+            // Arrange
+            const directions = Array.from({ length: 200 }, (_, at): Inputs.Base.Vector3 => [Math.sin(at + 1), Math.cos(at * 3), Math.sin(at * 7 + 1)]);
+
+            // Act
+            const misses = directions.flatMap((from, at) => [0, 1e-16, 1e-12, 1e-9, 1e-6].map(aside => {
+                const opposite: Inputs.Base.Vector3 = [-from[0] + aside, -from[1] - (at % 2) * aside, -from[2]];
+                const turned = transforms.quaternionRotateVector({ quaternion: transforms.quaternionFromDirections({ from, to: opposite }), vector: from });
+                return Math.hypot(turned[0] / Math.hypot(...from) - opposite[0] / Math.hypot(...opposite), turned[1] / Math.hypot(...from) - opposite[1] / Math.hypot(...opposite), turned[2] / Math.hypot(...from) - opposite[2] / Math.hypot(...opposite));
+            }));
+
+            // Assert
+            expect(Math.max(...misses)).toBeLessThan(1e-14);
+        });
+
         it("should refuse an axis of no length, a quaternion that is not four numbers or is all 0, and a frame whose direction runs along its normal", () => {
             // Act & Assert
             expect(() => transforms.quaternionFromAxisAngle({ axis: [0, 0, 0], angle: 90 })).toThrow(InputError);

@@ -75,6 +75,18 @@ describe("resolved entry", () => {
         assert.deepEqual({ passing: passing(result), problems: problems(result) }, { passing: ["Service.make"], problems: [] });
     });
 
+    it("should hold a method that resolves its sizes into a model's unit to the same rules", async () => {
+        // Arrange
+        const resolvesSizes = "const resolved = resolveInModel(Inputs.Fixture.BoxDto, inputs) as Resolved.Fixture.BoxDto;";
+
+        // Act
+        const [sound, reading] = [run(method("make(inputs: Inputs.Fixture.BoxDto): number", [resolvesSizes, "return resolved.width;"])), run(method("make(inputs: Inputs.Fixture.BoxDto): number", [resolvesSizes, "return inputs.width ?? 0;"]))];
+
+        // Assert
+        assert.deepEqual([passing(sound), problems(sound)], [["Service.make"], []]);
+        assert.deepEqual(problems(reading), ["Service.make: reads the raw `inputs` after resolving it (line 7)"]);
+    });
+
     it("should report a method that never resolves, one that resolves late, and one that reads the raw inputs after resolving", () => {
         // Arrange
         const lib = [

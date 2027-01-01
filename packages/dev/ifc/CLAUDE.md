@@ -55,10 +55,12 @@ of what is pruned. Find relationships through `referencesTo` of the object they 
 type with `typeOf`, never by decoding it: a file may hold rows of types its schema does not define, as
 an IFC2X3 file read through IFC4 does, and decoding one throws.
 
-**Lengths and frames.** All lengths are in the model's length unit (`millimetresPerUnit`). A DTO length
-whose default is a size has no initializer (`@default undefined`, `@optional true`); the service fills
-it with `lengthIn(model, value, DEFAULT_MILLIMETRES.x)` (`defaults.constants.ts`), since an initializer
-would be millimetres in every unit. Plan coordinates are a storey's X and Y, with Z up, as IFC has it;
+**Lengths and frames.** The building code takes every length in the model's length unit
+(`millimetresPerUnit`). A DTO with sizes has a `unit`; each size says `@lengthIn unit`, and its usual
+size, which has no initializer because the model decides its unit, `@usual` in millimetres. The service
+reads such a DTO with `resolveInModel` (`sizesInModel` for a layer), which brings both into the model's
+unit; without a `unit` a given size is in the model's already, as points always are. A new one joins
+`sizes-and-units.test.ts`, which fails on a size it does not try. Plan coordinates are a storey's X and Y, with Z up, as IFC has it;
 the package never converts to a Y-up frame. Numbers that reach a file are checked finite by the encoder.
 
 **Enums.** The library's own enums (`lengthUnitEnum`, `wallAlignmentEnum`, `profileKindEnum`) take

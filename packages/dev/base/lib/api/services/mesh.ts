@@ -1,30 +1,45 @@
 import * as Inputs from "../inputs";
 import type { Polyline } from "./polyline";
 import type { Vector } from "./vector";
-import { InputError, resolveDto } from "../kernel-calls";
-import { signedVolumeOf } from "./helpers/mesh/mesh-measures";
-import { closestOnTree, closestOnTriangle, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
-import type { MeshArrays, TriangleTree, UvLaying } from "./helpers/helper-types";
+import { InputError, isFiniteNumber, resolveDto } from "../kernel-calls";
+import { signedVolumeOf, surfaceAreaOf } from "./helpers/mesh/mesh-measures";
+import { joinedMassProperties, massPropertiesOf, movedMassProperties } from "./helpers/mesh/mesh-mass";
+import { convexHullOf } from "./helpers/mesh/convex-hull";
+import { treesCrossing } from "./helpers/mesh/mesh-clearance";
+import { clearanceOf, closestOnTree, closestOnTriangle, piecesOf, pointInTree, treesNested, treesWithin, triangleTree } from "./helpers/mesh/mesh-proximity";
+import type { CreasedVertices, MeshArrays, OutlinesToCheck, TriangleTree, UvLaying } from "./helpers/helper-types";
 import { gridTriangles, triangulateFace } from "./helpers/geometry/triangulation";
 import { filledLoopTriangles } from "./helpers/geometry/loop-fill";
 import type { FillRule2 } from "./helpers/geometry/polygon-nesting";
-import { frustum, icosphere } from "./helpers/mesh/mesh-primitives";
-import { GROUND_FRAME, axesAlong, isTriple, pointToWorld } from "./helpers/geometry/frame-axes";
+import { outlineIssues2 } from "./helpers/geometry/outline-checks";
+import { roundedOutline2, wound2 } from "./helpers/geometry/polygons";
+import { frustum, icosphere, placedMesh } from "./helpers/mesh/mesh-primitives";
+import { extrudedSolid, revolvedSolid } from "./helpers/mesh/mesh-solids";
+import { GROUND_FRAME, axesAlong, isTriple, pointToWorld, unitOf } from "./helpers/geometry/frame-axes";
 import type { FrameAxes } from "./helpers/geometry/frame-axes";
-import { add3, scale3 } from "./helpers/geometry/vectors";
+import { add3, dot3, length3, scale3 } from "./helpers/geometry/vectors";
+import { composed, followedBy, isRigidMatrix, movedPoint, rigidInverse } from "./helpers/geometry/matrices";
+import { IDENTITY_MATRIX } from "./helpers/geometry/matrices.constants";
+import { flatFaceWeights } from "./helpers/mesh/flat-face-weights";
 import { computeVertexNormals, creasedVertices } from "./helpers/mesh/mesh-normals";
+import { joinedMesh, movedMesh } from "./helpers/mesh/mesh-moved";
 import { windingComponents, windingRepairs } from "./helpers/mesh/mesh-orientation";
 import { uniqueVectors } from "./helpers/geometry/vector-grid";
 import { cornerUvs, layingAxesOf, mappedUvs, placedUvs } from "./helpers/mesh/mesh-uvs";
+import { checkedIndexed, checkedMass, checkedMasses, checkedNormals, checkedPrepared, checkedUvs, cornersOf, indexedOf } from "./helpers/mesh/mesh-checks";
 import { laidMesh } from "./helpers/mesh/mesh-laid";
+import { crossPlane, PlaneCrossings } from "./helpers/mesh/mesh-plane-section";
+import { firstAlongRay } from "./helpers/mesh/mesh-ray";
 import { triangleUvStretch } from "./helpers/mesh/mesh-stretch";
 import { vertexTangents } from "./helpers/mesh/mesh-tangents";
 import { decalMeshOf } from "./helpers/mesh/mesh-decals";
 import type { BitbybitSettings } from "../kernel-calls/settings";
-import { checkedChoice, checkedFrame, checkedNumber, checkedPoints, checkedWithin } from "./helpers/geometry/input-checks";
+import { checkedChoice, checkedFrame, checkedNumber, checkedPoints, checkedTransformation, checkedWhole, checkedWithin } from "./helpers/geometry/input-checks";
 import type * as Resolved from "../resolved-inputs";
 
 const TRIANGLE_CORNERS = 3;
+const DEFAULT_TOLERANCE = 1e-7;
+const FEWEST_HULL_CORNERS = 4;
 const LOOP_FILL_RULES: Readonly<Partial<Record<string, FillRule2>>> = {
     [Inputs.Base.loopFillRuleEnum.evenOdd]: "evenOdd",
     [Inputs.Base.loopFillRuleEnum.nonZero]: "nonzero",
@@ -33,6 +48,7 @@ const MAX_ICOSPHERE_DETAIL = 6;
 const MIN_FRUSTUM_SIDES = 3;
 const POINT_SIZE = 3;
 const MAX_CREASE_ANGLE = 180;
+const SOLID_SHARP_ANGLE = 35;
 const UV_SIZE = 2;
 const FACE_UV_MAPPINGS: ReadonlySet<string> = new Set([Inputs.Base.uvMappingEnum.surface, Inputs.Base.uvMappingEnum.uv]);
 const UV_MAPPINGS: readonly Inputs.Base.uvMappingEnum[] = Object.values(Inputs.Base.uvMappingEnum);
@@ -56,45 +72,12 @@ function centerOf(center: unknown): Inputs.Base.Point3 {
     return center;
 }
 
-function cornersOf(mesh: unknown, property: string): Inputs.Base.Point3[] {
-    if (!Array.isArray(mesh) || !mesh.every(triangle => Array.isArray(triangle) && triangle.length === TRIANGLE_CORNERS && triangle.every(isTriple))) {
-        throw new InputError(`\`${property}\` is not a list of triangles of three points each, every point three finite numbers.`, property);
-    }
-    return (mesh as Inputs.Base.Mesh3).flat();
-}
-
-function indexedOf(mesh: unknown): MeshArrays {
-    const { positions, indices } = (typeof mesh === "object" && mesh !== null ? mesh : {}) as Partial<Record<"positions" | "indices", unknown>>;
-    if (!Array.isArray(positions) || positions.length % POINT_SIZE !== 0 || !positions.every(Number.isFinite)) {
-        throw new InputError("`mesh` does not hold `positions` as finite numbers, three for each point.", "mesh");
-    }
-    const pointCount = positions.length / POINT_SIZE;
-    if (!Array.isArray(indices) || indices.length % TRIANGLE_CORNERS !== 0 || !indices.every(index => Number.isInteger(index) && index >= 0 && index < pointCount)) {
-        throw new InputError("`mesh` does not hold `indices` as point numbers from 0 to one less than its point count, three for each triangle.", "mesh");
-    }
-    return { positions: positions as number[], indices: indices as number[] };
-}
-
 function placedAxesOf(frame: unknown, leftHanded: boolean): FrameAxes {
     return layingAxesOf(checkedFrame(frame, "frame"), leftHanded) as FrameAxes;
 }
 
-function checkedNormals(normals: unknown, positions: readonly number[]): number[] | undefined {
-    if (normals !== undefined && (!Array.isArray(normals) || normals.length !== positions.length || !normals.every(Number.isFinite))) {
-        throw new InputError("`mesh` holds `normals` that are not finite numbers, three for each point.", "mesh");
-    }
-    return normals as number[] | undefined;
-}
-
-function checkedUvs(uvs: unknown, positions: readonly number[]): number[] | undefined {
-    if (uvs !== undefined && (!Array.isArray(uvs) || uvs.length !== positions.length / POINT_SIZE * UV_SIZE || !uvs.every(Number.isFinite))) {
-        throw new InputError("`mesh` holds `uvs` that are not finite numbers, two for each point.", "mesh");
-    }
-    return uvs as number[] | undefined;
-}
-
 function checkedPair(value: unknown, property: string, positive: boolean): [number, number] {
-    if (!Array.isArray(value) || value.length !== UV_SIZE || !value.every(item => typeof item === "number" && Number.isFinite(item) && (!positive || item > 0))) {
+    if (!Array.isArray(value) || value.length !== UV_SIZE || !value.every(item => isFiniteNumber(item) && (!positive || item > 0))) {
         throw new InputError(`\`${property}\` is not two ${positive ? "positive" : "finite"} numbers.`, property);
     }
     return [value[0] as number, value[1] as number];
@@ -113,16 +96,47 @@ function checkedLaying({ mesh, mapping, frame, size, rotation, offset }: Resolve
     return { mapping: chosen, axes, positions, indices, uvs, placement: size === undefined ? undefined : { size: checkedPair(size, "size", true), rotation: turn, offset: moved } };
 }
 
+function refuseOutlineIssues(outlines: OutlinesToCheck, outlineName: string): void {
+    const [issue] = outlineIssues2(outlines);
+    if (issue !== undefined) {
+        const [property, ...place] = issue.path === "outline" ? [outlineName] : issue.path.split(/(?=\[)/);
+        throw new InputError(`\`${property}${place.join("")}\` ${issue.message}.`, property);
+    }
+}
+
+function splitAtCreases(positions: readonly number[], creased: CreasedVertices): Inputs.Base.IndexedMesh {
+    return {
+        positions: Array.from(creased.sources).flatMap(source => positions.slice(source * POINT_SIZE, source * POINT_SIZE + POINT_SIZE)),
+        indices: Array.from(creased.indices),
+        normals: Array.from(creased.normals),
+    };
+}
+
+function shadedSolid(solid: MeshArrays, frame: unknown): Inputs.Base.IndexedMesh {
+    const { positions, indices } = placedMesh(solid, placedAxesOf(frame === undefined ? GROUND_FRAME : frame, false));
+    return splitAtCreases(positions, creasedVertices(positions, indices, SOLID_SHARP_ANGLE, flatFaceWeights(positions, indices)));
+}
+
 function treeOf(mesh: unknown, property: string): TriangleTree {
     const corners = cornersOf(mesh, property);
     return triangleTree(corners.flat(), Array.from({ length: corners.length }, (_, at) => at));
 }
 
+function checkedPlace(transformation: unknown, property: string): Inputs.Base.TransformMatrix {
+    const matrix = transformation === undefined ? [...IDENTITY_MATRIX] as Inputs.Base.TransformMatrix : composed(checkedTransformation(transformation, property));
+    if (!isRigidMatrix(matrix)) {
+        throw new InputError(`\`${property}\` scales, stretches or mirrors; a prepared mesh is only moved and turned.`, property);
+    }
+    return matrix;
+}
+
+const relativeTo = (place: Inputs.Base.TransformMatrix, other: Inputs.Base.TransformMatrix): Inputs.Base.TransformMatrix => followedBy(other, rigidInverse(place));
+
 /**
  * Geometry on plain triangle meshes: a mesh is a list of triangles, each three points. The methods
  * here work out the plane of a triangle, the distance from a point to a plane, and where two meshes
  * cut through each other, as segments, as polylines or as point lists, measure the volume a closed
- * mesh holds, and build simple meshes (an icosphere, a frustum). Indexed meshes, which store each
+ * mesh holds, find how near two moving meshes come, and build simple meshes (an icosphere, a frustum). Indexed meshes, which store each
  * point once, convert to and from triangle lists and take smooth or creased normals and consistent
  * winding. They need no CAD kernel, so they run on any triangulated data.
  */
@@ -194,7 +208,7 @@ export class MeshBitByBit {
      */
     calculateTrianglePlane(inputs: Inputs.Mesh.TriangleToleranceDto): Inputs.Base.TrianglePlane3 | undefined {
         const resolved = resolveDto(Inputs.Mesh.TriangleToleranceDto, inputs) as Resolved.Mesh.TriangleToleranceDto;
-        const EPSILON_SQ = (resolved.tolerance || 1e-7) ** 2;
+        const EPSILON_SQ = (resolved.tolerance || DEFAULT_TOLERANCE) ** 2;
 
         const edge1 = this.vector.sub({ first: resolved.triangle[1], second: resolved.triangle[0] });
         const edge2 = this.vector.sub({ first: resolved.triangle[2], second: resolved.triangle[0] });
@@ -233,7 +247,7 @@ export class MeshBitByBit {
         const resolved = resolveDto(Inputs.Mesh.TriangleTriangleToleranceDto, inputs) as Resolved.Mesh.TriangleTriangleToleranceDto;
         const t1 = resolved.triangle1;
         const t2 = resolved.triangle2;
-        const EPSILON = resolved.tolerance || 1e-7;
+        const EPSILON = resolved.tolerance || DEFAULT_TOLERANCE;
         const p1 = t1[0], p2 = t1[1], p3 = t1[2];
         const q1 = t2[0], q2 = t2[1], q3 = t2[2];
 
@@ -285,11 +299,11 @@ export class MeshBitByBit {
 
         const edges1: Inputs.Base.Segment3[] = [[p1, p2], [p2, p3], [p3, p1]];
         const dists1 = distP_Plane2;
-        for (let i = 0; i < 3; ++i) {
+        for (let i = 0; i < TRIANGLE_CORNERS; ++i) {
             const u = edges1[i]![0];
             const v = edges1[i]![1];
             const du = dists1[i]!;
-            const dv = dists1[(i + 1) % 3]!;
+            const dv = dists1[(i + 1) % TRIANGLE_CORNERS]!;
 
             if (Math.abs(du) < EPSILON) {
                 t1_intersection_points_3d.push(u);
@@ -303,11 +317,11 @@ export class MeshBitByBit {
 
         const edges2: Inputs.Base.Segment3[] = [[q1, q2], [q2, q3], [q3, q1]];
         const dists2 = distQ_Plane1;
-        for (let i = 0; i < 3; ++i) {
+        for (let i = 0; i < TRIANGLE_CORNERS; ++i) {
             const u = edges2[i]![0];
             const v = edges2[i]![1];
             const du = dists2[i]!;
-            const dv = dists2[(i + 1) % 3]!;
+            const dv = dists2[(i + 1) % TRIANGLE_CORNERS]!;
 
             if (Math.abs(du) < EPSILON) {
                 t2_intersection_points_3d.push(u);
@@ -449,7 +463,7 @@ export class MeshBitByBit {
         });
     }
 
-    private computeIntersectionPoint(u: Inputs.Base.Point3, v: Inputs.Base.Point3, t: number) {
+    private computeIntersectionPoint(u: Inputs.Base.Point3, v: Inputs.Base.Point3, t: number): Inputs.Base.Point3 {
         return this.vector.add(
             {
                 first: u,
@@ -552,6 +566,138 @@ export class MeshBitByBit {
     }
 
     /**
+     * Tells whether a mesh is closed all round, so that it has an inside, a volume and a weight.
+     *
+     * Every edge must lie between two triangles; points at the same place count as one. A mesh of
+     * several pieces is closed when each of them is.
+     * Example: a cube -> true, a cube without its lid -> false
+     * @param inputs - The indexed mesh
+     * @returns Whether it is closed
+     * @group measure
+     * @shortname is mesh closed
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const isSolid = bitbybit.mesh.isClosed({ mesh: bitbybit.mesh.extrude({ outline: [[0, 0], [2, 0], [0, 2]], depth: 1 }) });
+     * ```
+     */
+    isClosed(inputs: Inputs.Mesh.IndexedMeshDto): boolean {
+        const { positions, indices } = indexedOf(inputs.mesh);
+        return indices.length > 0 && piecesOf(triangleTree(positions, indices)).closed.every(isClosed => isClosed === 1);
+    }
+
+    /**
+     * Works out what a closed mesh weighs, where its middle is, and its inertia about that.
+     *
+     * It counts as one even material; a piece inside it that faces inwards is a hollow. An open mesh gives
+     * numbers that mean nothing.
+     * Example: a box of 2 x 3 x 5 with the density 4 -> mass 120, in the middle
+     * @param inputs - The mesh and its density
+     * @returns The volume, the mass, its middle and its inertia
+     * @group measure
+     * @shortname mass properties
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const bar = bitbybit.mesh.extrude({ outline: [[0, 0], [0.04, 0], [0.04, 0.02], [0, 0.02]], depth: 0.5 });
+     * const { mass, center } = bitbybit.mesh.massProperties({ mesh: bar, density: 7850 });
+     * ```
+     */
+    massProperties(inputs: Inputs.Mesh.MassPropertiesDto): Inputs.Base.MassProperties {
+        const resolved = resolveDto(Inputs.Mesh.MassPropertiesDto, inputs) as Resolved.Mesh.MassPropertiesDto;
+        const { positions, indices } = indexedOf(resolved.mesh);
+        return massPropertiesOf(positions, indices, checkedWithin(resolved.density, "density", { above: 0 }));
+    }
+
+    /**
+     * Takes mass properties to where their body is turned and moved, without weighing it again.
+     *
+     * Example: a box weighed at the origin, moved by [10, 0, 0] -> the same mass, its middle 10 further along X
+     * @param inputs - The mass properties and the matrix, or the matrices in order
+     * @returns The mass properties there
+     * @group measure
+     * @shortname transform mass properties
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const weight = bitbybit.mesh.massProperties({ mesh: bar, density: 7850 });
+     * const there = bitbybit.mesh.transformMassProperties({ properties: weight, transformation: bitbybit.transforms.translationXYZ({ translation: [1, 0, 0] }) });
+     * ```
+     */
+    transformMassProperties(inputs: Inputs.Mesh.TransformMassPropertiesDto): Inputs.Base.MassProperties {
+        const matrix = composed(checkedTransformation(inputs.transformation, "transformation", true));
+        if (!isRigidMatrix(matrix)) {
+            throw new InputError("`transformation` must only turn and move: a body of another size has to be weighed again.", "transformation");
+        }
+        return movedMassProperties(checkedMass(inputs.properties, "properties"), matrix);
+    }
+
+    /**
+     * Adds up the mass properties of bodies that are fastened together, such as the parts of an assembly.
+     *
+     * Example: 2 balls of 1 kg, 2 apart -> 2 kg, the middle halfway between them
+     * @param inputs - The mass properties of each body
+     * @returns Their mass, the middle of it and the inertia about that
+     * @group measure
+     * @shortname join mass properties
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const together = bitbybit.mesh.joinMassProperties({ properties: [frame, motor, cover] });
+     * ```
+     */
+    joinMassProperties(inputs: Inputs.Mesh.JoinMassPropertiesDto): Inputs.Base.MassProperties {
+        return joinedMassProperties(checkedMasses(inputs.properties, "properties"));
+    }
+
+    /**
+     * Wraps points in the tightest mesh without hollows, as if in a stretched skin.
+     *
+     * Simple shapes like that stand in for parts where things collide. Points that span no volume, such as
+     * those of a flat sheet, give an empty mesh.
+     * Example: the corners of a cube and points inside it -> the cube
+     * @param inputs - The points and the most corners
+     * @returns The hull as an indexed mesh, closed and facing outwards
+     * @group indexed
+     * @shortname convex hull
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const hull = bitbybit.mesh.convexHull({ points: [[0, 0, 0], [2, 0, 0], [0, 2, 0], [0, 0, 2], [0.2, 0.2, 0.2]] });
+     * ```
+     */
+    convexHull(inputs: Inputs.Mesh.ConvexHullDto): Inputs.Base.IndexedMesh {
+        const { points, mostCorners } = resolveDto(Inputs.Mesh.ConvexHullDto, inputs);
+        return convexHullOf(checkedPoints(points, "points"), mostCorners === undefined ? undefined : checkedWhole(mostCorners, "mostCorners", FEWEST_HULL_CORNERS));
+    }
+
+    /**
+     * Measures the area of a triangle mesh, the areas of all its triangles added up.
+     *
+     * The mesh does not have to be closed, and which way its triangles face makes no difference. A
+     * triangle that is in the mesh twice counts twice.
+     * Example: a closed unit cube -> 6
+     * @param inputs - The mesh
+     * @returns The area in square model units
+     * @group measure
+     * @shortname surface area
+     * @drawable false
+     * @example
+     * ```typescript
+     * const area = bitbybit.mesh.surfaceArea({ mesh: bitbybit.mesh.icosphere({ center: [0, 0, 0], radius: 5, detail: 3 }) });
+     * ```
+     */
+    surfaceArea(inputs: Inputs.Mesh.MeshDto): number {
+        const { positions, indices } = arraysOf(inputs.mesh);
+        return surfaceAreaOf(positions, indices);
+    }
+
+    /**
      * Tells whether two triangle meshes come within a distance of each other, touching and
      * crossing included, as a quick collision test.
      *
@@ -576,6 +722,84 @@ export class MeshBitByBit {
         const first = treeOf(resolved.mesh1, "mesh1");
         const second = treeOf(resolved.mesh2, "mesh2");
         return treesWithin(first, second, resolved.distance) || treesNested(first, second);
+    }
+
+    /**
+     * Makes a mesh ready for many distance questions: `mesh.clearance` and `mesh.crossingLines` take
+     * what it returns.
+     *
+     * Make it once; a part that moves is moved by its transformation, not prepared again. A piece
+     * facing inwards is a hollow.
+     * Example: a gripper finger of 5000 triangles -> the same triangles, ready to be asked about many times
+     * @param inputs - The indexed mesh
+     * @returns The prepared mesh
+     * @group measure
+     * @shortname prepare mesh
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const finger = bitbybit.mesh.prepare({ mesh: bitbybit.mesh.extrude({ outline: [[0, 0], [20, 0], [20, 8], [0, 8]], depth: 60 }) });
+     * ```
+     */
+    prepare(inputs: Inputs.Mesh.IndexedMeshDto): Inputs.Base.PreparedMesh {
+        const { positions, indices } = indexedOf(inputs.mesh);
+        const tree = triangleTree(positions, indices);
+        piecesOf(tree);
+        return tree;
+    }
+
+    /**
+     * Measures how near two prepared meshes come: the distance and the nearest points.
+     *
+     * It is 0 where they touch or cross, or a closed one holds a piece of the other. For moving parts,
+     * pass the last answer as `before`.
+     * Example: two unit cubes half a unit apart -> distance 0.5; with `within` 0.4 -> undefined
+     * @param inputs - The prepared meshes, where they stand and how far to look
+     * @returns The distance, the two nearest points and their triangles, or undefined when the meshes are farther apart than `within` or one holds no triangles
+     * @group measure
+     * @shortname mesh clearance
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const near = bitbybit.mesh.clearance({ mesh1: finger, mesh2: table, transformation1: fingerPlace, within: 10 });
+     * ```
+     */
+    clearance(inputs: Inputs.Mesh.MeshClearanceDto): Inputs.Base.MeshClearance3 | undefined {
+        const { mesh1, mesh2, transformation1, transformation2, within, before } = resolveDto(Inputs.Mesh.MeshClearanceDto, inputs);
+        if (within !== undefined && !(within >= 0)) {
+            throw new InputError(`\`within\` is ${within}; it must be a number from 0.`, "within");
+        }
+        const place = checkedPlace(transformation1, "transformation1");
+        return clearanceOf({
+            first: checkedPrepared(mesh1, "mesh1"), second: checkedPrepared(mesh2, "mesh2"),
+            place, matrix: relativeTo(place, checkedPlace(transformation2, "transformation2")), within, before,
+        });
+    }
+
+    /**
+     * Finds the lines along which the surfaces of two prepared meshes cut through each other, one short
+     * line for each pair of triangles.
+     *
+     * Together they outline a collision; meshes that only touch give none.
+     * Example: a bar pushed through a plate -> the outline of the bar on both faces of the plate
+     * @param inputs - The prepared meshes and where they stand
+     * @returns The lines, in no particular order
+     * @group measure
+     * @shortname mesh crossing lines
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const outline = bitbybit.mesh.crossingLines({ mesh1: finger, mesh2: table, transformation1: fingerPlace });
+     * ```
+     */
+    crossingLines(inputs: Inputs.Mesh.CrossingLinesDto): Inputs.Base.Line3[] {
+        const { mesh1, mesh2, transformation1, transformation2 } = resolveDto(Inputs.Mesh.CrossingLinesDto, inputs);
+        const place = checkedPlace(transformation1, "transformation1");
+        return treesCrossing(checkedPrepared(mesh1, "mesh1"), checkedPrepared(mesh2, "mesh2"), relativeTo(place, checkedPlace(transformation2, "transformation2")))
+            .map(([start, end]) => ({ start: movedPoint(place, start), end: movedPoint(place, end) }));
     }
 
     /**
@@ -625,6 +849,70 @@ export class MeshBitByBit {
             throw new InputError("`mesh` holds no triangles, so no point lies on it.", "mesh");
         }
         return points.map(point => closestOnTree(tree, point)!.point);
+    }
+
+    /**
+     * Finds where a ray first meets a triangle mesh, as a click on a model does.
+     *
+     * Triangles count from both sides, and a ray that starts on the mesh meets it at once.
+     * A direction without a length throws an error.
+     * Example: from [0.5, 0.5, 5] straight down to a unit cube -> the point [0.5, 0.5, 1], 4 away
+     * @param inputs - The mesh, and the start and the direction of the ray
+     * @returns The first point the ray meets, its triangle, how much each corner of that triangle counts towards it, and its distance in model units, or undefined when it misses
+     * @group measure
+     * @shortname ray hit
+     * @drawable false
+     * @example
+     * ```typescript
+     * const hit = bitbybit.mesh.rayHit({ mesh: housing, origin: [0, 0, 50], direction: [0, 0, -1] });
+     * ```
+     */
+    rayHit(inputs: Inputs.Mesh.MeshRayDto): Inputs.Base.MeshRayHit3 | undefined {
+        const origin: unknown = inputs.origin;
+        const direction: unknown = inputs.direction;
+        if (!isTriple(origin)) {
+            throw new InputError("`origin` is not a point of three finite numbers.", "origin");
+        }
+        if (!isTriple(direction) || length3(direction) === 0) {
+            throw new InputError("`direction` is not a vector of three finite numbers with a length.", "direction");
+        }
+        const corners = cornersOf(inputs.mesh, "mesh");
+        const hit = firstAlongRay({ positions: corners.flat(), indices: Array.from({ length: corners.length }, (_, at) => at) }, origin, direction);
+        return hit && { point: add3(origin, scale3(direction, hit.reach)), triangle: hit.triangle, weights: hit.weights, distance: hit.reach * length3(direction) };
+    }
+
+    /**
+     * Finds the outlines a plane cuts out of a triangle mesh, as slicing a model does.
+     *
+     * A closed mesh gives closed outlines, holes among them, which `mesh.triangulateLoops` fills.
+     * A face lying in the plane counts when the mesh goes on along `normal`.
+     * Example: a unit cube at half its height -> one square of area 1
+     * @param inputs - The mesh, and a point and the normal of the plane
+     * @returns The outlines, closed ones marked `isClosed`
+     * @group sections
+     * @shortname plane section
+     * @drawable true
+     * @example
+     * ```typescript
+     * const sphere = bitbybit.mesh.icosphere({ center: [0, 0, 0], radius: 5, detail: 3 });
+     * const outlines = bitbybit.mesh.planeSection({ mesh: sphere, origin: [0, 1, 0], normal: [0, 1, 0] });
+     * const face = bitbybit.mesh.triangulateLoops({ loops: outlines.map((outline) => outline.points) });
+     * ```
+     */
+    planeSection(inputs: Inputs.Mesh.MeshPlaneDto): Inputs.Base.Polyline3[] {
+        const origin: unknown = inputs.origin;
+        const normal: unknown = inputs.normal;
+        if (!isTriple(origin)) {
+            throw new InputError("`origin` is not a point of three finite numbers.", "origin");
+        }
+        const unit = isTriple(normal) ? unitOf(normal) : undefined;
+        if (unit === undefined) {
+            throw new InputError("`normal` is not a vector of three finite numbers with a length.", "normal");
+        }
+        const corners = cornersOf(inputs.mesh, "mesh");
+        const crossings = new PlaneCrossings();
+        crossPlane({ positions: corners.flat(), indices: Array.from({ length: corners.length }, (_, at) => at) }, unit, dot3(unit, origin), crossings);
+        return crossings.chains().map(({ points, isClosed }) => ({ points: points.map((point): Inputs.Base.Point3 => [...crossings.points[point]!]), isClosed }));
     }
 
     /**
@@ -689,6 +977,67 @@ export class MeshBitByBit {
         }
         return trianglesOf(frustum(resolved.sides, resolved.bottomRadius, resolved.topRadius, resolved.height), position => pointToWorld(axes, position));
     }
+
+    /**
+     * Turns a flat half section once about an axis into a closed solid, shaded ready to draw.
+     *
+     * The section may stand beside the axis, which leaves a hole through the middle. Edges of more
+     * than 35 degrees stay sharp.
+     * Example: [[0, 0], [3, 0], [3, 5], [0, 5]] -> a cylinder of radius 3, 5 tall
+     * @param inputs - The half section, its rounding, where it stands and the pieces around
+     * @returns The solid as an indexed mesh with normals
+     * @group primitives
+     * @shortname revolve
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const knob = bitbybit.mesh.revolve({ profile: [[0, 0], [2, 0], [2, 1], [1, 1.5], [1, 4], [0, 4]], rounding: 0.2 });
+     * ```
+     */
+    revolve(inputs: Inputs.Mesh.RevolveDto): Inputs.Base.IndexedMesh {
+        const resolved = resolveDto(Inputs.Mesh.RevolveDto, inputs) as Resolved.Mesh.RevolveDto;
+        const { profile, frame } = resolved;
+        refuseOutlineIssues({ outline: profile, cornerRadius: 0, segments: 1 }, "profile");
+        if (profile.some(([distance]) => distance < 0)) {
+            throw new InputError("`profile` holds a point with a distance from the axis below 0.", "profile");
+        }
+        const rounding = checkedNumber(resolved.rounding, "rounding", 0);
+        const segments = checkedWhole(resolved.segments, "segments", MIN_FRUSTUM_SIDES);
+        return shadedSolid(revolvedSolid(profile, rounding, segments), frame);
+    }
+
+    /**
+     * Raises a flat outline into a closed solid with roundings, holes, a twist and a taper, shaded to
+     * draw.
+     *
+     * The outline must not cross itself; holes lie inside it, apart. Edges of more than 35 degrees stay
+     * sharp. `scales` work from the frame's origin.
+     * Example: a 4 by 2 rectangle, depth 1, cornerRadius 1 -> a plate with round ends
+     * @param inputs - The outline, its holes, the depth, the radii, the twist, the scales and where it lies
+     * @returns The solid as an indexed mesh with normals
+     * @group primitives
+     * @shortname extrude
+     * @drawable true
+     * @beta
+     * @example
+     * ```typescript
+     * const plate = bitbybit.mesh.extrude({ outline: [[0, 0], [8, 0], [8, 4], [0, 4]], holes: [[[3, 1], [5, 1], [5, 3], [3, 3]]], depth: 1, cornerRadius: 0.5, rounding: 0.1 });
+     * ```
+     */
+    extrude(inputs: Inputs.Mesh.ExtrudeDto): Inputs.Base.IndexedMesh {
+        const resolved = resolveDto(Inputs.Mesh.ExtrudeDto, inputs) as Resolved.Mesh.ExtrudeDto;
+        const { outline, holes = [], scales, frame } = resolved;
+        const depth = checkedWithin(resolved.depth, "depth", { above: 0 });
+        const cornerRadius = checkedNumber(resolved.cornerRadius, "cornerRadius", 0);
+        const rounding = checkedNumber(resolved.rounding, "rounding", 0);
+        const twist = checkedNumber(resolved.twist, "twist");
+        const segments = checkedWhole(resolved.segments, "segments", 1);
+        refuseOutlineIssues({ outline, holes, scales, cornerRadius, segments }, "outline");
+        const loops = [wound2(outline, true), ...holes.map(hole => wound2(hole, false))].map(loop => roundedOutline2(loop, segments, () => cornerRadius));
+        return shadedSolid(extrudedSolid({ loops, depth, rounding, twist, segments, scales }), frame);
+    }
+
     /**
      * Turns a list of triangles into an indexed mesh, which stores each point once.
      *
@@ -765,6 +1114,53 @@ export class MeshBitByBit {
     }
 
     /**
+     * Moves, turns, scales or mirrors an indexed mesh. The given mesh stays as it is.
+     *
+     * Its normals turn along. A mirrored mesh keeps its outside: the corners of its triangles are
+     * written the other way round. Texture coordinates stay.
+     * Example: a cube at the origin moved by [10, 0, 0] -> the same cube around [10, 0, 0]
+     * @param inputs - The indexed mesh and the matrix, or the matrices in order
+     * @returns The moved mesh
+     * @group indexed
+     * @shortname transform mesh
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const moved = bitbybit.mesh.transformMesh({ mesh: indexed, transformation: bitbybit.transforms.translationXYZ({ translation: [10, 0, 0] }) });
+     * ```
+     */
+    transformMesh(inputs: Inputs.Mesh.TransformMeshDto): Inputs.Base.IndexedMesh {
+        checkedIndexed(inputs.mesh, "mesh");
+        return movedMesh(composed(checkedTransformation(inputs.transformation, "transformation", true)), inputs.mesh);
+    }
+
+    /**
+     * Puts several indexed meshes into one, each with its own points: nothing is welded or cut.
+     *
+     * Normals and texture coordinates are kept when every mesh has them, and left out otherwise.
+     * Example: 2 cubes of 24 points -> one mesh of 48 points and 24 triangles
+     * @param inputs - The indexed meshes
+     * @returns One mesh with all their points and triangles, in the given order
+     * @group indexed
+     * @shortname join meshes
+     * @drawable false
+     * @beta
+     * @example
+     * ```typescript
+     * const both = bitbybit.mesh.joinMeshes({ meshes: [post, bitbybit.mesh.transformMesh({ mesh: post, transformation: across })] });
+     * ```
+     */
+    joinMeshes(inputs: Inputs.Mesh.JoinMeshesDto): Inputs.Base.IndexedMesh {
+        const { meshes } = inputs;
+        if (!Array.isArray(meshes)) {
+            throw new InputError("`meshes` is not a list of indexed meshes.", "meshes");
+        }
+        meshes.forEach((mesh, at) => { checkedIndexed(mesh, "meshes", `meshes[${at}]`); });
+        return joinedMesh(meshes);
+    }
+
+    /**
      * Gives an indexed mesh smooth normals, one per point, so it shades without visible facets.
      *
      * Each point's normal sums those of the triangles around it, a large triangle counting for more
@@ -791,7 +1187,7 @@ export class MeshBitByBit {
      * Where triangles turn from each other by more than `angle`, the point between them is split,
      * one copy per side, so a cube keeps hard edges while a cylinder's side shades smoothly.
      * Example: a welded cube, angle 30 -> 24 points, 4 per face
-     * @param inputs - The indexed mesh and the angle of its sharp edges
+     * @param inputs - The indexed mesh, the angle of its sharp edges and whether flat faces stay flat
      * @returns The mesh with its points split at sharp edges and `normals` filled in
      * @group indexed
      * @shortname creased normals
@@ -804,12 +1200,8 @@ export class MeshBitByBit {
     creasedNormals(inputs: Inputs.Mesh.CreasedNormalsDto): Inputs.Base.IndexedMesh {
         const resolved = resolveDto(Inputs.Mesh.CreasedNormalsDto, inputs) as Resolved.Mesh.CreasedNormalsDto;
         const { positions, indices } = indexedOf(resolved.mesh);
-        const creased = creasedVertices(positions, indices, checkedNumber(resolved.angle, "angle", 0, MAX_CREASE_ANGLE));
-        return {
-            positions: Array.from(creased.sources).flatMap(source => positions.slice(source * POINT_SIZE, source * POINT_SIZE + POINT_SIZE)),
-            indices: Array.from(creased.indices),
-            normals: Array.from(creased.normals),
-        };
+        const angle = checkedNumber(resolved.angle, "angle", 0, MAX_CREASE_ANGLE);
+        return splitAtCreases(positions, creasedVertices(positions, indices, angle, resolved.keepFlat ? flatFaceWeights(positions, indices) : undefined));
     }
 
     /**

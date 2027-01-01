@@ -3,7 +3,7 @@ import fc from "fast-check";
 import * as Inputs from "../../../inputs";
 import { eased } from "../geometry/easing";
 import { movedPoint } from "../geometry/matrices";
-import { subdBox, subdPlane } from "./create";
+import { subdBox, subdCylinder, subdPlane } from "./create";
 import { subdMovePoints, subdPlacePoints, subdSoftMove, subdSoftTransformPoints, subdTransformPoints } from "./moves";
 import type { SubdCage } from "./subd-types";
 import { expectNear, RUNS, SEED, unitCube } from "./__test__/subd-samples";
@@ -240,6 +240,21 @@ describe("transforming points softly", () => {
         // Assert
         expect([moved.points[18], moved.points[8], moved.points[16], moved.points[6]]).toEqual([[1, 1, 1], [-1, 1, 1], [1, 1, -1], [-1, 1, -1]]);
         expect(moved.points.filter((point) => point[1] === 1)).toHaveLength(4);
+    });
+
+    it.each([3, 8, 12, 24, 64])("should close a turn of a %i-fold cage given in single precision, as a renderer's matrices are", (sides) => {
+        // Arrange
+        const cage = subdCylinder([0, 0, 0], 10, 2, sides, 1, false);
+        const angle = (2 * Math.PI) / sides;
+        const turn = [Math.cos(angle), 0, -Math.sin(angle), 0, 0, 1, 0, 0, Math.sin(angle), 0, Math.cos(angle), 0, 0, 0, 0, 1].map(Math.fround);
+
+        // Act
+        const moved = subdSoftTransformPoints(cage, [cage.pointIds![0]!], moveBy(0, 1, 0), 0, SINE, [turn], 0.001);
+
+        // Assert
+        const lifted = moved.points.filter((point, at) => point[1] > cage.points[at]![1] + 0.5);
+        expect(lifted).toHaveLength(sides);
+        lifted.forEach((point) => expect(point[1]).toBeCloseTo(cage.points[0]![1] + 1, 6));
     });
 
     it("should take the nearest point within the tolerance as the image of a chosen point, not the first one listed", () => {

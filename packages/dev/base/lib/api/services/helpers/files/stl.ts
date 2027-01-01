@@ -49,10 +49,13 @@ function bytesOf(characters: string): Uint8Array<ArrayBuffer> {
     return bytes;
 }
 
+const holdsItsCount = (bytes: Uint8Array): boolean => bytes.length >= FIRST_TRIANGLE_AT && countedTriangles(bytes) <= heldTriangles(bytes);
+
 function isTextStl(bytes: Uint8Array): boolean {
-    const holdsItsCount = bytes.length >= FIRST_TRIANGLE_AT && countedTriangles(bytes) <= heldTriangles(bytes);
-    return !holdsItsCount && TEXT_OPENING.test(charactersOf(bytes.subarray(0, OPENING_BYTES)));
+    return !holdsItsCount(bytes) && TEXT_OPENING.test(charactersOf(bytes.subarray(0, OPENING_BYTES)));
 }
+
+export const isStl = (bytes: Uint8Array): boolean => holdsItsCount(bytes) || isTextStl(bytes);
 
 function mappedBinary(bytes: Uint8Array, axes: StlAxes): Uint8Array<ArrayBuffer> {
     const mapped = bytes.slice();
@@ -83,6 +86,26 @@ function mappedAscii(bytes: Uint8Array, axes: StlAxes): Uint8Array<ArrayBuffer> 
         return `facet normal ${normal}\n  outer loop\n    vertex ${a}\n    vertex ${second}\n    vertex ${third}\n  endloop\nendfacet`;
     });
     return bytesOf(mapped);
+}
+
+function binaryCorners(bytes: Uint8Array): Float32Array<ArrayBuffer> {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const corners = new Float32Array(Math.min(countedTriangles(bytes), heldTriangles(bytes)) * NUMBERS_OF_A_TRIANGLE);
+    for (let slot = 0; slot < corners.length; slot++) {
+        const triangle = Math.floor(slot / NUMBERS_OF_A_TRIANGLE);
+        const first = FIRST_TRIANGLE_AT + triangle * BINARY_TRIANGLE_BYTES + BINARY_POINT_BYTES;
+        corners[slot] = view.getFloat32(first + (slot % NUMBERS_OF_A_TRIANGLE) * BINARY_NUMBER_BYTES, true);
+    }
+    return corners;
+}
+
+function asciiCorners(bytes: Uint8Array): Float64Array<ArrayBuffer> {
+    const facets = charactersOf(bytes).matchAll(ASCII_FACET);
+    return Float64Array.from([...facets].flatMap(([, ...numbers]) => numbers.slice(COMPONENTS_OF_A_POINT).map(Number)));
+}
+
+export function cornersOfStl(bytes: Uint8Array): Float32Array<ArrayBuffer> | Float64Array<ArrayBuffer> {
+    return isTextStl(bytes) ? asciiCorners(bytes) : binaryCorners(bytes);
 }
 
 export function stlOfTriangles(parts: readonly ArrayLike<number>[]): Uint8Array<ArrayBuffer> {

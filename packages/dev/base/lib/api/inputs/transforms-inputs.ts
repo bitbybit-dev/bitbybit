@@ -309,8 +309,8 @@ export namespace Transforms {
         angles?: Base.Vector3 | undefined = [0, 0, 0];
     }
     /**
-     * A rotation held as a quaternion, for `transforms.quaternionToEuler` and
-     * `transforms.quaternionToMatrix`.
+     * A rotation held as a quaternion, for `transforms.quaternionToEuler`,
+     * `transforms.quaternionToAxisAngle` and `transforms.quaternionToMatrix`.
      */
     export class QuaternionDto {
         constructor(quaternion?: Base.Quaternion) {
@@ -323,7 +323,8 @@ export namespace Transforms {
         quaternion!: Base.Quaternion;
     }
     /**
-     * Two rotations, applied one after the other, for `transforms.quaternionCombine`.
+     * Two rotations: applied one after the other for `transforms.quaternionCombine`, or compared by
+     * `transforms.quaternionDifference`, which finds the turn that leads from the first to the second.
      */
     export class TwoQuaternionsDto {
         constructor(first?: Base.Quaternion, second?: Base.Quaternion) {
@@ -331,15 +332,64 @@ export namespace Transforms {
             if (second !== undefined) { this.second = second; }
         }
         /**
-         * The rotation applied first, as [x, y, z, w].
+         * The rotation applied first, or the one the difference leads from, as [x, y, z, w].
          * @default undefined
          */
         first!: Base.Quaternion;
         /**
-         * The rotation applied after it, as [x, y, z, w].
+         * The rotation applied after it, or the one the difference leads to, as [x, y, z, w].
          * @default undefined
          */
         second!: Base.Quaternion;
+    }
+    /**
+     * A start, an end and a fraction for `transforms.quaternionBlend`, which turns evenly from one
+     * rotation to the other: 0 gives the start and 1 the end.
+     */
+    export class QuaternionBlendDto {
+        constructor(start?: Base.Quaternion, end?: Base.Quaternion, fraction?: number) {
+            if (start !== undefined) { this.start = start; }
+            if (end !== undefined) { this.end = end; }
+            if (fraction !== undefined) { this.fraction = fraction; }
+        }
+        /**
+         * The rotation at fraction 0, as [x, y, z, w].
+         * @default undefined
+         */
+        start!: Base.Quaternion;
+        /**
+         * The rotation at fraction 1, as [x, y, z, w].
+         * @default undefined
+         */
+        end!: Base.Quaternion;
+        /**
+         * How far along the turn from start to end; below 0 or above 1 the turn carries on past it.
+         * @default 0.5
+         * @minimum -Infinity
+         * @maximum Infinity
+         * @step 0.1
+         */
+        fraction?: number | undefined = 0.5;
+    }
+    /**
+     * Two directions for `transforms.quaternionFromDirections`, which finds the shortest turn that
+     * leads from the first to the second.
+     */
+    export class TwoDirectionsDto {
+        constructor(from?: Base.Vector3, to?: Base.Vector3) {
+            if (from !== undefined) { this.from = from; }
+            if (to !== undefined) { this.to = to; }
+        }
+        /**
+         * The direction to turn; any length but 0.
+         * @default [0, 0, 1]
+         */
+        from?: Base.Vector3 | undefined = [0, 0, 1];
+        /**
+         * The direction it points along once turned; any length but 0.
+         * @default [1, 0, 0]
+         */
+        to?: Base.Vector3 | undefined = [1, 0, 0];
     }
     /**
      * A rotation and a vector for `transforms.quaternionRotateVector`.

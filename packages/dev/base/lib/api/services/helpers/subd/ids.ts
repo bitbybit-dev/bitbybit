@@ -1,5 +1,4 @@
-import { InputError } from "../../../kernel-calls";
-import { counted } from "../text/wording";
+import { counted, InputError } from "../../../kernel-calls";
 import { CORNER_QUAD_SEPARATOR, DERIVED_ID_SEPARATOR, EDGE_POINT_SEPARATOR, ID_SUFFIX_SEPARATOR, NO_EDGE } from "./subd.constants";
 import { edgeBetween } from "./topology";
 import type { OrientedEdge, SubdTopology } from "./subd-types";

@@ -1,21 +1,21 @@
-import type { GltfJson, GltfNode } from "../helper-types";
+import type { GlbContent, GltfJson, GltfNode } from "../helper-types";
 import {
     GLB_ALIGNMENT, GLB_BIN_CHUNK, GLB_BIN_PADDING, GLB_CHUNK_HEADER_SIZE, GLB_CHUNK_TYPE_AT, GLB_HEADER_SIZE, GLB_JSON_CHUNK, GLB_JSON_PADDING, GLB_LENGTH_AT, GLB_MAGIC, GLB_SCALE_NODE_NAME, GLB_VERSION, GLB_VERSION_AT,
 } from "./glb.constants";
 
-function rootsOf(nodes: readonly GltfNode[]): number[] {
+export function rootsOf(nodes: readonly GltfNode[]): number[] {
     const children = new Set(nodes.flatMap(node => node.children ?? []));
     return nodes.map((_, index) => index).filter(index => !children.has(index));
 }
 
 const isIndexList = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every(index => Number.isInteger(index) && index >= 0));
 
-function checkedJson(parsed: unknown): GltfJson {
+export function gltfJsonOf(parsed: unknown): GltfJson {
     const json = parsed as GltfJson | null;
     const objects = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every(item => typeof item === "object" && item !== null));
-    if (typeof json !== "object" || json === null || !objects(json.nodes) || !objects(json.scenes)
+    if (typeof json !== "object" || json === null || !objects(json.nodes) || !objects(json.scenes) || !objects(json.materials) || !Array.isArray(json.extensionsRequired ?? [])
         || !(json.nodes ?? []).every(node => isIndexList(node.children)) || !(json.scenes ?? []).every(scene => isIndexList(scene.nodes))) {
-        throw new Error("The glb's JSON is not glTF: its nodes or scenes are not lists of objects with index lists");
+        throw new Error("The glb's JSON is not glTF: its nodes, scenes or materials are not lists of objects with index lists");
     }
     return json;
 }
@@ -40,23 +40,54 @@ function scaledJson(json: GltfJson, scale: number): GltfJson {
     return { ...json, scene: json.scene ?? 0, scenes: wrapped, nodes };
 }
 
+const viewOf = ({ buffer, byteOffset, byteLength }: Uint8Array): DataView => new DataView(buffer, byteOffset, byteLength);
+
+export const isGlb = (bytes: Uint8Array): boolean => bytes.byteLength >= GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE && viewOf(bytes).getUint32(0, true) === GLB_MAGIC;
+
+function jsonEndOf(glb: Uint8Array): number {
+    const view = viewOf(glb);
+    if (!isGlb(glb) || view.getUint32(GLB_VERSION_AT, true) !== GLB_VERSION) {
+        throw new Error("The data is not a version 2 glb: its header is missing");
+    }
+    const jsonEnd = GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + view.getUint32(GLB_HEADER_SIZE, true);
+    if (view.getUint32(GLB_HEADER_SIZE + GLB_CHUNK_TYPE_AT, true) !== GLB_JSON_CHUNK || jsonEnd > glb.byteLength) {
+        throw new Error("The glb's first chunk is not its JSON, or runs past the end of the file");
+    }
+    return jsonEnd;
+}
+
+const parsedJson = (glb: Uint8Array, jsonEnd: number): unknown => JSON.parse(new TextDecoder().decode(glb.subarray(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE, jsonEnd)));
+
+function binaryAfter(glb: Uint8Array, jsonEnd: number): Uint8Array {
+    const start = jsonEnd + GLB_CHUNK_HEADER_SIZE;
+    if (start > glb.byteLength) {
+        return new Uint8Array();
+    }
+    const header = new DataView(glb.buffer, glb.byteOffset + jsonEnd, GLB_CHUNK_HEADER_SIZE);
+    const end = start + header.getUint32(0, true);
+    if (header.getUint32(GLB_CHUNK_TYPE_AT, true) !== GLB_BIN_CHUNK) {
+        return new Uint8Array();
+    }
+    if (end > glb.byteLength) {
+        throw new Error("The glb's binary chunk runs past the end of the file");
+    }
+    return glb.subarray(start, end);
+}
+
+export function glbContentOf(glb: Uint8Array): GlbContent {
+    const jsonEnd = jsonEndOf(glb);
+    return { json: parsedJson(glb, jsonEnd), binary: binaryAfter(glb, jsonEnd) };
+}
+
 export function glbWithRootScale(glb: Uint8Array, scale: number): Uint8Array {
     if (!(scale > 0) || !Number.isFinite(scale)) {
         throw new Error(`The glb's scale is ${String(scale)}; it has to be a finite number above zero`);
     }
-    const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
-    if (glb.byteLength < GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE || view.getUint32(0, true) !== GLB_MAGIC || view.getUint32(GLB_VERSION_AT, true) !== GLB_VERSION) {
-        throw new Error("The data is not a version 2 glb: its header is missing");
-    }
-    const jsonLength = view.getUint32(GLB_HEADER_SIZE, true);
-    const jsonEnd = GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + jsonLength;
-    if (view.getUint32(GLB_HEADER_SIZE + GLB_CHUNK_TYPE_AT, true) !== GLB_JSON_CHUNK || jsonEnd > glb.byteLength) {
-        throw new Error("The glb's first chunk is not its JSON, or runs past the end of the file");
-    }
+    const jsonEnd = jsonEndOf(glb);
     if (scale === 1) {
         return glb;
     }
-    const json = checkedJson(JSON.parse(new TextDecoder().decode(glb.subarray(GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE, jsonEnd))));
+    const json = gltfJsonOf(parsedJson(glb, jsonEnd));
     return glbWithJson(scaledJson(json, scale), [glb.subarray(jsonEnd)]);
 }
 

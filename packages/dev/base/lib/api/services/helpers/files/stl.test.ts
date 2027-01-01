@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stlOfTriangles, stlWithAxes } from "./stl";
+import { cornersOfStl, stlOfTriangles, stlWithAxes } from "./stl";
 import type { StlAxes } from "./stl-types";
 
 const AS_IT_IS: StlAxes = { x: [0, false], y: [1, false], z: [2, false], mirrors: false };
@@ -231,5 +231,72 @@ describe("stlWithAxes", () => {
         // Assert
         expect(Array.from(mapped.subarray(0, 11))).toEqual([...new TextEncoder().encode("solid "), 0x70, 0x57, 0xfc, 0x72, 0x0a]);
         expect(numbersOfText(mapped)).toEqual(["0", "1", "0", "1", "3", "2", "7", "9", "8", "4", "6", "5"]);
+    });
+});
+
+describe("cornersOfStl", () => {
+    const CORNERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const OTHER_CORNERS = [0.5, -1, 0, 2, 0, 0, 0, 0, 3];
+
+    it("should read back the corners of every triangle that was written, in their order", () => {
+        // Act
+        const corners = cornersOfStl(stlOfTriangles([CORNERS, OTHER_CORNERS]));
+
+        // Assert
+        expect([...corners]).toEqual([...CORNERS, ...OTHER_CORNERS]);
+    });
+
+    it("should read a text file as it reads a binary one", () => {
+        // Act
+        const corners = cornersOfStl(text(FACET));
+
+        // Assert
+        expect([...corners]).toEqual(CORNERS);
+    });
+
+    it("should keep the numbers a text file is written with", () => {
+        // Act
+        const corners = cornersOfStl(text([...FACET.slice(0, 3), 500000.1, ...FACET.slice(4)]));
+
+        // Assert
+        expect([...corners]).toEqual([500000.1, ...CORNERS.slice(1)]);
+    });
+
+    it("should read a binary file whose header begins like a text one", () => {
+        // Act
+        const corners = cornersOfStl(withHeader(binary(FACET), "solid part"));
+
+        // Assert
+        expect([...corners]).toEqual(CORNERS);
+    });
+
+    it("should read bytes that begin inside a larger buffer", () => {
+        // Arrange
+        const file = withTail(new Uint8Array(3), [...binary(FACET)]);
+
+        // Act
+        const corners = cornersOfStl(file.subarray(3));
+
+        // Assert
+        expect([...corners]).toEqual(CORNERS);
+    });
+
+    it("should read the whole triangles of a file that was cut short", () => {
+        // Arrange
+        const file = stlOfTriangles([CORNERS, OTHER_CORNERS]);
+
+        // Act
+        const corners = cornersOfStl(file.subarray(0, file.length - 1));
+
+        // Assert
+        expect([...corners]).toEqual(CORNERS);
+    });
+
+    it("should read no corners of a file without triangles", () => {
+        // Act
+        const corners = [stlOfTriangles([]), new Uint8Array(0)].map(cornersOfStl);
+
+        // Assert
+        expect(corners.map(({ length }) => length)).toEqual([0, 0]);
     });
 });

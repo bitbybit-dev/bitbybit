@@ -1,4 +1,4 @@
-import { counted } from "@bitbybit-dev/base/lib/api/services/helpers/text/wording";
+import { counted } from "@bitbybit-dev/base";
 import type { IfcTransaction } from "../model/transaction";
 import type { IfcValue } from "../step/step-types";
 import { isList, isReference, referencesIn } from "../step/values";

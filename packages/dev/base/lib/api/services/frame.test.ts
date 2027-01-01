@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { Frame } from "./frame";
 import { GeometryHelper } from "./geometry-helper";
 import { MathBitByBit } from "./math";
+import { Transforms } from "./transforms";
 import { Vector } from "./vector";
 import { InputError } from "../kernel-calls";
 import * as Inputs from "../inputs";
@@ -10,6 +11,7 @@ type Frame3 = Inputs.Base.Frame;
 
 const geometryHelper = new GeometryHelper();
 const math = new MathBitByBit();
+const transforms = new Transforms(new Vector(math, geometryHelper), math);
 const frames = new Frame(new Vector(math, geometryHelper), math, geometryHelper);
 
 const loose = <T>(value: unknown): T => value as T;
@@ -289,6 +291,25 @@ describe("Frame", () => {
 
             // Assert
             expect(error.property).toBe("normal");
+        });
+    });
+
+    describe("fromQuaternion", () => {
+        it("should give back the frame a quaternion was read from", () => {
+            // Arrange
+            const tilted = frames.create({ origin: [1, 2, 3], normal: [1, 2, -2], direction: [0, 1, 0] });
+
+            // Act
+            const again = frames.fromQuaternion({ origin: [1, 2, 3], quaternion: transforms.quaternionFromFrame({ frame: tilted }) });
+
+            // Assert
+            expectFrame(again, tilted);
+        });
+
+        it("should give the world frame when nothing is given, and refuse what is no rotation", () => {
+            // Act & Assert
+            expect(frames.fromQuaternion({})).toEqual(frames.world());
+            expect(() => frames.fromQuaternion({ quaternion: [0, 0, 0, 0] })).toThrow("`quaternion` has to be four finite numbers, not all 0.");
         });
     });
 
@@ -623,6 +644,57 @@ describe("Frame", () => {
             // Assert
             expectFrame(flipped, frameOf([1, 2, 3], [0, -1, 0], [0, 0, 1]));
             expectVector(frames.yDirection({ frame: flipped }), [-1, 0, 0]);
+        });
+
+        it("should aim a frame: turned about its Y axis, tilted about the X axis it then has, moved along its normal", () => {
+            // Act
+            const aimed = frames.aim({ frame: frames.xy({ origin: [1, 2, 3] }), turn: 90, tilt: 90, distance: 2 });
+
+            // Assert
+            expectFrame(aimed, frameOf([1, 0, 3], [0, -1, 0], [0, 0, -1]));
+        });
+
+        it("should leave a frame as it stands when it is aimed by nothing", () => {
+            // Arrange
+            const frame = tilted();
+
+            // Act
+            const aimed = frames.aim({ frame });
+
+            // Assert
+            expectFrame(aimed, frame);
+        });
+
+        it.each(["turn", "tilt", "distance"] as const)("should refuse a %s that is not a finite number", (property) => {
+            // Act
+            const error = thrownBy(() => frames.aim({ frame: frames.world(), [property]: Number.NaN }));
+
+            // Assert
+            expect(error.property).toBe(property);
+        });
+
+        it("should find the numbers that aim a frame onto another's plane, wherever on it the other sits", () => {
+            // Arrange
+            const target = tilted();
+            const elsewhere = frames.translate({ frame: target, translation: frames.yDirection({ frame: target }) });
+
+            // Act
+            const numbers = frames.aimBetween({ frame: frames.world(), target });
+            const fromElsewhere = frames.aimBetween({ frame: frames.world(), target: elsewhere });
+
+            // Assert
+            const aimed = frames.aim({ frame: frames.world(), ...numbers });
+            expectVector(aimed.normal, target.normal);
+            expect(dotOf(aimed.origin, target.normal)).toBeCloseTo(dotOf(target.origin, target.normal), 9);
+            expectVector([fromElsewhere.turn, fromElsewhere.tilt, fromElsewhere.distance], [numbers.turn, numbers.tilt, numbers.distance]);
+        });
+
+        it.each(["frame", "target"] as const)("should refuse a %s to aim between that is no frame", (property) => {
+            // Act
+            const error = thrownBy(() => frames.aimBetween({ frame: frames.world(), target: frames.world(), [property]: loose<Frame3>({ origin: [0, 0, 0] }) }));
+
+            // Assert
+            expect(error.property).toBe(property);
         });
     });
 

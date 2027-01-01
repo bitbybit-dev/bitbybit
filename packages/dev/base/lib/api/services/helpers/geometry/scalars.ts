@@ -1,12 +1,14 @@
 import type * as Inputs from "../../../inputs";
+import { HALF_TURN_DEGREES } from "./angles.constants";
 import { BINOMIAL_ROWS, NICE_MANTISSAS } from "./scalars.constants";
 
 const MILLIONTH_PLACES = 6;
 const DECIMAL_BASE = 10;
 
 const SMOOTHSTEP_RISE = 3;
-const HALF_TURN_DEGREES = 180;
 const NICE_SLACK = 1e-9;
+const SURE_DIGITS = 15;
+const MOST_PLACES = 100;
 
 export const smoothstep = (value: number): number => {
     const t = Math.min(1, Math.max(0, value));
@@ -17,6 +19,8 @@ export const roundedTo = (value: number, places: number): number => {
     const rounded = Math.round(value * Math.pow(DECIMAL_BASE, places)) / Math.pow(DECIMAL_BASE, places);
     return rounded === 0 ? 0 : rounded;
 };
+
+export const roundedToDigits = (value: number, digits: number): number => Number(value.toPrecision(digits));
 
 export const roundedToMillionths = (value: number): number => roundedTo(value, MILLIONTH_PLACES);
 
@@ -31,6 +35,21 @@ export const angleOfCosine = (cosine: number): number => Math.acos(Math.min(1, M
 export const interpolated = (start: number, end: number, share: number): number => start + (end - start) * share;
 
 export const clamped = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
+
+const placesOf = (value: number): number => {
+    const [mantissa = "", exponent = "0"] = value.toExponential(SURE_DIGITS - 1).split("e");
+    const [, digits = ""] = mantissa.split(".");
+    return Math.max(0, digits.replace(/0+$/, "").length - Number(exponent));
+};
+
+export const roundedToStep = (value: number, step: number, start: number): number => {
+    if (!(step > 0) || !Number.isFinite(step)) {
+        return value;
+    }
+    const places = Math.min(MOST_PLACES, Math.max(placesOf(step), placesOf(start)));
+    const rounded = Number((start + Math.round((value - start) / step) * step).toFixed(places));
+    return rounded === 0 ? 0 : rounded;
+};
 
 export const wrapped = (value: number, start: number, end: number): number => {
     const range = end - start;
@@ -115,4 +134,14 @@ export function fractionText(value: number, denominator: number): string {
     }
     const part = `${String(rest / common)}/${String(denominator / common)}`;
     return whole === 0 ? `${sign}${part}` : `${sign}${String(whole)}-${part}`;
+}
+
+export function radicalInverse(index: number, base: number): number {
+    let [rest, share, sum] = [index, 1 / base, 0];
+    while (rest > 0) {
+        sum += (rest % base) * share;
+        rest = Math.floor(rest / base);
+        share /= base;
+    }
+    return sum;
 }

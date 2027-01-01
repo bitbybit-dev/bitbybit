@@ -100,9 +100,9 @@ function checkValue(property: string, value: unknown, constraint: PropertyConstr
             if (!Array.isArray(value)) {
                 return issue(property, "type", `must be a list of ${count} numbers`);
             }
-            const fits = expected === undefined ? value.length === 2 || value.length === 3 : value.length === expected;
+            const fits = expected === undefined ? value.length === TUPLE_LENGTH.point2 || value.length === TUPLE_LENGTH.point3 : value.length === expected;
             if (!fits) {
-                return issue(property, "arity", `must have ${count} numbers, not ${value.length}`, { expected: expected ?? [2, 3], actual: value.length });
+                return issue(property, "arity", `must have ${count} numbers, not ${value.length}`, { expected: expected ?? [TUPLE_LENGTH.point2, TUPLE_LENGTH.point3], actual: value.length });
             }
             return value.every((n) => typeof n === "number" && !Number.isNaN(n)) ? undefined : issue(property, "type", `must be a list of ${count} numbers`);
         }

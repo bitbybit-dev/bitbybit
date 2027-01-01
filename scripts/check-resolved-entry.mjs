@@ -304,7 +304,8 @@ function castsOf(expr) {
     return casts;
 }
 
-const isResolveCall = (e) => e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && e.expression.text === "resolveDto";
+const RESOLVERS = new Set(["resolveDto", "resolveInModel"]);
+const isResolveCall = (e) => e && ts.isCallExpression(e) && ts.isIdentifier(e.expression) && RESOLVERS.has(e.expression.text);
 
 function mirrorRefsOf(type, aliases) {
     if (!type) {

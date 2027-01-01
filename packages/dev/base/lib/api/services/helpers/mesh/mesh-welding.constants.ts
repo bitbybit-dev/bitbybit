@@ -1,0 +1,9 @@
+export const COORDINATES_OF_A_POINT = 3;
+export const SLOTS_PER_CORNER = 2;
+export const FREE_SLOT = 0xffffffff;
+export const X_SPREAD = 73856093;
+export const Y_SPREAD = 19349663;
+export const Z_SPREAD = 83492791;
+export const MIXED_SPREAD = 0x45d9f3b;
+export const HIGH_BITS_SHIFT = 16;
+export const MIDDLE_BITS_SHIFT = 13;

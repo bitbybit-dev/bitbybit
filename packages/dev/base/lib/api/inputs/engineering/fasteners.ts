@@ -92,6 +92,7 @@ export class IsoHexBoltSizesDto extends IsoSizeSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
 }
@@ -114,6 +115,7 @@ export class IsoFlangeBoltSizesDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined = 10;
     /**
@@ -177,6 +179,7 @@ export class IsoSetScrewSizesDto extends IsoSizeSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 1
+     * @lengthIn unit
      */
     length?: number | undefined;
 }
@@ -278,6 +281,7 @@ export class AnsiHexBoltSizesDto extends AnsiSizeSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
 }
@@ -301,6 +305,7 @@ export class AnsiFlangeBoltSizesDto extends AnsiSizeSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined = 1;
 }
@@ -356,6 +361,7 @@ export class AnsiSetScrewSizesDto extends AnsiSizeSharedDto {
      * @exclusiveMinimum true
      * @maximum Infinity
      * @step 0.125
+     * @lengthIn unit
      */
     length?: number | undefined;
 }

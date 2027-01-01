@@ -90,6 +90,46 @@ describe("Polyline unit tests", () => {
         });
     });
 
+    describe("pointAtLength and tangentAtLength", () => {
+        const corner: Inputs.Polyline.PolylinePropertiesDto = { points: [[0, 0, 0], [3, 0, 0], [3, 4, 0]] };
+
+        it("should find the place at a length, and the way the polyline runs there", () => {
+            // Act
+            const places = [undefined, 2, 3, 5].map((length) => [polyline.pointAtLength({ polyline: corner, length }), polyline.tangentAtLength({ polyline: corner, length })]);
+
+            // Assert
+            expect(places).toEqual([
+                [[0, 0, 0], [1, 0, 0]], [[2, 0, 0], [1, 0, 0]], [[3, 0, 0], [0, 1, 0]], [[3, 2, 0], [0, 1, 0]],
+            ]);
+        });
+
+        it("should stay at the ends of an open polyline, and go on round a closed one over its closing segment", () => {
+            // Arrange
+            const closed = { ...corner, isClosed: true };
+
+            // Act
+            const ends = [-2, 9].map((length) => polyline.pointAtLength({ polyline: corner, length }));
+            const round = [-5, 7 + 2.5, 12 + 1].map((length) => polyline.pointAtLength({ polyline: closed, length }));
+
+            // Assert
+            expect(ends).toEqual([[0, 0, 0], [3, 4, 0]]);
+            expect(round).toEqual([[3, 4, 0], [1.5, 2, 0], [1, 0, 0]]);
+        });
+
+        it.each<[string, Partial<Inputs.Polyline.PolylineLengthDto>, string]>([
+            ["no polyline", {}, "`polyline` has no length"],
+            ["points in one place", { polyline: { points: [[1, 1, 1], [1, 1, 1]] } }, "`polyline` has no length"],
+            ["a point that is none", { polyline: { points: [[1, 1, 1], [1, NaN, 1]] } }, "`polyline` has no length"],
+            ["a length that is no number", { polyline: corner, length: NaN }, "`length` is not a finite number"],
+        ])("should refuse %s", (_, inputs, message) => {
+            // Act
+            const find = (): Inputs.Base.Point3 => polyline.pointAtLength(loose(inputs));
+
+            // Assert
+            expect(find).toThrow(message);
+        });
+    });
+
     describe("countPoints", () => {
         it("should return the correct number of points", () => {
             const p: Inputs.Base.Polyline3 = { points: [[0, 0, 0], [1, 1, 1], [2, 2, 2]] };

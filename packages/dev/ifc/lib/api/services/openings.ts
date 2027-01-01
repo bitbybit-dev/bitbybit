@@ -9,8 +9,7 @@ import { containerOf, storeyFrame } from "../../build/spatial";
 import type { IfcModel } from "../../model/model-types";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
-import { DEFAULT_MILLIMETRES } from "./defaults.constants";
-import { editModel, lengthIn, lengthTolerance, modelOf, resolveId } from "./service-support";
+import { editModel, lengthTolerance, modelOf, resolveId, resolveInModel } from "./service-support";
 
 /**
  * Openings: voids cut through walls and slabs, the holes doors and windows sit in. Doors and windows
@@ -37,18 +36,15 @@ export class IFCOpenings {
      * ```
      */
     add(inputs: Inputs.IFC.AddOpeningDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.AddOpeningDto, inputs) as Resolved.IFC.AddOpeningDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.AddOpeningDto, inputs) as Resolved.IFC.AddOpeningDto<IfcModel>;
         const model = modelOf(resolved.model);
         const wall = resolveId(model, resolved.wall, "IfcWall", "wall");
-        const offset = lengthIn(model, resolved.offset, DEFAULT_MILLIMETRES.openingOffset);
-        const width = lengthIn(model, resolved.width, DEFAULT_MILLIMETRES.openingWidth);
-        const height = lengthIn(model, resolved.height, DEFAULT_MILLIMETRES.openingHeight);
-        requireFinite(offset, "opening's offset");
+        requireFinite(resolved.offset, "opening's offset");
         requireFinite(resolved.sill, "opening's sill");
-        requireFinite(width, "opening's width");
-        requireFinite(height, "opening's height");
+        requireFinite(resolved.width, "opening's width");
+        requireFinite(resolved.height, "opening's height");
         return editModel(model, (tx, writer) => {
-            createWallOpening(tx, writer, { wall, id: resolved.id, name: resolved.name, offset, sill: resolved.sill, width, height }, lengthTolerance(model));
+            createWallOpening(tx, writer, { wall, id: resolved.id, name: resolved.name, offset: resolved.offset, sill: resolved.sill, width: resolved.width, height: resolved.height }, lengthTolerance(model));
         });
     }
 
@@ -67,7 +63,7 @@ export class IFCOpenings {
      * ```
      */
     edit(inputs: Inputs.IFC.EditOpeningDto<IfcModel>): IfcModel {
-        const resolved = resolveDto(Inputs.IFC.EditOpeningDto, inputs) as Resolved.IFC.EditOpeningDto<IfcModel>;
+        const resolved = resolveInModel(Inputs.IFC.EditOpeningDto, inputs) as Resolved.IFC.EditOpeningDto<IfcModel>;
         const model = modelOf(resolved.model);
         const element = resolveId(model, resolved.opening, "IfcElement", "opening");
         const given = [[resolved.offset, "opening's offset"], [resolved.sill, "opening's sill"], [resolved.width, "opening's width"], [resolved.height, "opening's height"]] as const;

@@ -229,9 +229,9 @@ describe("dtoClasses", () => {
 
         // Assert
         assert.deepEqual(point.props, [
-            { name: "radius", namespace: "Fixture", type: "number | undefined", defaulted: true, required: false, bounds: "{ min: 0, exclusiveMin: true }" },
-            { name: "center", namespace: "Fixture", type: "Base.Point3", defaulted: false, required: true, bounds: undefined },
-            { name: "label", namespace: "Fixture", type: "string | undefined", defaulted: false, required: false, bounds: undefined },
+            { name: "radius", namespace: "Fixture", type: "number | undefined", defaulted: true, usual: false, required: false, bounds: "{ min: 0, exclusiveMin: true }" },
+            { name: "center", namespace: "Fixture", type: "Base.Point3", defaulted: false, usual: false, required: true, bounds: undefined },
+            { name: "label", namespace: "Fixture", type: "string | undefined", defaulted: false, usual: false, required: false, bounds: undefined },
         ]);
     });
 
@@ -745,6 +745,17 @@ describe("generateResolved", () => {
             "    export type PlainShapeDto = ShapeDto<Inputs.Fixture.ShapeLike>;",
             "    export type ShapeDto<T extends Inputs.Fixture.ShapeLike = Inputs.Fixture.ShapeLike> = WithDefaults<Inputs.Fixture.ShapeDto<T>, \"tolerance\">;",
         ]);
+    });
+
+    it("should count a size told with @usual as present, and leave its unit and other options out", () => {
+        // Arrange
+        const own = sourceOf("export namespace Fixture {\n    export class RoomDto {\n        /**\n         * @usual 3000\n         */\n        height?: number | undefined;\n        /**\n         * @usual millimetre\n         */\n        unit?: string | undefined;\n        name?: string | undefined;\n    }\n}\n");
+
+        // Act
+        const text = generateResolved(MIRROR_TARGET(), { files: [own], index: indexOf(""), namespaces: new Map() });
+
+        // Assert
+        assert.deepEqual(text.split("\n").filter((line) => line.startsWith("    export type ")), ["    export type RoomDto = WithDefaults<Inputs.Fixture.RoomDto, \"height\">;"]);
     });
 
     it("should find a parent in a lower package's inputs, count its defaults and emit only the package's own classes", () => {

@@ -267,8 +267,27 @@ export namespace Line {
         tolerance?: number | undefined = 0.01;
     }
     /**
-     * A line and a point for `line.distanceToPoint`, which measures from the point to the nearest
-     * point of the line between its start and its end.
+     * Two lines for `line.closestPointsOfLines`, which finds where each comes nearest to the other.
+     */
+    export class TwoLinesDto {
+        constructor(line1?: LinePointsDto, line2?: LinePointsDto) {
+            if (line1 !== undefined) { this.line1 = line1; }
+            if (line2 !== undefined) { this.line2 = line2; }
+        }
+        /**
+         * The first line, which the bridge starts on.
+         * @default undefined
+         */
+        line1!: LinePointsDto;
+        /**
+         * The second line, which the bridge ends on.
+         * @default undefined
+         */
+        line2!: LinePointsDto;
+    }
+    /**
+     * A line and a point for `line.distanceToPoint` and `line.closestPoint`, which measure to and
+     * find the nearest point of the line between its start and its end.
      */
     export class LinePointDistanceDto {
         constructor(line?: LinePointsDto, point?: Base.Point3) {
