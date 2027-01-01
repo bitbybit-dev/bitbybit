@@ -24,6 +24,12 @@ type Shape = Awaited<ReturnType<Occt["operations"]["extrude"]>>;
 
 export const UNITS = "cm";
 
+export interface Limit {
+    min: number;
+    max: number;
+    step: number;
+}
+
 export const LIMITS = {
     width: { min: 10, max: 120, step: 1 },
     depth: { min: 10, max: 80, step: 1 },
@@ -33,13 +39,21 @@ export const LIMITS = {
     drainageHoles: { min: 0, max: 9, step: 1 },
 } as const;
 
+export type PlanterLimits = Record<keyof typeof LIMITS, Limit>;
+
 export const HOLE_RADIUS = 0.8;
+
+export const HOLE_SPACING = 2.4;
 
 export const STYLE = { taperAngle: 4, lipHeight: 2.2, lipStep: 0.6, rimRadius: 0.5, footInset: 3, footDepth: 1.5 } as const;
 
-export const SMALLEST_DRAFTED_CORNER = 1;
+export const SMALLEST_CORNER_LEFT = 0.05;
 
-const draftedCorner = (radius: number): number => (radius >= SMALLEST_DRAFTED_CORNER ? radius : 0);
+export const LARGEST_LEAN = 0.25;
+
+export const LARGEST_FOOT = 0.25;
+
+const leaningCorner = (radius: number, p: PlanterParams): number => (p.cornerRadius > STYLE.lipStep ? Math.max(radius, wallLean(p) + SMALLEST_CORNER_LEFT) : 0);
 
 export const defaultParams: PlanterParams = {
     width: 40,
@@ -51,26 +65,51 @@ export const defaultParams: PlanterParams = {
     material: "terracotta",
 };
 
-export function clampParams(params: PlanterParams): PlanterParams {
-    const clamp = (value: number, limit: { min: number; max: number }): number => Math.min(Math.max(value, limit.min), limit.max);
+const clamp = (value: number, { min, max }: Limit): number => Math.min(Math.max(value, min), max);
+
+function loweredTo(largest: number, { min, max, step }: Limit): Limit {
+    const steps = Math.floor((largest - min) / step + 1e-6);
+    return { min, max: Math.min(max, Number((min + steps * step).toFixed(2))), step };
+}
+
+export function limitsFor(params: PlanterParams): PlanterLimits {
     const width = clamp(params.width, LIMITS.width);
     const depth = clamp(params.depth, LIMITS.depth);
     const height = clamp(params.height, LIMITS.height);
     const smallestSide = Math.min(width, depth);
-    const wallThickness = Math.min(clamp(params.wallThickness, LIMITS.wallThickness), smallestSide / 4);
-    const cornerRadius = Math.min(clamp(params.cornerRadius, LIMITS.cornerRadius), smallestSide / 2 - wallThickness - STYLE.lipStep);
-    const drainageHoles = Math.round(clamp(params.drainageHoles, LIMITS.drainageHoles));
-    return { ...params, width, depth, height, wallThickness, cornerRadius, drainageHoles };
+    const thickness = loweredTo(smallestSide / 4, LIMITS.wallThickness);
+    const wallThickness = clamp(params.wallThickness, thickness);
+    const cornerRadius = loweredTo(smallestSide / 2 - wallThickness - STYLE.lipStep, LIMITS.cornerRadius);
+    const drainageHoles = { ...LIMITS.drainageHoles, max: mostHoles({ ...params, width, depth, height, wallThickness }) };
+    return { ...LIMITS, wallThickness: thickness, cornerRadius, drainageHoles };
+}
+
+export function clampParams(params: PlanterParams): PlanterParams {
+    const limits = limitsFor(params);
+    return {
+        ...params,
+        width: clamp(params.width, limits.width),
+        depth: clamp(params.depth, limits.depth),
+        height: clamp(params.height, limits.height),
+        wallThickness: clamp(params.wallThickness, limits.wallThickness),
+        cornerRadius: clamp(params.cornerRadius, limits.cornerRadius),
+        drainageHoles: Math.round(clamp(params.drainageHoles, limits.drainageHoles)),
+    };
 }
 
 export function taperAngle(p: PlanterParams): number {
     const wallHeight = p.height - STYLE.lipHeight;
-    const largest = (Math.atan((0.25 * Math.min(p.width, p.depth)) / wallHeight) * 180) / Math.PI;
+    const cavity = Math.min(p.width, p.depth) - 2 * (p.wallThickness + STYLE.lipStep);
+    const largest = (Math.atan((LARGEST_LEAN * cavity) / wallHeight) * 180) / Math.PI;
     return Math.min(STYLE.taperAngle, largest);
 }
 
+export function wallLean(p: PlanterParams): number {
+    return (p.height - STYLE.lipHeight) * Math.tan((taperAngle(p) * Math.PI) / 180);
+}
+
 export function taperInset(p: PlanterParams): number {
-    return STYLE.lipStep + (p.height - STYLE.lipHeight) * Math.tan((taperAngle(p) * Math.PI) / 180);
+    return STYLE.lipStep + wallLean(p);
 }
 
 export function bottomSize(p: PlanterParams): { width: number; depth: number } {
@@ -84,15 +123,16 @@ export async function buildModel(occt: Occt, params: PlanterParams): Promise<Pla
     const s = STYLE.lipStep;
     const wallHeight = p.height - STYLE.lipHeight;
     const angle = taperAngle(p);
-    const walls = await tapered(occt, await roundedBlock(occt, p.width - 2 * s, p.depth - 2 * s, draftedCorner(p.cornerRadius - s), 0, wallHeight), angle, wallHeight);
+    const walls = await tapered(occt, await roundedBlock(occt, p.width - 2 * s, p.depth - 2 * s, leaningCorner(p.cornerRadius - s, p), 0, wallHeight), angle, wallHeight);
     const lip = await roundedBlock(occt, p.width, p.depth, p.cornerRadius, wallHeight, STYLE.lipHeight);
     const outer = await occt.booleans.union({ shapes: [walls, lip], keepEdges: false });
-    const cavity = await tapered(occt, await roundedBlock(occt, p.width - 2 * (t + s), p.depth - 2 * (t + s), draftedCorner(p.cornerRadius - t - s), t, p.height), angle, wallHeight);
+    const cavity = await tapered(occt, await roundedBlock(occt, p.width - 2 * (t + s), p.depth - 2 * (t + s), leaningCorner(p.cornerRadius - t - s, p), t, p.height), angle, wallHeight);
     const hollow = await occt.booleans.difference({ shape: outer, shapes: [cavity], keepEdges: false });
     const rimmed = await roundRim(occt, hollow, p.height);
     const bottom = bottomSize(p);
     const footDepth = Math.min(STYLE.footDepth, t / 2);
-    const recess = await roundedBlock(occt, bottom.width - 2 * STYLE.footInset, bottom.depth - 2 * STYLE.footInset, Math.max(p.cornerRadius - taperInset(p) - STYLE.footInset, 0), -1, 1 + footDepth);
+    const footInset = Math.min(STYLE.footInset, Math.min(bottom.width, bottom.depth) * LARGEST_FOOT);
+    const recess = await roundedBlock(occt, bottom.width - 2 * footInset, bottom.depth - 2 * footInset, Math.max(p.cornerRadius - taperInset(p) - footInset, 0), -1, 1 + footDepth);
     const shape = await occt.booleans.difference({ shape: rimmed, shapes: [recess, ...await drainageHoles(occt, p)], keepEdges: false });
     const volume = await occt.shapes.solid.getSolidVolume({ shape });
     const surfaceArea = await occt.shapes.solid.getSolidSurfaceArea({ shape });
@@ -124,15 +164,36 @@ async function roundRim(occt: Occt, shape: Shape, top: number): Promise<Shape> {
     return occt.fillets.filletEdges({ shape, radius: STYLE.rimRadius, indexes });
 }
 
-export function drainageHoleCenters(params: PlanterParams): [number, number, number][] {
-    const count = params.drainageHoles;
-    if (count === 0) return [];
+interface HoleGrid {
+    columns: number;
+    rows: number;
+    usableWidth: number;
+    usableDepth: number;
+}
+
+function holeGrid(params: PlanterParams, count: number): HoleGrid {
     const bottom = bottomSize(params);
     const inset = params.wallThickness + STYLE.footInset + HOLE_RADIUS * 2;
     const usableWidth = Math.max(bottom.width - 2 * inset, 0);
     const usableDepth = Math.max(bottom.depth - 2 * inset, 0);
     const columns = Math.ceil(Math.sqrt(count * Math.max(usableWidth / Math.max(usableDepth, 1), 1)));
-    const rows = Math.ceil(count / columns);
+    return { columns, rows: Math.ceil(count / columns), usableWidth, usableDepth };
+}
+
+function mostHoles(params: PlanterParams): number {
+    const { max } = LIMITS.drainageHoles;
+    for (let count = 2; count <= max; count++) {
+        const { columns, rows, usableWidth, usableDepth } = holeGrid(params, count);
+        const crowded = usableWidth < (columns - 1) * HOLE_SPACING || usableDepth < (rows - 1) * HOLE_SPACING;
+        if (crowded) return count - 1;
+    }
+    return max;
+}
+
+export function drainageHoleCenters(params: PlanterParams): [number, number, number][] {
+    const count = params.drainageHoles;
+    if (count === 0) return [];
+    const { columns, rows, usableWidth, usableDepth } = holeGrid(params, count);
     const centers: [number, number, number][] = [];
     for (let row = 0; row < rows && centers.length < count; row++) {
         for (let column = 0; column < columns && centers.length < count; column++) {

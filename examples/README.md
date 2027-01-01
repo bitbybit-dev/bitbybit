@@ -47,11 +47,21 @@ https://app-store.bitbybit.dev
 | Laptop Holder | BabylonJS | https://app-store.bitbybit.dev/laptop-holder | [angular/babylonjs/laptop-holder](./angular/babylonjs/laptop-holder), [react/babylonjs/laptop-holder](./react/babylonjs/laptop-holder) |
 | 3D Printable Vase | Three.js | https://app-store.bitbybit.dev/bitbybit-threejs | [react/threejs/vase](./react/threejs/vase) |
 | Cup Configurator | BabylonJS | https://app-store.bitbybit.dev/cup | [react/babylonjs/cup](./react/babylonjs/cup) |
-| Cup Configurator | Three.js | https://app-store.bitbybit.dev/cup-three | [vite/threejs/cup](./vite/threejs/cup), [webpack/threejs/src/code/cup.ts](./webpack/threejs/src/code/cup.ts) |
+| Cup Configurator | Three.js | https://app-store.bitbybit.dev/cup-three | [vite/threejs/cup](./vite/threejs/cup), [webpack/threejs/src/code/cup-three.ts](./webpack/threejs/src/code/cup-three.ts) |
 
 <img src="https://bitbybit.dev/files/site/laptop-holder.png" alt="Laptop Holder Configurator">
 
 Other closed-source apps we built: Terrace Furniture (BabylonJS), https://app-store.bitbybit.dev/terrace-furniture
+
+# Controls In The 3D Scene
+
+This example is changed by dragging and clicking the product itself, through `bitbybit.sceneControls` (beta), with the same values in a normal HTML panel beside it:
+
+| Example | Engine | What it shows |
+| --- | --- | --- |
+| [vite/babylonjs/shelf-configurator](./vite/babylonjs/shelf-configurator) | BabylonJS | A library wall made to size in a sunlit room: drag its width, height and depth, add columns, move shelves, choose the wood and the doors, switch from day to evening, and take a price, a cut list and a STEP file with you. |
+
+No part of it is a downloaded model: the Bitbybit OCCT Kernel makes the boards, books, vases and leaves. The images of the wood, the plaster and the floor come from the Bitbybit material library, which is made from CC0 sets by [ambientCG](https://ambientcg.com).
 
 # Verifying the examples
 

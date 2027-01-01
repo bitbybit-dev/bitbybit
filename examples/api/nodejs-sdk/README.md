@@ -21,7 +21,7 @@ Create a `.env` file (git-ignored) from the example:
 
 Then fill in your key:
 
-    BITBYBIT_API_KEY=bbk_your_key_here
+    BITBYBIT_API_KEY=bb_your_key_here
     BITBYBIT_API_URL=https://api.bitbybit.dev
 
 > Keep your API key safe. Never commit it, share it, or include it in client-side code.

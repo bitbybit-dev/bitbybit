@@ -15,6 +15,8 @@ const __dirname = path.dirname(__filename);
 
 const CLI_VERSION = "1.8.3";
 const TEMPLATES_ROOT = path.join(__dirname, "..", "templates");
+const RULE_WIDTH = 72;
+const DIAGRAM_BOX_TEXT_WIDTH = 27;
 
 const BITBYBIT_LOGO = `
 ╭──────────────────────────────────────────────────────────────────────╮
@@ -53,7 +55,7 @@ interface AppTemplate {
 const APP_TEMPLATES: Record<AppTemplateId, AppTemplate> = {
     "product-configurator": {
         name: "Product configurator",
-        description: "A parametric planter with its own form, a live price from the measured solid, presets and STEP, STL and GLB downloads",
+        description: "A parametric planter with controls on the product itself, a form, a live price from the measured solid, presets and STEP, STL and GLB downloads",
         cloud: false,
     },
     "laser-cut-box": {
@@ -90,6 +92,14 @@ const TEMPLATE_MENU_PAGE_SIZE = APP_TEMPLATE_IDS.length * NARROW_TERMINAL_LINES_
 interface AppProjectOptions {
     projectName: string;
     template: AppTemplateId;
+}
+
+interface CommandOptions {
+    engine?: string;
+    occtArchitecture?: string;
+    type?: string;
+    backend?: string;
+    template?: string;
 }
 
 type EngineType = "threejs" | "babylonjs" | "playcanvas";
@@ -158,31 +168,39 @@ const BACKEND_COLORS: Record<BackendType, (text: string) => string> = {
     "dotnet-rest": chalk.hex("#512BD4"),
 };
 
+function printRule(): void {
+    console.log(chalk.gray("─".repeat(RULE_WIDTH)));
+}
+
 function displayWelcome(): void {
     console.clear();
     const goldGradient = gradient(["#F0CEBB", "#fff6f3", "#d6b39f", "#F0CEBB"]);
     
     console.log(goldGradient(BITBYBIT_LOGO));
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
     console.log(chalk.white.bold("  Welcome to the Bit By Bit Developers Project Scaffolder! 🚀"));
     console.log();
     console.log(chalk.gray("  Create stunning 3D/CAD applications using our powerful"));
     console.log(chalk.gray("  geometry kernels: OCCT (OpenCascade), JSCAD, and Manifold."));
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
     console.log(chalk.cyan("  🌐 Website: ") + chalk.underline.cyan("https://bitbybit.dev"));
     console.log(chalk.yellow("  ⭐ Subscribe: ") + chalk.underline.yellow("https://bitbybit.dev/auth/pick-plan"));
     console.log(chalk.gray("     Best way to support us is Silver or Gold plan subscription!"));
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
 }
 
 async function promptAppType(): Promise<AppType> {
-    const { appType } = await inquirer.prompt<{ appType: AppType }>([
+    interface AppTypeAnswers {
+        appType: AppType;
+    }
+
+    const { appType } = await inquirer.prompt<AppTypeAnswers>([
         {
             type: "select",
             name: "appType",
@@ -454,30 +472,7 @@ async function promptProjectOptions(projectNameArg?: string): Promise<ProjectOpt
     };
 }
 
-async function createProject(options: ProjectOptions): Promise<void> {
-    const { projectName, engine, bundler, language, occtArchitecture } = options;
-    const targetDir = path.resolve(process.cwd(), projectName);
-
-    const occtArchColors: Record<OcctArchitectureType, (text: string) => string> = {
-        "32": chalk.green,
-        "64": chalk.yellow,
-        "64-mt": chalk.magenta
-    };
-
-    console.log();
-    console.log(chalk.gray("─".repeat(72)));
-    console.log();
-    console.log(chalk.white.bold("  📋 Project Configuration:"));
-    console.log();
-    console.log(`  ${chalk.gray("Project:")}     ${chalk.white.bold(projectName)}`);
-    console.log(`  ${chalk.gray("Engine:")}      ${ENGINE_COLORS[engine](ENGINE_DISPLAY_NAMES[engine])}`);
-    console.log(`  ${chalk.gray("Bundler:")}     ${chalk.magenta("Vite")}`);
-    console.log(`  ${chalk.gray("Language:")}    ${chalk.blue("TypeScript")}`);
-    console.log(`  ${chalk.gray("OCCT Arch:")}   ${occtArchColors[occtArchitecture](OCCT_ARCHITECTURE_DISPLAY_NAMES[occtArchitecture])}`);
-    console.log();
-    console.log(chalk.gray("─".repeat(72)));
-    console.log();
-
+async function removeExisting(targetDir: string, projectName: string): Promise<void> {
     if (fs.existsSync(targetDir)) {
         const { overwrite } = await inquirer.prompt([
             {
@@ -497,6 +492,33 @@ async function createProject(options: ProjectOptions): Promise<void> {
         await fs.remove(targetDir);
         spinner.succeed("Existing directory removed");
     }
+}
+
+async function createProject(options: ProjectOptions): Promise<void> {
+    const { projectName, engine, bundler, language, occtArchitecture } = options;
+    const targetDir = path.resolve(process.cwd(), projectName);
+
+    const occtArchColors: Record<OcctArchitectureType, (text: string) => string> = {
+        "32": chalk.green,
+        "64": chalk.yellow,
+        "64-mt": chalk.magenta
+    };
+
+    console.log();
+    printRule();
+    console.log();
+    console.log(chalk.white.bold("  📋 Project Configuration:"));
+    console.log();
+    console.log(`  ${chalk.gray("Project:")}     ${chalk.white.bold(projectName)}`);
+    console.log(`  ${chalk.gray("Engine:")}      ${ENGINE_COLORS[engine](ENGINE_DISPLAY_NAMES[engine])}`);
+    console.log(`  ${chalk.gray("Bundler:")}     ${chalk.magenta("Vite")}`);
+    console.log(`  ${chalk.gray("Language:")}    ${chalk.blue("TypeScript")}`);
+    console.log(`  ${chalk.gray("OCCT Arch:")}   ${occtArchColors[occtArchitecture](OCCT_ARCHITECTURE_DISPLAY_NAMES[occtArchitecture])}`);
+    console.log();
+    printRule();
+    console.log();
+
+    await removeExisting(targetDir, projectName);
 
     const spinner = ora({
         text: "Creating project structure...",
@@ -566,7 +588,7 @@ export default defineConfig({
         }
 
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.gray("  Home:          ") + chalk.underline.cyan("https://bitbybit.dev"));
         console.log(chalk.gray("  Learn:         ") + chalk.underline.cyan("https://learn.bitbybit.dev"));
@@ -612,12 +634,12 @@ export default defineConfig({
             console.log();
         }
 
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.yellow.bold("  ⭐ Support Bit By Bit Developers with a Silver or Gold subscription:"));
         console.log(chalk.yellow.italic("     https://bitbybit.dev/auth/pick-plan"));
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.white("  Happy coding! 💻✨"));
         console.log();
@@ -670,7 +692,7 @@ A CAD Cloud application powered by [Bitbybit](https://bitbybit.dev) managed CAD 
 \`\`\`
 ┌─────────────────────────────┐        ┌─────────────────────────────┐
 │        frontend/            │        │  Bitbybit CAD Cloud API     │
-│  React 19 + Vite + Three.js │──/api──▶  ${backendName.padEnd(27)} │──▶  api.bitbybit.dev
+│  React 19 + Vite + Three.js │──/api──▶  ${backendName.padEnd(DIAGRAM_BOX_TEXT_WIDTH)} │──▶  api.bitbybit.dev
 │  Port 5173                  │ proxy  │  Port 3000                  │
 └─────────────────────────────┘        └─────────────────────────────┘
 \`\`\`
@@ -801,7 +823,7 @@ async function createCloudProject(options: CloudProjectOptions): Promise<void> {
     const targetDir = path.resolve(process.cwd(), projectName);
 
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
     console.log(chalk.white.bold("  📋 Project Configuration:"));
     console.log();
@@ -810,28 +832,10 @@ async function createCloudProject(options: CloudProjectOptions): Promise<void> {
     console.log(`  ${chalk.gray("Backend:")}     ${BACKEND_COLORS[backend](BACKEND_DISPLAY_NAMES[backend])}`);
     console.log(`  ${chalk.gray("Frontend:")}    ${chalk.cyan("React 19 + Vite + Three.js")}`);
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
 
-    if (fs.existsSync(targetDir)) {
-        const { overwrite } = await inquirer.prompt([
-            {
-                type: "confirm",
-                name: "overwrite",
-                message: chalk.yellow(`⚠️  Directory "${projectName}" already exists. Do you want to overwrite it?`),
-                default: false
-            }
-        ]);
-
-        if (!overwrite) {
-            console.log(chalk.red("\n  ✖ Project creation cancelled.\n"));
-            process.exit(0);
-        }
-
-        const spinner = ora("Removing existing directory...").start();
-        await fs.remove(targetDir);
-        spinner.succeed("Existing directory removed");
-    }
+    await removeExisting(targetDir, projectName);
 
     const spinner = ora({
         text: "Creating project structure...",
@@ -907,7 +911,7 @@ async function createCloudProject(options: CloudProjectOptions): Promise<void> {
         spinner.succeed("Project structure created");
 
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.gray("  Home:          ") + chalk.underline.cyan("https://bitbybit.dev"));
         console.log(chalk.gray("  Learn:         ") + chalk.underline.cyan("https://learn.bitbybit.dev"));
@@ -951,14 +955,14 @@ async function createCloudProject(options: CloudProjectOptions): Promise<void> {
         console.log(chalk.gray("  Your coding agent is set up: AGENTS.md explains the project and what needs"));
         console.log(chalk.gray("  CAD Cloud, and the Bitbybit CAD MCP is configured for Claude Code, Cursor and VS Code."));
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.yellow.bold("  🔑 You need a Bitbybit API key to use CAD Cloud:"));
         console.log(chalk.yellow("     1. Create an account on https://bitbybit.dev"));
         console.log(chalk.yellow("     2. Purchase an API key plan at:"));
         console.log(chalk.underline.yellow("        https://bitbybit.dev/auth/pick-plan?api-keys=true"));
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.white("  Happy coding! 💻✨"));
         console.log();
@@ -988,7 +992,7 @@ async function createAppProject(options: AppProjectOptions): Promise<void> {
     const meta = APP_TEMPLATES[template];
 
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
     console.log(chalk.white.bold("  📋 Project Configuration:"));
     console.log();
@@ -997,28 +1001,10 @@ async function createAppProject(options: AppProjectOptions): Promise<void> {
     console.log(`  ${chalk.gray("Template:")}    ${chalk.hex("#F0CEBB")(meta.name)} ${chalk.gray(`(${template})`)}`);
     console.log(`  ${chalk.gray("Runs on:")}     ${meta.cloud ? chalk.hex("#FF6633")("the packages + CAD Cloud (API key needed)") : chalk.green("the free packages, locally")}`);
     console.log();
-    console.log(chalk.gray("─".repeat(72)));
+    printRule();
     console.log();
 
-    if (fs.existsSync(targetDir)) {
-        const { overwrite } = await inquirer.prompt([
-            {
-                type: "confirm",
-                name: "overwrite",
-                message: chalk.yellow(`⚠️  Directory "${projectName}" already exists. Do you want to overwrite it?`),
-                default: false
-            }
-        ]);
-
-        if (!overwrite) {
-            console.log(chalk.red("\n  ✖ Project creation cancelled.\n"));
-            process.exit(0);
-        }
-
-        const spinner = ora("Removing existing directory...").start();
-        await fs.remove(targetDir);
-        spinner.succeed("Existing directory removed");
-    }
+    await removeExisting(targetDir, projectName);
 
     const spinner = ora({ text: "Creating project structure...", color: "cyan" }).start();
 
@@ -1042,7 +1028,7 @@ async function createAppProject(options: AppProjectOptions): Promise<void> {
         spinner.succeed("Project structure created");
 
         console.log();
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.gray("  Home:          ") + chalk.underline.cyan("https://bitbybit.dev"));
         console.log(chalk.gray("  Learn:         ") + chalk.underline.cyan("https://learn.bitbybit.dev"));
@@ -1074,7 +1060,7 @@ async function createAppProject(options: AppProjectOptions): Promise<void> {
             console.log(chalk.underline.yellow("        https://bitbybit.dev/cad-cloud"));
             console.log();
         }
-        console.log(chalk.gray("─".repeat(72)));
+        printRule();
         console.log();
         console.log(chalk.white("  Happy coding! 💻✨"));
         console.log();
@@ -1098,7 +1084,7 @@ async function main(): Promise<void> {
         .option("-t, --type <type>", "App type (frontend, cloud, app)")
         .option("-b, --backend <backend>", "Backend for cloud app (hono-sdk, hono-rest, nodejs-sdk, nodejs-rest, dotnet-rest)")
         .option("-T, --template <template>", `App template for --type app (${APP_TEMPLATE_IDS.join(", ")})`)
-        .action(async (projectName: string | undefined, cmdOptions: { engine?: string; occtArchitecture?: string; type?: string; backend?: string; template?: string }) => {
+        .action(async (projectName: string | undefined, cmdOptions: CommandOptions) => {
             displayWelcome();
 
             let appType: AppType;

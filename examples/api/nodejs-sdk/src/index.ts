@@ -136,7 +136,8 @@ app.post("/api/pipeline/file-input", upload.single("file"), async (req, res) => 
 });
 
 const STORAGE_HOST_SUFFIXES = [".r2.cloudflarestorage.com", ".digitaloceanspaces.com", ".backblazeb2.com", ".wasabisys.com"];
-const AMAZON_S3_HOST = /(^|\.)s3([.-][a-z0-9-]+)*\.amazonaws\.com$/;
+const AMAZON_HOST_SUFFIX = ".amazonaws.com";
+const AMAZON_S3_LABEL = /^s3(?:-|$)/;
 const NOT_A_RESULT_URL = "url must be the https URL of a CAD Cloud result file";
 
 function isStorageUrl(text: string): boolean {
@@ -147,7 +148,8 @@ function isStorageUrl(text: string): boolean {
         return false;
     }
     const host = url.hostname;
-    const storageHost = STORAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)) || AMAZON_S3_HOST.test(host);
+    const amazonS3 = host.endsWith(AMAZON_HOST_SUFFIX) && host.split(".").some((label) => AMAZON_S3_LABEL.test(label));
+    const storageHost = amazonS3 || STORAGE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix));
     return url.protocol === "https:" && url.username === "" && url.password === "" && url.port === "" && storageHost;
 }
 

@@ -33,5 +33,7 @@ export function renderAccess(root: HTMLElement, access: Access): void {
         `;
         return;
     }
-    root.innerHTML = `<strong>${access.state === "unreachable" ? "Backend not reachable" : "Unfold failed"}</strong>${access.message}`;
+    const title = document.createElement("strong");
+    title.textContent = access.state === "unreachable" ? "Backend not reachable" : "Unfold failed";
+    root.replaceChildren(title, access.message);
 }

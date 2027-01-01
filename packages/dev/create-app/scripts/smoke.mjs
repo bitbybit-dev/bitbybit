@@ -22,7 +22,7 @@ const cases = [
 ].filter((c) => c.name.includes(only));
 
 const UNTIL_PUBLISHED = {
-    "app-ifc-house": "uses @bitbybit-dev/ifc and @bitbybit-dev/ifc-worker, which reach the registry with the release that first publishes them; remove this entry with that release (npm run smoke:local covers it meanwhile)",
+    "app-product-configurator": "uses bitbybit.sceneControls, which reaches the registry with the release that first publishes it; remove this entry with that release (npm run smoke:local covers it meanwhile)",
 };
 
 const work = keep ? chosenDir : mkdtempSync(path.join(tmpdir(), "create-app-smoke-"));

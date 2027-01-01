@@ -22,7 +22,7 @@ npm install
 Create a `.dev.vars` file in this directory (it is git-ignored):
 
 ```
-BITBYBIT_API_KEY=bbk_your_key_here
+BITBYBIT_API_KEY=bb_your_key_here
 ```
 
 ### Deployed worker

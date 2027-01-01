@@ -33,7 +33,7 @@ npm run smoke    # builds the geometry headlessly in Node and prints a JSON summ
 
 | Template | What it does | Exports | Needs CAD Cloud? |
 |---|---|---|---|
-| `product-configurator` | A parametric planter with a form, presets, and a price computed from the solid's measured volume and surface area | STEP, STL, GLB | no |
+| `product-configurator` | A parametric planter with controls on the product itself, a form, presets, and a price computed from the solid's measured volume and surface area | STEP, STL, GLB | no |
 | `laser-cut-box` | A finger-jointed box from one sheet: thickness, kerf and finger width; the assembled box and the cutting layout | DXF, SVG, STEP | no |
 | `sheet-metal-unfold` | A channel built in the browser and unfolded on CAD Cloud, a Pro algorithm; flat pattern with bend lines and a bend table; a forty-line backend keeps the key | DXF, STEP | yes, for the unfold only |
 | `step-to-gltf-cli` | Batch STEP and IGES to GLB and STL in-process, with a JSON of facts per file; `--cloud` for serverless or volume | GLB, STL, JSON | optional |

@@ -40,7 +40,7 @@ function workspacePackages() {
             dist,
             version: manifest.version,
             built: existsSync(distRooted ? path.join(dist, "package.json") : dist),
-            publishes: distRooted ? { from: dist, entries: null } : { from: home, entries: [...manifest.files, "package.json"] },
+            publishes: distRooted ? { from: dist, entries: null } : { from: home, entries: [...manifest.files.filter((each) => !each.startsWith("!")), "package.json"] },
         });
     }
     return map;

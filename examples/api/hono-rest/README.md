@@ -20,7 +20,7 @@ npm install
 Create a `.dev.vars` file in this directory (it is git-ignored):
 
 ```
-BITBYBIT_API_KEY=bbk_your_key_here
+BITBYBIT_API_KEY=bb_your_key_here
 ```
 
 ### Deployed worker
@@ -31,7 +31,7 @@ Store the key as a Cloudflare secret:
 npx wrangler secret put BITBYBIT_API_KEY
 ```
 
-Paste your `bbk_...` key when prompted.
+Paste your `bb_...` key when prompted.
 
 > **⚠️ Keep your API key safe.** Treat it like a password - anyone with your key can make API calls on your behalf and consume your quota. Never commit it to version control, share it in chat, paste it in client-side code, or include it in public repositories. If you suspect a key has been leaked, revoke it immediately in your bitbybit.dev dashboard and generate a new one. The `.dev.vars` file is listed in `.gitignore` for this reason, and this example keeps the key strictly server-side in the Cloudflare Worker environment.
 

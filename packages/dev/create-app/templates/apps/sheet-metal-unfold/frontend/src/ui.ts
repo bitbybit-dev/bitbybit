@@ -141,9 +141,13 @@ export function mountUi(root: HTMLElement, initial: PartParams, handlers: UiHand
                 : summary.problems.join("; ");
             table.innerHTML = ready
                 ? `<tr><th>Bend</th><th>Angle</th><th>Inner r</th><th>Allowance</th></tr>` +
-                  summary.bendRows.map((bend, index) => `<tr><td>${String(index + 1)}</td><td>${bend.angleDeg.toFixed(1)}&deg;</td><td>${bend.innerRadius.toFixed(2)}</td><td>${bend.allowance.toFixed(2)}</td></tr>`).join("") +
-                  summary.problems.map((problem) => `<tr><td colspan="4">${problem}</td></tr>`).join("")
+                  summary.bendRows.map((bend, index) => `<tr><td>${String(index + 1)}</td><td>${bend.angleDeg.toFixed(1)}&deg;</td><td>${bend.innerRadius.toFixed(2)}</td><td>${bend.allowance.toFixed(2)}</td></tr>`).join("")
                 : "";
+            for (const problem of ready ? summary.problems : []) {
+                const cell = table.insertRow().insertCell();
+                cell.colSpan = 4;
+                cell.textContent = problem;
+            }
         },
         setStatus: (text) => { status.textContent = text; },
         setBusy: (busy) => { unfold.disabled = busy; unfold.textContent = busy ? "Unfolding..." : "Unfold on CAD Cloud"; },

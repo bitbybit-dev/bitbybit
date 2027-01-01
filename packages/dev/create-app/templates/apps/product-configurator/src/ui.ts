@@ -1,21 +1,12 @@
-import { MATERIALS, PRESETS, formatPrice, type Quote } from "./catalog";
-import { LIMITS, UNITS, type MaterialId, type PlanterParams } from "./model";
-
-type NumericKey = keyof typeof LIMITS;
-
-const FIELDS: { key: NumericKey; label: string }[] = [
-    { key: "width", label: `Width (${UNITS})` },
-    { key: "depth", label: `Depth (${UNITS})` },
-    { key: "height", label: `Height (${UNITS})` },
-    { key: "wallThickness", label: `Wall thickness (${UNITS})` },
-    { key: "cornerRadius", label: `Corner radius (${UNITS})` },
-    { key: "drainageHoles", label: "Drainage holes" },
-];
+import { MATERIALS, PRESETS, formatPrice, type PresetId, type Quote } from "./catalog";
+import type { NumericKey, PlanterValues } from "./planter-types";
+import { NUMERIC_FIELDS, paramsOf } from "./values";
 
 export type ExportFormat = "step" | "stl" | "glb";
 
 export interface UiHandlers {
-    onChange: (params: PlanterParams) => void;
+    onPreset: (preset: PresetId) => void;
+    onFocus: (key: NumericKey | undefined) => void;
     onExport: (format: ExportFormat) => void;
 }
 
@@ -36,14 +27,13 @@ function query<T extends Element>(root: ParentNode, selector: string, kind: new 
     return found;
 }
 
-export function mountUi(root: HTMLElement, initial: PlanterParams, handlers: UiHandlers): UiHandle {
-    let params = { ...initial };
+export function mountUi(root: HTMLElement, values: PlanterValues, handlers: UiHandlers): UiHandle {
     const outputs = new Map<NumericKey, HTMLOutputElement>();
     const sliders = new Map<NumericKey, HTMLInputElement>();
 
     root.innerHTML = `
         <header class="brand"><img src="/logo.png" alt="bitbybit.dev" /><h1>Planter configurator</h1></header>
-        <p class="lead">Every dimension rebuilds the solid; the price comes from its measured volume and surface.</p>
+        <p class="lead">Drag the planter's edges, click it for a material, or use the fields. The price comes from the measured solid.</p>
         <div class="presets"></div>
         <form class="fields"></form>
         <div class="quote">
@@ -57,43 +47,34 @@ export function mountUi(root: HTMLElement, initial: PlanterParams, handlers: UiH
             <button type="button" data-format="stl">STL</button>
             <button type="button" data-format="glb">GLB</button>
         </div>
-        <p class="status"></p>
+        <p class="status" role="status"></p>
     `;
 
     const presets = query(root, ".presets", HTMLElement);
-    for (const preset of Object.values(PRESETS)) {
+    for (const [id, preset] of Object.entries(PRESETS)) {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = preset.label;
-        button.addEventListener("click", () => {
-            params = { ...preset.params };
-            syncInputs();
-            handlers.onChange(params);
-        });
+        button.addEventListener("click", () => { handlers.onPreset(id as PresetId); });
         presets.appendChild(button);
     }
 
     const form = query(root, ".fields", HTMLFormElement);
     form.addEventListener("submit", (event) => { event.preventDefault(); });
-    for (const field of FIELDS) {
-        const limit = LIMITS[field.key];
+    for (const field of NUMERIC_FIELDS) {
         const wrapper = document.createElement("div");
         wrapper.className = "field";
         const label = document.createElement("label");
-        label.textContent = field.label;
+        label.textContent = field.unit ? `${field.label} (${field.unit})` : field.label;
         label.htmlFor = field.key;
         const output = document.createElement("output");
         const input = document.createElement("input");
         input.type = "range";
         input.id = field.key;
-        input.min = String(limit.min);
-        input.max = String(limit.max);
-        input.step = String(limit.step);
-        input.addEventListener("input", () => {
-            params = { ...params, [field.key]: Number(input.value) };
-            output.value = input.value;
-            handlers.onChange(params);
-        });
+        input.addEventListener("input", () => { values.set(field.key, Number(input.value), false); });
+        input.addEventListener("change", () => { values.set(field.key, Number(input.value)); });
+        input.addEventListener("focus", () => { handlers.onFocus(field.key); });
+        input.addEventListener("blur", () => { handlers.onFocus(undefined); });
         wrapper.append(label, output, input);
         form.appendChild(wrapper);
         outputs.set(field.key, output);
@@ -113,10 +94,7 @@ export function mountUi(root: HTMLElement, initial: PlanterParams, handlers: UiH
         option.textContent = material.label;
         materialSelect.appendChild(option);
     }
-    materialSelect.addEventListener("change", () => {
-        params = { ...params, material: materialSelect.value as MaterialId };
-        handlers.onChange(params);
-    });
+    materialSelect.addEventListener("change", () => { values.set("material", materialSelect.value); });
     materialWrapper.append(materialLabel, document.createElement("span"), materialSelect);
     form.appendChild(materialWrapper);
 
@@ -131,11 +109,16 @@ export function mountUi(root: HTMLElement, initial: PlanterParams, handlers: UiH
     const status = query(root, ".status", HTMLElement);
 
     function syncInputs(): void {
-        for (const [key, slider] of sliders) slider.value = String(params[key]);
+        const params = paramsOf(values);
+        for (const [key, slider] of sliders) {
+            const { min, max, step } = values.describe(key) ?? {};
+            Object.assign(slider, { min, max, step, value: params[key] });
+        }
         for (const [key, output] of outputs) output.value = String(params[key]);
         materialSelect.value = params.material;
     }
 
+    values.subscribe(syncInputs);
     syncInputs();
 
     return {

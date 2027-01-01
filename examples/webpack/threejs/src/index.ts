@@ -1,6 +1,6 @@
 function component() {
     const element = document.createElement('div');
-    element.innerHTML = 'Hello WORLD Matas';
+    element.innerHTML = 'Hello world';
     return element;
 }
 

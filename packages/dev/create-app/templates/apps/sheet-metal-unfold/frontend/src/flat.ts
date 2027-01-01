@@ -5,7 +5,7 @@ export interface UnfoldBend {
     angleDeg: number;
     innerRadius: number;
     allowance: number;
-    bendDeduction: number;
+    bendDeduction: number | null;
     bendLineLength: number;
     lineStart: Vec3;
     lineEnd: Vec3;
