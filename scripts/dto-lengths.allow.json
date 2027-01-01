@@ -30,7 +30,10 @@
         "OCCT.AnsiSplineDto.teeth",
         "OCCT.SpurGearSharedDto.teeth",
         "OCCT.HelicalGearDto.teeth",
-        "Engineering.AnsiInvoluteSplineSizesDto.teeth"
+        "Engineering.AnsiInvoluteSplineSizesDto.teeth",
+        "Simulation.RackSharedDto.places",
+        "Simulation.CellTableDto.rows",
+        "Simulation.CellTableDto.columns"
       ]
     },
     {
@@ -41,6 +44,8 @@
         "OCCT.HelicalGearDto.helixAngle",
         "OCCT.HelicalGearDto.pressureAngle",
         "OCCT.HelicalGearDto.rotation",
+        "Simulation.SpindleDto.angle",
+        "Simulation.EndMillDto.angle",
         "Look.MaterialPresetDto.rotation",
         "IFC.MemberSharedDto.rotation",
         "IFC.AddRoofDto.pitch"
@@ -60,9 +65,45 @@
       ]
     },
     {
+      "reason": "A mass in kilograms.",
+      "names": [
+        "Simulation.GripperDto.mass",
+        "Simulation.SuctionCupDto.mass",
+        "Simulation.SpindleDto.mass",
+        "Simulation.EndMillDto.mass",
+        "Simulation.SawBladeDto.mass",
+        "Simulation.HotWireDto.mass",
+        "Simulation.DiamondWireDto.mass",
+        "Simulation.CreateToolDto.mass",
+        "Simulation.ChangerDto.mass",
+        "Simulation.ToolOnChangerDto.mass",
+        "Simulation.CellPartDto.mass",
+        "Simulation.HumanoidDto.mass"
+      ]
+    },
+    {
       "reason": "How many times larger than its real size a material is laid.",
       "names": [
         "Look.MaterialPresetDto.scale"
+      ]
+    },
+    {
+      "reason": "Joint values, in degrees or in the unit of the robot they are for, which the cell knows.",
+      "names": [
+        "Simulation.CellProgramDto.values"
+      ]
+    },
+    {
+      "reason": "Degrees a second, or seconds.",
+      "names": [
+        "Simulation.CellProgramDto.turnSpeed",
+        "Simulation.CellProgramDto.changeSeconds"
+      ]
+    },
+    {
+      "reason": "The path is in the unit of the cell, which the step's own unit does not change.",
+      "names": [
+        "Simulation.FollowStepDto.frames"
       ]
     },
     {

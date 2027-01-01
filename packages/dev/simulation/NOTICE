@@ -1,0 +1,61 @@
+NOTICE - third-party material in @bitbybit-dev/simulation
+=========================================================
+
+The TypeScript and JavaScript in this package are MIT-licensed (see LICENSE). Some numbers of the
+makers' robots and grippers come from the robot descriptions their makers publish as open source,
+named below, which keep their own terms. Only numbers were taken, and written in another form: no
+file, drawing or 3D model of these descriptions is in this package.
+
+1. kuka_robot_descriptions
+   Copyright: 2025 KUKA Hungaria Kft.
+   License:   Apache License 2.0 (licenses/Apache-2.0.txt)
+   Source:    https://github.com/kuka-ros/kuka_robot_descriptions
+   Usage:     the torques, weights and centres of weight of KUKA's KR robots.
+
+2. franka_description
+   Copyright: 2023 Franka Robotics GmbH
+   License:   Apache License 2.0 (licenses/Apache-2.0.txt)
+   Source:    https://github.com/frankarobotics/franka_description
+   Usage:     the torques, weights and centres of weight of the Franka Research 3.
+
+3. xarm_description
+   Copyright: (c) 2018, UFACTORY Inc.
+   License:   BSD 3-Clause, below
+   Source:    https://github.com/xArm-Developer/xarm_ros2
+   Usage:     the torques, weights and centres of weight of the xArm 6 and the xArm 7.
+
+4. robotiq_description
+   Copyright: (c) 2026, Robotiq; (c) 2022, PickNik Robotics
+   License:   BSD 3-Clause, below
+   Source:    https://github.com/robotiq/robotiq-ros
+   Usage:     the sizes, weights and forces of Robotiq's grippers.
+
+BSD 3-Clause License
+--------------------
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+For questions about licensing, contact info@bitbybit.dev.

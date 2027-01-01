@@ -274,6 +274,7 @@ const RESOLVED = [
     { name: "jscad", inputsDir: "packages/dev/jscad/lib/api/inputs" },
     { name: "manifold", inputsDir: "packages/dev/manifold/lib/api/inputs" },
     { name: "ifc", inputsDir: "packages/dev/ifc/lib/api/inputs" },
+    { name: "simulation", inputsDir: "packages/dev/simulation/lib/api/inputs" },
     { name: "core", inputsDir: "packages/dev/core/lib/api/inputs" },
     { name: "babylonjs", inputsDir: "packages/dev/babylonjs/lib/api/inputs" },
     { name: "threejs", inputsDir: "packages/dev/threejs/lib/api/inputs" },

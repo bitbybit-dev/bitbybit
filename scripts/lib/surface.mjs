@@ -19,10 +19,11 @@ export const INPUTS_CHAINS = {
     jscad: ["jscad", "base"],
     manifold: ["manifold", "base"],
     ifc: ["ifc", "base"],
-    core: ["core", "occt", "jscad", "manifold", "ifc", "base"],
-    babylonjs: ["babylonjs", "core", "occt", "jscad", "manifold", "ifc", "base"],
-    threejs: ["threejs", "core", "occt", "jscad", "manifold", "ifc", "base"],
-    playcanvas: ["playcanvas", "core", "occt", "jscad", "manifold", "ifc", "base"],
+    simulation: ["simulation", "base"],
+    core: ["core", "occt", "jscad", "manifold", "ifc", "simulation", "base"],
+    babylonjs: ["babylonjs", "core", "occt", "jscad", "manifold", "ifc", "simulation", "base"],
+    threejs: ["threejs", "core", "occt", "jscad", "manifold", "ifc", "simulation", "base"],
+    playcanvas: ["playcanvas", "core", "occt", "jscad", "manifold", "ifc", "simulation", "base"],
 };
 
 export function sourceFiles(dir, { fragments = false } = {}) {

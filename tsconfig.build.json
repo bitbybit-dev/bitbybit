@@ -38,6 +38,9 @@
             "path": "./packages/dev/playcanvas/tsconfig.bitbybit.json"
         },
         {
+            "path": "./packages/dev/simulation/tsconfig.bitbybit.json"
+        },
+        {
             "path": "./packages/dev/threejs/tsconfig.bitbybit.json"
         }
     ]

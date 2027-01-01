@@ -1,4 +1,4 @@
-# The sixteen published packages are one workspace: a sibling links as a symlink instead of
+# The seventeen published packages are one workspace: a sibling links as a symlink instead of
 # installing from the registry at the same version, one lockfile replaces fifteen, and the graph
 # is walked in dependency order. examples/ stays outside on purpose - each example is its own app.
 packages:
@@ -17,15 +17,14 @@ minimumReleaseAgeExclude:
 # pnpm 11 runs no dependency's install script until it is listed here, and refuses the install
 # while any is unreviewed (it writes the unreviewed names into this block itself - replace the
 # placeholder, never leave it). canvas is the one that must run: jsdom picks it up in the renderer
-# packages' jest suites, and its script downloads the prebuilt binary. The rest are reviewed off:
+# packages' suites, and its script downloads the prebuilt binary. The rest are reviewed off:
 # core-js prints a funding banner; @parcel/watcher is sass's optional watcher and nothing here
-# watches; unrs-resolver (jest) and webworker-threads (verb-nurbs-web, a browser library) ship or
-# need native code that the platform packages or the browser make unnecessary.
+# watches; webworker-threads (verb-nurbs-web, a browser library) needs
+# native code that the browser makes unnecessary.
 allowBuilds:
   canvas: true
   core-js: false
   "@parcel/watcher": false
-  unrs-resolver: false
   webworker-threads: false
 
 # js-yaml reaches this workspace only through openapi-typescript -> @redocly/openapi-core, which

@@ -157,7 +157,7 @@ export default defineConfig([
         rules: { "bitbybit/no-local-maths": "error" },
     },
     {
-        files: ["packages/dev/**/constants.ts", "packages/dev/**/*.constants.ts", "packages/dev/occt/lib/services/design/digest.ts"],
+        files: ["packages/dev/**/constants.ts", "packages/dev/**/*.constants.ts", "packages/dev/base/lib/api/models/simplex.ts", "packages/dev/occt/lib/services/design/digest.ts"],
         rules: { "@typescript-eslint/no-magic-numbers": "off" },
     },
     {
@@ -174,6 +174,7 @@ export default defineConfig([
             "packages/dev/jscad/lib/api/services/**/*.ts",
             "packages/dev/manifold/lib/api/services/**/*.ts",
             "packages/dev/ifc/lib/api/services/**/*.ts",
+            "packages/dev/simulation/lib/**/*.ts",
             "packages/dev/base/lib/api/services/**/*.ts",
         ],
         ignores: TESTS,

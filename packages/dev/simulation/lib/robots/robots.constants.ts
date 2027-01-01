@@ -1,0 +1,10 @@
+export const SIX_AXIS = { roll: 0.45, turning: 0.5, spin: 0.4 } as const;
+export const SIX_AXIS_LIMITS = { base: 170, shoulder: [-90, 130], elbow: [-160, 75], roll: 190, bend: 120, spin: 360 } as const;
+export const COBOT_LIMITS = { turn: 360, elbow: 165 } as const;
+export const SCARA = { quill: 0.1, elbow: 90 } as const;
+export const SCARA_LIMITS = { shoulder: 140, elbow: 150, quill: 360 } as const;
+export const DELTA = { tool: 0.625, legs: 3 } as const;
+export const DELTA_LIMITS = [-50, 85] as const;
+export const FOOT_LINK = "arm foot";
+export const AXIS_FIELDS = ["name", "a", "alpha", "d", "theta", "limits", "value", "slides", "speed"] as const;
+export const AXIS_NUMBERS = ["a", "alpha", "d", "theta", "value"] as const;

@@ -327,6 +327,15 @@
             "functions": 98.1,
             "statements": 95.22
         },
+        "simulation": {
+            "runner": "vitest",
+            "tests": 289,
+            "suites": 15,
+            "lines": 99.73,
+            "branches": 98.29,
+            "functions": 100,
+            "statements": 99.78
+        },
         "threejs": {
             "runner": "vitest",
             "tests": 549,

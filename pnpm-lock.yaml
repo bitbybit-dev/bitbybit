@@ -562,6 +562,28 @@ importers:
         specifier: 4.1.12
         version: 4.1.12(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(jsdom@29.0.1(canvas@3.2.3))(vite@8.2.6(@types/node@22.20.1)(sass@1.104.1))
 
+  packages/dev/simulation:
+    dependencies:
+      '@bitbybit-dev/base':
+        specifier: 1.8.3
+        version: link:../base
+    devDependencies:
+      '@microsoft/api-extractor':
+        specifier: 7.59.1
+        version: 7.59.1(@types/node@22.20.1)
+      '@vitest/coverage-v8':
+        specifier: 4.1.12
+        version: 4.1.12(vitest@4.1.12)
+      shx:
+        specifier: 0.4.0
+        version: 0.4.0
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@22.20.1)(@vitest/coverage-v8@4.1.12)(jsdom@29.0.1(canvas@3.2.3))(vite@8.2.6(@types/node@22.20.1)(sass@1.104.1))
+
   packages/dev/threejs:
     dependencies:
       '@bitbybit-dev/base':

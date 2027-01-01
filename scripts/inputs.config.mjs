@@ -161,6 +161,29 @@ export const targets = [
             "intersections",
         ],
     },
+    {
+        namespace: "Simulation",
+        dir: "packages/dev/simulation/lib/api/inputs/simulation",
+        out: "packages/dev/simulation/lib/api/inputs/simulation-inputs.ts",
+        header: [
+            "/* eslint-disable @typescript-eslint/no-namespace */",
+            "import type { Clock, LiveValue } from \"@bitbybit-dev/base\";",
+            "import { Base } from \"@bitbybit-dev/base\";",
+        ],
+        order: [
+            "mechanism-parts",
+            "poses-and-targets",
+            "mechanisms",
+            "motion",
+            "robots",
+            "robot-models",
+            "urdf",
+            "tools",
+            "tool-models",
+            "cells",
+            "collisions",
+        ],
+    },
 ];
 
 export { fragmentNote };

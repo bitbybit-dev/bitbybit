@@ -1,0 +1,13 @@
+export const PATH_STATIONS = 100;
+export const STATION_SHARE = 0.02;
+export const MOST_STATIONS = 10000;
+export const FIRST_ATTEMPTS = 30;
+export const PULL_PASSES = 6;
+export const RETURN_SECONDS = 0.5;
+export const DIAL_SHARE = 0.3;
+export const OFFSET_STEPS = 200;
+export const PARTS_OF_A_STEP = 10;
+export const MILLISECONDS = 1000;
+export const QUATERNION_NUMBERS = 4;
+export const SURE_DIGITS = 12;
+export const SPEED_SLACK = 1e-6;
