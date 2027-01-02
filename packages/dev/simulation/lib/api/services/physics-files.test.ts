@@ -1,5 +1,6 @@
 import type { Base } from "@bitbybit-dev/base";
-import { describe, expect, it } from "vitest";
+import { Clock } from "@bitbybit-dev/base";
+import { describe, expect, it, vi } from "vitest";
 import { blockMesh } from "../../__test__/collisions";
 import { frameAt, TWO_LINKS, Y } from "../../__test__/mechanisms";
 import { loadedEngine } from "../../__test__/physics";
@@ -65,20 +66,61 @@ describe("what weighs by a shape from a file", () => {
         expect(weightsOf(weighed)).toStrictEqual([expect.closeTo(WATER * 0.2 * 0.2 * 0.05, 6)]);
     });
 
-    it.each<[string, Simulation.ShapeFiles | undefined]>([
-        ["cannot be loaded", new FilesDouble({ all: [BLOCK] }, new Error("not found"))],
-        ["holds no meshes", new FilesDouble({ all: [] })],
-        ["has nobody to read it", undefined],
-    ])("should weigh as a link without a shape when the file %s", async (_case, files) => {
-        // Arrange
-        const { physics } = serviceWith(files);
-        const shapeless = { ...fromFile(), links: [{ name: "part" }] };
+    const lost: [string, () => Simulation.ShapeFiles | undefined][] = [
+        ["cannot be loaded", () => new FilesDouble({ all: [BLOCK] }, new Error("not found"))],
+        ["holds no meshes", () => new FilesDouble({ all: [] })],
+        ["has nobody to read it", () => undefined],
+    ];
 
+    it.each(lost)("should be refused, and not weighed as something else, when the file %s", async (_case, files) => {
         // Act
-        const [weighed, bare] = await Promise.all([fromFile(), shapeless].map(async mechanism => physics.weigh({ mechanism })));
+        const weighing = serviceWith(files()).physics.weigh({ mechanism: fromFile() });
 
         // Assert
-        expect(weighed!.links![0]).toMatchObject(bare!.links![0]!);
+        await expect(weighing).rejects.toThrow("The shape of `part` did not load, so it cannot be weighed: give its `mass`, `center` and `inertia`, or a shape that loads.");
+    });
+
+    it("should need no file for a link whose weight is given in full", async () => {
+        // Arrange
+        const mechanism = fromFile();
+        const links = [{ ...mechanism.links![0]!, mass: 4, center: [0, 0, 0] as Base.Point3, inertia: { xx: 1, yy: 1, zz: 1, xy: 0, xz: 0, yz: 0 } }];
+
+        // Act
+        const weighed = await serviceWith().physics.weigh({ mechanism: { ...mechanism, links } });
+
+        // Assert
+        expect(weighed.links).toStrictEqual(links);
+    });
+
+    it.each(lost)("should be named by a run and by a live scene when the file %s", async (_case, files) => {
+        // Arrange
+        const { cells, physics } = serviceWith(files());
+        const scene = cells.create({ objects: [cells.object({ name: "crate", mechanism: fromFile(), loose: true })] });
+        const live = physics.live({ scene, clock: new Clock() });
+
+        // Act
+        const { message } = await physics.run({ scene, seconds: 0.1 });
+        await vi.waitFor(() => { expect(live.started).toBe(true); });
+        const shown = live.message;
+        live.dispose();
+
+        // Assert
+        const said = "The shape of `crate: part` did not load, so it is left out of what touches and what weighs.";
+        expect([message, shown]).toStrictEqual([`It ran for 0.1 s. ${said}`, said]);
+    });
+
+    it("should be named where motor loads are checked only when it is missed there", async () => {
+        // Arrange
+        const arm = fromFile();
+        const joints: Simulation.MechanismJoint[] = [{ name: "shoulder", type: "revolute", child: "part", frame: NOWHERE }];
+        const weight = { mass: 4, center: [1, 0, 0] as Base.Point3, inertia: { xx: 1, yy: 1, zz: 1, xy: 0, xz: 0, yz: 0 } };
+        const { physics } = serviceWith();
+
+        // Act
+        const [lacking, full] = await Promise.all([{}, weight].map(async given => physics.checkLoads({ scene: { ...arm, joints, links: [{ ...arm.links![0]!, ...given }] } })));
+
+        // Assert
+        expect([lacking!, full!].map(({ message }) => message.includes("The shape of `part` did not load"))).toStrictEqual([true, false]);
     });
 
     it("should lie on the floor with the meshes of its file", async () => {

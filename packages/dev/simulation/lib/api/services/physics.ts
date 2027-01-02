@@ -121,8 +121,8 @@ export class SimulationPhysics {
     /**
      * Gives every link of a mechanism its weight, center of mass and inertia, from its shape.
      *
-     * Numbers a link has already stay. A link without a shape counts as thin rods along its lines. Look them over and
-     * change what you know better.
+     * Numbers a link has already stay. A link without a shape counts as thin rods along its lines, and one whose
+     * shape does not load is refused. Look them over and change what you know better.
      * @param inputs - The mechanism, and what a cubic meter of it weighs
      * @returns The mechanism with its weights filled in
      * @group weight

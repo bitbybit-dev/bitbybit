@@ -470,6 +470,7 @@ describe("a URDF that cannot be read", () => {
         ["has a loop beside it", robotText(a!, b!, c!, linkText("d"), joint, jointText("k", "fixed", "c", "d"), jointText("l", "fixed", "d", "c")), "has links that hold only each other, \"c\" and \"d\""],
         ["uses a name twice", robotText(a!, b!, c!, joint, jointText("j", "fixed", "b", "c")), "`joint \"j\"` is there twice"],
         ["has words for numbers", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<origin xyz=\"0 up 1\"/>")), "`joint \"j\"` has `xyz=\"0 up 1\"` in <origin>, where 3 numbers should be"],
+        ["has a comma with no number behind it", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<origin xyz=\"0 1,\"/>")), "`joint \"j\"` has `xyz=\"0 1,\"` in <origin>, where 3 numbers should be"],
         ["has limits the wrong way round", robotText(a!, b!, jointText("j", "revolute", "a", "b", "<limit lower=\"2\" upper=\"1\"/>")), "goes from 2 to 1"],
         ["turns about nothing", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<axis xyz=\"0 0 0\"/>")), "has an <axis> without a direction"],
         ["follows what is not there", robotText(a!, b!, jointText("j", "continuous", "a", "b", "<mimic joint=\"k\"/>")), "`joint \"j\"` follows \"k\", which is no joint of the robot that turns or slides"],

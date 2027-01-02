@@ -44,10 +44,6 @@ export class PhysicsPlay {
         return objectsInside(this.built.started.scene, this.run.inside);
     }
 
-    get forces(): readonly number[] {
-        return this.run.forces;
-    }
-
     get earliest(): number {
         return this.remembered.earliest;
     }
@@ -79,6 +75,10 @@ export class PhysicsPlay {
             next += values.length;
             return valuesAt(values, { times: [before.time, after.time], values: rows }, time);
         });
+    }
+
+    forcesAt(time: number): readonly number[] {
+        return this.remembered.around(time, this.edge)[1].forces;
     }
 
     push(push: Simulation.PhysicsPush, now: number): void {
@@ -146,6 +146,6 @@ export class PhysicsPlay {
     }
 
     private row(): PlayedRow {
-        return { time: this.time, values: Float64Array.from([...this.run.values().values()].flat()) };
+        return { time: this.time, values: Float64Array.from([...this.run.values().values()].flat()), forces: this.run.forces };
     }
 }

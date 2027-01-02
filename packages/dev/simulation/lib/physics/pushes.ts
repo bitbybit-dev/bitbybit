@@ -28,17 +28,16 @@ export const refusePush = (push: Simulation.PhysicsPush): void => {
     refuseInputs(issues);
 };
 
-export const refuseUnknownLink = (given: GivenScene, { link }: Pick<Simulation.PhysicsPush, "link">): void => {
+export const refuseUnknownLink = (given: GivenScene, { link }: Pick<Simulation.PhysicsPush, "link">, path = "link"): void => {
     const known = linkNames(given);
     if (!known.includes(link)) {
-        throw new InputError(`\`link\` names \`${link}\`, which is no link of the scene: it has ${englishList(known.map(name => `\`${name}\``))}.`, "link");
+        throw new InputError(`\`${path}\` names \`${link}\`, which is no link of the scene: it has ${englishList(known.map(name => `\`${name}\``))}.`, path);
     }
 };
 
 export const ownPush = (push: Simulation.PhysicsPush): Simulation.PhysicsPush => ({ ...push, force: [...push.force] });
 
 export const timedPush = (scene: PhysicalScene, push: Simulation.PhysicsPush): TimedPush => {
-    refuseUnknownLink(scene, push);
     const { link, force, time = 0, seconds = PUSH_SECONDS } = push;
     return { node: scene.nodes.findIndex(({ name, body }) => body !== undefined && name === link), force, begins: time, ends: time + seconds };
 };

@@ -35,8 +35,9 @@ const numbersIn = (issues: Issues, element: Element | undefined, attribute: stri
     if (written === undefined || written === "") {
         return undefined;
     }
-    const numbers = written.split(/[\s,]+/).map(Number);
-    if (numbers.length !== count || !numbers.every(isFiniteNumber)) {
+    const parts = written.split(/[\s,]+/);
+    const numbers = parts.map(Number);
+    if (numbers.length !== count || parts.includes("") || !numbers.every(isFiniteNumber)) {
         say(issues, where, `has \`${attribute}="${written}"\` in <${element!.name}>, where ${count === 1 ? "a number" : `${count} numbers`} should be`);
         return undefined;
     }

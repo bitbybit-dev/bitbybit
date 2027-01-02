@@ -146,8 +146,8 @@ export interface LivePhysics extends LiveValue<MechanismPose | CellPose> {
      */
     readonly started: boolean;
     /**
-     * What is worth knowing now, in words: a motor at its limit, things that start inside each other, a scene too
-     * heavy for real time, or one that became unstable. Empty when all is well.
+     * What is worth knowing now, in words: a motor at its limit, things that start inside each other, a shape that
+     * did not load, a scene too heavy for real time, or one that became unstable. Empty when all is well.
      */
     readonly message: string;
     /**
@@ -168,7 +168,8 @@ export interface LivePhysics extends LiveValue<MechanismPose | CellPose> {
      */
     push(push: PhysicsPush): void;
     /**
-     * Starts over from the beginning, without the pushes given since.
+     * Starts over from the beginning, without the pushes given since. If the engine did not load, it is asked for
+     * again.
      */
     restart(): void;
     /**
@@ -197,8 +198,8 @@ export abstract class PhysicsSharedDto {
      */
     motion?: MechanismMotion | CellMotion | undefined;
     /**
-     * The joint values it starts at, in the order a pose gives them. Left out, it starts as modelled, or
-     * at the start of its motion.
+     * The joint values it starts at, in the order a pose gives them. Left out, it starts as modelled. What
+     * its `motion` moves starts where that begins.
      * @default undefined
      * @optional true
      */
@@ -349,7 +350,7 @@ export class LivePhysicsDto extends PhysicsFloorDto {
     pushes?: PhysicsPush[] | undefined;
     /**
      * True draws what physics lets touch instead of the shapes themselves: every piece of a link as if it
-     * were wrapped tightly.
+     * were wrapped tightly. A shape from a file is one piece.
      * @default false
      */
     showContact?: boolean | undefined = false;

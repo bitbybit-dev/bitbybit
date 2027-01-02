@@ -1,5 +1,6 @@
 import { InputError } from "@bitbybit-dev/base";
 import type { Simulation } from "../api/inputs/simulation-inputs";
+import { copyOf } from "../kinematics/geometry";
 import { OWN_FRAME } from "../mechanisms/mechanisms.constants";
 import { linksOf, looseLinks, movedLinks } from "../mechanisms/moved";
 import { quoted } from "../mechanisms/wording";
@@ -24,5 +25,5 @@ export const loosened = (mechanism: Simulation.Mechanism): Simulation.Mechanism 
     if (link === undefined || others.length > 0) {
         throw new InputError(`\`loose\` needs one link that carries the others, and ${others.length === 0 ? "the mechanism has no link" : `${quoted(standing)} are not joined`}.`, "loose");
     }
-    return { ...mechanism, joints: [{ name: freeName(new Set(mechanism.joints.map(({ name }) => name))), type: "free", child: link, frame: OWN_FRAME }, ...mechanism.joints] };
+    return { ...mechanism, joints: [{ name: freeName(new Set(mechanism.joints.map(({ name }) => name))), type: "free", child: link, frame: copyOf(OWN_FRAME) }, ...mechanism.joints] };
 };

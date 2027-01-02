@@ -1,10 +1,15 @@
 import { GlobalCDNProvider, InputError, isRecord, messageOf } from "@bitbybit-dev/base";
 import { urlOf } from "./library-address";
 
+const failures = new Map<string, number>();
+
 const fileAt = async (address: string): Promise<unknown> => {
+    const failed = failures.get(address) ?? 0;
+    const asked = failed === 0 ? address : `${address}#${failed + 1}`;
     try {
-        return await import(/* webpackIgnore: true */ /* @vite-ignore */ address);
+        return await import(/* webpackIgnore: true */ /* @vite-ignore */ asked);
     } catch (thrown) {
+        failures.set(address, failed + 1);
         throw new Error(`${address} could not be loaded: ${messageOf(thrown)}`, { cause: thrown });
     }
 };

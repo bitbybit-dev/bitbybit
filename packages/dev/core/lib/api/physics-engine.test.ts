@@ -1,4 +1,4 @@
-import { GlobalCDNProvider } from "@bitbybit-dev/base";
+import { GlobalCDNProvider, messageOf } from "@bitbybit-dev/base";
 import type { Simulation } from "@bitbybit-dev/simulation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ContextBase } from "./context";
@@ -14,6 +14,7 @@ describe("the physics engine", () => {
     beforeEach(() => { vi.restoreAllMocks(); });
 
     afterEach(() => {
+        vi.unstubAllGlobals();
         GlobalCDNProvider.PHYSICS_ENGINE_URL = published;
         GlobalCDNProvider.BITBYBIT_LIBRARY_URL = library;
     });
@@ -38,6 +39,19 @@ describe("the physics engine", () => {
 
         // Assert
         await expect(loading).rejects.toThrow(/https:\/\/library\.invalid\/physics\/mujoco-\d+\.\d+\.\d+\/mujoco\.js/);
+    });
+
+    it("should be asked for anew after it did not come, though the runtime remembers a file that failed", async () => {
+        // Arrange
+        GlobalCDNProvider.PHYSICS_ENGINE_URL = scriptOf("if (globalThis.isOnline !== true) { throw new Error('offline'); } export default async () => 'engine';");
+        const first = await physicsEngineFromCDN().catch((thrown: unknown) => messageOf(thrown));
+        vi.stubGlobal("isOnline", true);
+
+        // Act
+        const engine = await physicsEngineFromCDN();
+
+        // Assert
+        expect([first, engine]).toStrictEqual([expect.stringContaining("could not be loaded: offline"), "engine"]);
     });
 
     it("should refuse a file that is something else, by its address", async () => {

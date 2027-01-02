@@ -14,11 +14,13 @@ export type { SimulationServiceOptions } from "./simulation-service-types";
  * them at their joint values, and finds the values that bring a connector to a target. `motion` moves
  * them over time or by hand.
  * `robots` makes the usual robots from a few sizes, and those of known makers from their data sheets, and
- * `tools` what they work with. `cells` lets robots, tools, racks and parts change hands, and `collisions`
- * tells what touches or comes too near. `physics` puts all of them under gravity.
+ * `tools` what they work with. `cells` lets robots, tools and parts change hands, `collisions` tells what
+ * touches or comes too near, and `physics` adds gravity.
  *
- * It runs where it is called, with no kernel; only `physics` loads an engine, when it is first used.
- * Experimental: names and inputs may change before the first stable version.
+ * No proof that a real machine is safe: have a qualified person check every motion on it.
+ *
+ * It runs where it is called, with no kernel; only `physics` loads an engine.
+ * Experimental: names and inputs may change.
  * @beta
  */
 export class SimulationService {

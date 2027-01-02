@@ -53,5 +53,8 @@ engine is given is written in `mjcf.ts` and `engine-run.ts` alone.
 them (`npm run gen:inputs` at the repository root). What a pose gives a drawing is in `lib/mechanisms/posed.ts`; how it
 looks is in core's `draw-markers.ts`.
 
+**`SAFETY.md` is the safety notice** and ships with the package. The README opens with its warning, and the class docs of everything that
+moves or poses a machine repeat it in one sentence. A new service of that kind does too.
+
 Tests use the fixtures in `lib/__test__/mechanisms.ts`. A result is checked by standing the mechanism at
 the values and measuring, not by comparing joint values, since more than one pose may answer.

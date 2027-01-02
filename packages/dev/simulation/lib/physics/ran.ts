@@ -3,7 +3,7 @@ import { nextTask } from "../motion/next-task";
 import { Drive } from "./drive";
 import { EngineRun } from "./engine-run";
 import { objectsInside } from "./inside-at-start";
-import { estimatedLinks, greater, motorLoads } from "./motor-loads";
+import { estimatedLinks, greater, lostLinks, motorLoads } from "./motor-loads";
 import type { BuiltScene, EngineModule, MotorNeed, PhysicsSetup } from "./physics-types";
 import { FORMAT, JUMP_BUDGET, SETTLING_SECONDS, STEP, STEPS_IN_A_ROW } from "./physics.constants";
 import { pushesAt, timedPush } from "./pushes";
@@ -47,7 +47,7 @@ export const physicsRun = async (engine: EngineModule, { started, model }: Built
         const moved = [...rows].filter(([, values]) => values[0]!.length > 0);
         const moves: Pick<Simulation.PhysicsRun, "motion" | "cellMotion"> = given.isAlone ? { motion: motionOf(times, moved[0]?.[1] ?? times.map(() => [])) }
             : { cellMotion: { schemaVersion: FORMAT, seconds: times.at(-1)!, moves: moved.map(([object, values]) => ({ object, motion: motionOf(times, values) })), handovers: [] } };
-        return { ok, message: ranMessage(ok, step * STEP, loads, estimated, objectsInside(scene, run.inside)), ...moves, loads, estimated };
+        return { ok, message: ranMessage({ ok, seconds: step * STEP, loads, estimated, lost: lostLinks(scene), inside: objectsInside(scene, run.inside) }), ...moves, loads, estimated };
     } finally {
         run.dispose();
     }

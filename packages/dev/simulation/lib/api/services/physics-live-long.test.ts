@@ -5,7 +5,7 @@ import type * as PhysicsConstants from "../../physics/physics.constants";
 import type { Simulation } from "../inputs/simulation-inputs";
 import { SimulationService } from "../simulation-service";
 
-vi.mock("../../physics/physics.constants", async importOriginal => ({ ...await importOriginal<typeof PhysicsConstants>(), KEPT_NUMBERS: 300 }));
+vi.mock("../../physics/physics.constants", async importOriginal => ({ ...await importOriginal<typeof PhysicsConstants>(), KEPT_NUMBERS: 300, ROW_NUMBERS: 0 }));
 
 const { cells, physics } = new SimulationService({ engine: loadedEngine });
 

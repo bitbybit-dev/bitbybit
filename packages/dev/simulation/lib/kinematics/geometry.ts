@@ -72,4 +72,6 @@ export const axesOf = (given: Base.Frame): Axes => ({
 
 export const axesAlong = (origin: Base.Point3, normal: Vec3): Axes => axesOf(frame.fromPointAndNormal({ origin, normal }));
 
+export const copyOf = ({ origin, normal, direction }: Base.Frame): Base.Frame => ({ origin: [...origin], normal: [...normal], direction: [...direction] });
+
 export const frameOf = ({ origin, x, z }: Axes): Base.Frame => ({ origin, normal: z, direction: x });

@@ -9,7 +9,7 @@ import { givenScene, momentIn, momentOf, refuseMotion, refuseValues } from "./gi
 import { physicsModel } from "./mjcf";
 import { physicalScene } from "./physical-scene";
 import type { BuiltScene, GivenScene, PhysicalScene, PhysicsSetup } from "./physics-types";
-import { checkPushes, ownPush } from "./pushes";
+import { checkPushes, ownPush, refuseUnknownLink } from "./pushes";
 import type { KnownShapes } from "./shape-facts";
 import { startedScene } from "./started-scene";
 
@@ -32,6 +32,7 @@ export const physicsSetup = ({ scene, motion, values, gravity, density, floor = 
     checkPushes(issues, pushes);
     refuseInputs(issues);
     const given = givenScene(scene);
+    pushes.forEach((push, at) => { refuseUnknownLink(given, push, `pushes[${at}].link`); });
     if (values !== undefined) {
         refuseValues(given, values);
     }

@@ -2,7 +2,7 @@ import type { Clock } from "@bitbybit-dev/base";
 import { Changes, LiveValue, messageOf } from "@bitbybit-dev/base";
 import type { Simulation } from "../api/inputs/simulation-inputs";
 import type { EngineSource } from "./engine-source";
-import { estimatedLinks, motorLoads } from "./motor-loads";
+import { estimatedLinks, lostLinks, motorLoads } from "./motor-loads";
 import { PhysicsPlay } from "./physics-play";
 import type { BuiltScene, EngineModule, LiveSetup, SaidLast, ScenePoseShown, ShownAt, TouchingShapes } from "./physics-types";
 import { FRAME_BUDGET, JUMP_BUDGET } from "./physics.constants";
@@ -10,7 +10,7 @@ import { ownPush, refusePush, refuseUnknownLink } from "./pushes";
 import { builtScene, shapesIn } from "./setup";
 import type { KnownShapes } from "./shape-facts";
 import { posedScene, touchingShapes, withTouching } from "./shown-pose";
-import { brokenMessage, insideMessage, limitsMessage, SLOW, WAITING } from "./wording";
+import { insideMessage, liveMessage, lostMessage, WAITING } from "./wording";
 
 const setBackInAFrame = new WeakSet<Clock>();
 
@@ -25,7 +25,7 @@ export class LiveScene extends LiveValue<ScenePoseShown> implements Simulation.L
     private touching: TouchingShapes | undefined;
     private shown: ShownAt | undefined;
     private failure: string | undefined;
-    private inside = "";
+    private always: readonly string[] = [];
     private isSlow = false;
     private isWaitingFor = false;
     private followed = 0;
@@ -72,9 +72,9 @@ export class LiveScene extends LiveValue<ScenePoseShown> implements Simulation.L
         if (this.play === undefined || this.built === undefined) {
             return [];
         }
-        const { time, forces } = this.play;
+        const time = Math.min(this.clock.time, this.play.time);
         const { started: { scene, motors } } = this.built;
-        return motorLoads(scene, motors, forces.map(force => ({ force, time })));
+        return motorLoads(scene, motors, this.play.forcesAt(time).map(force => ({ force, time })));
     }
 
     get estimated(): string[] {
@@ -89,9 +89,7 @@ export class LiveScene extends LiveValue<ScenePoseShown> implements Simulation.L
         if (this.failure !== undefined || this.play === undefined) {
             return this.failure ?? WAITING;
         }
-        const { broke } = this.play;
-        const now = broke === undefined ? [limitsMessage(this.loads), this.isSlow ? SLOW : ""] : [brokenMessage(broke)];
-        return [...now, this.inside].filter(said => said !== "").join(" ");
+        return liveMessage(this.loads, this.play.broke, this.isSlow, this.always);
     }
 
     push(push: Simulation.PhysicsPush): void {
@@ -115,8 +113,13 @@ export class LiveScene extends LiveValue<ScenePoseShown> implements Simulation.L
         this.early.splice(0);
         this.play?.restart();
         this.isSlow = false;
+        const hasFailed = this.failure !== undefined;
+        this.failure = undefined;
         this.clock.seek(0);
         this.refresh();
+        if (hasFailed) {
+            void this.start();
+        }
     }
 
     dispose(): void {
@@ -160,7 +163,7 @@ export class LiveScene extends LiveValue<ScenePoseShown> implements Simulation.L
         const play = new PhysicsPlay(engine, built, this.setup);
         this.built = built;
         this.play = play;
-        this.inside = insideMessage(play.inside);
+        this.always = [insideMessage(play.inside), lostMessage(lostLinks(built.started.scene))];
         this.touching = touching;
         this.early.splice(0).forEach(push => { play.push(push, 0); });
     }

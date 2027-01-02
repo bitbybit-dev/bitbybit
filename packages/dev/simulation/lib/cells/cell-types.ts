@@ -39,6 +39,7 @@ export interface TimedValues {
 export interface ArmInCell {
     readonly mechanism: Simulation.Mechanism;
     readonly pieces: readonly CellPiece[];
+    readonly leftOut: ReadonlySet<number>;
 }
 
 export interface PointInCell {

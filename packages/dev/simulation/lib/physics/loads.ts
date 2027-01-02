@@ -7,7 +7,7 @@ import { along, crossed, gapOf, summed, times, turnFrom, turnVectorOf } from "..
 import type { LinkPlace } from "../kinematics/kinematics-types";
 import { nextTask } from "../motion/next-task";
 import { momentIn, secondsOf } from "./given-scene";
-import { estimatedLinks, greater, motorLoads } from "./motor-loads";
+import { estimatedLinks, greater, lostToWeight, motorLoads } from "./motor-loads";
 import { drivenParts, motorsOf, standardOf } from "./motors";
 import { placesOf } from "./physical-scene";
 import { centerAt } from "./places";
@@ -123,5 +123,5 @@ export const loadsOf = async (scene: PhysicalScene, start: CellMoment, given: Lo
     const between = cornerSeconds / 2;
     const loads = motorLoads(scene, moved.motors, await neededIn(moved, Math.ceil(seconds / between), between));
     const estimated = estimatedLinks(scene);
-    return { ok: loads.every(({ share = 0 }) => share <= 1), message: loadsMessage(loads, estimated), loads, estimated };
+    return { ok: loads.every(({ share = 0 }) => share <= 1), message: loadsMessage(loads, estimated, lostToWeight(scene)), loads, estimated };
 };

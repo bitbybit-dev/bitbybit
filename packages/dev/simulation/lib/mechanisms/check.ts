@@ -67,13 +67,15 @@ const checkFollowed = (issues: Issues, joint: Fields, joints: ReadonlyMap<string
     }
 };
 
-const MODELLED_VALUES = ["x", "y", "z", "turnX", "turnY", "turnZ"] as const;
-const JOINT_FIELDS = ["name", "type", "parent", "child", "frame", "childFrame", "angle", "offset", ...MODELLED_VALUES, "limits", "follows", "closesLoop", "passive", ...STRENGTHS, "motor"];
+const USUAL_VALUES = ["angle", "offset"] as const;
+const MODELLED_VALUES = [...USUAL_VALUES, "x", "y", "z", "turnX", "turnY", "turnZ"] as const;
+const JOINT_FIELDS = ["name", "type", "parent", "child", "frame", "childFrame", ...MODELLED_VALUES, "limits", "follows", "closesLoop", "passive", ...STRENGTHS, "motor"];
 
 const checkModelled = (issues: Issues, joint: Fields, type: JointType, path: string): void => {
     const own = JOINT_VALUES[type];
+    const isLeftOut = (name: typeof MODELLED_VALUES[number]): boolean => joint[name] === undefined || (joint[name] === 0 && USUAL_VALUES.some(usual => usual === name));
     for (const name of MODELLED_VALUES) {
-        if (joint[name] !== undefined && (joint["closesLoop"] === true || !own.includes(name))) {
+        if (!isLeftOut(name) && (joint["closesLoop"] === true || !own.includes(name))) {
             say(issues, within(path, name), joint["closesLoop"] === true ? "does not apply to a joint that closes a loop, which has no value of its own" : `does not apply to a ${type} joint, which ${own.length === 0 ? "does not move" : `moves by ${own.join(", ")}`}`);
         }
     }
@@ -94,7 +96,7 @@ const checkJoint = (issues: Issues, joint: Fields, path: string): void => {
         say(issues, within(path, "parent"), "is the link the joint moves; a joint holds two different links together");
     }
     checkFrame(issues, joint["frame"], within(path, "frame"));
-    checkNumbers(issues, joint, ["angle", "offset", ...MODELLED_VALUES], path);
+    checkNumbers(issues, joint, [...MODELLED_VALUES], path);
     checkSwitch(issues, joint, "closesLoop", path);
     checkSwitch(issues, joint, "passive", path);
     if (!isJointType(type)) {

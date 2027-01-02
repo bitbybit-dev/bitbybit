@@ -6,6 +6,8 @@ Mechanisms in TypeScript, with no WebAssembly and no CAD kernel: hinges, linkage
 
 > **Beta.** The API's names and inputs may still change before the first stable version.
 
+> **WARNING: robots and other machines can seriously injure or kill.** This package is for design and visualisation. A real machine may move differently from what it shows. Have a qualified person check every motion on the real machine before you rely on it, and read the [safety notice](https://github.com/bitbybit-dev/bitbybit/blob/master/packages/dev/simulation/SAFETY.md) first.
+
 ## Overview
 
 A mechanism is a list of joints between links, with named connectors on the links and, for balance, the links' masses. The package stands it at its joint values (forward kinematics), finds the values that bring its connectors to targets (inverse kinematics), closes its loops, keeps every joint within its limits, and says in words what it could not do.
@@ -245,7 +247,7 @@ console.log(objects.filter(({ on }) => on !== undefined).map(({ name, on, place 
 - **Out of reach is told too.** A robot that cannot get to what it should take or put down stops there, and `message` says at which step and how far it missed.
 - **Steps:** `takeStep`, `putStep`, `moveStep` to a frame or joint values, `followStep` along frames as in milling, `setStep` for a single joint such as a turntable, and `waitStep`. Frames can be given as seen from an object, so work on a part moves with the part. The lengths and speeds of a step made this way are in the `unit` it names, meters if none, and a cell in millimeters converts them. A step written by hand without a `unit` is in the cell's, as frames and the values of `setStep` always are.
 
-The robot goes straight in and out over the `distance` you give, and by its joints in between. **It does not look out for obstacles:** let [`collisions`](#what-touches-or-comes-too-near) watch the way it takes, and add a `moveStep` where it should go round something. Joints with a speed limit, as those of the makers' arms, never go faster than that.
+The robot goes straight in and out over the `distance` you give, and by its joints in between. **It does not look out for obstacles:** let [`collisions`](#what-touches-or-comes-too-near) watch the way it takes, and add a `moveStep` where it should go round something. Joints with a speed limit, as those of the makers' arms, never go faster than that, unless a `setStep` gives its own `seconds`.
 
 ## What touches or comes too near
 
@@ -300,8 +302,8 @@ console.log(loads.loads.map(({ joint, most, limit }) => `${joint}: ${most.toFixe
 - **`physics.checkLoads`** tells how much each motor has to give along a motion, beside what it can give. It needs no engine.
 - **`physics.weigh`** fills in the weights from the shapes, and **`physics.toMjcf`** writes the scene as MuJoCo's own text, for its tools and for training.
 - **`loose: true`** on an object of a cell lets it fall. Everything else stays where the cell holds it.
-- **Weights and motors** come from the robot, the URDF or you: `mass`, `center`, `inertia`, `friction` and `contact` on a link, `motorForce`, `motorGive` and others on a joint. Where a weight is missing it is worked out from the shape, and the message says for which links. A CAD part gives its own exactly: `occt.analysis.measure.massProperties`, and the mechanism of a design document's assembly brings it along.
-- **What touches is simpler than what is seen.** Each body of a shape is wrapped without hollows, so a cup counts as full; `showContact: true` shows it, and `contact` on a link replaces it. Model a box from its walls and things fall into it.
+- **Weights and motors** come from the robot, the URDF or you: `mass`, `center`, `inertia`, `friction` and `contact` on a link, `motorForce`, `motorGive` and others on a joint. Where a weight is missing it is worked out from the shape, and the message says for which links. It also names the links whose shape did not load. A CAD part gives its own exactly: `occt.analysis.measure.massProperties`, and the mechanism of a design document's assembly brings it along.
+- **What touches is simpler than what is seen.** Each body of a shape is wrapped without hollows, so a cup counts as full, and a shape from a file counts as one body. `showContact: true` shows it, and `contact` on a link replaces it. Model a box from its walls and things fall into it.
 - **The numbers are estimates wherever nobody measured them,** friction above all. A run shows what may happen. It proves nothing about a real machine, as the section below says.
 
 MuJoCo is published by Google DeepMind under the Apache License 2.0. To serve it from your own address in an app, set `GlobalCDNProvider.PHYSICS_ENGINE_URL` of `@bitbybit-dev/base` to your copy of `mujoco.js`, with `mujoco.wasm` and MuJoCo's [licence](https://github.com/google-deepmind/mujoco/blob/main/LICENSE) beside it.
@@ -367,7 +369,7 @@ For some of the makers' arms Bitbybit offers shapes made from those the makers p
 
 ## Before a real machine moves
 
-This package is a design and visualisation aid. It works with ideal links and joints, and does not know what a real machine carries, how much it bends, or who stands beside it. A simulated motion, a target that is reached or a balance that is kept proves nothing about a real machine.
+This package is a design and visualisation aid. It works with ideal links and joints, and does not know what a real machine carries, how much it bends, or who stands beside it. A simulated motion, a target that is reached or a balance that is kept proves nothing about a real machine. The [safety notice](https://github.com/bitbybit-dev/bitbybit/blob/master/packages/dev/simulation/SAFETY.md) says why, and what to do first. In short:
 
 - **Check every motion on the machine itself** and in its own controller, with a person qualified for it: first at reduced speed, with nobody within reach.
 - **Keep the machine's own protection in place:** its limits, guards and emergency stop. Nothing in this package replaces them, or the risk assessment the law and the standards ask for.

@@ -303,13 +303,16 @@ no engine.
   they always go.
 - **A weight comes from the link, else from its shape, else from its lines.** Mass, center and inertia that a link states are
   used. Links whose mass was not given are listed in `estimated`, and the message names them.
-- **What touches is simpler than what is seen:** every body of a shape by itself, without its hollows. `contact` of a link replaces
-  that, and `showContact` draws it.
+- **What touches is simpler than what is seen:** every body of a shape by itself, without its hollows. A shape from a file, or the
+  part of it a link names, is one body. `contact` of a link replaces that, and `showContact` draws it.
+- **A shape that did not load is told.** `run`, `live` and `checkLoads` go on without it and name its link in the message; `weigh`
+  refuses, for a weight that is kept would be wrong.
 - **Links of one robot do not touch each other,** except those of a loose one, such as a humanoid. An object that is not loose
   does not touch what it stands on either. Two objects on one table do touch, unless they stand inside each other from the
   start. A robot's program is checked by `collisions`.
 - **The same scene gives the same numbers every time.** A scene that is too heavy makes the clock wait instead. The clock
   still comes to its end, and a loop plays to its end before it starts over. Scenes that share a clock wait for the slowest.
+- **What is told belongs to the moment the clock stands at,** the loads and the motors at their limit too, also when it is set back.
 - **A motor pulls its joint to the value the motion asks for,** with the force that is given in `motor`, and gives way by `give` at
   full force. Without a force it is as strong as it must be. `passive` joints have none.
 - **`checkLoads` tells the same forces without the engine,** and agrees with what the engine's motors give.

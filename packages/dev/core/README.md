@@ -35,6 +35,8 @@ Choose from 5 backend templates: Hono + SDK, Hono + REST, Node.js + SDK, Node.js
 
 ## Robot Physics
 
+**WARNING: robots and other machines can seriously injure or kill.** Everything in `bitbybit.simulation` is for design and visualisation, and proves nothing about a real machine. Read its [safety notice](https://github.com/bitbybit-dev/bitbybit/blob/master/packages/dev/simulation/SAFETY.md) first.
+
 `bitbybit.simulation.physics` puts robots and loose parts under gravity. It runs on the MuJoCo engine (Apache License 2.0), which no package contains: the first call that needs it loads `mujoco.js` and `mujoco.wasm`, about 1.8 MB compressed, from Bitbybit's server. An app that never uses physics loads nothing. To serve the two files yourself, take them from the npm package [`@mujoco/mujoco`](https://www.npmjs.com/package/@mujoco/mujoco) in the version the default address names, and set the address before the first call. MuJoCo's [licence](https://github.com/google-deepmind/mujoco/blob/main/LICENSE) goes beside them:
 
 ```typescript

@@ -1,5 +1,5 @@
 import type { PlayedRow, PlayedState } from "./physics-types";
-import { KEPT_NUMBERS } from "./physics.constants";
+import { KEPT_NUMBERS, ROW_NUMBERS } from "./physics.constants";
 
 const HALF = 0.5;
 
@@ -17,8 +17,9 @@ export class Remembered {
     private states: PlayedState[] = [];
 
     addRow(row: PlayedRow): void {
-        this.rows.push({ time: row.time, values: Float32Array.from(row.values) });
-        const numbers = this.rows.length * row.values.length;
+        const { time, values, forces } = row;
+        this.rows.push({ time, values: Float32Array.from(values), forces });
+        const numbers = this.rows.length * (ROW_NUMBERS + values.length + 2 * forces.length);
         if (numbers > KEPT_NUMBERS) {
             this.rows.splice(0, Math.ceil(this.rows.length * HALF));
             const earliest = this.rows[0]!.time;

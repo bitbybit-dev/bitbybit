@@ -12,7 +12,7 @@ import { mirroredFrame } from "../robots/robot-frames";
 import { armInCell, carriedBy, carriedTo, heldFrom } from "./arm-in-cell";
 import { checkJointValues, jointValueAsked } from "./asked-values";
 import { axesAt, nameIn, ownAxes, placedPieces, startOf } from "./cell-pose";
-import type { CellPiece, CellPieces, Grip, LoopTiming, PointedAt, PointInCell, ProgramSettings, Station, TimedRow, ValueSet, ValuesNow } from "./cell-types";
+import type { ArmInCell, CellPiece, CellPieces, Grip, LoopTiming, PointedAt, PointInCell, ProgramSettings, Station, TimedRow, ValueSet, ValuesNow } from "./cell-types";
 import { programMessage } from "./cell-wording";
 import { EASED_STATIONS, LEAST_SECONDS, OWN_PACES } from "./cells.constants";
 import { handAt } from "./held";
@@ -136,7 +136,7 @@ class ProgramRun {
             return;
         }
         this.line.handOver(piece.name, stand, begins, () => {
-            this.change(this.openedBefore.get(piece.name));
+            this.change(this.openedBefore.get(piece.name) ?? this.gripAround(point, connectorIn(piece, now.by)!)?.opened);
             this.openedBefore.delete(piece.name);
             this.goStraight(point, movedTo(at, back));
         });
@@ -244,22 +244,29 @@ class ProgramRun {
         return false;
     }
 
-    private gripOf({ piece, connector: { fingers } }: PointInCell, { name, width }: Simulation.MechanismConnector): Grip | undefined {
+    private gripOf(point: PointInCell, held: Simulation.MechanismConnector): Grip | undefined {
+        return this.asked((issues, path) => {
+            const grip = this.gripAround(point, held);
+            if (grip === undefined && point.connector.fingers !== undefined && held.width !== undefined) {
+                say(issues, within(path, "object"), `is ${held.width} wide at \`${held.name}\`, which the fingers of \`${point.piece.name}\` do not close on`);
+            }
+            return grip;
+        });
+    }
+
+    private gripAround({ piece, connector: { fingers } }: PointInCell, { width }: Simulation.MechanismConnector): Grip | undefined {
         if (fingers === undefined || width === undefined) {
             return undefined;
         }
         const at = piece.own.values.findIndex(({ joint }) => joint === fingers.joint);
         const { least, most } = piece.own.values[at]!;
+        const value = fingerValue(fingers, width, { least, most });
+        if (value === undefined) {
+            return undefined;
+        }
         const now = this.line.values.get(piece.name)![at]!;
         const isUpward = opensUpward(fingers);
         const widest = isUpward ? most : least;
-        const value = this.asked((issues, path) => {
-            const found = fingerValue(fingers, width, { least, most });
-            if (found === undefined) {
-                say(issues, within(path, "object"), `is ${width} wide at \`${name}\`, which the fingers of \`${piece.name}\` do not close on`);
-            }
-            return found;
-        });
         const isWider = isUpward ? now > value : now < value;
         const opened = isWider ? now : Number.isFinite(widest) ? widest : value;
         return { closed: { piece, at, value }, opened: { piece, at, value: opened } };
@@ -311,7 +318,7 @@ class ProgramRun {
         return pieces.flatMap(({ name }) => this.line.values.get(name)!);
     }
 
-    private armTo({ piece }: PointInCell): ReturnType<typeof armInCell> {
+    private armTo({ piece }: PointInCell): ArmInCell {
         const { stands } = this.line;
         return armInCell(carriedTo(this.pieces, stands, this.robot.name, piece.name)!, stands, this.placed(this.robot.name));
     }
@@ -380,7 +387,7 @@ class ProgramRun {
 
     private goByJoints(point: PointInCell, goal: Axes, fingers?: ValueSet): void {
         const arm = this.armTo(point);
-        const { values, reached, message } = this.reached(arm.mechanism, point, frameOf(goal), this.valuesNow(arm.pieces), FIRST_ATTEMPTS);
+        const { values, reached, message } = this.reached(arm, point, frameOf(goal), this.valuesNow(arm.pieces), FIRST_ATTEMPTS);
         const open = fingers === undefined ? values : [...apart(arm.pieces, values)].flatMap(([name, own]) => (name === fingers.piece.name ? withValue(own, fingers) : own));
         this.goTo(arm.pieces, open);
         this.tell(reached, message);
@@ -396,7 +403,7 @@ class ProgramRun {
         let isReached = true;
         stations.forEach(({ seconds, at: { origin, turn } }) => {
             const from = this.valuesNow(arm.pieces);
-            const { values, reached, message } = this.reached(arm.mechanism, point, base.frame.fromQuaternion({ origin, quaternion: turn! }), from, 1);
+            const { values, reached, message } = this.reached(arm, point, base.frame.fromQuaternion({ origin, quaternion: turn! }), from, 1);
             this.line.go(apart(arm.pieces, values), Math.max(seconds, secondsBetween(own, from, values, this.settings)));
             this.tell(reached, message);
             isReached = reached;
@@ -404,8 +411,11 @@ class ProgramRun {
         return isReached;
     }
 
-    private reached(mechanism: Simulation.Mechanism, { piece, connector }: PointInCell, frame: Base.Frame, values: number[], attempts: number): Simulation.MechanismReach {
-        return this.mechanisms.reach({ mechanism, targets: [this.mechanisms.frameTarget({ connector: nameIn(piece.name, connector.name), frame })], values, attempts });
+    private reached({ mechanism, leftOut }: ArmInCell, { piece, connector }: PointInCell, frame: Base.Frame, values: number[], attempts: number): Simulation.MechanismReach {
+        const targets = [this.mechanisms.frameTarget({ connector: nameIn(piece.name, connector.name), frame })];
+        const found = this.mechanisms.reach({ mechanism, targets, values: values.filter((_, at) => !leftOut.has(at)), attempts });
+        let next = 0;
+        return { ...found, values: values.map((value, at) => (leftOut.has(at) ? value : found.values[next++]!)) };
     }
 
     private tell(isReached: boolean, message: string): void {

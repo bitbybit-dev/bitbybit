@@ -16,8 +16,18 @@ const nearestTurn = (value: number, near: number, least: number, most: number): 
     return inside < least || inside > most ? undefined : inside;
 };
 
-const addIfNew = (poses: number[][], pose: number[], paces: readonly number[]): void => {
-    if (!poses.some(known => known.every((value, at) => Math.abs(value - pose[at]!) <= SAME_POSE * paces[at]!))) {
+const turnsRound = (model: MechanismModel): boolean[] => {
+    const parts = partsOf(model);
+    return model.paces.map((_, source) => model.follows.every((follow, value) => follow.source !== source || (parts[value] === "turn" && Number.isInteger(follow.ratio))));
+};
+
+const addIfNew = (poses: number[][], pose: number[], { driven, paces }: MechanismModel, comesRound: readonly boolean[]): void => {
+    const isThere = (known: readonly number[], at: number): boolean => {
+        const gap = known[at]! - pose[at]!;
+        return Math.abs(comesRound[at] === true ? gap - FULL_TURN * Math.round(gap / FULL_TURN) : gap) <= SAME_POSE * paces[at]!;
+    };
+    const counted = driven.length === 0 ? pose.map((_, at) => at) : driven;
+    if (!poses.some(known => counted.every(at => isThere(known, at)))) {
         poses.push(pose);
     }
 };
@@ -39,6 +49,7 @@ const directPoses = (model: MechanismModel, task: LinkTask, near: readonly numbe
         return undefined;
     }
     const poses: number[][] = [];
+    const comesRound = turnsRound(model);
     let beyondLimits = 0;
     let isComplete = found.areAllFound;
     for (const angles of found.found) {
@@ -54,7 +65,7 @@ const directPoses = (model: MechanismModel, task: LinkTask, near: readonly numbe
         const isSingular = linkFreedom(model, task.link, task.axes, pose).share <= SEEN_SHARE;
         const exact = isWithin || isSingular ? mechanismReached(model, [task], pose, { passes: POLISHING_PASSES }) : undefined;
         if (exact?.isReached === true) {
-            addIfNew(poses, exact.values, paces);
+            addIfNew(poses, exact.values, model, comesRound);
         } else {
             beyondLimits++;
         }
@@ -64,15 +75,14 @@ const directPoses = (model: MechanismModel, task: LinkTask, near: readonly numbe
 };
 
 const searchedPoses = (model: MechanismModel, task: LinkTask, near: readonly number[], moving: ReadonlySet<number>, enough: number): LinkPoses => {
-    const { follows, least, most, paces } = model;
-    const parts = partsOf(model);
-    const comesRound = (source: number): boolean => follows.every((follow, value) => follow.source !== source || (parts[value] === "turn" && Number.isInteger(follow.ratio)));
+    const { least, most } = model;
+    const comesRound = turnsRound(model);
     const poses: number[][] = [];
     for (let attempt = 0; attempt < SEARCH_STARTS && poses.length < enough; attempt++) {
         const start = attempt === 0 ? near : startOf(model, attempt, near, moving);
         const found = mechanismReached(model, [task], start, { passes: SEARCH_PASSES });
         if (found.isReached) {
-            addIfNew(poses, found.values.map((value, at) => (comesRound(at) ? nearestTurn(value, near[at]!, least[at]!, most[at]!) ?? value : value)), paces);
+            addIfNew(poses, found.values.map((value, at) => (comesRound[at] === true ? nearestTurn(value, near[at]!, least[at]!, most[at]!) ?? value : value)), model, comesRound);
         }
     }
     return { poses, isComplete: false, isEndless: false, beyondLimits: 0 };

@@ -2,7 +2,7 @@ import type { Base, BitbybitSettings } from "@bitbybit-dev/base";
 import { counted, InputError, isFiniteNumber, resolveDto } from "@bitbybit-dev/base";
 import { massCenter, supportSides } from "../../kinematics/balance";
 import { linkFreedom, mechanismFreedom } from "../../kinematics/freedom";
-import { axesOf } from "../../kinematics/geometry";
+import { axesOf, copyOf } from "../../kinematics/geometry";
 import type { SupportSide } from "../../kinematics/kinematics-types";
 import { linkPoses } from "../../kinematics/link-poses";
 import { mechanismClosed, mechanismReached } from "../../kinematics/reach";
@@ -31,6 +31,7 @@ import type * as Resolved from "../resolved-inputs";
  *
  * A pose is a list of numbers, one for each joint value in the order `inspect` gives them: angles in
  * degrees, distances in model units. Nothing is kept between calls and no input is changed.
+ * No proof that a real machine is safe: have a qualified person check every motion on it.
  * @beta
  */
 export class SimulationMechanisms {
@@ -219,7 +220,7 @@ export class SimulationMechanisms {
                 checkFrame(issues, frame, "frame");
             }
         });
-        const design = file === undefined ? mechanism : this.withShape(mechanism, undefined, { file, frame: ON_THE_GROUND, ...scaleOfFile(mechanism, undefined) });
+        const design = file === undefined ? mechanism : this.withShape(mechanism, undefined, { file, frame: copyOf(ON_THE_GROUND), ...scaleOfFile(mechanism, undefined) });
         return this.create({ ...standing(ownOf(design), frame, isLeftHanded(this.settings())), unit: mechanism.unit });
     }
 
@@ -297,7 +298,7 @@ export class SimulationMechanisms {
      * ```
      */
     withShapes(inputs: Inputs.Simulation.WithShapesDto): Inputs.Simulation.Mechanism {
-        const { mechanism, file, link, part, frame = ON_THE_GROUND, scale } = resolveDto(Inputs.Simulation.WithShapesDto, inputs);
+        const { mechanism, file, link, part, frame = copyOf(ON_THE_GROUND), scale } = resolveDto(Inputs.Simulation.WithShapesDto, inputs);
         refuseIssues(mechanismIssues(mechanism), "mechanism");
         if (link === undefined && part !== undefined) {
             throw new InputError("`part` is the part one link gets; name that link in `link`.", "part");
@@ -326,7 +327,7 @@ export class SimulationMechanisms {
      * ```
      */
     withAddOn(inputs: Inputs.Simulation.WithAddOnDto): Inputs.Simulation.Mechanism {
-        const { mechanism, link, name, file, part, frame = ON_THE_GROUND, scale } = resolveDto(Inputs.Simulation.WithAddOnDto, inputs) as Resolved.Simulation.WithAddOnDto;
+        const { mechanism, link, name, file, part, frame = copyOf(ON_THE_GROUND), scale } = resolveDto(Inputs.Simulation.WithAddOnDto, inputs) as Resolved.Simulation.WithAddOnDto;
         refuseIssues(mechanismIssues(mechanism), "mechanism");
         const addOn: Inputs.Simulation.LinkAddOn = { name, file, ...(part === undefined ? {} : { part }), frame, ...scaleOfFile(mechanism, scale), ...(isLeftHanded(this.settings()) ? { mirrored: true } : {}) };
         refuseInputs(addOnIssues(addOn));
@@ -571,8 +572,8 @@ export class SimulationMechanisms {
      * Lists every pose that stands a connector on a frame, such as an elbow up and an elbow down.
      *
      * Six-axis arms of the two common builds get all, up to eight; others are searched, and one with a
-     * joint to spare gives none. Each joint stands at its turn nearest to `values`, without the whole
-     * turns beyond it.
+     * spare joint gives none. Each joint stands at its turn nearest to `values`. Poses whose motors
+     * stand the same count once.
      * @param inputs - The mechanism, the connector, the frame and the values to sort by nearness to
      * @returns The poses within the joint limits, the nearest first, and whether these are all there are
      * @group reach
@@ -645,7 +646,7 @@ export class SimulationMechanisms {
 
     private withShape(mechanism: Inputs.Simulation.Mechanism, link: string | undefined, shape: Inputs.Simulation.LinkShape): Inputs.Simulation.Mechanism {
         refuseInputs(shapeIssues(shape));
-        return shapedMechanism(mechanism, link, name => (link === undefined ? { ...shape, part: name } : shape));
+        return shapedMechanism(mechanism, link, name => (link === undefined ? { ...shape, part: name, frame: copyOf(shape.frame) } : shape));
     }
 
     private requireMass({ model }: CompiledMechanism, what: string): void {

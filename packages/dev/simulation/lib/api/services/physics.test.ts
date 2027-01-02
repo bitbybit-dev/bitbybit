@@ -61,6 +61,24 @@ describe("physics", () => {
             live.dispose();
         });
 
+        it("should ask for the engine again when it starts over after the engine did not come", async () => {
+            // Arrange
+            const engine = vi.fn(loadedEngine).mockRejectedValueOnce(new Error("no way through"));
+            const live = new SimulationService({ engine }).physics.live({ scene: boxOn(1), clock: new Clock({ playing: true }) });
+            await vi.waitFor(() => { expect(live.message).toBe("The physics engine did not load: no way through"); });
+
+            // Act
+            live.restart();
+            const waiting = live.message;
+            await vi.waitFor(() => { expect(live.started).toBe(true); });
+            const fallen = play(live, 0.3);
+            live.dispose();
+
+            // Assert
+            expect([waiting, live.message, engine.mock.calls.length]).toStrictEqual(["The physics engine is loading.", "", 2]);
+            expect(fallen[1]!).toBeCloseTo(-9.81 * 0.3 ** 2 / 2, 1);
+        });
+
         it("lets a box fall to the floor with its clock, and tells those who listen", async () => {
             const live = await startedLive({ scene: boxOn(1) });
             const told = vi.fn();
@@ -175,6 +193,26 @@ describe("physics", () => {
             expect(live.loads).toMatchObject([{ joint: "shoulder", turns: true, most: 150, limit: 150, share: 1 }]);
         });
 
+        it("should give the loads and the message of the moment its clock stands at, also when it is set back", async () => {
+            // Arrange
+            const arm = mechanisms.create({
+                joints: [mechanisms.joint({ name: "shoulder", child: "arm", frame: frameAt([0, 0, 0]), motorForce: 500, motorGive: 0.1 })], links: [mechanisms.link({ name: "arm", mass: 20, center: [1, 0, 0] })],
+            });
+            const live = await startedLive({ scene: arm, floor: false, pushes: [physics.push({ link: "arm", force: [0, -2000, 0], time: 0.6, seconds: 0.3 })] });
+            play(live, 0.5);
+            const [calm] = live.loads;
+            play(live, 0.35);
+            const pushed = [live.loads[0]!.most, live.message];
+
+            // Act
+            live.clock.seek(0.5);
+
+            // Assert
+            expect(pushed).toStrictEqual([500, "`shoulder` gives all of its 500 Nm."]);
+            expect([live.loads[0]!.time, live.message]).toStrictEqual([0.5, ""]);
+            expect(live.loads[0]!.most).toBeCloseTo(calm!.most, 0);
+        });
+
         it("stops where it became unstable and says what to look for", async () => {
             const live = await startedLive({ scene: boxOn(1) });
             live.push({ link: "box: part", force: [1e15, 0, 0], time: 0.1 });
@@ -249,6 +287,7 @@ describe("physics", () => {
             [{ scene: boxOn(1), clock: new Clock(), values: [1, 2] }, "`values` must be a list of 6 finite numbers, one for each joint value, in the order a pose gives them."],
             [{ scene: boxOn(1), clock: new Clock(), gravity: [0, 1] }, "`gravity` must be a direction with the strength of the pull of three finite numbers."],
             [{ scene: boxOn(1), clock: new Clock(), pushes: [{ link: "", force: [1, 0, 0] }] }, "`pushes[0].link` must be the name of a link."],
+            [{ scene: boxOn(1), clock: new Clock(), pushes: [{ link: "crate", force: [1, 0, 0] }] }, "`pushes[0].link` names `crate`, which is no link of the scene: it has `box: part`."],
         ])("refuses %#", (given, message) => {
             expect(() => physics.live(given as never)).toThrow(message);
         });
@@ -270,7 +309,7 @@ describe("physics", () => {
         });
 
         it("names the links it knows when a push names none of them", async () => {
-            await expect(physics.run({ scene: boxOn(1), pushes: [physics.push({ link: "crate" })] })).rejects.toThrow("`link` names `crate`, which is no link of the scene: it has `box: part`.");
+            await expect(physics.run({ scene: boxOn(1), pushes: [physics.push({ link: "crate" })] })).rejects.toThrow("`pushes[0].link` names `crate`, which is no link of the scene: it has `box: part`.");
         });
 
         it("refuses a motion in which something changes hands", async () => {
@@ -364,6 +403,22 @@ describe("physics", () => {
             // Assert
             expect(weighed!.links![0]).toMatchObject(bare!.links![0]!);
             expect(ran.ok).toBe(true);
+        });
+
+        it("should weigh a shape as it is now, though it was weighed before it was changed", async () => {
+            // Arrange
+            const part = cells.part({ length: 0.2, width: 0.1, height: 0.1 });
+            const shape = structuredClone(part.links![0]!.shape!);
+            const mechanism = { ...part, links: [{ name: part.links![0]!.name, shape }] };
+            const before = await physics.weigh({ mechanism });
+            const [body] = shape.bodies as [Simulation.ExtrudedBody];
+
+            // Act
+            body.depth *= 2;
+            const after = await physics.weigh({ mechanism });
+
+            // Assert
+            expect(after.links![0]!.mass! / before.links![0]!.mass!).toBeCloseTo(2, 1);
         });
 
         it("fills in weight, middle and inertia from the shape, and keeps what is known", async () => {

@@ -2,7 +2,7 @@ import type { Simulation } from "../api/inputs/simulation-inputs";
 import { nameIn } from "../cells/cell-pose";
 import { isTurning } from "./motors";
 import { isMoving } from "./physical-scene";
-import type { Motor, MotorNeed, PhysicalScene, SceneNode } from "./physics-types";
+import type { LinkBody, Motor, MotorNeed, PhysicalScene, SceneNode } from "./physics-types";
 import { SAME_SHARE } from "./physics.constants";
 
 type Load = Simulation.MotorLoad;
@@ -34,4 +34,13 @@ export const motorLoads = (scene: PhysicalScene, motors: readonly Motor[], needs
 
 const isCarried = (scene: Pick<PhysicalScene, "nodes">, { joint, parent }: SceneNode): boolean => isMoving(joint) || (parent !== undefined && isCarried(scene, scene.nodes[parent]!));
 
-export const estimatedLinks = (scene: PhysicalScene): string[] => scene.nodes.flatMap(node => (node.body?.isEstimated === true && isCarried(scene, node) ? [node.name] : []));
+const carriedWith = (scene: PhysicalScene, isMeant: (body: LinkBody) => boolean): string[] => scene.nodes.flatMap(node => (node.body !== undefined && isMeant(node.body) && isCarried(scene, node) ? [node.name] : []));
+
+export const estimatedLinks = (scene: PhysicalScene): string[] => carriedWith(scene, ({ isEstimated }) => isEstimated);
+
+export const lostToWeight = (scene: PhysicalScene): string[] => carriedWith(scene, ({ lacksWeight }) => lacksWeight);
+
+export const lostLinks = (scene: PhysicalScene): string[] => {
+    const unweighed = lostToWeight(scene);
+    return scene.nodes.flatMap(({ name, body }) => (body !== undefined && (body.lacksTouch || unweighed.includes(name)) ? [name] : []));
+};

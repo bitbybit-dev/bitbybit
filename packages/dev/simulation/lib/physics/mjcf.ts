@@ -9,7 +9,7 @@ import { element, namesOnce, quaternionText } from "./mjcf-text";
 import { standardOf } from "./motors";
 import { isDetached, isMoving, middleOf, relativePlace } from "./physical-scene";
 import type { ContactPiece, LinkBody, MjcfAttributes, Motor, PhysicsModel, PhysicsNames, SceneNode, StartedScene } from "./physics-types";
-import { CLOSING_SPAN, HELD_HARD, INERTIA_LIFT, LEAST_INERTIA, LEAST_RADIUS, MOST_BY_NEWTON, NO_LIMIT, PRESSED_HARD, RESTING_SECONDS, ROLL_SHARE, STEP, TWIST_SHARE, USUAL_FRICTION, WORLD } from "./physics.constants";
+import { CLOSING_SPAN, HELD_HARD, INERTIA_LIFT, LEAST_INERTIA, LEAST_RADIUS, MOST_BY_NEWTON, NARROWEST, NO_LIMIT, PRESSED_HARD, RESTING_SECONDS, ROLL_SHARE, STEP, TWIST_SHARE, USUAL_FRICTION, WORLD } from "./physics.constants";
 
 const SETTLING = 2.01;
 const SETTLES: MjcfAttributes = { solref: [SETTLING * STEP, 1] };
@@ -24,6 +24,11 @@ const { transforms } = base;
 const frictionOf = (friction: number | undefined): MjcfAttributes => {
     const own = friction ?? USUAL_FRICTION;
     return { ...SETTLES, solimp: PRESSED_HARD, condim: 4, friction: [own, TWIST_SHARE * own, ROLL_SHARE * own], ...(friction === undefined ? {} : { priority: 1 }) };
+};
+
+const rangeOf = (least: number, most: number): [number, number] => {
+    const spare = Math.max(0, NARROWEST - (most - least)) / 2;
+    return [Math.max(least - spare, -NO_LIMIT), Math.min(most + spare, NO_LIMIT)];
 };
 
 const hullName = (at: number): string => `hull ${at + 1}`;
@@ -165,7 +170,7 @@ class MjcfWriter {
         if (type === "ball") {
             const swing = own.limits?.swing;
             this.startPositions.push(...quaternionText(ballTurn(step, now)));
-            return [element("joint", { name: names[0]!, type: "ball", pos: this.meters(axes.origin), ...(swing === undefined ? {} : { range: [0, inRadians(swing)], ...LIMIT_STIFF }), ...resisting, armature: this.armatureAt(at, damping) })];
+            return [element("joint", { name: names[0]!, type: "ball", pos: this.meters(axes.origin), ...(swing === undefined ? {} : { range: [0, Math.max(inRadians(swing), NARROWEST)], ...LIMIT_STIFF }), ...resisting, armature: this.armatureAt(at, damping) })];
         }
         return step.values.map(({ part, axis, modelled }, along) => {
             const { source } = piece.own.model.follows[step.firstValue + along]!;
@@ -175,7 +180,7 @@ class MjcfWriter {
             this.startPositions.push(now[along]! * standard);
             return element("joint", {
                 name: names[along]!, type: part === "slide" ? "slide" : "hinge", pos: this.meters(axes.origin), axis, ref: modelled * standard,
-                ...(isLimited ? { range: [Math.max(least * standard, -NO_LIMIT), Math.min(most * standard, NO_LIMIT)], ...LIMIT_STIFF } : {}), ...resisting, armature: this.armatureAt(at, damping, source),
+                ...(isLimited ? { range: rangeOf(least * standard, most * standard), ...LIMIT_STIFF } : {}), ...resisting, armature: this.armatureAt(at, damping, source),
             });
         });
     }

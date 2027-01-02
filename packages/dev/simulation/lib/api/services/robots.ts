@@ -34,6 +34,7 @@ const armAsked = ({ mass, payload, unit }: Pick<Resolved.Simulation.CobotDto, "m
  *
  * Each is a plain mechanism, so everything in `mechanisms` and `motion` works with it, and
  * `mechanisms.mount` puts one on another. Fasten drawn parts to its links with `draw.moveWithLink`.
+ * No proof that a real machine is safe: have a qualified person check every motion on it.
  * @beta
  */
 export class SimulationRobots {

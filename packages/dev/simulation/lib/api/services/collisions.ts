@@ -6,6 +6,7 @@ import { shapeIssues } from "../../mechanisms/check-shapes";
 import { checkUnit, checkWithin, isName, recordsOf, refuseWrong, say, within } from "../../mechanisms/check-values";
 import * as Inputs from "../inputs";
 import type * as Resolved from "../resolved-inputs";
+import { copyOf } from "../../kinematics/geometry";
 import { OWN_FRAME } from "../../mechanisms/mechanisms.constants";
 
 const LISTS = ["links", "joints", "connectors"] as const;
@@ -26,7 +27,8 @@ const posesNow = (given: unknown): Inputs.Simulation.MechanismPose[] => {
  * Tells which bodies of a scene touch or come too near each other: the links of robots, their tools and
  * add-ons, racks, tables, parts, and any mesh you give as an obstacle.
  *
- * It measures the shapes as they stand at that moment, so it warns and never says that a way is free.
+ * It measures the shapes as they stand at that moment, so it warns and never says that a way is free, or that
+ * a real machine is safe.
  * Links on one joint, what is held or stands on something, and what cannot move against each other are
  * not compared; anything else that may touch is named with `mayTouch`.
  * @beta
@@ -135,7 +137,7 @@ export class SimulationCollisions {
      */
     obstacle(inputs: Inputs.Simulation.ObstacleDto): Inputs.Simulation.MechanismPose {
         const { name, mesh } = resolveDto(Inputs.Simulation.ObstacleDto, inputs) as Resolved.Simulation.ObstacleDto;
-        const shape: Inputs.Simulation.LinkShape = { bodies: [{ type: "mesh", mesh }], frame: OWN_FRAME };
+        const shape: Inputs.Simulation.LinkShape = { bodies: [{ type: "mesh", mesh }], frame: copyOf(OWN_FRAME) };
         refuseWrong(issues => {
             if (!isName(name)) {
                 say(issues, "name", "must be a name");

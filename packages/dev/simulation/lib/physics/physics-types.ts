@@ -54,7 +54,8 @@ export interface LinkWeight {
 export interface LinkBody extends LinkWeight {
     readonly link: string;
     readonly isEstimated: boolean;
-    readonly isMissing: boolean;
+    readonly lacksWeight: boolean;
+    readonly lacksTouch: boolean;
     readonly pieces: readonly ContactPiece[];
     readonly friction: number | undefined;
 }
@@ -248,6 +249,15 @@ export interface EnginePush {
     readonly force: Vec3;
 }
 
+export interface RanFacts {
+    readonly ok: boolean;
+    readonly seconds: number;
+    readonly loads: readonly Simulation.MotorLoad[];
+    readonly estimated: readonly string[];
+    readonly lost: readonly string[];
+    readonly inside: readonly string[];
+}
+
 export interface SaidLast {
     readonly loads: Simulation.MotorLoad[];
     readonly message: string;
@@ -306,6 +316,7 @@ export interface ShownAt {
 export interface PlayedRow {
     readonly time: number;
     readonly values: Float32Array | Float64Array;
+    readonly forces: readonly number[];
 }
 
 export interface PlayedState {

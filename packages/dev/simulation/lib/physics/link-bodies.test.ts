@@ -26,7 +26,7 @@ describe("what a link weighs", () => {
     it("takes weight, center and inertia of its shape, filled with the density", () => {
         const body = bodyOf({ shape: { bodies: [cube(SIDE)], frame: OWN_FRAME } });
 
-        expect(body).toMatchObject({ isEstimated: true, isMissing: false, center: near([0.1, 0.1, 0.1]), mass: expect.closeTo(8, 9) as number });
+        expect(body).toMatchObject({ isEstimated: true, lacksWeight: false, lacksTouch: false, center: near([0.1, 0.1, 0.1]), mass: expect.closeTo(8, 9) as number });
         expect(body.inertia.xx).toBeCloseTo(8 * SIDE ** 2 / 6, 9);
     });
 
@@ -98,20 +98,31 @@ describe("what a link weighs", () => {
     it("gives a hidden link next to no weight and nothing to touch, whatever shape it has", () => {
         const body = bodyOf({ hidden: true, shape: { bodies: [cube(SIDE)], frame: OWN_FRAME } });
 
-        expect(body).toMatchObject({ mass: 0.01, pieces: [], isMissing: false });
+        expect(body).toMatchObject({ mass: 0.01, pieces: [], lacksWeight: false, lacksTouch: false });
     });
 
     it("says when the file that is seen is missing, though the link touches by shapes of its own", () => {
         const body = bodyOf({ shape: { file: "nowhere.glb", frame: OWN_FRAME }, contact: [{ bodies: [cube(SIDE)], frame: OWN_FRAME }] }, undefined, 1, { meshesOf: () => undefined, arrived: () => Promise.resolve() });
 
-        expect(body).toMatchObject({ isMissing: true });
+        expect(body).toMatchObject({ lacksWeight: true, lacksTouch: false });
         expect(body.pieces).toHaveLength(1);
     });
 
     it("says when a file is missing, and still weighs", () => {
         const body = bodyOf({ shape: { file: "nowhere.glb", frame: OWN_FRAME } }, undefined, 1, { meshesOf: () => undefined, arrived: () => Promise.resolve() });
 
-        expect(body).toMatchObject({ isMissing: true, isEstimated: true, pieces: [] });
+        expect(body).toMatchObject({ lacksWeight: true, lacksTouch: true, isEstimated: true, pieces: [] });
         expect(body.mass).toBeGreaterThan(0);
+    });
+
+    it("should need no file for a weight that is given in full, only for what it touches with", () => {
+        // Arrange
+        const files: Simulation.ShapeFiles = { meshesOf: () => undefined, arrived: () => Promise.resolve() };
+
+        // Act
+        const body = bodyOf({ mass: 4, center: [0, 0, 0], inertia: INERTIA, shape: { file: "nowhere.glb", frame: OWN_FRAME } }, undefined, 1, files);
+
+        // Assert
+        expect(body).toMatchObject({ lacksWeight: false, lacksTouch: true });
     });
 });

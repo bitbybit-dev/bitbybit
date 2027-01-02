@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Simulation } from "../api/inputs/simulation-inputs";
-import { insideMessage, limitsMessage, loadsMessage, ranMessage } from "./wording";
+import { insideMessage, limitsMessage, loadsMessage, lostMessage, ranMessage } from "./wording";
 
 const loadOf = (joint: string, limit: number | undefined, share: number | undefined, turns = true): Simulation.MotorLoad => ({ joint, turns, most: 1, time: 0, limit, share });
 
@@ -32,17 +32,39 @@ describe("the words for what starts inside each other", () => {
 describe("the words for a run", () => {
     it("should end with the motor that gave all it can, after how long it ran", () => {
         // Act
-        const message = ranMessage(true, 2, [loadOf("shoulder", 150, 1), loadOf("elbow", 150, 0.5)], [], []);
+        const message = ranMessage({ ok: true, seconds: 2, loads: [loadOf("shoulder", 150, 1), loadOf("elbow", 150, 0.5)], estimated: [], lost: [], inside: [] });
 
         // Assert
         expect(message).toBe("It ran for 2 s. At its hardest `shoulder` gives all of its 150 Nm.");
+    });
+
+    it("should say of a link whose shape did not load that it is left out, and not that it is weighed by it", () => {
+        // Act
+        const message = ranMessage({ ok: true, seconds: 2, loads: [], estimated: ["arm", "hand"], lost: ["hand"], inside: [] });
+
+        // Assert
+        expect(message).toBe("It ran for 2 s. No weight is given for `arm`, so it is weighed by its shape. The shape of `hand` did not load, so it is left out of what touches and what weighs.");
+    });
+});
+
+describe("the words for shapes that did not load", () => {
+    it.each([
+        ["nothing where all did", [], ""],
+        ["the two links they belong to", ["arm", "hand"], "The shapes of `arm` and `hand` did not load, so they are left out of what touches and what weighs."],
+        ["how many there are when they are many", ["a", "b", "c", "d", "e"], "The shapes of 5 links did not load, so they are left out of what touches and what weighs."],
+    ])("should be %s", (_case, links, said) => {
+        // Act
+        const message = lostMessage(links);
+
+        // Assert
+        expect(message).toBe(said);
     });
 });
 
 describe("the words for what motors are asked for", () => {
     it("should say so where nothing has a motor", () => {
         // Act
-        const message = loadsMessage([], []);
+        const message = loadsMessage([], [], []);
 
         // Assert
         expect(message).toBe("Nothing here has a motor.");

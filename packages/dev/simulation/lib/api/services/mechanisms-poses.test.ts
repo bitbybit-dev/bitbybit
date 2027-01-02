@@ -4,7 +4,7 @@ import { frameAt, SIX_AXIS_ARM, Y, Z } from "../../__test__/mechanisms";
 import { Simulation } from "../inputs/simulation-inputs";
 import { SimulationService } from "../simulation-service";
 
-const { mechanisms } = new SimulationService();
+const { mechanisms, robots } = new SimulationService();
 const { jointTypeEnum } = Simulation;
 const X: Base.Vector3 = [1, 0, 0];
 
@@ -134,6 +134,37 @@ describe("every pose for a frame at the edges", () => {
         poses.forEach(pose => expect(nearTo(connectorAt(mechanism, pose).origin, frame.origin)).toBe(true));
         expect(complete).toBe(false);
         expect(message).toMatch(/there may be more\.$/);
+    });
+
+    it("should list half a turn to the left and to the right as one pose of an arm that is searched", () => {
+        // Arrange
+        const mechanism = robots.ufactory({});
+
+        // Act
+        const { poses } = mechanisms.posesFor({ mechanism, connector: "tool", frame: mechanisms.pose({ mechanism }).connectors.find(({ name }) => name === "tool")!.frame });
+
+        // Assert
+        const turned = poses.map(pose => pose.map(value => Math.round(((value % 360) + 360) % 360) % 360).join(" "));
+        expect(poses.length).toBeGreaterThan(1);
+        expect(new Set(turned).size).toBe(poses.length);
+    });
+
+    it("should list a height of a lift once, whichever way the folding arm beside it bends", () => {
+        // Arrange
+        const mechanism = mechanisms.create({
+            joints: [
+                mechanisms.joint({ name: "lift", type: jointTypeEnum.slider, child: "platform", frame: frameAt([0, 10, 0], Y) }),
+                { ...joint("shoulder", undefined, "lower", [10, 0, 0], Z), passive: true }, { ...joint("elbow", "lower", "upper", [15, 5, 0], Z), passive: true },
+                mechanisms.joint({ name: "hinge", parent: "upper", child: "platform", frame: frameAt([10, 10, 0], Z), closesLoop: true }),
+            ],
+            connectors: [mechanisms.connector({ name: "top", link: "platform", frame: frameAt([0, 10, 0], Y) })],
+        });
+
+        // Act
+        const { poses } = mechanisms.posesFor({ mechanism, connector: "top", frame: frameAt([0, 12, 0], Y) });
+
+        // Assert
+        expect(poses.map(([height]) => height)).toStrictEqual([expect.closeTo(2, 6)]);
     });
 
     it("should list the poses of an arm that starts with its wrist straight", () => {

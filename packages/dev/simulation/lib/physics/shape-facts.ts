@@ -5,7 +5,6 @@ import type { ShapeFacts } from "./physics-types";
 type LinkShape = Simulation.LinkShape;
 
 export class KnownShapes {
-    private readonly modelled = new WeakMap<LinkShape, ShapeFacts>();
     private readonly fromFiles = new Map<string, ShapeFacts>();
 
     constructor(private readonly files?: Simulation.ShapeFiles) { }
@@ -16,13 +15,7 @@ export class KnownShapes {
     }
 
     of(shape: LinkShape): ShapeFacts | undefined {
-        return shape.file === undefined ? this.fromBodies(shape) : this.fromFile(shape, shape.file);
-    }
-
-    private fromBodies(shape: LinkShape): ShapeFacts {
-        const known = this.modelled.get(shape) ?? factsOfBodies(shape.bodies ?? [], shape);
-        this.modelled.set(shape, known);
-        return known;
+        return shape.file === undefined ? factsOfBodies(shape.bodies ?? [], shape) : this.fromFile(shape, shape.file);
     }
 
     private fromFile(shape: LinkShape, file: string): ShapeFacts | undefined {

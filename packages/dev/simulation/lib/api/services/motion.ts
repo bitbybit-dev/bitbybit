@@ -25,6 +25,7 @@ const { frame: frames, transforms } = base;
  *
  * A motion is plain JSON: a row of times and the joint values at each. `live` holds a mechanism that
  * a clock plays and people pull.
+ * No proof that a real machine is safe: have a qualified person check every motion on it.
  * @beta
  */
 export class SimulationMotion {

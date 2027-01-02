@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PlayedRow } from "./physics-types";
-import { KEPT_NUMBERS } from "./physics.constants";
+import { KEPT_NUMBERS, ROW_NUMBERS } from "./physics.constants";
 import { Remembered } from "./remembered";
 
 const ROWS_KEPT = 4;
-const WIDE = KEPT_NUMBERS / ROWS_KEPT;
+const WIDE = KEPT_NUMBERS / ROWS_KEPT - ROW_NUMBERS;
 
-const rowAt = (time: number, count = 1): PlayedRow => ({ time, values: new Float64Array(count).fill(time) });
+const rowAt = (time: number, count = 1, forces: readonly number[] = []): PlayedRow => ({ time, values: new Float64Array(count).fill(time), forces });
 
 const shortened = (...values: number[]): Float32Array => Float32Array.from(values);
 
@@ -42,6 +42,33 @@ describe("what a live scene remembers", () => {
         // Assert
         expect([before, full.earliest, full.latest.time]).toStrictEqual([0, 3, 4]);
         expect(full.around(3.5, []).map(row => row?.time)).toStrictEqual([3, 4]);
+    });
+
+    it("should count what a row takes beside its numbers, so a small scene is not kept for ever", () => {
+        // Arrange
+        const remembered = new Remembered();
+        const most = Math.floor(KEPT_NUMBERS / (ROW_NUMBERS + 1));
+        for (let time = 0; time < most; time++) {
+            remembered.addRow(rowAt(time));
+        }
+        const before = remembered.earliest;
+
+        // Act
+        remembered.addRow(rowAt(most));
+
+        // Assert
+        expect([before, remembered.earliest > 0]).toStrictEqual([0, true]);
+    });
+
+    it("should keep the forces of a row with it", () => {
+        // Arrange
+        const remembered = new Remembered();
+
+        // Act
+        remembered.addRow(rowAt(0, 1, [150, 0.1]));
+
+        // Assert
+        expect(remembered.latest.forces).toStrictEqual([150, 0.1]);
     });
 
     it("should go on from the state at its earliest row once older ones are dropped", () => {
@@ -91,7 +118,7 @@ describe("what a live scene remembers", () => {
         remembered.goBackTo(rowAt(1.5));
 
         // Assert
-        expect(remembered.latest).toStrictEqual({ time: 1, values: shortened(1) });
+        expect(remembered.latest).toStrictEqual({ time: 1, values: shortened(1), forces: [] });
         expect(remembered.stateBefore(3)).toStrictEqual({ time: 1, state: Float64Array.of(1) });
     });
 
@@ -104,6 +131,6 @@ describe("what a live scene remembers", () => {
         remembered.goBackTo(rowAt(2.5));
 
         // Assert
-        expect([remembered.earliest, remembered.latest]).toStrictEqual([2.5, { time: 2.5, values: shortened(2.5) }]);
+        expect([remembered.earliest, remembered.latest]).toStrictEqual([2.5, { time: 2.5, values: shortened(2.5), forces: [] }]);
     });
 });

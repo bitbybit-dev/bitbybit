@@ -59,6 +59,9 @@ describe("checking a mechanism", () => {
         ["limits on a joint that closes a loop", { joints: [hinge(), second(), hinge({ name: "c", child: "y", closesLoop: true, limits: { angle: [0, 1] } })] }, "joints[2].limits", "does not apply to a joint that closes a loop"],
         ["a place on a joint that closes a loop", { joints: [hinge(), second(), hinge({ name: "c", child: "y", type: "planar", closesLoop: true, x: 2 })] }, "joints[2].x", "does not apply to a joint that closes a loop, which has no value of its own"],
         ["a place on a joint that only turns", { joints: [hinge({ x: 2 })] }, "joints[0].x", "does not apply to a revolute joint, which moves by angle"],
+        ["an offset on a joint that only turns", { joints: [hinge({ offset: 2 })] }, "joints[0].offset", "does not apply to a revolute joint, which moves by angle"],
+        ["an angle on a joint that only slides", { joints: [hinge({ type: "slider", angle: 30 })] }, "joints[0].angle", "does not apply to a slider joint, which moves by offset"],
+        ["an angle on a joint that closes a loop", { joints: [hinge(), second(), hinge({ name: "c", child: "y", closesLoop: true, angle: 30 })] }, "joints[2].angle", "does not apply to a joint that closes a loop, which has no value of its own"],
         ["a loop marked with text", { joints: [hinge({ closesLoop: "yes" })] }, "joints[0].closesLoop", "must be true or false"],
         ["a link hidden by text", { joints: [hinge()], links: [{ name: "x", hidden: "yes" }] }, "links[0].hidden", "must be true or false"],
         ["a hidden link with a shape", { joints: [hinge()], links: [{ name: "x", hidden: true, shape: SHAPE }] }, "links[0].hidden", "does not apply to a link with a shape or an add-on, which would be neither drawn nor checked for collisions"],
@@ -106,6 +109,14 @@ describe("checking a mechanism", () => {
         expect(issues).toHaveLength(1);
         expect(issues[0]!.path).toBe(path);
         expect(issues[0]!.message).toContain(message);
+    });
+
+    it("should take an angle or an offset of 0 on any joint, as what is left out is 0", () => {
+        // Act
+        const issues = mechanismIssues({ joints: [hinge({ angle: 0, offset: 0 })] });
+
+        // Assert
+        expect(issues).toEqual([]);
     });
 
     it("should take a limit that is left undefined as none", () => {

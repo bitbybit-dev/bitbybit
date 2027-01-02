@@ -1,6 +1,7 @@
 import type { Simulation } from "../api/inputs/simulation-inputs";
 import { cellPoseAt, nameIn } from "../cells/cell-pose";
 import type { CellMoment, CellPiece } from "../cells/cell-types";
+import { copyOf } from "../kinematics/geometry";
 import { closedAt, poseAt } from "../mechanisms/posed";
 import { OWN_FRAME } from "../mechanisms/mechanisms.constants";
 import { momentOf } from "./given-scene";
@@ -17,7 +18,7 @@ export const posedScene = (given: GivenScene, start: CellMoment, values: readonl
 };
 
 export const touchingShapes = ({ nodes, isAlone }: PhysicalScene): TouchingShapes => new Map(nodes.flatMap(({ body, piece }): [string, Simulation.LinkShape | undefined][] => (body === undefined ? [] : [[
-    isAlone ? body.link : nameIn(piece.name, body.link), body.pieces.length === 0 ? undefined : { bodies: body.pieces.map(({ mesh }) => ({ type: "mesh", mesh, ...CONTACT_LOOK })), frame: OWN_FRAME },
+    isAlone ? body.link : nameIn(piece.name, body.link), body.pieces.length === 0 ? undefined : { bodies: body.pieces.map(({ mesh }) => ({ type: "mesh", mesh, ...CONTACT_LOOK })), frame: copyOf(OWN_FRAME) },
 ]])));
 
 export const withTouching = <P extends ScenePoseShown>(pose: P, shapes: TouchingShapes): P => ({

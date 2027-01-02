@@ -50,5 +50,5 @@ export const toolCell = ({ cells, mechanisms, robots, tools }: SimulationService
     return { cell, steps };
 };
 
-export const cellWith = ({ cells }: SimulationService, robot: Simulation.Mechanism, object: Omit<Simulation.CellObject, "name">): Simulation.Cell =>
+export const cellWith = ({ cells }: SimulationService, robot: Simulation.Mechanism, object: Omit<Simulation.CellObjectDto, "name">): Simulation.Cell =>
     cells.create({ objects: [cells.object({ name: "robot", mechanism: robot }), cells.object({ name: "object", ...object })] });

@@ -59,6 +59,8 @@ const weightOf = (given: Link, drawn: LinkWeight | undefined, origin: Base.Point
     return inertia !== undefined ? { ...own, inertia } : { ...(found === undefined ? ballOf(mass, own.center, perMeter) : weightedAs(found, mass)), center: own.center };
 };
 
+const isWeighedInFull = ({ mass, center, inertia }: Link): boolean => mass !== undefined && center !== undefined && inertia !== undefined;
+
 export const linkBodies = (mechanism: Simulation.Mechanism, own: CompiledMechanism, of: ShapeSource, density: number, perMeter: number): LinkBody[] => {
     const given = new Map((mechanism.links ?? []).map(link => [link.name, link]));
     const lines = linesAsModelled(own);
@@ -73,7 +75,7 @@ export const linkBodies = (mechanism: Simulation.Mechanism, own: CompiledMechani
         const weighed = facts.length > 0 ? factsTogether(facts).weighed : rods.length === 0 || isHidden ? undefined : factsOfBodies(rods.map(rodOf), IN_PLACE).weighed;
         return {
             link: name, ...weightOf(link, weighed, originOf(own, at), density, perMeter), isEstimated: link.mass === undefined,
-            isMissing: facts.length < drawn.length || touched.length < touching.length, pieces: touched.flatMap(({ pieces }) => pieces), friction: link.friction,
+            lacksWeight: facts.length < drawn.length && !isWeighedInFull(link), lacksTouch: touched.length < touching.length, pieces: touched.flatMap(({ pieces }) => pieces), friction: link.friction,
         };
     });
 };

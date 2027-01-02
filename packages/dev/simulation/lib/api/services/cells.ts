@@ -29,6 +29,7 @@ import type { SimulationMechanisms } from "./mechanisms";
  * A cell names its objects and says what each stands on; a list of steps tells a robot what to take, put
  * down and follow, by name. Everything is made from numbers and named places, so when a size, a place or
  * a count changes, the same steps work out the motion again.
+ * No proof that a real machine is safe: have a qualified person check every motion on it.
  * @beta
  */
 export class SimulationCells {

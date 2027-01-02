@@ -413,6 +413,27 @@ describe("a scene in the physics engine", () => {
         expect(limited).toBeLessThan(42);
     });
 
+    it.each<[string, Partial<Simulation.MechanismJoint>]>([
+        ["a hinge", { type: jointTypeEnum.revolute, limits: { angle: [0, 0] } }],
+        ["a hinge away from where it is modelled", { type: jointTypeEnum.revolute, angle: 20, limits: { angle: [20, 20] } }],
+        ["a slider", { type: jointTypeEnum.slider, limits: { offset: [0, 0] } }],
+        ["a ball joint", { type: jointTypeEnum.ball, limits: { swing: 0 } }],
+    ])("should hold %s whose limits are one value", (_case, joint) => {
+        // Arrange
+        const locked: Simulation.Mechanism = {
+            schemaVersion: 1, joints: [{ name: "pin", type: jointTypeEnum.revolute, child: "rod", frame: frameAt([0, 0, 0], [1, 0, 0]), passive: true, ...joint }],
+            links: [{ name: "rod", mass: 2, center: [0, 0.5, 0.5] }],
+        };
+        const hanging = trial(engine, locked, { gravity: [-PULL, -PULL, 0] });
+        const before = placedCenter(hanging, "mechanism");
+
+        // Act
+        hanging.until(1);
+
+        // Assert
+        expect(distanceOf(placedCenter(hanging, "mechanism"), before)).toBeLessThan(0.002);
+    });
+
     const [crank, coupling, rocker, closing] = FOUR_BAR.joints as [Simulation.MechanismJoint, Simulation.MechanismJoint, Simulation.MechanismJoint, Simulation.MechanismJoint];
 
     const onARing = [crank, coupling, rocker, { ...closing, name: "eye", parent: "swinging bar", child: "ring", closesLoop: false }, { ...closing, type: jointTypeEnum.fastened, child: "ring" }];

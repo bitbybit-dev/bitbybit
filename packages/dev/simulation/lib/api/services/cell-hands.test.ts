@@ -26,6 +26,70 @@ const twoHands = (): Mechanism => {
     return { ...robot, connectors: robot.connectors!.filter(({ name }) => name !== "tool") };
 };
 
+describe("a loose object that the robot holds", () => {
+    const upright: Base.Frame = { origin: [1, 0.9, 0.3], normal: [0, 1, 0], direction: [1, 0, 0] };
+    const downward: Base.Frame = { ...upright, normal: [0, -1, 0] };
+    const block = cells.part({ width: 0.04, height: 0.1, frame: onFloor(1, 0, [1, 0, 0]) });
+    const grips = withTool(tools.gripper({}));
+
+    it.each<[string, Inputs.Simulation.CellStep]>([
+        ["brought to a frame by its top", cells.moveStep({ frame: upright, object: "object", connector: "top" })],
+        ["led along frames by its top", cells.followStep({ frames: [upright, { ...upright, origin: [1, 0.9, 0.2] }], object: "object", connector: "top" })],
+    ])("should be %s as one that is not loose is", (_case, step) => {
+        // Arrange
+        const steps = [cells.takeStep({ object: "object" }), step];
+        const programFor = (loose: boolean): Inputs.Simulation.CellProgram => cells.program({ cell: cellWith(simulation, grips, { mechanism: block, loose }), steps });
+
+        // Act
+        const [loose, plain] = [programFor(true), programFor(false)];
+
+        // Assert
+        const ends = [[true, loose], [false, plain]] as const;
+        const [top, same] = ends.map(([isLoose, motion]) => frameIn(cells.pose({ cell: cellWith(simulation, grips, { mechanism: block, loose: isLoose }), motion, time: motion.seconds }), "object: top").origin);
+        expect([loose.reached, loose.seconds]).toStrictEqual([true, expect.closeTo(plain.seconds, 6)]);
+        expect(top).toEqual(near(same!, 5));
+    });
+
+    it("should be a gripper on a changer that takes a part", () => {
+        // Arrange
+        const gripper = tools.onChanger({ tool: tools.gripper({}) });
+        const cell = cells.create({ objects: [
+            cells.object({ name: "robot", mechanism: withTool(tools.changer({})) }), cells.object({ name: "gripper", mechanism: gripper, on: "robot", place: "tool", loose: true }), cells.object({ name: "object", mechanism: block }),
+        ] });
+
+        // Act
+        const program = cells.program({ cell, steps: [cells.takeStep({ object: "object" }), cells.moveStep({ frame: downward })] });
+
+        // Assert
+        const end = cells.pose({ cell, motion: program, time: program.seconds });
+        expect(program.reached).toBe(true);
+        expect(standIn(end, "object")).toBe("tcp of gripper");
+        expect(frameIn(end, "gripper: tcp").origin).toEqual(near(downward.origin, 5));
+    });
+});
+
+describe("fingers that hold an object from the start", () => {
+    it("should open to let go of it where it is put, as they do for one they took", () => {
+        // Arrange
+        const gripper = tools.gripper({});
+        const robot = withTool(gripper);
+        const cell = cells.create({ objects: [
+            cells.object({ name: "robot", mechanism: robot }), cells.object({ name: "table", mechanism: cells.table({ length: 0.6, height: 0.4, columns: 2, frame: onFloor(1.1, 0, [-1, 0, 0]) }) }),
+            cells.object({ name: "object", mechanism: cells.part({ width: 0.04, height: 0.1 }), on: "robot", place: "tcp" }),
+        ] });
+        const closed = [...mechanisms.pose({ mechanism: robot }).values.slice(0, -1), 0.02];
+
+        // Act
+        const program = cells.program({ cell, values: closed, steps: [cells.putStep({ object: "object", on: "table", place: "place 1" })] });
+
+        // Assert
+        const fingers = program.moves.find(({ object }) => object === "robot")!.motion.values.map(row => row.at(-1)!);
+        expect(program.reached).toBe(true);
+        expect(fingers[0]).toBeCloseTo(0.02, 9);
+        expect(fingers.at(-1)).toBeGreaterThan(0.03);
+    });
+});
+
 describe("what an object hangs or stands by when nobody says", () => {
     it("should be its mounting face on a robot, and its seat only in a rack", () => {
         // Arrange
