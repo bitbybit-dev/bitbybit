@@ -311,7 +311,11 @@ What holds for every control:
 - **Everything a control has in common** is in `ControlBase`: its lock, its waking and typing into it. `scene-control-makers.ts`
   is the one place that knows every kind.
 - **The application may do anything in a callback**, such as removing the control that is being drawn. A callback that throws
-  does so on its own: the hand never loses its grip to it.
+  never stops the picture: what it belongs to hides until the callback works again, everything else goes on, and the mistake
+  is reported once as an uncaught error. A throwing `onChange` leaves the hand its grip.
+- **A choice fits the picture.** Options that have no room at once come in pages, with a button that turns to the next, and
+  a choice opens on the page of what is chosen.
+- **Two sets of controls may share a canvas.** A press goes to the one that takes it, whichever was made first.
 - **A final value is never lost,** also while a model is being rebuilt; only a drag that has not ended is taken back.
 - **Sets and progress are read from the options** of the values that have controls, so no second list can disagree with them.
 

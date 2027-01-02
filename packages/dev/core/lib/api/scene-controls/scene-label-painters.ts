@@ -2,6 +2,7 @@ import { interpolated } from "@bitbybit-dev/base/lib/api/services/helpers/geomet
 import type { LabelDraw, LabelEntry, LabelKind, LabelPicture, LabelText, LineOfText, MeasuredText } from "./scene-label-types";
 import { ENTRY, FALLBACK_LETTER, GRIP, PLATE, READOUT, SIZE, SOLIDER_IN_LIGHT, TAG, UNIT_GAP } from "./scene-label.constants";
 import { alphaInLight } from "./scene-light-mixing";
+import { roundedRect } from "./scene-rounded-rect";
 import type { SceneRgba, SceneTheme } from "./scene-style-types";
 import { CHANNEL_TOP } from "./scene-style.constants";
 
@@ -27,8 +28,7 @@ const joinedDegrees = ({ main, unit }: LabelText): [main: string, unit: string] 
 const widthOf = (main: MeasuredText, unit: MeasuredText): number => main.width + (unit.text === "" ? 0 : unit.width + UNIT_GAP);
 
 function plate(canvas: CanvasRenderingContext2D, width: number, height: number, radius: number, inset: number = 0): void {
-    canvas.beginPath();
-    canvas.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, Math.max(0, radius - inset));
+    roundedRect(canvas, inset, inset, width - 2 * inset, height - 2 * inset, radius - inset);
 }
 
 function plateColor({ mixesLight }: SceneTheme, [red, green, blue, alpha]: SceneRgba): string {

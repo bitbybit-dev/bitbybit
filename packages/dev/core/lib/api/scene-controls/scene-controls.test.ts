@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { leavePage } from "./__test__/bench";
 import { FakeHost, Hand, poseLooking, press, stubCanvas } from "./__test__/fake-host";
 import { SceneControls } from "./scene-controls";
 import type { SceneControlEvent } from "./scene-controls-types";
@@ -37,12 +38,7 @@ describe("scene controls", () => {
         }, (change) => { changes.push({ ...change, values: { ...change.values } }); });
     });
 
-    afterEach(() => {
-        controls.dispose();
-        document.body.innerHTML = "";
-        vi.restoreAllMocks();
-        vi.useRealTimers();
-    });
+    afterEach(() => { leavePage({ controls }); });
 
     describe("a rail", () => {
         it("follows the hand with previews and ends in one final value", () => {

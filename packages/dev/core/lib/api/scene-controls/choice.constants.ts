@@ -1,7 +1,7 @@
 export const CHOICE = {
     awake: 0.5, itemReach: 23, itemReachCoarse: 32, restRoom: 18, insideDistance: 24, edge: 12, stagger: 0.55, flyOut: 0.35, start: 0.72, tapBuzz: 8, chooseBuzz: 14,
     ringLeast: 62, ringLeastBold: 86, spacing: 54, spacingBold: 72, tight: 42, tightFrom: 13, labelRoom: 66, labelLift: 34, labelOrder: 14, closeGap: 34, closeRoom: 26,
-    nameLine: 38, nameLineNoted: 54, nameReach: 90, nameRoom: 5, nameQuiet: 0.72, namesShare: 0.7, stepsReach: 78, switchReach: 34, repeatAfter: 0.45, repeatEvery: 0.09,
+    nameLine: 38, nameLineNoted: 54, nameReach: 90, nameReachLeast: 72, nameRoom: 5, nameQuiet: 0.72, namesShare: 0.7, stepsReach: 78, switchReach: 34, repeatAfter: 0.45, repeatEvery: 0.09,
     waveTime: 0.7, wave: 18, waveGrowth: 180, waveWidth: 3, waveAlpha: 0.35, centerDot: 3, faintest: 0.01,
 } as const;
 

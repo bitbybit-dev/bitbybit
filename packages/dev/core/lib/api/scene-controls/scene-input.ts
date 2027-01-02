@@ -6,6 +6,8 @@ import { keepFromScene, keepFromSceneUntilLifted } from "./scene-input-guard";
 import type { PressedPointer, SceneInputTarget, ScenePointer } from "./scene-input-types";
 import { HELD_EVENTS, NUMBER_KEY, OUTSIDE, TAP_MILLISECONDS, TAP_PIXELS } from "./scene-input.constants";
 
+const HEARD_ON = new WeakMap<HTMLElement, Set<SceneInput>>();
+
 const isSlider = (element: Element): boolean => element instanceof HTMLInputElement && element.type === "range";
 
 export class SceneInput {
@@ -34,6 +36,7 @@ export class SceneInput {
                 }
             });
         }
+        HEARD_ON.set(element, (HEARD_ON.get(element) ?? new Set()).add(this));
         view?.addEventListener("keydown", (event) => { this.key(event); }, { signal: this.ending.signal });
     }
 
@@ -63,6 +66,7 @@ export class SceneInput {
     dispose(): void {
         this.letGo();
         this.ending.abort();
+        HEARD_ON.get(this.element)?.delete(this);
     }
 
     private listen<K extends keyof HTMLElementEventMap>(name: K, heard: (event: HTMLElementEventMap[K]) => void): void {
@@ -94,11 +98,18 @@ export class SceneInput {
             this.holder = event.pointerId;
             this.capture(event.pointerId);
             keepFromScene(event);
+            HEARD_ON.get(this.element)?.forEach((input) => { input.givenAway(event.pointerId); });
         } else {
             this.others.add(event.pointerId);
             this.pressed = { id: event.pointerId, at: [x, y], time: event.timeStamp, moved: !isAlone || event.button > 0 };
         }
         this.target.stirred();
+    }
+
+    private givenAway(id: number): void {
+        if (this.pressed?.id === id) {
+            this.pressed.moved = true;
+        }
     }
 
     private leavePage(event: PointerEvent): void {

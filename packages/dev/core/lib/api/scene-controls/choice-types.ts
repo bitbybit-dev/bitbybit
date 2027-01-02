@@ -7,6 +7,8 @@ export interface ChoiceLayout {
     readonly reach: Base.Vector2;
     readonly radius: number;
     readonly closeSpot: Base.Vector2;
+    /** How many options are out at once. When there are more, the last spot is a button that turns to the next ones. */
+    readonly perPage: number;
 }
 
 export interface ChoiceSpotState {

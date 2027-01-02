@@ -300,6 +300,47 @@ describe("when the model follows", () => {
         expect(calls()).toEqual(["preview 6"]);
     });
 
+    it.each<[string, unknown]>([["true", true], ["a number", 7], ["an object", { width: 1 }], ["null", null]])("goes on with an application that answers %s where no answer was asked for", (_, answer) => {
+        // Arrange
+        const gate = gateOf("live");
+        const made: unknown[] = [];
+        vi.spyOn(port, "preview").mockImplementation((changes) => {
+            made.push(changes["width"]);
+            return answer as undefined;
+        });
+
+        // Act
+        gate.move({ width: 1 });
+        gate.move({ width: 2 });
+
+        // Assert
+        expect(made).toEqual([1, 2]);
+        expect(gate.waits).toBe(false);
+    });
+
+    it("waits for anything that can be waited for, and not only for a promise of its own", async () => {
+        // Arrange
+        const gate = gateOf("live");
+        const done: (() => void)[] = [];
+        const made: unknown[] = [];
+        vi.spyOn(port, "preview").mockImplementation((changes) => {
+            made.push(changes["width"]);
+            return Object.assign(Object.create(null) as Promise<void>, { then: (shown: () => void) => { done.push(shown); } });
+        });
+
+        // Act
+        gate.move({ width: 1 });
+        gate.move({ width: 2 });
+        await vi.advanceTimersByTimeAsync(0);
+        const before = [...made];
+        done[0]!();
+        await vi.advanceTimersByTimeAsync(0);
+
+        // Assert
+        expect(before).toEqual([1]);
+        expect(made).toEqual([1, 2]);
+    });
+
     it.each(["commit", "cancel"] as const)("sends a %s after five seconds although the preview before it never ends", async (final) => {
         // Arrange
         const gate = gateOf("live");

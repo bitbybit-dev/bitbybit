@@ -6,14 +6,15 @@ import type { SceneValueChanges, SceneValueInfos } from "../scene-values-types";
 import { FakeHost, Hand, stubCanvas } from "./fake-host";
 
 export class Bench {
-    readonly host = new FakeHost();
+    readonly host: FakeHost;
     readonly hand: Hand;
     readonly values: SceneValues;
     readonly controls: SceneControls;
     readonly made: [changes: SceneValueChanges, final: boolean][] = [];
     readonly events: SceneControlEvent[] = [];
 
-    constructor(infos: SceneValueInfos, options: Partial<SceneControlsOptions> = {}, type: "mouse" | "touch" = "mouse") {
+    constructor(infos: SceneValueInfos, options: Partial<SceneControlsOptions> = {}, type: "mouse" | "touch" = "mouse", element?: HTMLElement) {
+        this.host = new FakeHost(element);
         this.hand = new Hand(this.host, type);
         this.values = new SceneValues(infos, ({ changes, final }) => { this.made.push([changes, final]); });
         this.controls = new SceneControls(this.host, { values: this.values, language: "en", reducedMotion: false, ...options });
@@ -48,9 +49,13 @@ export const readyPage = (): void => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
 };
 
-export const leavePage = (bench: Bench | undefined): void => {
-    bench?.controls.dispose();
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-    vi.useRealTimers();
+export const leavePage = (bench: Pick<Bench, "controls"> | undefined): void => {
+    try {
+        vi.advanceTimersByTime(0);
+    } finally {
+        bench?.controls.dispose();
+        document.body.innerHTML = "";
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    }
 };

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { leavePage } from "./__test__/bench";
 import { cube, FakeHost, Hand, poseLooking, press, stubCanvas } from "./__test__/fake-host";
 import { SceneControls } from "./scene-controls";
 import type { SceneControlEvent, SceneNode } from "./scene-controls-types";
@@ -35,12 +36,7 @@ describe("parts of a scene", () => {
         events.length = 0;
     });
 
-    afterEach(() => {
-        controls.dispose();
-        document.body.innerHTML = "";
-        vi.restoreAllMocks();
-        vi.useRealTimers();
-    });
+    afterEach(() => { leavePage({ controls }); });
 
     it("open with a click on any of their meshes, and move the camera to the one that was clicked", () => {
         // Act

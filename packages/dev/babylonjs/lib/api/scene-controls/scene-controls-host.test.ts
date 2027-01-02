@@ -1,5 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
-import type { SceneStrokeBuffers } from "@bitbybit-dev/core";
+import { SceneControls, type SceneStrokeBuffers } from "@bitbybit-dev/core";
 import { SceneView } from "@bitbybit-dev/core/lib/api/scene-controls/scene-view";
 import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -57,6 +57,35 @@ describe("the Babylon.js scene behind the controls", () => {
         headless.dispose();
         vi.restoreAllMocks();
         document.body.innerHTML = "";
+    });
+
+    it("goes on drawing the scene when a function of the application fails in the middle of a picture", () => {
+        // Arrange
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+        new BABYLON.ArcRotateCamera("camera", 0.7, 1.1, 8, BABYLON.Vector3.Zero(), scene);
+        const controls = new SceneControls(newHost(), { values: { ...values, describe: () => ({ value: 1 }) } });
+        controls.add({ kind: "rail", value: "width", place: () => { throw new Error("No such edge"); } });
+        const drawn = vi.fn();
+        headless.engine.runRenderLoop(() => {
+            scene.render();
+            drawn();
+        });
+
+        // Act
+        const mistakes = Array.from({ length: 10 }, () => {
+            try {
+                vi.advanceTimersByTime(20);
+                return "";
+            } catch (mistake) {
+                return (mistake as Error).message;
+            }
+        });
+        controls.dispose();
+        vi.useRealTimers();
+
+        // Assert
+        expect(mistakes.filter((mistake) => mistake !== "")).toEqual(["No such edge"]);
+        expect(drawn.mock.calls.length).toBeGreaterThan(5);
     });
 
     describe.each([["left-handed", false], ["right-handed", true]] as const)("the camera of a %s scene", (_, rightHanded) => {

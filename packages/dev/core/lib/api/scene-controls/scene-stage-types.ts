@@ -84,6 +84,8 @@ export interface StageTools {
     matches(set: string, key: string): boolean;
     touched(group: string): Base.Point3 | undefined;
     describe(key: string): SceneValueInfo | undefined;
+    /** What a function of the application answers, and nothing while it throws. Its owner's mistake is reported once. */
+    ask<T>(call: () => T, owner?: unknown): T | undefined;
     label(kind: LabelKind): SceneLabel;
     image(): SceneImage;
     color(hex: string): SceneRgb;

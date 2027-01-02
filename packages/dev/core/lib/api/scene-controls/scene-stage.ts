@@ -10,6 +10,7 @@ import { SceneCursor } from "./scene-cursor";
 import { SceneEntry } from "./scene-entry";
 import { SceneCelebration } from "./scene-celebration";
 import { followFonts } from "./scene-fonts";
+import { SceneGuard } from "./scene-guard";
 import type { SceneControlsHost, SceneImage, SceneStrokeMesh } from "./scene-host-types";
 import { SceneInput } from "./scene-input";
 import type { SceneInputTarget } from "./scene-input-types";
@@ -28,6 +29,7 @@ import { SceneShowing } from "./scene-showing";
 import { SceneSound } from "./scene-sound";
 import type { StageControl, StageTools } from "./scene-stage-types";
 import { SceneSpring } from "./scene-spring";
+import { isCalled, StageControls } from "./scene-stage-controls";
 import { OPENING } from "./scene-spring.constants";
 import { BESIDE, ENGLISH_WORDS, LONGEST_FRAME, LOYALTY, REACH, REACH_COARSE } from "./scene-stage.constants";
 import { SceneStrokes } from "./scene-strokes";
@@ -39,8 +41,6 @@ import { SceneView } from "./scene-view";
 const newAudio = (): BaseAudioContext | undefined => (typeof AudioContext === "undefined" ? undefined : new AudioContext());
 
 const prefersCalm = (view: Window | null): boolean => view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
-const isCalled = ({ id, group }: StageControl, name: string | undefined): boolean => id === name || group === name;
 
 export class SceneStage implements StageTools, SceneInputTarget {
     readonly port: SceneValuesPort;
@@ -74,7 +74,8 @@ export class SceneStage implements StageTools, SceneInputTarget {
     private drawing = false;
     private stirring = false;
     private fonts = 0;
-    private readonly controls: StageControl[] = [];
+    private readonly asking = new SceneGuard();
+    private readonly controls = new StageControls([this.surface, this.front, this.overlay], (group) => this.parts.shows(group));
     private readonly infos = new Map<string, SceneValueInfo | undefined>();
     private readonly numbersNow = new Map<string, number>();
     private readonly flight = new CameraFlight();
@@ -92,15 +93,16 @@ export class SceneStage implements StageTools, SceneInputTarget {
 
     constructor(private readonly host: SceneControlsHost, options: SceneControlsOptions, style: SceneControlStyle) {
         const { ownerDocument } = host.element;
+        const { requestRender, shownWhile } = options;
         this.behind = new SceneBackdrop(host.element);
         this.cursor = new SceneCursor(host.element);
         this.mixing = new SceneLightMixing(host.colorSpace);
         this.port = options.values;
-        this.requestRender = options.requestRender;
-        this.showing = new SceneShowing(options.shownWhile);
+        this.requestRender = requestRender && ((): void => { this.ask(requestRender); });
+        this.showing = new SceneShowing(shownWhile && ((): boolean => this.ask(shownWhile) !== false));
         this.backdrop = options.backdrop ?? "auto";
         this.calm = options.reducedMotion ?? prefersCalm(ownerDocument.defaultView);
-        this.lively = !this.calm && !options.requestRender;
+        this.lively = !this.calm && !requestRender;
         this.numbers = new SceneNumbers(options.language);
         this.words = { ...ENGLISH_WORDS, ...options.words };
         this.style = style;
@@ -115,7 +117,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
         this.parts = new SceneParts(this, host, this.flight);
         this.endings = [
             this.port.subscribe(() => { this.valuesChanged(); }),
-            host.onFrame((seconds) => { this.frame(Math.min(LONGEST_FRAME, seconds)); }),
+            host.onFrame((seconds) => { this.ask(() => { this.frame(Math.min(LONGEST_FRAME, seconds)); }, this); }),
             followFonts(ownerDocument, () => { this.fontsLoaded(); }),
         ];
         this.meshes = [[host.createStrokes("surface"), this.surface], [host.createStrokes("front"), this.front], [host.createStrokes("overlay"), this.overlay]];
@@ -141,14 +143,22 @@ export class SceneStage implements StageTools, SceneInputTarget {
     get takesPointer(): boolean { return this.held !== undefined || this.cursor.isOverControl; }
 
     get progress(): SceneControlsProgress {
-        return { ...this.parts.progress, sets: this.sets.progress(this.keys()) };
+        return { ...this.parts.progress, sets: this.sets.progress(this.controls.keys) };
     }
 
     takesKey(event: KeyboardEvent): boolean { return this.input.takes(event); }
 
+    ask<T>(call: () => T, owner: unknown = call): T | undefined {
+        return this.asking.ask(call, owner);
+    }
+
     describe(key: string): SceneValueInfo | undefined {
         if (!this.infos.has(key)) {
-            this.infos.set(key, this.port.describe(key));
+            const info = this.ask(() => this.port.describe(key), key);
+            if (this.asking.isFailing(key)) {
+                return undefined;
+            }
+            this.infos.set(key, info);
         }
         return this.infos.get(key);
     }
@@ -187,7 +197,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     matches(set: string, key: string): boolean {
-        return this.sets.startedBeside(set, key, this.keys());
+        return this.sets.startedBeside(set, key, this.controls.keys);
     }
 
     label(kind: LabelKind): SceneLabel {
@@ -243,22 +253,12 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     add(added: readonly StageControl[]): void {
-        const taken = added.find((control) => this.controls.some((each) => isCalled(each, control.id) || isCalled(each, control.group)));
-        if (taken) {
-            added.forEach((control) => { control.dispose(); });
-            throw new Error(`There is already a control called "${taken.group}". Give this one an id of its own.`);
-        }
-        for (const control of added) {
-            control.present = this.parts.shows(control.group);
-            this.controls.push(control);
-        }
+        this.controls.add(added);
         this.stir();
     }
 
     remove(name: string): void {
-        const leaving = this.controls.filter((control) => isCalled(control, name));
-        leaving.forEach((control) => { this.controls.splice(this.controls.indexOf(control), 1); });
-        for (const control of leaving) {
+        for (const control of this.controls.take(name)) {
             if (control === this.held) {
                 this.takeBack();
             }
@@ -274,7 +274,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     changedBy(name: string): string[] {
-        return this.controls.filter((control) => isCalled(control, name)).flatMap(({ keys }) => keys);
+        return this.controls.called(name).flatMap(({ keys }) => keys);
     }
 
     addPart(options: ScenePartOptions): void {
@@ -312,7 +312,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     typeInto(name: string): boolean {
-        const control = this.controls.find((each) => isCalled(each, name) && each.typable && each.live());
+        const control = this.controls.called(name).find((each) => each.typable && this.controls.isLive(each));
         if (!this.visible || !control) {
             return false;
         }
@@ -329,7 +329,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
             this.entry.finish(false);
             this.wake(undefined);
             this.cursor.show("");
-            this.controls.forEach((control) => { control.hide(); });
+            this.controls.all.forEach((control) => { control.hide(); });
             this.parts.hide();
             this.present(true);
         }
@@ -345,10 +345,10 @@ export class SceneStage implements StageTools, SceneInputTarget {
         if (!this.visible || !this.look()) {
             return false;
         }
-        this.renew();
+        this.controls.refresh();
         this.sound.place(x / Math.max(1, this.view.pose.width));
         const control = this.ranked(x, y).find((each) => !this.markFirst(each, x, y) && each.press(x, y));
-        if (control && this.controls.includes(control)) {
+        if (control && this.controls.all.includes(control)) {
             this.held = control;
             this.activate(control);
             this.turning();
@@ -435,7 +435,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
         this.input.dispose();
         this.entry.dispose();
         this.cursor.show("");
-        this.controls.splice(0).forEach((control) => { control.dispose(); });
+        this.controls.dispose();
         this.parts.dispose();
         this.sound.dispose();
         this.meshes.forEach(([mesh]) => { mesh.dispose(); });
@@ -443,8 +443,8 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     private numbersGoTo(): StageControl | undefined {
-        const control = this.controls.find((each) => isCalled(each, this.lit) && each.typable) ?? this.active;
-        return this.visible && !this.held && !this.entry.open && control?.typable && control.live() ? control : undefined;
+        const control = this.controls.all.find((each) => isCalled(each, this.lit) && each.typable) ?? this.active;
+        return this.visible && !this.held && !this.entry.open && control?.typable && this.controls.isLive(control) ? control : undefined;
     }
 
     private frame(seconds: number): void {
@@ -469,7 +469,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
         try {
             this.chooseTheme();
             this.parts.refresh();
-            this.renew();
+            this.controls.refresh();
             this.completeSets();
             this.dropUnusable();
             this.followPointer();
@@ -482,31 +482,16 @@ export class SceneStage implements StageTools, SceneInputTarget {
         }
     }
 
-    private renew(): void {
-        this.each((control) => {
-            control.present = this.parts.shows(control.group);
-            control.refresh();
-        });
-    }
-
-    private each(work: (control: StageControl, order: number) => void): void {
-        [...this.controls].forEach((control, order) => {
-            if (this.controls.includes(control)) {
-                work(control, order);
-            }
-        });
-    }
-
     private takeBack(): void {
         this.cancelled();
         this.input.letGo();
     }
 
     private dropUnusable(): void {
-        if (this.held && !this.held.usable) {
+        if (this.held && !this.controls.isUsable(this.held)) {
             this.takeBack();
         }
-        if (this.controls.some((control) => !control.usable && this.entry.belongsTo(control))) {
+        if (this.controls.all.some((control) => !this.controls.isUsable(control) && this.entry.belongsTo(control))) {
             this.entry.finish(false);
         }
     }
@@ -551,9 +536,9 @@ export class SceneStage implements StageTools, SceneInputTarget {
         if (!this.using.resting) {
             this.stir();
         }
-        this.each((control, order) => {
+        this.controls.each((control, order) => {
             control.wanted = control.group === this.active?.group || isCalled(control, this.lit);
-            control.draw(seconds, order);
+            this.controls.draw(control, seconds, order);
         });
         if (this.ended) {
             return;
@@ -610,22 +595,18 @@ export class SceneStage implements StageTools, SceneInputTarget {
 
     private ranked(x: number, y: number): StageControl[] {
         const reach = this.coarse ? REACH_COARSE : REACH;
-        const near: [control: StageControl, pixels: number][] = this.controls
-            .filter((control) => control.live())
+        const near: [control: StageControl, pixels: number][] = this.controls.all
+            .filter((control) => this.controls.isLive(control))
             .map((control) => [control, control.near(x, y) - (control === this.active ? LOYALTY : 0)]);
         return near.filter(([, pixels]) => pixels < reach).sort((first, second) => first[1] - second[1]).map(([control]) => control);
     }
 
-    private keys(): string[] {
-        return [...new Set(this.controls.flatMap(({ keys }) => keys))];
-    }
-
     private openedControls(): StageControl[] {
-        return this.controls.filter(({ group }) => this.parts.opensWith(group));
+        return this.controls.all.filter(({ group }) => this.parts.opensWith(group));
     }
 
     private completeSets(): void {
-        for (const name of this.sets.completed(this.keys())) {
+        for (const name of this.sets.completed(this.controls.keys)) {
             this.celebrate();
             this.tell({ type: "set", name });
         }
@@ -651,14 +632,14 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     private typeNext(backwards: boolean): void {
-        const { controls, active } = this;
+        const { controls: { all }, active } = this;
         if (active?.typeNext(backwards)) {
             return;
         }
         const step = backwards ? -1 : 1;
-        const from = active ? controls.indexOf(active) : Math.min(0, -step);
-        const order = controls.map((_, index) => controls[(from + step * (index + 1) + 2 * controls.length) % controls.length]!);
-        const next = order.find((control) => control.typable && control.usable && control.live());
+        const from = active ? all.indexOf(active) : Math.min(0, -step);
+        const order = all.map((_, index) => all[(from + step * (index + 1) + 2 * all.length) % all.length]!);
+        const next = order.find((control) => control.typable && this.controls.isUsable(control) && this.controls.isLive(control));
         if (next) {
             this.wake(next);
             next.enter(backwards);
@@ -667,7 +648,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
 
     private valuesChanged(): void {
         this.infos.clear();
-        this.controls.forEach((control) => { control.portChanged(); });
+        this.controls.all.forEach((control) => { control.portChanged(); });
         this.stir();
     }
 

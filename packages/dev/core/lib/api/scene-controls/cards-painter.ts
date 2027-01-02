@@ -1,5 +1,6 @@
 import type { CardFace } from "./cards-types";
 import { CARD_FACE, CARDS, DIAMOND_TURN, ELLIPSIS, HALF_TURN } from "./cards.constants";
+import { roundedRect } from "./scene-rounded-rect";
 import type { SceneRgba, SceneTheme } from "./scene-style-types";
 
 const inked = ({ dark }: SceneTheme, alpha: number): string => (dark ? `rgba(255,255,255,${String(alpha)})` : `rgba(20,24,30,${String(alpha)})`);
@@ -7,8 +8,7 @@ const inked = ({ dark }: SceneTheme, alpha: number): string => (dark ? `rgba(255
 const plated = ([red, green, blue, alpha]: SceneRgba): string => `rgba(${[red, green, blue, alpha].join()})`;
 
 function outline(canvas: CanvasRenderingContext2D, [width, height]: readonly [number, number], radius: number, inset: number = 0): void {
-    canvas.beginPath();
-    canvas.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, Math.max(0, radius - inset));
+    roundedRect(canvas, inset, inset, width - 2 * inset, height - 2 * inset, radius - inset);
 }
 
 function fitted(canvas: CanvasRenderingContext2D, text: string, width: number): string {
@@ -58,8 +58,7 @@ function drawLock(canvas: CanvasRenderingContext2D, x: number, y: number, { css 
     canvas.beginPath();
     canvas.arc(x, y - diamond, diamond + 1, HALF_TURN, 0);
     canvas.stroke();
-    canvas.beginPath();
-    canvas.roundRect(x - 2 * diamond, y - diamond, 2 * 2 * diamond, 2 * diamond + 2, 1);
+    roundedRect(canvas, x - 2 * diamond, y - diamond, 2 * 2 * diamond, 2 * diamond + 2, 1);
     canvas.stroke();
 }
 

@@ -5,7 +5,7 @@ import type { PartRecord } from "./scene-parts-types";
 import { BOLD_MARKER, PARTS, QUIET_MARKER } from "./scene-parts.constants";
 import type { StageTools } from "./scene-stage-types";
 
-const titleOf = ({ title }: ScenePartOptions): string | undefined => (typeof title === "function" ? title() : title);
+const titleOf = ({ title }: ScenePartOptions, tools: StageTools): string | undefined => (typeof title === "function" ? tools.ask(title) : title);
 
 function drawQuietMarker({ front, theme, time, lively }: StageTools, at: Base.Point3, found: boolean, hot: number, alpha: number, order: number): void {
     const pulse = lively ? fractionOf(time * QUIET_MARKER.pulseSpeed + order * QUIET_MARKER.pulseGap) : QUIET_MARKER.pulseStill;
@@ -48,12 +48,12 @@ export function drawPartMarker(tools: StageTools, record: PartRecord, alpha: num
         const draw = theme.quiet ? drawQuietMarker : drawBoldMarker;
         draw(tools, marker, found, hot, alpha, order);
     }
-    const title = smoothstep(hot) > PARTS.faintest ? titleOf(options) : undefined;
+    const title = smoothstep(hot) > PARTS.faintest ? titleOf(options, tools) : undefined;
     if (title === undefined) {
         label.hide();
         return;
     }
-    label.write(theme, print, { main: title, note: options.note?.(), lit: true });
+    label.write(theme, print, { main: title, note: options.note && tools.ask(options.note), lit: true });
     label.draw(marker, { x: 0, y: theme.quiet ? PARTS.labelQuiet : PARTS.label, alpha: smoothstep(hot) * alpha, scale: theme.quiet ? 1 : interpolated(PARTS.labelSmall, 1, hot), order: PARTS.labelOrder });
 }
 

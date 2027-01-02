@@ -25,6 +25,8 @@ const NO_OPTIONS: readonly SceneValueOption[] = [];
 export class ChoiceControl extends ControlBase {
     private readonly title: SceneLabel;
     private readonly names: SceneLabel[] = [];
+    private more: SceneLabel | undefined;
+    private page = 0;
     private readonly flip = new SceneSpring(0, OPENING);
     private heats: SceneSpring[] = [];
     private info: SceneValueInfo | undefined;
@@ -77,6 +79,7 @@ export class ChoiceControl extends ControlBase {
             this.isRefused();
         }
         this.layout = choiceLayoutOf(this.form, info, options.layout ?? "ring", tools.view.pose, tools.theme.quiet);
+        this.turnToAPage(this.layout);
         this.forget(this.layout.spots.length);
         const place = typeof options.place === "function" ? options.place() : options.place;
         this.anchor = place ? pointOrNone(place) : tools.touched(this.group) ?? this.anchor;
@@ -223,15 +226,13 @@ export class ChoiceControl extends ControlBase {
     }
 
     hide(): void {
-        this.title.hide();
-        this.names.forEach((label) => { label.hide(); });
+        this.labels.forEach((label) => { label.hide(); });
     }
 
     override dispose(): void {
         super.dispose();
         this.tools.openRoom.leave(this);
-        this.title.dispose();
-        this.names.forEach((label) => { label.dispose(); });
+        this.labels.forEach((label) => { label.dispose(); });
     }
 
     private get unfolded(): boolean {
@@ -242,6 +243,14 @@ export class ChoiceControl extends ControlBase {
         return this.info?.options ?? NO_OPTIONS;
     }
 
+    private get labels(): SceneLabel[] {
+        return [this.title, ...this.names, ...this.more ? [this.more] : []];
+    }
+
+    private get pages(): number {
+        return Math.max(1, Math.ceil(this.items.length / (this.layout?.perPage ?? 1)));
+    }
+
     private get scale(): NumberScale {
         return scaleOf(this.tools.limits.within(this.options.value) ?? LOST);
     }
@@ -250,9 +259,33 @@ export class ChoiceControl extends ControlBase {
         return { [this.options.value]: value };
     }
 
+    private turnToAPage({ perPage }: ChoiceLayout): void {
+        if (this.mood.opening.value <= CHOICE.faintest) {
+            this.page = Math.floor(Math.max(0, this.items.findIndex(({ value }) => value === this.value)) / perPage);
+        }
+        this.page = Math.min(this.page, this.pages - 1);
+    }
+
     private forget(count: number): void {
         this.names.splice(this.form === "names" ? count : 0).forEach((label) => { label.dispose(); });
-        this.hot = this.hot < count ? this.hot : NONE;
+        if (this.pages === 1) {
+            this.more?.dispose();
+            this.more = undefined;
+        }
+        this.hot = this.hot < count && !this.isBlank(this.hot) ? this.hot : NONE;
+    }
+
+    private optionAt(index: number): SceneValueOption | undefined {
+        const { layout, page, items } = this;
+        return layout && index !== NONE && index < layout.perPage ? items[page * layout.perPage + index] : undefined;
+    }
+
+    private turnsPage(index: number): boolean {
+        return this.pages > 1 && index === this.layout?.perPage;
+    }
+
+    private isBlank(index: number): boolean {
+        return this.items.length > 0 && !this.optionAt(index) && !this.turnsPage(index);
     }
 
     private stand({ reach }: ChoiceLayout): void {
@@ -300,11 +333,14 @@ export class ChoiceControl extends ControlBase {
         if (!layout || !this.unfolded || this.mood.opening.value < CHOICE.awake) {
             return NONE;
         }
+        if (this.more?.covers(x, y, CHOICE.nameRoom)) {
+            return layout.perPage;
+        }
         if (form === "names") {
             return this.names.findIndex((label) => label.covers(x, y, CHOICE.nameRoom));
         }
         const reach = form === "switch" ? CHOICE.switchReach : tools.coarse ? CHOICE.itemReachCoarse : CHOICE.itemReach;
-        const away = layout.spots.map((_, index) => distance2(this.spotOf(index), [x, y]));
+        const away = layout.spots.map((_, index) => (this.isBlank(index) ? Infinity : distance2(this.spotOf(index), [x, y])));
         const nearest = away.indexOf(Math.min(...away));
         return nearest !== NONE && away[nearest]! < reach ? nearest : NONE;
     }
@@ -314,8 +350,8 @@ export class ChoiceControl extends ControlBase {
     }
 
     private lockOf(index: number): SceneValueOption | SceneValueInfo | undefined {
-        const { info, items, form } = this;
-        const option = items[index];
+        const { info, form } = this;
+        const option = this.optionAt(index);
         if (info?.disabled) {
             return info;
         }
@@ -328,6 +364,11 @@ export class ChoiceControl extends ControlBase {
 
     private choose(index: number): void {
         const { tools, form } = this;
+        if (this.turnsPage(index)) {
+            this.page = (this.page + 1) % this.pages;
+            tools.sound.play("snap");
+            return;
+        }
         const lock = this.lockOf(index);
         if (lock) {
             if (form !== "steps" || lock.hint) {
@@ -341,7 +382,7 @@ export class ChoiceControl extends ControlBase {
         }
         this.wave = 0;
         this.heats[index]?.jump(1);
-        const next = form === "switch" ? this.value !== true : this.items[index]!.value;
+        const next = form === "switch" ? this.value !== true : this.optionAt(index)!.value;
         if (next !== this.value) {
             tools.sound.play("snap");
             tools.buzz(CHOICE.chooseBuzz);
@@ -431,21 +472,27 @@ export class ChoiceControl extends ControlBase {
     }
 
     private drawItem(index: number, layout: ChoiceLayout, open: number, alpha: number): void {
-        const { tools, form, items } = this;
+        const { tools, form } = this;
         const { stagger, flyOut, start } = CHOICE;
+        if (this.isBlank(index)) {
+            this.names[index]?.hide();
+            return;
+        }
         const share = clamped((open * (1 + stagger) - index / layout.spots.length * stagger), 0, 1);
         const [x, y] = this.spotOf(index);
         const [centerX, centerY] = this.center!;
         const way = form === "swatches" ? interpolated(interpolated(start, flyOut, tools.theme.playfulness), 1, smoothstep(share)) : 1;
-        const option = items[index];
+        const option = this.optionAt(index);
         const state: ChoiceSpotState = {
             at: tools.view.inFront(interpolated(centerX, x, way), interpolated(centerY, y, way)), out: smoothstep(share) * alpha, hot: Math.max(0, this.heats[index]?.value ?? 0),
             chosen: option !== undefined && option.value === this.value, locked: this.lockOf(index) !== undefined && !this.info?.disabled,
         };
-        if (form === "swatches") {
+        if (this.turnsPage(index)) {
+            this.drawPlate(this.more ??= tools.label("plate"), { main: `${String(this.page + 1)}/${String(this.pages)} ›` }, state);
+        } else if (form === "swatches") {
             drawSwatch(tools, option?.color === undefined ? tools.theme.paper : tools.color(option.color), state);
         } else if (form === "names" && option) {
-            this.drawName(index, option, state);
+            this.drawPlate(this.names[index] ??= tools.label("plate"), { main: option.title, note: option.note, lit: state.chosen }, state);
         } else if (form === "switch") {
             drawSwitch(tools, clamped(this.flip.value, 0, 1), state);
         } else {
@@ -453,10 +500,9 @@ export class ChoiceControl extends ControlBase {
         }
     }
 
-    private drawName(index: number, { title, note }: SceneValueOption, { at, out, hot, chosen, locked }: ChoiceSpotState): void {
+    private drawPlate(label: SceneLabel, text: LabelText, { at, out, hot, chosen, locked }: ChoiceSpotState): void {
         const { tools } = this;
-        const label = this.names[index] ??= tools.label("plate");
-        label.write(tools.theme, tools.print, { main: title, note, lit: chosen });
+        label.write(tools.theme, tools.print, text);
         label.draw(at, { x: 0, y: 0, alpha: out * (locked ? MOOD.disabled : chosen ? 1 : interpolated(CHOICE.nameQuiet, 1, clamped(hot, 0, 1))), scale: 1, order: CHOICE.labelOrder });
     }
 
@@ -468,7 +514,7 @@ export class ChoiceControl extends ControlBase {
         if (form !== "swatches") {
             return info?.name === undefined ? undefined : { main: info.name };
         }
-        const option = items[this.hot] ?? items.find(({ value }) => value === this.value);
+        const option = this.optionAt(this.hot) ?? items.find(({ value }) => value === this.value);
         return option && { main: option.title, note: option.note };
     }
 

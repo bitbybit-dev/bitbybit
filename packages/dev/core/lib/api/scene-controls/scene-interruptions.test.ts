@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { leavePage } from "./__test__/bench";
 import { cube, FakeHost, Hand, layOut, press, stubCanvas } from "./__test__/fake-host";
 import { SceneControls } from "./scene-controls";
 import type { SceneControlEvent } from "./scene-controls-types";
@@ -44,12 +45,7 @@ describe("a hand that is interrupted", () => {
         }, ({ changes: made, final }) => { changes.push(...Object.entries(made).map(([key, value]): [string, unknown, boolean] => [key, value, final])); });
     });
 
-    afterEach(() => {
-        controls.dispose();
-        document.body.innerHTML = "";
-        vi.restoreAllMocks();
-        vi.useRealTimers();
-    });
+    afterEach(() => { leavePage({ controls }); });
 
     describe("while it drags", () => {
         beforeEach(() => {

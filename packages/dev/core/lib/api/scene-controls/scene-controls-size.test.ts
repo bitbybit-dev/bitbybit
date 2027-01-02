@@ -6,7 +6,7 @@ import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const HOME = dirname(fileURLToPath(import.meta.url));
-const MOST_BYTES = 106 * 1024;
+const MOST_BYTES = 108 * 1024;
 const HELPERS = "@bitbybit-dev/base/lib/api/services/helpers/";
 
 const runtimeImports = (code: string): string[] => ts.preProcessFile(code).importedFiles.map(({ fileName }) => fileName);

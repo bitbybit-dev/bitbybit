@@ -12,6 +12,8 @@ const isList = (value: SceneValue | undefined): value is readonly number[] => Ar
 const areSame = (first: SceneValue | undefined, second: SceneValue): boolean =>
     isList(first) && isList(second) ? first.length === second.length && first.every((number, index) => number === second[index]) : first === second;
 
+const canBeAwaited = (answer: unknown): answer is PromiseLike<unknown> => typeof answer === "object" && answer !== null && "then" in answer;
+
 export class SceneUpdateGate {
     private sends = 0;
     private running = false;
@@ -142,13 +144,13 @@ export class SceneUpdateGate {
         this.startedAt = performance.now();
         this.going = send === "preview" ? undefined : changes;
         const answer = callApp(() => this.port[send](changes));
-        if (answer === undefined) {
+        if (!canBeAwaited(answer)) {
             this.finished(send);
             return;
         }
         this.running = true;
         const sent = ++this.sends;
-        void answer.finally(() => {
+        void Promise.resolve(answer).finally(() => {
             if (sent !== this.sends) {
                 return;
             }
@@ -173,7 +175,7 @@ export class SceneUpdateGate {
     }
 
     private holdUntilShown(changes: SceneValueChanges): void {
-        if (Object.entries(changes).every(([key, value]) => areSame(this.port.describe(key)?.value, value))) {
+        if (Object.entries(changes).every(([key, value]) => areSame(callApp(() => this.port.describe(key))?.value, value))) {
             this.release();
         } else {
             this.holding = setTimeout(() => {

@@ -13,10 +13,6 @@ import { SceneSpring } from "./scene-spring";
 import { GLOWING, OPENING } from "./scene-spring.constants";
 import type { StageTools } from "./scene-stage-types";
 
-const anchorOf = ({ options: { anchor } }: PartRecord): Base.Point3 | undefined => (typeof anchor === "function" ? anchor() : anchor);
-
-const viewOf = ({ view }: ScenePartOptions): SceneCameraPlace | undefined => (typeof view === "function" ? view() : view);
-
 export class SceneParts {
     private readonly records: PartRecord[] = [];
     private readonly back = new SceneSpring(0, OPENING);
@@ -46,7 +42,7 @@ export class SceneParts {
             throw new Error(`There is already a part called "${options.id}".`);
         }
         this.records.push({
-            options, matches: partMatcher(options.meshes), glow: new SceneSpring(0, GLOWING), shown: new SceneSpring(0, OPENING), label: this.tools.label("plate"),
+            options, matches: this.matcherOf(options), glow: new SceneSpring(0, GLOWING), shown: new SceneSpring(0, OPENING), label: this.tools.label("plate"),
             pieces: [], marker: undefined, hidden: true, found: false, glowing: false,
         });
         this.surveyAt = 0;
@@ -196,7 +192,7 @@ export class SceneParts {
             this.measure(this.opened);
         }
         for (const record of this.records) {
-            const anchor = anchorOf(record);
+            const anchor = this.anchorOf(record);
             if (anchor) {
                 record.marker = anchor;
                 record.hidden = false;
@@ -244,6 +240,19 @@ export class SceneParts {
         this.opened = undefined;
     }
 
+    private anchorOf({ options: { anchor } }: PartRecord): Base.Point3 | undefined {
+        return typeof anchor === "function" ? this.tools.ask(anchor) : anchor;
+    }
+
+    private viewOf({ view }: ScenePartOptions): SceneCameraPlace | undefined {
+        return typeof view === "function" ? this.tools.ask(view) : view;
+    }
+
+    private matcherOf({ meshes }: ScenePartOptions): (node: SceneNode) => boolean {
+        const matches = partMatcher(meshes);
+        return (node) => this.tools.ask(() => matches(node), matches) ?? false;
+    }
+
     private enter({ record, root, point }: PartTarget): void {
         const { tools, opened } = this;
         const { options } = record;
@@ -261,7 +270,7 @@ export class SceneParts {
         record.found = true;
         if (options.focus) {
             this.home ??= { eye: pose.eye, target: pose.target };
-            const place = viewOf(options) ?? (this.box && placeThatFits(this.box, pose, tools.roomBelow()));
+            const place = this.viewOf(options) ?? (this.box && placeThatFits(this.box, pose, tools.roomBelow()));
             if (place) {
                 this.fly(place, PARTS.flight);
             }
@@ -332,7 +341,7 @@ export class SceneParts {
     }
 
     private locate(record: PartRecord | undefined): void {
-        if (!record || anchorOf(record)) {
+        if (!record || this.anchorOf(record)) {
             return;
         }
         const { eye } = this.tools.view.pose;

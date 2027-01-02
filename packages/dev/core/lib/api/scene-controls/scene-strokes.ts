@@ -31,12 +31,24 @@ export class SceneStrokes implements SceneStrokeBuffers {
     thickness = 1;
     glowing = 1;
     mixing: SceneLightMixing | undefined;
+    private keptVertices = 0;
+    private keptIndices = 0;
 
     constructor(private readonly view: SceneView) { }
 
     clear(): void {
         this.vertexCount = 0;
         this.indexCount = 0;
+    }
+
+    keep(): void {
+        this.keptVertices = this.vertexCount;
+        this.keptIndices = this.indexCount;
+    }
+
+    backToKept(): void {
+        this.vertexCount = this.keptVertices;
+        this.indexCount = this.keptIndices;
     }
 
     line(points: readonly Base.Point3[], width: number, ink: StrokeInk): void {

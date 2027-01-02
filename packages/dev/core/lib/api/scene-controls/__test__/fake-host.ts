@@ -133,7 +133,6 @@ const meets = ({ origin, direction }: SceneRay, { min, max }: Base.BoundingBox):
 };
 
 export class FakeHost implements SceneControlsHost {
-    readonly element = document.createElement("canvas");
     colorSpace: "linear" | "srgb" = "linear";
     pose: SceneCameraPose | undefined = poseLooking([0, 0, 5], [0, 0, 0]);
     scene: FakeMesh[] = [];
@@ -146,7 +145,7 @@ export class FakeHost implements SceneControlsHost {
     frames: ((seconds: number) => void) | undefined;
     disposed = false;
 
-    constructor() {
+    constructor(readonly element: HTMLElement = document.createElement("canvas")) {
         document.body.append(this.element);
         this.element.getBoundingClientRect = () => new DOMRect(10, 20, this.pose?.width ?? 0, this.pose?.height ?? 0);
         this.element.setPointerCapture = () => undefined;

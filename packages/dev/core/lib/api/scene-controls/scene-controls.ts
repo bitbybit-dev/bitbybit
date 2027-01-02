@@ -3,6 +3,7 @@ import { mistakeOf, newControls, standsNow } from "./scene-control-makers";
 import type {
     SceneControlEvent, SceneControlLook, SceneControlsOptions, SceneControlsProgress, SceneControlStyle, ScenePartOptions,
 } from "./scene-controls-types";
+import { SceneGuard } from "./scene-guard";
 import type { SceneControlsHost } from "./scene-host-types";
 import type { SceneControlOptions } from "./scene-kinds-types";
 import { SceneStage } from "./scene-stage";
@@ -22,6 +23,7 @@ export class SceneControls {
     private readonly stage: SceneStage;
     private readonly listeners = new Set<(event: SceneControlEvent) => void>();
     private readonly added = new Map<string, SceneControlOptions>();
+    private readonly asking = new SceneGuard();
 
     /**
      * Makes the controls of a scene.
@@ -128,7 +130,7 @@ export class SceneControls {
      */
     stands(id: string): boolean {
         const control = this.added.get(id);
-        return control !== undefined && standsNow(control, this.stage.port, this.stage.changedBy(id));
+        return control !== undefined && this.asking.ask(() => standsNow(control, this.stage.port, this.stage.changedBy(id)), control) === true;
     }
 
     /**
