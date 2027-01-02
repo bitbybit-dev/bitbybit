@@ -7,7 +7,7 @@ import { isSize, scaleOf } from "./scene-number-info";
 import type { NumberLimitsInfo, NumberScale } from "./scene-numbers-types";
 import type { SceneView } from "./scene-view";
 import { lineOfCurve, lineOfPoints, outwardsAt, pathOfPoints, scaleOfPoints } from "./track-path";
-import type { TrackCourse, TrackLine, TrackOptions, TrackPlace } from "./track-types";
+import type { TrackCourse, TrackLine, TrackOptions, TrackPlace, TrackPlaced } from "./track-types";
 import { FULL_TURN, LOOP_SLACK, STRAIGHT, TICKS_LEAN } from "./track.constants";
 
 const isBent = (place: TrackPlace): place is SceneRailPath | SceneRailCurve => "points" in place || "at" in place;
@@ -136,15 +136,14 @@ function dialCourse(place: SceneDialPlace, scale: NumberScale, view: SceneView):
     };
 }
 
+export const trackPlaceOf = ({ place }: TrackPlaced): TrackPlace => (typeof place === "function" ? place() : place);
+
 const rowOf = ({ from, direction, size, ticks, facing }: SceneRepeatPlace): SceneRailMeasure => ({ from, direction, scale: size, ticks, facing });
 
-export function trackScaleOf({ place }: TrackOptions, info: NumberLimitsInfo): NumberScale {
-    const now: TrackPlace = typeof place === "function" ? place() : place;
-    return "points" in now ? scaleOfPoints(now, info) : scaleOf(info);
-}
+export const trackScaleOf = (place: TrackPlace | undefined, info: NumberLimitsInfo): NumberScale => (place && "points" in place ? scaleOfPoints(place, info) : scaleOf(info));
 
-export function trackCourseOf({ place }: TrackOptions, info: NumberLimitsInfo, view: SceneView): TrackCourse | undefined {
-    const now: TrackPlace = typeof place === "function" ? place() : place;
+export function trackCourseOf(options: TrackPlaced, info: NumberLimitsInfo, view: SceneView): TrackCourse | undefined {
+    const now = trackPlaceOf(options);
     if (mistakeIn(now) !== undefined) {
         return undefined;
     }

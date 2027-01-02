@@ -5,9 +5,11 @@ const LIMITS: readonly Exclude<keyof NumberLimitsInfo, "unit">[] = ["min", "max"
 
 const isEndless = (limit: number | undefined): boolean => typeof limit === "number" && !Number.isFinite(limit);
 
-export function limitMistake(key: string, info: NumberLimitsInfo): string | undefined {
-    const wrong = LIMITS.find((limit) => isEndless(info[limit]));
-    return wrong && `The \`${wrong}\` of the value "${key}" is ${info[wrong]}, and a control needs a finite number there.`;
+const isLost = (limit: number | undefined): boolean => Number.isNaN(limit);
+
+export function limitMistake(key: string, info: NumberLimitsInfo, mayBeEndless: boolean = false): string | undefined {
+    const wrong = LIMITS.find((limit) => (mayBeEndless ? isLost : isEndless)(info[limit]));
+    return wrong && `The \`${wrong}\` of the value "${key}" is ${info[wrong]}, and a control needs a ${mayBeEndless ? "" : "finite "}number there.`;
 }
 
 export class SceneLimits {
@@ -15,9 +17,9 @@ export class SceneLimits {
 
     constructor(private readonly describe: (key: string) => SceneValueInfo | undefined) { }
 
-    within(key: string): SceneValueInfo | undefined {
+    within(key: string, mayBeEndless: boolean = false): SceneValueInfo | undefined {
         const info = this.describe(key);
-        const mistake = info && limitMistake(key, info);
+        const mistake = info && limitMistake(key, info, mayBeEndless);
         if (mistake === undefined) {
             return info;
         }

@@ -46,10 +46,14 @@ to zero. A pick names its element from `faceIndex` on a batch and `instanceId` o
 `ThreeJSSceneControlsHost` is the engine half of core's scene controls.
 
 - **The application adds nothing to its loop.** The controls are drawn with the scene, whichever renderer or composer draws
-  it, for the given camera or the headset that wears it. A reflection, a depth pass or an export never holds them.
+  it, for the given camera or the headset that wears it. They are in the scene while it is drawn and not in between, so a
+  reflection, a depth pass, a copy or an export never holds them, and emptying the scene does not end them.
 - **Ending them leaves the application's own render hooks in place.**
 - **Their colours stay as chosen,** with and without tone mapping.
 - Our objects are left out of raycasts and of `Box3.setFromObject`.
+- **`renderer.clippingPlanes` cuts the controls too,** because it cuts everything the renderer draws. Give the planes to the
+  materials of the model (`clippingPlanes`) to keep the controls whole.
+- **A part drawn as a `BatchedMesh` is picked but never lights up.**
 - **The `boundingBox` of an instanced, skinned or batched mesh stays the application's.** The controls measure for themselves.
 
 ## Tests

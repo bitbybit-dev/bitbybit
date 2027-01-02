@@ -9,7 +9,7 @@ import {
 
 const isList = (value: SceneValue | undefined): value is readonly number[] => Array.isArray(value);
 
-const areSame = (first: SceneValue | undefined, second: SceneValue): boolean =>
+const areSame = (first: SceneValue | undefined, second: SceneValue | undefined): boolean =>
     isList(first) && isList(second) ? first.length === second.length && first.every((number, index) => number === second[index]) : first === second;
 
 const canBeAwaited = (answer: unknown): answer is PromiseLike<unknown> => typeof answer === "object" && answer !== null && "then" in answer;
@@ -22,6 +22,8 @@ export class SceneUpdateGate {
     private asked: SceneValueChanges | undefined;
     private last: [send: GateSend, changes: SceneValueChanges] | undefined;
     private going: SceneValueChanges | undefined;
+    private isPrompt = false;
+    private standing: Map<string, SceneValue | undefined> | undefined;
     private pausing: ReturnType<typeof setTimeout> | undefined;
     private holding: ReturnType<typeof setTimeout> | undefined;
     private waiting: ReturnType<typeof setTimeout> | undefined;
@@ -73,6 +75,7 @@ export class SceneUpdateGate {
     }
 
     portChanged(): void {
+        this.giveWay();
         if (!this.running && !this.last) {
             this.release();
         }
@@ -90,11 +93,32 @@ export class SceneUpdateGate {
         this.stopTimers();
         this.kept = { ...kept, ...changes };
         this.last = [send, { ...last?.[1], ...changes }];
+        this.standing = this.running && this.isPrompt ? new Map(Object.keys(this.last[1]).map((key) => [key, this.valueNow(key)])) : undefined;
         if (this.running) {
             clearTimeout(this.waiting);
             this.waiting = setTimeout(() => { this.giveUpWaiting(); }, Math.max(0, this.startedAt + LONGEST_WAIT_MILLISECONDS - performance.now()));
         }
         this.advance();
+    }
+
+    private giveWay(): void {
+        const { last, standing } = this;
+        if (!last || !standing) {
+            return;
+        }
+        const stillWanted = (changes: SceneValueChanges = {}): SceneValueChanges =>
+            Object.fromEntries(Object.entries(changes).filter(([key]) => !standing.has(key) || areSame(this.valueNow(key), standing.get(key))));
+        const left = stillWanted(last[1]);
+        this.last = Object.keys(left).length > 0 ? [last[0], left] : undefined;
+        this.kept = stillWanted(this.kept);
+    }
+
+    private valueNow(key: string): SceneValue | undefined {
+        return callApp(() => this.port.describe(key))?.value;
+    }
+
+    private shows(changes: SceneValueChanges): boolean {
+        return Object.entries(changes).every(([key, value]) => areSame(this.valueNow(key), value));
     }
 
     private giveUpWaiting(): void {
@@ -143,12 +167,14 @@ export class SceneUpdateGate {
     private send(send: GateSend, changes: SceneValueChanges): void {
         this.startedAt = performance.now();
         this.going = send === "preview" ? undefined : changes;
+        this.standing = undefined;
         const answer = callApp(() => this.port[send](changes));
         if (!canBeAwaited(answer)) {
             this.finished(send);
             return;
         }
         this.running = true;
+        this.isPrompt = this.shows(changes);
         const sent = ++this.sends;
         void Promise.resolve(answer).finally(() => {
             if (sent !== this.sends) {
@@ -175,7 +201,7 @@ export class SceneUpdateGate {
     }
 
     private holdUntilShown(changes: SceneValueChanges): void {
-        if (Object.entries(changes).every(([key, value]) => areSame(callApp(() => this.port.describe(key))?.value, value))) {
+        if (this.shows(changes)) {
             this.release();
         } else {
             this.holding = setTimeout(() => {

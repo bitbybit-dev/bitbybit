@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SceneControlUpdate } from "./scene-controls-types";
 import { SceneUpdateGate } from "./scene-update-gate";
+import { SceneValues } from "./scene-values";
 import type { SceneValueChanges, SceneValuesPort } from "./scene-values-types";
 
 interface Sent {
@@ -382,6 +383,108 @@ describe("when the model follows", () => {
         expect(calls()).toEqual(["preview 1", `${final} 3`]);
         expect(changed).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    describe("and the page changes a value while the model is rebuilt", () => {
+        let done: (() => void)[];
+        let made: [changes: SceneValueChanges, final: boolean][];
+        let values: SceneValues;
+        let gate: SceneUpdateGate;
+
+        const rebuilt = async (): Promise<void> => {
+            done.shift()?.();
+            await vi.advanceTimersByTimeAsync(0);
+        };
+
+        beforeEach(() => {
+            done = [];
+            made = [];
+            values = new SceneValues({ width: { value: 1 }, depth: { value: 1 }, height: { value: 1 } }, ({ changes, final }) => {
+                made.push([changes, final]);
+                return new Promise((resolve) => { done.push(resolve); });
+            });
+            gate = new SceneUpdateGate(values, "live", () => undefined);
+            values.subscribe(() => { gate.portChanged(); });
+        });
+
+        it("lets the change of the page win over a final value that still waits", async () => {
+            // Arrange
+            gate.move({ width: 1.2, depth: 1.2 });
+            gate.commit({ width: 1.5, depth: 1.5 });
+            const waiting = gate.held("width");
+
+            // Act
+            values.set("width", 0.5);
+            const shown = [gate.held("width") ?? values.get("width"), gate.held("depth")];
+            await rebuilt();
+            await rebuilt();
+            await rebuilt();
+
+            // Assert
+            expect(waiting).toBe(1.5);
+            expect(shown).toEqual([0.5, 1.5]);
+            expect(values.all()).toEqual({ width: 0.5, depth: 1.5, height: 1 });
+            expect(made).toEqual([[{ width: 1.2, depth: 1.2 }, false], [{ width: 0.5 }, true], [{ depth: 1.5 }, true]]);
+        });
+
+        it("sends nothing when the page has changed all that waited", async () => {
+            // Arrange
+            gate.move({ width: 1.2 });
+            gate.commit({ width: 1.5 });
+
+            // Act
+            values.set("width", 0.5);
+            await rebuilt();
+            await rebuilt();
+
+            // Assert
+            expect(values.get("width")).toBe(0.5);
+            expect(made).toEqual([[{ width: 1.2 }, false], [{ width: 0.5 }, true]]);
+        });
+
+        it("shows the value of the page at once, also when the final value is on its way", () => {
+            // Arrange
+            gate.commit({ width: 1.5 });
+
+            // Act
+            values.set("width", 0.5);
+
+            // Assert
+            expect(gate.held("width") ?? values.get("width")).toBe(0.5);
+        });
+
+        it("keeps a final value that is newer than the change of the page", async () => {
+            // Arrange
+            gate.move({ width: 1.2 });
+            values.set("width", 0.5);
+
+            // Act
+            gate.commit({ width: 1.5 });
+            values.set("height", 2);
+            const waiting = gate.held("width");
+            await rebuilt();
+
+            // Assert
+            expect(waiting).toBe(1.5);
+            expect(values.all()).toEqual({ width: 1.5, depth: 1, height: 2 });
+        });
+
+        it("keeps the final value of an application that takes each value later, or as another number", async () => {
+            // Arrange
+            let taken = 1;
+            const late: SceneValuesPort = { ...port, describe: () => ({ value: taken }) };
+            const slow = new SceneUpdateGate(late, "live", () => undefined);
+            slow.move({ width: 1.23 });
+            slow.commit({ width: 1.68 });
+
+            // Act
+            taken = 1.2;
+            slow.portChanged();
+            await settle(0);
+
+            // Assert
+            expect(calls()).toEqual(["preview 1.23", "commit 1.68"]);
+        });
     });
 
     it("sends no value the hand was still moving when it is disposed", async () => {

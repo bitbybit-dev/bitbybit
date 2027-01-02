@@ -219,6 +219,50 @@ describe("a hand that is interrupted", () => {
         expect(events).toEqual([{ type: "move", id: "width", changes: { width: 165 } }, { type: "wake", id: undefined }]);
     });
 
+    it("gives up a press when the application hides the controls because of it", () => {
+        // Arrange
+        controls = new SceneControls(host, { values, language: "en" });
+        controls.add({ ...width, place: { from: [0, 0, 0], direction: [0, 0, 1], scale: 0.01 } });
+        const [x, y] = host.screen([0, 0, 1.6]);
+        hand.move([x, y]);
+        host.run();
+        controls.listen(({ type }) => {
+            if (type === "move") {
+                controls.setVisible(false);
+            }
+        });
+
+        // Act
+        hand.down([x + 19, y]);
+
+        // Assert
+        expect([controls.visible, controls.takesPointer, controls.takesEscape]).toEqual([false, false, false]);
+        expect(changes).toEqual([["width", 165, true]]);
+    });
+
+    it("asks for no more pictures once it is disposed of", () => {
+        // Arrange
+        const asked = vi.fn();
+        values = new SceneValues({ width: { value: 160, min: 100, max: 220 }, height: { value: 74 } }, ({ final }) => {
+            if (final) {
+                controls.dispose();
+                asked.mockClear();
+            }
+        });
+        start({ requestRender: asked });
+
+        // Act
+        hand.move(at(160));
+        host.run(0.3);
+        hand.down(at(160));
+        hand.drag(at(190));
+        hand.up(at(190));
+
+        // Assert
+        expect(values.get("width")).toBe(190);
+        expect(asked).not.toHaveBeenCalled();
+    });
+
     it("removes no other control when the application removes it twice at once", () => {
         // Arrange
         start();
@@ -371,6 +415,26 @@ describe("a hand that is interrupted", () => {
 
             // Assert
             expect([forwards, names()]).toEqual(["Width, 100 – 220 cm", "Width, 100 – 220 cm"]);
+        });
+
+        it("tells a screen reader that the number is outside of the limits, and that the field is gone only after it has left", () => {
+            // Arrange
+            const said = (): string | null => field().getAttribute("aria-invalid");
+            controls.type("width");
+            const hidden: (string | null)[] = [];
+            field().addEventListener("blur", () => { hidden.push(field().getAttribute("aria-hidden")); });
+
+            // Act
+            const opened = said();
+            write("500");
+            const outside = said();
+            write("180");
+            const inside = said();
+            press("Enter", field());
+
+            // Assert
+            expect([opened, outside, inside]).toEqual(["false", "true", "false"]);
+            expect([...hidden, field().getAttribute("aria-hidden")]).toEqual(["false", "true"]);
         });
 
         it("gives the focus back to what had it", () => {

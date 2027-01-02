@@ -1,3 +1,4 @@
+import { callApp } from "./scene-app-call";
 import type { SceneValue, SceneValueChange, SceneValueChanges, SceneValueInfo, SceneValueInfos, SceneValuesPort } from "./scene-values-types";
 
 /**
@@ -118,7 +119,7 @@ export class SceneValues implements SceneValuesPort {
 
     private tell(): void {
         for (const listener of [...this.listeners]) {
-            listener();
+            callApp(listener);
         }
     }
 }

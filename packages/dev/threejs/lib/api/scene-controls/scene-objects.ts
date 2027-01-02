@@ -64,9 +64,21 @@ export const isDrawnByControls = (object: THREEJS.Object3D): boolean => roots.ha
 export function newRoot(layers: THREEJS.Layers): THREEJS.Group {
     const root = markAsOurs(new THREEJS.Group(), layers);
     root.name = "scene controls";
-    root.visible = false;
     roots.add(root);
     return root;
+}
+
+export function joinPicture(root: THREEJS.Object3D, scene: THREEJS.Scene): void {
+    if (root.parent !== scene) {
+        root.parent = scene;
+        scene.children.push(root);
+    }
+}
+
+export function leavePicture(root: THREEJS.Object3D): void {
+    const among = root.parent?.children;
+    among?.splice(among.indexOf(root), 1);
+    root.parent = null;
 }
 
 export function markAsOurs<T extends THREEJS.Object3D>(object: T, layers: THREEJS.Layers): T {

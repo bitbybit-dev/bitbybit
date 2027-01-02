@@ -24,6 +24,7 @@ export class SceneParts {
     private hot: PartRecord | undefined;
     private surveyAt = 0;
     private locating = 0;
+    private isDue = true;
     private pickAt = 0;
     private pickedPlace: Base.Vector2 | undefined;
     private touchedAt: Base.Point3 | undefined;
@@ -177,16 +178,21 @@ export class SceneParts {
         if (this.records.length === 0) {
             return;
         }
+        this.isDue ||= this.tools.unasked;
         if (this.tools.time >= this.surveyAt) {
             const start = performance.now();
             this.survey();
             this.surveyAt = this.tools.time + Math.max(PARTS.surveyEvery, (performance.now() - start) / MILLISECONDS * PARTS.surveyCost);
             this.locating = this.records.length;
+            this.isDue = false;
         }
         const start = performance.now();
         while (this.locating > 0 && performance.now() - start < PARTS.locateBudget) {
             this.locating--;
             this.locate(this.records[this.locating]);
+        }
+        if (this.isDue || this.locating > 0) {
+            this.tools.stir();
         }
         if (this.opened) {
             this.measure(this.opened);
@@ -258,7 +264,11 @@ export class SceneParts {
         const { options } = record;
         const pose = tools.view.pose;
         if (opened) {
+            this.opened = undefined;
             tools.tell({ type: "close", part: opened.options.id });
+            if (this.openPart !== undefined || !this.has(options.id)) {
+                return;
+            }
         }
         this.openedRoot = root;
         this.touchedAt = point;

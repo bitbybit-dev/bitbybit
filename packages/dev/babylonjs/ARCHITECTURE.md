@@ -90,6 +90,9 @@ would make every mesh of the model unpickable and register each one again as a s
 - **What the application draws cannot cover them**, while the strokes on a surface still hide behind its objects.
 - **Our meshes must not change what the application measures, shows or exports.** They are no part of the scene's extents,
   of a glow layer or of a file this package writes.
+- **The scene's clip planes do not cut the controls.** They cut the light around a part as they cut the part.
+- **A part is picked on the faces its material draws,** so a hand in a room reaches through a wall it cannot see. A mesh with
+  bones is picked and measured where it stands at rest.
 - **`clearAllDrawn` and `scene.dispose()` end the controls of the scene.**
 - **Their colours stay as chosen,** also in a scene whose picture is toned afterwards.
 

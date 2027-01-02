@@ -5,12 +5,13 @@ import type { ScenePaints } from "./scene-materials";
 import type { SceneOwnMeshes } from "./scene-objects";
 
 function materialsOf(layer: SceneStrokeLayer, paints: ScenePaints): BABYLON.StandardMaterial[] {
+    const shown = paints.whole(paints.make(layer));
     if (layer !== "surface") {
-        return [paints.inFront(paints.make(layer))];
+        return [paints.inFront(shown)];
     }
-    const hidden = paints.behind(paints.make("behind objects"));
+    const hidden = paints.whole(paints.behind(paints.make("behind objects")));
     hidden.alpha = BEHIND_OBJECTS;
-    return [paints.make(layer), hidden];
+    return [shown, hidden];
 }
 
 export class SceneStrokesMesh implements SceneStrokeMesh {

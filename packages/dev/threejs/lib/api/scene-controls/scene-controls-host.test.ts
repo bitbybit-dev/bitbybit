@@ -3,6 +3,7 @@ import { SceneView } from "@bitbybit-dev/core/lib/api/scene-controls/scene-view"
 import * as fc from "fast-check";
 import * as THREEJS from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +41,7 @@ describe("the three.js scene behind the controls", () => {
     let camera: THREEJS.PerspectiveCamera;
     let canvas: HTMLCanvasElement;
     let host: ThreeJSSceneControlsHost;
+    let root: THREEJS.Object3D;
     const renderer = { getClearAlpha: () => 0, getClearColor: (target: THREEJS.Color) => target.set("#ffffff"), toneMapping: THREEJS.ACESFilmicToneMapping as THREEJS.ToneMapping, toneMappingExposure: 2, xr: { isPresenting: false, getCamera: () => new THREEJS.ArrayCamera() } };
 
     const newHost = (change: Partial<ThreeJSSceneControlsOptions> = {}): ThreeJSSceneControlsHost => new ThreeJSSceneControlsHost(scene, { values, camera, canvas, ...change });
@@ -57,9 +59,17 @@ describe("the three.js scene behind the controls", () => {
         mesh.updateMatrixWorld();
         return mesh;
     };
+    const rootDrawn = (): THREEJS.Object3D => {
+        const stop = host.onFrame(() => undefined);
+        render();
+        const drawn = scene.getObjectByName("scene controls")!;
+        finish();
+        stop();
+        return drawn;
+    };
     const ownMeshes = (): THREEJS.Mesh[] => {
         const found: THREEJS.Mesh[] = [];
-        scene.getObjectByName("scene controls")?.traverse((object) => {
+        root.traverse((object) => {
             if (object instanceof THREEJS.Mesh) {
                 found.push(object);
             }
@@ -75,6 +85,7 @@ describe("the three.js scene behind the controls", () => {
         camera.lookAt(0, 0, 0);
         canvas = newCanvas();
         host = newHost();
+        root = rootDrawn();
     });
 
     afterEach(() => {
@@ -578,6 +589,22 @@ describe("the three.js scene behind the controls", () => {
             expect(brightness).toEqual([1, 0.5, 0.75]);
         });
 
+        it("keep the color of a highlight as it is too, when the picture is toned afterwards", () => {
+            // Arrange
+            const light = { rim: false, color: "#ffffff", strength: 0.9, width: 0.01 };
+            const mesh = box("wheel", [1, 0, 0]);
+            host.onFrame(() => { host.highlight("wheels", [mesh], light); });
+
+            // Act
+            const seen = [null, {}].map((into) => {
+                render(camera, into);
+                return (ownMeshes()[0]!.material as THREEJS.MeshBasicMaterial).color.r;
+            });
+
+            // Assert
+            expect(seen).toEqual([1, 0.75]);
+        });
+
         it("stay as bright when the tones are switched off while the scene is drawn and put back afterwards", async () => {
             // Arrange
             host.createStrokes("front");
@@ -625,20 +652,19 @@ describe("the three.js scene behind the controls", () => {
             // Arrange
             const draw = vi.fn();
             host.onFrame(draw);
-            const root = scene.getObjectByName("scene controls")!;
-            const atRest = root.visible;
+            const atRest = scene.children.includes(root);
 
             // Act
             scene.overrideMaterial = new THREEJS.MeshNormalMaterial();
             render();
-            const inPass = [draw.mock.calls.length, root.visible];
+            const inPass = [draw.mock.calls.length, scene.children.includes(root)];
             scene.overrideMaterial = null;
             render();
-            const shown = root.visible;
+            const shown = scene.children.includes(root);
             finish();
 
             // Assert
-            expect([atRest, inPass, shown, root.visible]).toEqual([false, [0, false], true, false]);
+            expect([atRest, inPass, shown, scene.children.includes(root)]).toEqual([false, [0, false], true, false]);
         });
 
         it("come from the given camera alone, and other views never show the controls", () => {
@@ -647,13 +673,12 @@ describe("the three.js scene behind the controls", () => {
             const theirs = vi.fn();
             scene.onBeforeRender = theirs;
             const stop = host.onFrame(draw);
-            const root = scene.getObjectByName("scene controls")!;
 
             // Act
             render(new THREEJS.PerspectiveCamera());
-            const elsewhere = [draw.mock.calls.length, root.visible];
+            const elsewhere = [draw.mock.calls.length, scene.children.includes(root)];
             render();
-            const here = [draw.mock.calls.length, root.visible];
+            const here = [draw.mock.calls.length, scene.children.includes(root)];
             stop();
             render();
 
@@ -662,6 +687,56 @@ describe("the three.js scene behind the controls", () => {
             expect(draw).toHaveBeenCalledTimes(1);
             expect(theirs).toHaveBeenCalledTimes(3);
             expect(Object.getOwnPropertyDescriptor(scene, "onBeforeRender")?.value).toBe(theirs);
+        });
+
+        it("put the controls into the scene while it is drawn alone, so that a file of it or a copy never holds them", () => {
+            // Arrange
+            box("table", [0, 0, 0]);
+            const withTable = new STLExporter().parse(scene);
+            host.createStrokes("front").show(buffers(3, 3));
+            host.createStrokes("overlay");
+            const added = vi.fn();
+            scene.addEventListener("childadded", added);
+            host.onFrame(() => undefined);
+
+            // Act
+            render();
+            const inPicture = scene.children.length;
+            finish();
+
+            // Assert
+            expect(inPicture).toBe(2);
+            expect(new STLExporter().parse(scene)).toBe(withTable);
+            expect(scene.clone().children.map(({ name }) => name)).toEqual(["table"]);
+            expect(added).not.toHaveBeenCalled();
+        });
+
+        it("show the controls again after the application has emptied its scene", () => {
+            // Arrange
+            host.onFrame(() => undefined);
+            render();
+
+            // Act
+            scene.clear();
+            finish();
+            render();
+
+            // Assert
+            expect(scene.children).toEqual([root]);
+        });
+
+        it("leave nothing in the scene when a callback ends the controls while they are drawn", () => {
+            // Arrange
+            const stop = host.onFrame(() => {
+                stop();
+                host.dispose();
+            });
+
+            // Act
+            render();
+
+            // Assert
+            expect(scene.children).toHaveLength(0);
         });
 
         it("stop even when someone else has hooked in after us, and leave nothing in the scene", () => {

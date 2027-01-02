@@ -6,8 +6,11 @@ export const isCalled = ({ id, group }: StageControl, name: string | undefined):
 
 export class StageControls {
     private readonly list: StageControl[] = [];
-    private readonly refreshing = new SceneGuard();
-    private readonly painting = new SceneGuard();
+    private readonly told = new Map<unknown, string>();
+    private readonly refreshing = new SceneGuard(this.told);
+    private readonly pointing = new SceneGuard(this.told);
+    private readonly painting = new SceneGuard(this.told);
+    private readonly guards = [this.refreshing, this.pointing, this.painting];
 
     constructor(private readonly strokes: readonly SceneStrokes[], private readonly shows: (group: string) => boolean) { }
 
@@ -35,8 +38,7 @@ export class StageControls {
         const taken = this.called(name);
         for (const control of taken) {
             this.list.splice(this.list.indexOf(control), 1);
-            this.refreshing.forget(control);
-            this.painting.forget(control);
+            this.guards.forEach((guard) => { guard.forget(control); });
         }
         return taken;
     }
@@ -60,14 +62,24 @@ export class StageControls {
     refresh(): void {
         this.each((control) => {
             control.present = this.shows(control.group);
-            if (!this.refreshing.works(control, () => { control.refresh(); })) {
+            if (this.refreshing.works(control, () => { control.refresh(); })) {
+                this.pointing.tryAgain(control);
+            } else {
                 this.putAway(control);
             }
         });
     }
 
+    ask<T>(control: StageControl | undefined, call: (control: StageControl) => T): T | undefined {
+        const answer = control && this.pointing.ask(() => call(control), control);
+        if (control && this.pointing.isFailing(control)) {
+            this.putAway(control);
+        }
+        return answer;
+    }
+
     draw(control: StageControl, seconds: number, order: number): void {
-        if (this.refreshing.isFailing(control)) {
+        if (this.refreshing.isFailing(control) || this.pointing.isFailing(control)) {
             return;
         }
         this.strokes.forEach((strokes) => { strokes.keep(); });
@@ -82,7 +94,7 @@ export class StageControls {
     }
 
     private isFailing(control: StageControl): boolean {
-        return this.refreshing.isFailing(control) || this.painting.isFailing(control);
+        return this.guards.some((guard) => guard.isFailing(control));
     }
 
     private putAway(control: StageControl): void {

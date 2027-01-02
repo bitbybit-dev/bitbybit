@@ -332,6 +332,20 @@ describe("a mover", () => {
         expect(bench.events).toContainEqual({ type: "move", id: "lamp.floor", changes: { x: 1, y: 0.5 } });
     });
 
+    it("follows a height that lost its own handle", () => {
+        // Arrange
+        start({ place: { from: [0, 0, 0], along: [1, 0, 0], across: [0, 0, 1], up: [0, 1, 0], radius: 0.3 }, values: { along: "x", across: "y", up: "lift" } });
+
+        // Act
+        bench.controls.remove("lamp.up");
+        bench.values.set("lift", 1);
+        bench.host.run(1);
+
+        // Assert
+        expect(bench.host.seenNear(bench.host.screen([0, 1, 0]), 6)).toBeGreaterThan(0);
+        expect(bench.host.seenNear(bench.host.screen([0, 0, 0]), 6)).toBe(0);
+    });
+
     it("turns by its ring", () => {
         // Arrange
         start();

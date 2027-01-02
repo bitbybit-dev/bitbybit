@@ -85,7 +85,7 @@ export class ChoiceControl extends ControlBase {
         this.anchor = place ? pointOrNone(place) : tools.touched(this.group) ?? this.anchor;
         this.stand(this.layout);
         if (this.stepped && typeof this.value === "number") {
-            this.stepTo(clamped(this.value, this.scale.min, this.scale.max));
+            this.stepTo(onGrid(this.value, this.scale));
         }
     }
 

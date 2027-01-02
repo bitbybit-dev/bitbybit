@@ -78,6 +78,23 @@ describe("the limits of a value", () => {
         expect(bench.controls.stands("it")).toBe(true);
     });
 
+    it("are refused for a gizmo when one of them is no number, and hide it when that happens later", () => {
+        // Arrange
+        newBench({ spot: { value: [0, 0, 0], min: NaN, max: 5 }, place: { value: [0, 0, 0], min: -5, max: 5 } });
+        bench.controls.add({ kind: "gizmo", id: "it", values: { position: "place" } });
+        bench.host.run(1);
+        const before = drawn();
+
+        // Act
+        const add = (): unknown => bench.controls.add({ kind: "gizmo", id: "other", values: { position: "spot" } });
+        bench.values.limit("place", { max: NaN });
+        bench.host.run(1);
+
+        // Assert
+        expect(add).toThrow("The `min` of the value \"spot\" is NaN, and a control needs a number there.");
+        expect([before > 0, drawn(), bench.controls.stands("it")]).toEqual([true, 0, false]);
+    });
+
     describe("that lose their end while the control is in use", () => {
         let info: SceneValueInfo;
         let changed: () => void;

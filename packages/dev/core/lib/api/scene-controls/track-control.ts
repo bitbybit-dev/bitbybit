@@ -11,12 +11,12 @@ import { SceneSpring } from "./scene-spring";
 import { FOLLOWING, POPPING } from "./scene-spring.constants";
 import type { SceneCursor, StageTools } from "./scene-stage-types";
 import { pixelsBetween } from "./scene-view";
-import { trackCourseOf, trackScaleOf } from "./track-course";
+import { trackCourseOf, trackPlaceOf, trackScaleOf } from "./track-course";
 import { TrackLabels } from "./track-labels";
 import { outlineOf } from "./track-options";
 import { drawGhost, drawOutline, drawTrack, trackLookOf } from "./track-painter";
 import { pixelsAside, pixelsToGrip, pixelsToPath, valueAt } from "./track-search";
-import type { TrackCourse, TrackFrame, TrackLook, TrackMembership, TrackOptions, TrackOutline, TrackReach, TrackSide } from "./track-types";
+import type { TrackCourse, TrackFrame, TrackLook, TrackMembership, TrackOptions, TrackOutline, TrackPlace, TrackReach, TrackSide } from "./track-types";
 import { SETTLED_RIPPLE, TRACK } from "./track.constants";
 
 const ONE_SIDE: readonly TrackSide[] = [1];
@@ -31,6 +31,7 @@ export class TrackControl extends ControlBase {
     private marks: readonly SceneControlMark[] = [];
     private info: NumberInfo | undefined;
     private scale: NumberScale = NO_SCALE;
+    private place: TrackPlace | undefined;
     private course: TrackCourse | undefined;
     private drawn = false;
     private side: TrackSide = 1;
@@ -72,7 +73,8 @@ export class TrackControl extends ControlBase {
             return;
         }
         this.info = info;
-        this.course = trackCourseOf(options, info, tools.view);
+        this.place = trackPlaceOf(options);
+        this.course = trackCourseOf({ place: this.place }, info, tools.view);
         this.marks = (typeof options.marks === "function" ? options.marks() : options.marks) ?? [];
         this.scale = this.course?.scale ?? scaleOf(info);
         if (info.disabled && (holding || this.typing)) {
@@ -399,7 +401,7 @@ export class TrackControl extends ControlBase {
 
     private scaleNow(): NumberScale {
         const info = this.tools.limits.within(this.options.value);
-        return isNumberInfo(info) ? trackScaleOf(this.options, info) : this.scale;
+        return isNumberInfo(info) ? trackScaleOf(this.place, info) : this.scale;
     }
 
     private applyTyped(value: number): void {

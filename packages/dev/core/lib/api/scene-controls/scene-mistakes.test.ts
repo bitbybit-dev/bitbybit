@@ -1,6 +1,7 @@
+import type { Base } from "@bitbybit-dev/base";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Bench, leavePage, readyPage } from "./__test__/bench";
-import { cube } from "./__test__/fake-host";
+import { cube, press } from "./__test__/fake-host";
 import type { SceneControlsOptions, ScenePartOptions } from "./scene-controls-types";
 import type { SceneControlOptions, SceneRailOptions, SceneRailPlace } from "./scene-kinds-types";
 import type { SceneValueInfos } from "./scene-values-types";
@@ -10,6 +11,10 @@ const infos: SceneValueInfos = {
     height: { value: 74, min: 60, max: 120, step: 1, unit: "cm", name: "Height" },
     lights: { value: false, name: "Lights" },
     shelves: { value: [30, 60], min: 0, max: 90, name: "Shelves" },
+    across: { value: 0.5, min: 0, max: 1, step: 0 },
+    along: { value: 0.5, min: 0, max: 1, step: 0 },
+    xs: { value: [0, 1], min: 0, max: 2, step: 0.1 },
+    ys: { value: [0, 1], min: 0, max: 2, step: 0.1 },
 };
 const good: SceneRailPlace = { from: [-1, 0, 0], direction: [1, 0, 0], scale: 0.01 };
 const width: SceneRailOptions = { kind: "rail", value: "width", place: good, update: "live" };
@@ -76,6 +81,79 @@ describe("an application that makes a mistake in a callback", () => {
         expect(told).toEqual(["No such part"]);
         expect(takes).toBe(false);
         expect(bench.host.seenNear(at(160), 12)).toBeGreaterThan(0);
+    });
+
+    it.each<[string, () => SceneControlOptions]>([
+        ["surface of a pad", () => ({ kind: "pad", id: "tried", values: ["across", "along"], place: { at: (across, along) => may<Base.Point3>([across, along, 0])() } })],
+        ["lines of a shape", () => ({
+            kind: "shape", id: "tried", values: ["xs", "ys"], lines: (xs, ys) => may([xs.map((x, index): Base.Point3 => [x, ys[index]!, 0])])(),
+            place: { from: [0, 0, 0], directions: [[1, 0, 0], [0, 1, 0]] },
+        })],
+    ])("in the %s leaves the other controls to a hand that is in the picture, and hears of it once", (_, options) => {
+        // Arrange
+        start();
+        bench.controls.add(options()).add(height);
+        bench.hand.move([700, 50]);
+        bench.host.run(0.5);
+        const standing = (value: number): [number, number] => bench.host.screen([1.4, -1 + value * 0.01, 0]);
+
+        // Act
+        broken = true;
+        bench.host.run(0.3);
+        bench.values.set("height", 110);
+        bench.host.run(0.5);
+        const followed = bench.host.seenNear(standing(110), 12);
+        bench.hand.move(standing(110));
+        bench.host.run(0.5);
+        bench.hand.down(standing(110));
+        bench.sweep(standing(110), standing(90));
+        bench.hand.up(standing(90));
+
+        // Assert
+        expect(followed).toBeGreaterThan(0);
+        expect(bench.finals).toEqual([{ height: 110 }, { height: 90 }]);
+        expect(reports()).toEqual(["No such part"]);
+    });
+
+    it("in the place of a control whose number is typed closes the number and leaves the others alone", () => {
+        // Arrange
+        start();
+        bench.controls.add({ ...width, place: may(good) }).add(height);
+        bench.host.run(0.5);
+        const opened = bench.controls.type("width");
+
+        // Act
+        broken = true;
+        const key = (): unknown => press("ArrowUp", document.querySelector("input")!);
+        key();
+        bench.host.run(0.5);
+        bench.values.set("height", 80);
+        bench.host.run(0.5);
+
+        // Assert
+        expect([opened, bench.controls.takesEscape]).toEqual([true, false]);
+        expect(bench.made).toEqual([[{ width: 161 }, true], [{ height: 80 }, true]]);
+        expect(bench.host.seenNear(bench.host.screen([1.4, -0.2, 0]), 12)).toBeGreaterThan(0);
+        expect(reports()).toEqual(["No such part"]);
+    });
+
+    it("in the place of a control can take it away all the same, and add it anew", () => {
+        // Arrange
+        start();
+        bench.controls.add({ ...width, place: may(good) });
+        bench.host.run(0.5);
+        bench.controls.type("width");
+
+        // Act
+        broken = true;
+        const replace = (): unknown => {
+            bench.controls.remove("width");
+            return bench.controls.add(width);
+        };
+
+        // Assert
+        expect(replace).not.toThrow();
+        expect(bench.host.images.filter(({ disposed }) => !disposed).length).toBeLessThanOrEqual(bench.host.images.length / 2);
     });
 
     it("leaves nothing half drawn of a control that fails on the way", () => {

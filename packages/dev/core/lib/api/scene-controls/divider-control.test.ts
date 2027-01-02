@@ -297,6 +297,40 @@ describe("a divider", () => {
         expect(bench.host.texts()).toContain("Fixed in this model");
     });
 
+    it.each([
+        { max: 0.6, gap: 0.2, step: 0.1, most: 2 }, { max: 0.3, gap: 0.1, step: 0.1, most: 2 }, { max: 0.7, gap: 0.1, step: 0.1, most: 6 },
+        { max: 1.4, gap: 0.2, step: 0.1, most: 6 }, { max: 60, gap: 20, step: 10, most: 2 }, { max: 1, gap: 0.3, step: 0.1, most: 2 },
+    ])("has room for $most dividers of $gap between 0 and $max", ({ most, ...info }) => {
+        // Act
+        const scale = dividerScaleOf({ ...info, min: 0, value: [] });
+
+        // Assert
+        expect(scale.most).toBe(most);
+    });
+
+    it("keeps to the step beside an end that is off it", () => {
+        // Arrange
+        const scale = dividerScaleOf({ value: [50], min: 0, max: 103, step: 5 });
+
+        // Act
+        const [moved, added] = [movedCut([50], 0, 200, scale), placeInBay([90], 1, 101, scale)];
+
+        // Assert
+        expect([moved, added]).toEqual([[95], 95]);
+    });
+
+    it("stays in a bay that has no place on the step", () => {
+        // Arrange
+        const scale = dividerScaleOf({ value: [1, 12], min: 0, max: 100, step: 5, gap: 5 });
+
+        // Act
+        const place = placeInBay([1, 12], 1, 8, scale);
+
+        // Assert
+        expect(place).toBeGreaterThanOrEqual(6);
+        expect(place).toBeLessThanOrEqual(7);
+    });
+
     it("shrinks no bay under its least size, however dividers are added, moved and sized", () => {
         // Arrange
         const action = fc.tuple(fc.constantFrom("add", "move", "size"), fc.double({ min: -50, max: 250, noNaN: true }), fc.nat(8));

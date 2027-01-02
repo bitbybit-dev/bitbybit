@@ -21,7 +21,7 @@ export function dividerScaleOf(info: SceneValueInfo): DividerScale {
     }
     const wanted = Math.max(info.gap ?? scale.step, DIVIDER.slack);
     const gap = scale.step > 0 ? roundedToStep(Math.ceil(wanted / scale.step - DIVIDER.slack) * scale.step, scale.step, 0) : wanted;
-    return { ...scale, gap, least: 0, stride: 1, most: info.most ?? Math.floor((scale.max - scale.min) / gap) - 1 };
+    return { ...scale, gap, least: 0, stride: 1, most: info.most ?? Math.floor((scale.max - scale.min) / gap + DIVIDER.slack) - 1 };
 }
 
 export const edgesOf = (cuts: readonly number[], { min, max }: DividerScale): number[] => [min, ...cuts, max];
@@ -38,7 +38,8 @@ export function placeInBay(cuts: readonly number[], bay: number, place: number, 
     const least = edges[bay]! + scale.gap;
     const most = edges[bay + 1]! - scale.gap;
     const found = onGrid(clamped(place, least, most), scale);
-    return found < least - DIVIDER.slack || found > most + DIVIDER.slack ? clamped(found, least, most) : found;
+    const onStep = [found, found - scale.step, found + scale.step].map((each) => roundedToStep(each, scale.step, scale.min));
+    return onStep.find((each) => each >= least - DIVIDER.slack && each <= most + DIVIDER.slack) ?? clamped(found, least, most);
 }
 
 export const withCut = (cuts: readonly number[], place: number): number[] => [...cuts, place].sort((first, second) => first - second);

@@ -79,7 +79,7 @@ export class SceneHighlightShell {
     private width = 0;
 
     constructor(readonly rim: boolean, private readonly layer: SceneOwnLayer, private readonly paints: ScenePaints) {
-        this.material = paints.plain("highlight");
+        this.material = paints.bright("highlight");
         if (rim) {
             this.material.cull = pc.CULLFACE_FRONT;
         } else {

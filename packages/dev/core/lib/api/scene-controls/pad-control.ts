@@ -1,4 +1,5 @@
 import type { Base } from "@bitbybit-dev/base";
+import { isTriple } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/frame-axes";
 import { clamped, interpolated, shortestAngle } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/scalars";
 import { add2, distance2, scale2 } from "@bitbybit-dev/base/lib/api/services/helpers/geometry/vectors";
 import { drawWave } from "./control-knob";
@@ -56,6 +57,9 @@ export class PadControl extends NumbersControl {
             this.numbers = [this.numberOf(0, first), this.numberOf(1, second)];
         } else if (!isWithin(this.numbers, this.scales)) {
             this.change(this.onGrids(this.numbers));
+        }
+        if (this.area?.bent && !isTriple(this.area.pointAt(this.numbers))) {
+            this.area = undefined;
         }
     }
 

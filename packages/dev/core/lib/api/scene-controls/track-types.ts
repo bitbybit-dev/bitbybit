@@ -14,6 +14,12 @@ export type TrackOptions = SceneRailOptions | SceneDialOptions | SceneRepeatOpti
 
 export type TrackPlace = SceneRailPlace | SceneDialPlace | SceneRepeatPlace;
 
+export interface TrackPlaced {
+    readonly kind?: TrackOptions["kind"];
+    readonly value?: string;
+    readonly place: TrackPlace | (() => TrackPlace);
+}
+
 export type TrackOutline = (value: number) => readonly (readonly Base.Point3[])[];
 
 export interface TrackMembership {

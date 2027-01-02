@@ -298,6 +298,69 @@ describe("the Babylon.js scene behind the controls", () => {
             expect(host.pick(ray, (mesh) => mesh === cover)?.mesh).toBe(cover);
         });
 
+        const sided: [string, number, (material: BABYLON.Material, mesh: BABYLON.Mesh) => void][] = [
+            ["on the sides that are drawn", -0.5, () => undefined],
+            ["on the far sides when the front ones are left out", 0.5, (material) => { material.cullBackFaces = false; }],
+            ["on the far sides when the material turns them round", 0.5, (material, mesh) => {
+                material.sideOrientation = mesh.sideOrientation === BABYLON.Material.ClockWiseSideOrientation ? BABYLON.Material.CounterClockWiseSideOrientation : BABYLON.Material.ClockWiseSideOrientation;
+            }],
+            ["on either side when both are drawn", -0.5, (material) => {
+                material.backFaceCulling = false;
+                material.cullBackFaces = false;
+            }],
+            ["on the far sides when several materials draw only those", 0.5, (material, mesh) => {
+                const all = new BABYLON.MultiMaterial("all", scene);
+                material.cullBackFaces = false;
+                all.subMaterials.push(material, material);
+                mesh.material = all;
+            }],
+            ["on the sides that one of several materials draws", -0.5, (material, mesh) => {
+                const all = new BABYLON.MultiMaterial("all", scene);
+                const inside = material.clone("inside")!;
+                inside.cullBackFaces = false;
+                all.subMaterials.push(inside, null, material);
+                mesh.material = all;
+            }],
+        ];
+
+        it.each(sided)("are met %s, mirrored or not, in a scene of either hand", (_, depth, change) => {
+            for (const rightHanded of [false, true]) {
+                // Arrange
+                scene.useRightHandedSystem = rightHanded;
+                const shown = box("shown", [0, 0, 0]);
+                const material = new BABYLON.StandardMaterial("sides", scene);
+                shown.material = material;
+                change(material, shown);
+
+                for (const scale of [1, -1]) {
+                    // Act
+                    shown.scaling.x = scale;
+                    shown.computeWorldMatrix(true);
+                    const hit = host.pick({ origin: [0.1, 0.2, -5], direction: [0, 0, 1] }, () => false);
+
+                    // Assert
+                    expect(hit?.point[2]).toBeCloseTo(depth, 5);
+                }
+                shown.dispose();
+            }
+        });
+
+        it("are met from within a room through the walls that are not drawn from there", () => {
+            // Arrange
+            const room = box("room", [0, 0, 0]);
+            room.scaling.setAll(20);
+            room.computeWorldMatrix(true);
+            const chair = box("chair", [0, 0, 15]).createInstance("another chair");
+            chair.position.set(3, 0, 15);
+            chair.computeWorldMatrix(true);
+
+            // Act
+            const hits = [0, 3].map((x) => host.pick({ origin: [x, 0, 0], direction: [0, 0, 1] }, () => false)?.mesh.name);
+
+            // Assert
+            expect(hits).toEqual(["chair", "another chair"]);
+        });
+
         it("are met at every thin instance, and stay as pickable as they were", () => {
             // Arrange
             headless.engine.getCaps().instancedArrays = true;
@@ -699,6 +762,54 @@ describe("the Babylon.js scene behind the controls", () => {
             expect(host.mixesLight()).toBe(true);
             expect(r ** 2.2).toBeCloseTo(0.75);
             expect([ours.isEnabled, ours.applyByPostProcess, ours.toneMappingEnabled]).toEqual([true, true, false]);
+        });
+
+        it("keep the color of a highlight as it is too, when the picture is toned afterwards", () => {
+            // Arrange
+            const mesh = box("wheel", [1, 0, 0]);
+            host.onFrame(() => { host.highlight("wheels", [mesh], { rim: false, color: "#ffffff", strength: 0.9, width: 0.01 }); });
+            scene.imageProcessingConfiguration.toneMappingEnabled = true;
+            scene.imageProcessingConfiguration.exposure = 2;
+
+            // Act
+            const seen = [false, true].map((later) => {
+                scene.imageProcessingConfiguration.applyByPostProcess = later;
+                scene.render();
+                return materialOf(ownMeshes()[0]).emissiveColor.r ** 2.2;
+            });
+
+            // Assert
+            expect(seen[0]).toBeCloseTo(1);
+            expect(seen[1]).toBeCloseTo(0.75);
+        });
+
+        it("keep the controls whole where the scene is cut, and cut a highlight with its part", () => {
+            // Arrange
+            const mesh = box("wheel", [1, 0, 0]);
+            host.createStrokes("surface");
+            host.createImage();
+            host.highlight("wheels", [mesh], { rim: true, color: "#ffffff", strength: 0.9, width: 0.01 });
+            host.onFrame(() => undefined);
+            const [front, behind, picture, shell] = ownMeshes().map(materialOf) as [BABYLON.StandardMaterial, BABYLON.StandardMaterial, BABYLON.StandardMaterial, BABYLON.StandardMaterial];
+            const cutting = new BABYLON.Plane(1, 0, 0, 0);
+            scene.clipPlane = cutting;
+            scene.clipPlane4 = cutting;
+
+            // Act
+            scene.render();
+            const planes = [front, behind, picture].map(({ clipPlane, clipPlane2, clipPlane4 }) => [clipPlane, clipPlane2, clipPlane4]);
+            const highlightHasOwn = [shell.clipPlane, shell.clipPlane4].some(Boolean);
+            scene.clipPlane = null;
+            scene.render();
+
+            // Assert
+            for (const [first, second, fourth] of planes) {
+                expect(first!.signedDistanceTo(new BABYLON.Vector3(500, 500, 500))).toBeLessThan(0);
+                expect(fourth!.signedDistanceTo(new BABYLON.Vector3(-500, -500, -500))).toBeLessThan(0);
+                expect(second).toBeNull();
+            }
+            expect(highlightHasOwn).toBe(false);
+            expect([front.clipPlane, picture.clipPlane]).toEqual([null, null]);
         });
 
         it("keep our strokes out of a glow, whichever came first", () => {

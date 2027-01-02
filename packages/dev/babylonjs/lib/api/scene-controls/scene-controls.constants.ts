@@ -26,5 +26,6 @@ export const SQUARE = {
 } as const;
 export const LEAST_EXPOSURE = 0.01;
 export const LOST_IN_TONES = 1.5;
+export const CLIP_PLANES = ["clipPlane", "clipPlane2", "clipPlane3", "clipPlane4", "clipPlane5", "clipPlane6"] as const;
 export const SHIFT_ROUNDS = 12;
 export const SAME_PLACE = 1e-6;

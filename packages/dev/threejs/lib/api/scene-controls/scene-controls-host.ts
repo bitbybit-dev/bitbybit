@@ -5,7 +5,7 @@ import type { ThreeJSSceneControlsOptions } from "../inputs/threejs-scene-contro
 import type { SceneRenderer, SceneTone } from "./scene-controls-types";
 import { LEAST_EXPOSURE, LOST_IN_TONES, MILLISECONDS, SHIFT_IN_PROJECTION, SOLID_FROM, SPAN_IN_PROJECTION } from "./scene-controls.constants";
 import { SceneHighlightShell } from "./scene-highlight-shell";
-import { boxOf, isDrawnByControls, isMesh, isSeeThrough, leaveOutOfBounds, meshesAmong, newRoot } from "./scene-objects";
+import { boxOf, isDrawnByControls, isMesh, isSeeThrough, joinPicture, leaveOutOfBounds, leavePicture, meshesAmong, newRoot } from "./scene-objects";
 import { moveAlone, moveOrbit, orbitTarget } from "./scene-orbit";
 import { ScenePicture } from "./scene-picture";
 import { hookIntoRender } from "./scene-render-hooks";
@@ -35,7 +35,6 @@ export class ThreeJSSceneControlsHost implements SceneControlsHost {
     constructor(private readonly scene: THREEJS.Scene, private readonly options: ThreeJSSceneControlsOptions) {
         this.element = options.canvas;
         this.root = newRoot(options.camera.layers);
-        scene.add(this.root);
     }
 
     camera(): SceneCameraPose {
@@ -114,7 +113,7 @@ export class ThreeJSSceneControlsHost implements SceneControlsHost {
             shell = undefined;
         }
         if (highlight.strength > 0) {
-            shell ??= new SceneHighlightShell(highlight.rim, this.root);
+            shell ??= new SceneHighlightShell(highlight.rim, this.root, this.brightness);
             this.shells.set(part, shell);
             shell.show(meshesAmong(meshes), highlight);
         }
@@ -140,18 +139,20 @@ export class ThreeJSSceneControlsHost implements SceneControlsHost {
         const { scene, root } = this;
         let last = performance.now();
         const stopShowing = hookIntoRender(scene, "onBeforeRender", (renderer, _, through, target) => {
-            root.visible = scene.overrideMaterial === null && this.isOurs(through, renderer);
-            if (root.visible) {
+            leavePicture(root);
+            if (scene.overrideMaterial === null && this.isOurs(through, renderer)) {
                 const now = performance.now();
+                joinPicture(root, scene);
                 this.follow(renderer, target);
                 draw((now - last) / MILLISECONDS);
                 last = now;
             }
         });
-        const stopHiding = hookIntoRender(scene, "onAfterRender", () => { root.visible = false; });
+        const stopHiding = hookIntoRender(scene, "onAfterRender", () => { leavePicture(root); });
         return () => {
             stopShowing();
             stopHiding();
+            leavePicture(root);
         };
     }
 
@@ -159,7 +160,7 @@ export class ThreeJSSceneControlsHost implements SceneControlsHost {
         this.shells.forEach((shell) => { shell.dispose(); });
         this.shells.clear();
         this.square.dispose();
-        this.root.removeFromParent();
+        leavePicture(this.root);
     }
 
     private isOurs(through: THREEJS.Camera, { xr }: SceneRenderer): boolean {

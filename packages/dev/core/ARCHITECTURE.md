@@ -316,7 +316,8 @@ What holds for every control:
 - **A choice fits the picture.** Options that have no room at once come in pages, with a button that turns to the next, and
   a choice opens on the page of what is chosen.
 - **Two sets of controls may share a canvas.** A press goes to the one that takes it, whichever was made first.
-- **A final value is never lost,** also while a model is being rebuilt; only a drag that has not ended is taken back.
+- **A final value is never lost,** also while a model is being rebuilt; only a drag that has not ended is taken back. When the
+  page itself changes the value later, the newer change holds.
 - **Sets and progress are read from the options** of the values that have controls, so no second list can disagree with them.
 
 ## Tests

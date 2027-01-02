@@ -16,13 +16,14 @@ import { isLostPlane, planeControls, planeGrips } from "./plane-controls";
 import type { SceneControlOptions } from "./scene-kinds-types";
 import type { SceneControlKind } from "./scene-control-types";
 import { limitMistake } from "./scene-limits";
-import { isListInfo } from "./scene-number-info";
+import { isListInfo, LOST } from "./scene-number-info";
 import type { StageControl, StageTools } from "./scene-stage-types";
 import type { SceneValueInfo, SceneValuesPort } from "./scene-values-types";
 import { ShapeControl } from "./shape-control";
 import { shapeMistake } from "./shape-course";
 import { TrackControl } from "./track-control";
 import { placeMistake } from "./track-course";
+import { lineOfCurve } from "./track-path";
 
 const KINDS: Readonly<Record<SceneControlKind, string>> = {
     rail: "a number", dial: "a number", repeat: "a number", pad: "numbers", arrow: "numbers", mover: "numbers", plane: "numbers and a switch", shape: "lists of numbers",
@@ -54,16 +55,17 @@ function suits(options: SceneControlOptions, key: string, info: SceneValueInfo):
     }
 }
 
-function readsLimits({ kind }: SceneControlOptions, info: SceneValueInfo): boolean {
-    switch (kind) {
-        case "gizmo": case "cards": return false;
+function readsLimits(options: SceneControlOptions, key: string, info: SceneValueInfo): boolean {
+    switch (options.kind) {
+        case "gizmo": return key === options.values.position;
+        case "cards": return false;
         case "choice": return choiceFormOf(info) === "steps";
         default: return typeof info.value !== "boolean";
     }
 }
 
 const endlessLimit = (options: SceneControlOptions, key: string, info: SceneValueInfo | undefined): string | undefined =>
-    (info && readsLimits(options, info) ? limitMistake(key, info) : undefined);
+    (info && readsLimits(options, key, info) ? limitMistake(key, info, options.kind === "gizmo") : undefined);
 
 const isShown = (options: SceneControlOptions, key: string, info: SceneValueInfo): boolean =>
     suits(options, key, info) && info.options?.length !== 0 && (typeof info.value !== "number" || Number.isFinite(info.value)) && endlessLimit(options, key, info) === undefined;
@@ -83,6 +85,17 @@ function lostPlace(options: SceneControlOptions): string | undefined {
     }
 }
 
+function isOffCurve(options: SceneControlOptions, port: SceneValuesPort): boolean {
+    if (options.kind === "rail" && "at" in options.place) {
+        return lineOfCurve(options.place, port.describe(options.value) ?? LOST) === undefined;
+    }
+    if (options.kind === "pad" && "at" in options.place) {
+        const [first, second] = options.values.map((key) => Number(port.describe(key)?.value)) as [number, number];
+        return !isTriple(options.place.at(first, second));
+    }
+    return false;
+}
+
 function placedNow(options: SceneControlOptions): SceneControlOptions {
     return typeof options.place === "function" ? { ...options, place: options.place() } as SceneControlOptions : options;
 }
@@ -92,12 +105,13 @@ export function standsNow(options: SceneControlOptions, port: SceneValuesPort, c
         return false;
     }
     const grips = gripsOf(options).filter((keys) => keys.some((key) => port.describe(key) !== undefined));
+    const placed = placedNow(options);
     return grips.length > 0
         && grips.every((keys) => keys.every((key) => {
             const info = port.describe(key);
             return changed.includes(key) && info !== undefined && isShown(options, key, info);
         }))
-        && lostPlace(placedNow(options)) === undefined;
+        && lostPlace(placed) === undefined && !isOffCurve(placed, port);
 }
 
 export function mistakeOf(options: SceneControlOptions, port: SceneValuesPort): string | undefined {

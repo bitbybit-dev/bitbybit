@@ -35,6 +35,7 @@ export class SceneEntry {
         input.setAttribute("aria-hidden", "true");
         input.addEventListener("keydown", (event) => { this.key(event); });
         input.addEventListener("blur", () => { this.blurred(); });
+        input.addEventListener("input", () => { this.sayWhetherRefused(); });
         for (const name of ["input", "keyup", "select"]) {
             input.addEventListener(name, () => { this.onChange(); });
         }
@@ -60,11 +61,15 @@ export class SceneEntry {
         return scale ? `${this.numbers.written(scale.min, scale)} – ${this.numbers.written(scale.max, scale)}` : "";
     }
 
-    picture(time: number): LabelEntry {
-        const { field, typed, text, from, to, range } = this;
+    get refused(): boolean {
+        const { typed, field } = this;
         const scale = field?.scale();
-        const refused = typed === undefined || !scale ? text !== "" : typed > scale.max || typed < scale.min;
-        return { text, from, to, range, refused, unit: scale?.unit ?? "", caret: time % CARET_TIME < CARET_ON };
+        return typed === undefined || !scale ? this.text !== "" : typed > scale.max || typed < scale.min;
+    }
+
+    picture(time: number): LabelEntry {
+        const { text, from, to, range, refused } = this;
+        return { text, from, to, range, refused, unit: this.field?.scale().unit ?? "", caret: time % CARET_TIME < CARET_ON };
     }
 
     belongsTo(owner: object): boolean { return this.field?.owner === owner; }
@@ -85,6 +90,7 @@ export class SceneEntry {
         const text = this.numbers.written(field.value, scale);
         this.untouched = first === undefined ? text : undefined;
         input.value = first ?? text;
+        this.sayWhetherRefused();
         input.focus({ preventScroll: true });
         input.setSelectionRange(first?.length ?? 0, input.value.length);
         this.onChange();
@@ -126,12 +132,16 @@ export class SceneEntry {
     }
 
     private leave(): void {
-        this.input.setAttribute("aria-hidden", "true");
         this.input.blur();
+        this.input.setAttribute("aria-hidden", "true");
         if (this.before instanceof HTMLElement) {
             this.before.focus({ preventScroll: true });
         }
         this.before = null;
+    }
+
+    private sayWhetherRefused(): void {
+        this.input.setAttribute("aria-invalid", String(this.refused));
     }
 
     private blurred(): void {
@@ -177,6 +187,7 @@ export class SceneEntry {
         field.apply(this.value);
         this.untouched = this.numbers.written(this.value, scale);
         this.input.value = this.untouched;
+        this.sayWhetherRefused();
         this.input.select();
         this.onChange();
     }

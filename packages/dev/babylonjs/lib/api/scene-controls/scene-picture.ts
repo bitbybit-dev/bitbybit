@@ -19,7 +19,7 @@ export class ScenePicture implements SceneImage {
         this.mesh.setVerticesData(BABYLON.VertexBuffer.PositionKind, [...SQUARE.positions]);
         this.mesh.setVerticesData(BABYLON.VertexBuffer.UVKind, [...SQUARE.uvs]);
         this.mesh.setIndices([...SQUARE.indices]);
-        this.material = paints.inFront(paints.make("picture"));
+        this.material = paints.whole(paints.inFront(paints.make("picture")));
         this.material.useAlphaFromDiffuseTexture = true;
         this.material.allowShaderHotSwapping = false;
         this.mesh.material = this.material;

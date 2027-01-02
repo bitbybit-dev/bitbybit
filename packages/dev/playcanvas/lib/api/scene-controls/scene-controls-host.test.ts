@@ -809,18 +809,19 @@ describe("the PlayCanvas scene behind the controls", () => {
 
         it("tell when colors are mixed as light and toned afterwards, and keep ours as bright as they are", () => {
             // Arrange
+            const wheel = box("wheel", [1, 0, 0]);
             host.createStrokes("front");
             host.createImage();
+            host.highlight("wheels", [wheel], { rim: false, color: "#ffffff", strength: 0.9, width: 0.01 });
             host.onFrame(() => undefined);
             const compose = { toneMapping: pc.TONEMAP_ACES as number };
             const passes = Object.assign(Object.create(pc.FramePassCameraFrame.prototype) as pc.FramePassCameraFrame, { beforePasses: [], composePass: compose });
             const scenePass = Object.assign(Object.create(pc.RenderPassForward.prototype) as pc.RenderPassForward, { beforePasses: [], gammaCorrection: pc.GAMMA_NONE });
             passes.beforePasses.push(scenePass);
-            const frame = (framePasses: pc.FramePass[]): [boolean, number, number] => {
+            const frame = (framePasses: pc.FramePass[]): [boolean, ...number[]] => {
                 vi.spyOn(lens(), "framePasses", "get").mockReturnValue(framePasses);
                 drawFrame();
-                const [strokes, picture] = ownMeshes().map(paintOf);
-                return [host.mixesLight(), strokes!.emissiveIntensity, picture!.emissiveIntensity];
+                return [host.mixesLight(), ...ownMeshes().map((mesh) => paintOf(mesh).emissiveIntensity)];
             };
             app.scene.exposure = 2;
 
@@ -835,7 +836,7 @@ describe("the PlayCanvas scene behind the controls", () => {
             lens().gammaCorrection = pc.GAMMA_NONE;
 
             // Assert
-            expect(seen).toEqual([[false, 1, 1], [true, 0.75, 0.75], [false, 1, 1]]);
+            expect(seen).toEqual([[false, 1, 1, 1], [true, 0.75, 0.75, 0.75], [false, 1, 1, 1]]);
             expect([brightness, late]).toEqual([[1, 0.5, 0.75], 0.75]);
             expect(host.mixesLight()).toBe(true);
         });

@@ -3,7 +3,9 @@ import type { Base } from "@bitbybit-dev/base";
 import type { SceneCameraPlace, SceneCameraPose, SceneControlsHost, SceneHighlight, SceneHit, SceneImage, SceneNode, SceneRay, SceneStrokeLayer, SceneStrokeMesh } from "@bitbybit-dev/core";
 import type { BabylonSceneControlsOptions } from "../inputs/babylon-scene-controls-inputs";
 import { moveTo, poseOf } from "./scene-camera";
+import type { FacePredicate } from "./scene-controls-types";
 import { MILLISECONDS, SOLID_FROM } from "./scene-controls.constants";
+import { drawnFacesOf } from "./scene-faces";
 import { SceneHighlightShell } from "./scene-highlight-shell";
 import { forgetControls } from "./living-controls";
 import { ScenePaints } from "./scene-materials";
@@ -77,7 +79,12 @@ export class BabylonSceneControlsHost implements SceneControlsHost {
         const ray = new BABYLON.Ray(BABYLON.Vector3.FromArray(origin), BABYLON.Vector3.FromArray(direction));
         const closed = [...targets].filter((mesh): mesh is BABYLON.Mesh => mesh instanceof BABYLON.Mesh && mesh.thinInstanceCount > 0 && !mesh.thinInstanceEnablePicking);
         closed.forEach((mesh) => { mesh.thinInstanceEnablePicking = true; });
-        const hit = this.scene.pickWithRay(ray, (mesh) => targets.has(mesh));
+        let isDrawn: FacePredicate = () => true;
+        const hit = this.scene.pickWithRay(ray, (mesh) => {
+            const isTarget = targets.has(mesh);
+            isDrawn = isTarget ? drawnFacesOf(mesh) : isDrawn;
+            return isTarget;
+        }, false, (p0, p1, p2, local) => isDrawn(p0, p1, p2, local));
         closed.forEach((mesh) => { mesh.thinInstanceEnablePicking = false; });
         return hit?.pickedMesh && hit.pickedPoint ? { mesh: hit.pickedMesh, point: numbersOf(hit.pickedPoint) } : undefined;
     }

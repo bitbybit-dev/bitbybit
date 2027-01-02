@@ -44,6 +44,18 @@ renderer.setAnimationLoop(now => {
 });
 ```
 
+## Controls in the 3D Scene
+
+`bitbybit.sceneControls` (beta) puts rails, dials, dividers, arrows, gizmos, choices and clickable parts on the model they change. They show a value with its limits, preview it while it is dragged, and your code rebuilds the model:
+
+```typescript
+const values = bitbybit.sceneControls.createValues({ values: { width: { value: 160, min: 100, max: 240, unit: "cm" } }, onChange: ({ changes }) => rebuild(changes) });
+const controls = bitbybit.sceneControls.create({ values, camera, canvas: renderer.domElement });
+controls.add({ kind: "rail", value: "width", place: { from: [0, 0, 0.5], direction: [1, 0, 0], scale: 0.01 } });
+```
+
+Keep an input on the page for each of these values too, so that everybody can reach them with a keyboard. Call `controls.dispose()` before you drop the scene. [Every kind of control, with examples](https://learn.bitbybit.dev/learn/npm-packages/scene-controls).
+
 ## Use It With an AI Agent
 
 An agent that does not know an API invents plausible names for it, and Bitbybit has more functions across its three CAD kernels than any model holds in memory. The free **[Bitbybit CAD MCP](https://learn.bitbybit.dev/learn/using-ai-with-bitbybit/mcp/bitbybit-mcp)** server removes the guesswork: your agent looks up the exact signature, parameter defaults, return type and examples for the version of `@bitbybit-dev/threejs` your project has installed, and writes code that compiles the first time.

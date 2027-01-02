@@ -322,6 +322,23 @@ describe("a choice", () => {
             expect(bench.finals).toEqual([{ seats: 4 }]);
         });
 
+        it("keeps to its step when the limits shrink to a number beside it", () => {
+            // Arrange
+            start("seats", {}, { value: 2, step: 3, max: 50 });
+            bench.hand.move(more);
+            bench.host.run(0.3);
+            bench.hand.down(more);
+            bench.host.run(2);
+
+            // Act
+            bench.values.limit("seats", { max: 10 });
+            bench.host.run(0.3);
+            bench.hand.up(more);
+
+            // Assert
+            expect(bench.finals).toEqual([{ seats: 8 }]);
+        });
+
         it("opens no number for a press that was given up", () => {
             // Arrange
             start("seats");

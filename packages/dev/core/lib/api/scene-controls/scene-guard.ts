@@ -2,7 +2,8 @@ import { reportLater } from "./scene-app-call";
 
 export class SceneGuard {
     private readonly failing = new Set<unknown>();
-    private readonly told = new Map<unknown, string>();
+
+    constructor(private readonly told: Map<unknown, string> = new Map()) { }
 
     isFailing(owner: unknown): boolean {
         return this.failing.has(owner);
@@ -22,6 +23,10 @@ export class SceneGuard {
     works(owner: unknown, work: () => void): boolean {
         this.ask(work, owner);
         return !this.isFailing(owner);
+    }
+
+    tryAgain(owner: unknown): void {
+        this.failing.delete(owner);
     }
 
     forget(owner: unknown): void {

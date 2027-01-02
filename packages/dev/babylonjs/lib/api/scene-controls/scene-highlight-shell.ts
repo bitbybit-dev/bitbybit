@@ -55,7 +55,7 @@ export class SceneHighlightShell {
     private made = "";
     private width = 0;
 
-    constructor(readonly rim: boolean, private readonly own: SceneOwnMeshes, paints: ScenePaints) {
+    constructor(readonly rim: boolean, private readonly own: SceneOwnMeshes, private readonly paints: ScenePaints) {
         this.material = paints.make("highlight");
         this.material.backFaceCulling = true;
         if (rim) {
@@ -67,7 +67,7 @@ export class SceneHighlightShell {
     }
 
     show(meshes: readonly BABYLON.AbstractMesh[], { color, strength, width }: SceneHighlight): void {
-        this.material.emissiveColor = BABYLON.Color3.FromHexString(color);
+        this.material.emissiveColor = this.paints.lit(color);
         this.material.alpha = Math.min(1, strength);
         const wanted = meshes.map((mesh) => `${mesh.uniqueId}/${geometryMeshOf(mesh)?.geometry?.uniqueId ?? ""}/${this.rim ? morphOf(geometryMeshOf(mesh) ?? mesh) : ""}`).join();
         if (wanted !== this.made || (this.rim && Math.abs(width - this.width) > RIM_CHANGE * this.width)) {

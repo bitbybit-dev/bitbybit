@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leavePage } from "./__test__/bench";
-import { cube, FakeHost, Hand, poseLooking, press, stubCanvas } from "./__test__/fake-host";
+import { cube, FakeHost, type FakeMesh, Hand, poseLooking, press, stubCanvas } from "./__test__/fake-host";
 import { SceneControls } from "./scene-controls";
 import type { SceneControlEvent, SceneNode } from "./scene-controls-types";
 import { SceneValues } from "./scene-values";
@@ -171,6 +171,109 @@ describe("parts of a scene", () => {
             { type: "open", part: "wheels" }, { type: "close", part: "wheels" }, { type: "open", part: "body" }, { type: "close", part: "body" },
         ]);
         expect(host.moves.at(-1)).toEqual({ eye: [0, 0, 5], target: [0, 0, 0] });
+    });
+
+    it("tell that one is closed when it is, before the next one opens", () => {
+        // Arrange
+        const seen: (string | undefined)[] = [];
+        controls.listen(({ type }) => {
+            if (type === "close" || type === "open") {
+                seen.push(type, controls.openPart);
+            }
+        });
+
+        // Act
+        controls.open("wheels");
+        controls.open("body");
+
+        // Assert
+        expect(seen).toEqual(["open", "wheels", "close", undefined, "open", "body"]);
+    });
+
+    it("leave the word to an application that opens another one, or takes the next one away, when a part closes", () => {
+        // Arrange
+        controls.addPart({ id: "floor", meshes: ["floor"] });
+        controls.open("wheels");
+        const stop = controls.listen(({ type }) => {
+            if (type === "close") {
+                stop();
+                controls.open("floor");
+            }
+        });
+
+        // Act
+        controls.open("body");
+        const chosen = controls.openPart;
+        controls.listen(({ type }) => {
+            if (type === "close") {
+                controls.removePart("body");
+            }
+        });
+        controls.open("body");
+
+        // Assert
+        expect([chosen, controls.openPart]).toEqual(["floor", undefined]);
+    });
+
+    describe("of a page that draws only when something changes", () => {
+        let asked: number;
+
+        const rest = (): number => {
+            let frames = 0;
+            do {
+                asked = 0;
+                frames++;
+                host.frames?.(1 / 60);
+            } while (asked > 0 && frames < 600);
+            return frames;
+        };
+        const marked = (point: [number, number, number]): boolean => host.seenNear(host.screen(point), 8) > 0;
+        const begin = (scene: FakeMesh[], ...parts: string[]): void => {
+            controls.dispose();
+            asked = 0;
+            host = new FakeHost();
+            host.scene = scene;
+            controls = new SceneControls(host, { values: new SceneValues({}), reducedMotion: true, requestRender: () => { asked++; } });
+            parts.forEach((id) => { controls.addPart({ id, meshes: [id] }); });
+        };
+
+        it("are all marked when it comes to rest, however long the looking takes", () => {
+            // Arrange
+            const spots: [number, number, number][] = [[-1, 0, 0], [0, 0, 0], [1, 0, -2]];
+            begin([...spots.map((spot, index) => cube(`part${String(index)}`, spot, 0.3)), cube("wall", [0.8, 0, 0.5], 0.4)], "part0", "part1", "part2");
+            let now = 0;
+            vi.spyOn(performance, "now").mockImplementation(() => now);
+            const pick = host.pick.bind(host);
+            host.pick = (ray, wanted) => {
+                now += 4;
+                return pick(ray, wanted);
+            };
+
+            // Act
+            const frames = rest();
+
+            // Assert
+            expect(frames).toBeLessThan(600);
+            expect(spots.map(marked)).toEqual([true, true, false]);
+        });
+
+        it("are marked when their model comes later, and no more when it is hidden by another one", () => {
+            // Arrange
+            begin([], "ball");
+            rest();
+
+            // Act
+            host.scene = [cube("ball", [0, 0, -2], 0.2)];
+            const frames = rest();
+            const before = marked([0, 0, -2]);
+            host.pose = poseLooking([0, 0, 4], [0, 0, 0]);
+            host.scene.push(cube("wall", [0, 0, 0], 0.5));
+            rest();
+
+            // Assert
+            expect(frames).toBeLessThan(600);
+            expect([before, marked([0, 0, -2])]).toEqual([true, false]);
+        });
     });
 
     it("light up under the pointer with their title, and mark where they can be clicked", () => {

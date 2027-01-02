@@ -47,7 +47,7 @@ export class GizmoControl extends ControlBase {
 
     refresh(): void {
         const { tools, options, keys } = this;
-        const infos = keys.map((key) => tools.describe(key)).filter((info, at): info is SceneValueInfo => info !== undefined && isGizmoValue(options.values, keys[at]!, info.value));
+        const infos = keys.map((key) => (key === options.values.position ? tools.limits.within(key, true) : tools.describe(key))).filter((info, at): info is SceneValueInfo => info !== undefined && isGizmoValue(options.values, keys[at]!, info.value));
         const place = gizmoPlaceOf(options);
         const isWhole = infos.length === keys.length && place !== undefined;
         this.infos = infos.length === keys.length ? infos : [];

@@ -81,7 +81,7 @@ export class SceneHighlightShell {
     private made = "";
     private width = 0;
 
-    constructor(readonly rim: boolean, private readonly parent: THREEJS.Object3D) {
+    constructor(readonly rim: boolean, private readonly parent: THREEJS.Object3D, private readonly brightness: THREEJS.Color) {
         this.material = new THREEJS.MeshBasicMaterial({
             transparent: true, depthWrite: false, toneMapped: false, fog: false, forceSinglePass: true,
             ...(rim ? { side: THREEJS.BackSide } : { polygonOffset: true, polygonOffsetFactor: TOWARDS_CAMERA, polygonOffsetUnits: TOWARDS_CAMERA }),
@@ -89,7 +89,7 @@ export class SceneHighlightShell {
     }
 
     show(meshes: readonly THREEJS.Mesh[], { color, strength, width }: SceneHighlight): void {
-        this.material.color.set(color);
+        this.material.color.set(color).multiply(this.brightness);
         this.material.opacity = Math.min(1, strength);
         const sources = meshes.filter((mesh) => !isBatched(mesh));
         const wanted = sources.map((mesh) => `${mesh.id}/${mesh.geometry.id}/${this.rim ? morphOf(mesh) : ""}`).join();

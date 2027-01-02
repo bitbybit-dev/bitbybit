@@ -59,6 +59,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
     readonly parts: SceneParts;
     readonly calm: boolean;
     readonly lively: boolean;
+    unasked = true;
     theme: SceneTheme;
     print = "";
     time = 0;
@@ -224,7 +225,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
     stir(): void {
         if (this.drawing) {
             this.stirring = true;
-        } else {
+        } else if (!this.ended) {
             this.requestRender?.();
         }
     }
@@ -268,6 +269,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
             if (control === this.active) {
                 this.wake(undefined);
             }
+            control.keys.forEach((key) => { this.numbersNow.delete(key); });
             control.dispose();
             this.stir();
         }
@@ -317,7 +319,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
             return false;
         }
         this.wake(control);
-        return control.type();
+        return this.controls.ask(control, (each) => each.type()) ?? false;
     }
 
     show(visible?: boolean): void {
@@ -347,8 +349,10 @@ export class SceneStage implements StageTools, SceneInputTarget {
         }
         this.controls.refresh();
         this.sound.place(x / Math.max(1, this.view.pose.width));
-        const control = this.ranked(x, y).find((each) => !this.markFirst(each, x, y) && each.press(x, y));
-        if (control && this.controls.all.includes(control)) {
+        const control = this.ranked(x, y).find((each) => !this.markFirst(each, x, y) && this.controls.ask(each, () => each.press(x, y)));
+        if (control && !this.visible) {
+            this.controls.ask(control, (each) => { each.cancel(); });
+        } else if (control && this.controls.all.includes(control)) {
             this.held = control;
             this.activate(control);
             this.turning();
@@ -358,7 +362,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
 
     dragged(x: number, y: number): void {
         this.sound.place(x / Math.max(1, this.view.pose.width));
-        this.held?.drag(x, y);
+        this.controls.ask(this.held, (held) => { held.drag(x, y); });
     }
 
     released(): void {
@@ -366,14 +370,14 @@ export class SceneStage implements StageTools, SceneInputTarget {
         this.held = undefined;
         this.sound.resume();
         this.sound.still();
-        held?.release();
+        this.controls.ask(held, (each) => { each.release(); });
     }
 
     cancelled(): void {
         const { held } = this;
         this.held = undefined;
         this.sound.still();
-        held?.cancel();
+        this.controls.ask(held, (each) => { each.cancel(); });
     }
 
     tapped(x: number, y: number): void {
@@ -382,8 +386,8 @@ export class SceneStage implements StageTools, SceneInputTarget {
             return;
         }
         const near = this.ranked(x, y)[0];
-        const pixels = near?.near(x, y) ?? Infinity;
-        if (near && !this.markFirst(near, x, y) && near.tap(x, y)) {
+        const pixels = this.pixelsTo(near, x, y);
+        if (near && !this.markFirst(near, x, y) && this.controls.ask(near, (each) => each.tap(x, y))) {
             return;
         }
         if (this.coarse && near && pixels <= this.parts.reached(x, y)) {
@@ -412,7 +416,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
             return false;
         }
         this.wake(control);
-        return control.type(key);
+        return this.controls.ask(control, (each) => each.type(key)) ?? false;
     }
 
     escaped(): boolean {
@@ -428,9 +432,8 @@ export class SceneStage implements StageTools, SceneInputTarget {
     }
 
     dispose(): void {
+        this.cancelled();
         this.ended = true;
-        this.held?.cancel();
-        this.held = undefined;
         this.endings.forEach((end) => { end(); });
         this.input.dispose();
         this.entry.dispose();
@@ -477,7 +480,8 @@ export class SceneStage implements StageTools, SceneInputTarget {
         } finally {
             this.drawing = false;
         }
-        if (this.stirring || this.flight.flying) {
+        this.unasked = !this.stirring && !this.flight.flying;
+        if (!this.unasked) {
             this.requestRender?.();
         }
     }
@@ -584,20 +588,24 @@ export class SceneStage implements StageTools, SceneInputTarget {
         if (onMark) {
             near.leave();
         }
-        const own = onMark ? "" : near?.hover(x, y) ?? "";
+        const own = this.controls.ask(onMark ? undefined : near, (each) => each.hover(x, y)) ?? "";
         const overPart = this.parts.hover(own === "" ? [x, y] : undefined);
         this.cursor.show(own === "" && overPart ? "pointer" : own);
     }
 
     private markFirst(control: StageControl, x: number, y: number): boolean {
-        return this.parts.marked(x, y) < control.near(x, y);
+        return this.parts.marked(x, y) < this.pixelsTo(control, x, y);
+    }
+
+    private pixelsTo(control: StageControl | undefined, x: number, y: number): number {
+        return this.controls.ask(control, (each) => each.near(x, y)) ?? Infinity;
     }
 
     private ranked(x: number, y: number): StageControl[] {
         const reach = this.coarse ? REACH_COARSE : REACH;
         const near: [control: StageControl, pixels: number][] = this.controls.all
             .filter((control) => this.controls.isLive(control))
-            .map((control) => [control, control.near(x, y) - (control === this.active ? LOYALTY : 0)]);
+            .map((control) => [control, this.pixelsTo(control, x, y) - (control === this.active ? LOYALTY : 0)]);
         return near.filter(([, pixels]) => pixels < reach).sort((first, second) => first[1] - second[1]).map(([control]) => control);
     }
 
@@ -633,7 +641,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
 
     private typeNext(backwards: boolean): void {
         const { controls: { all }, active } = this;
-        if (active?.typeNext(backwards)) {
+        if (this.controls.ask(active, (each) => each.typeNext(backwards))) {
             return;
         }
         const step = backwards ? -1 : 1;
@@ -642,7 +650,7 @@ export class SceneStage implements StageTools, SceneInputTarget {
         const next = order.find((control) => control.typable && this.controls.isUsable(control) && this.controls.isLive(control));
         if (next) {
             this.wake(next);
-            next.enter(backwards);
+            this.controls.ask(next, (each) => each.enter(backwards));
         }
     }
 

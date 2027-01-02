@@ -26,6 +26,23 @@ describe("a store of values", () => {
         expect(values.all()).toEqual({ width: 160, finish: "ash" });
     });
 
+    it("tells everyone else when one listener throws, and leaves the mistake to be reported", () => {
+        // Arrange
+        vi.useFakeTimers({ toFake: ["setTimeout"] });
+        const [changed, other] = [vi.fn(), vi.fn()];
+        const values = new SceneValues({ width: { value: 160 } }, changed);
+        values.subscribe(() => { throw new Error("No such input"); });
+        values.subscribe(other);
+
+        // Act
+        values.set("width", 170);
+
+        // Assert
+        expect([changed.mock.calls.length, other.mock.calls.length, values.get("width")]).toEqual([1, 1, 170]);
+        expect(() => vi.runAllTimers()).toThrow("No such input");
+        vi.useRealTimers();
+    });
+
     it("hands the promise of the change function on, so the controls can wait for the model", async () => {
         // Arrange
         const values = new SceneValues({ width: { value: 160 } }, () => Promise.resolve());

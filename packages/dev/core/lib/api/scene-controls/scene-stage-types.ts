@@ -71,6 +71,8 @@ export interface StageTools {
     readonly time: number;
     readonly calm: boolean;
     readonly lively: boolean;
+    /** Whether the controls had asked for no picture when this one came, so that something of the page may have changed. */
+    readonly unasked: boolean;
     readonly coarse: boolean;
     readonly held: StageControl | undefined;
     readonly busy: number;

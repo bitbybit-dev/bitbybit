@@ -53,6 +53,8 @@ const LOST: [why: string, options: SceneControlOptions][] = [
     ["a mover that starts nowhere", { kind: "mover", id: "m", values: { along: "width" }, place: () => ({ from: [NaN, 0, 0], along: [1, 0, 0], across: [0, 0, 1], up: [0, 1, 0], radius: 1 }) }],
     ["a plane without a size", { kind: "plane", id: "p", values: { offset: "width" }, place: () => ({ frame: { origin: [0, 0, 0], normal: [0, 0, 1], direction: [1, 0, 0] }, size: [1, 0] }) }],
     ["a plane without a normal", { kind: "plane", id: "p", values: { offset: "width" }, place: () => ({ frame: { origin: [0, 0, 0], normal: [0, 0, 0], direction: [1, 0, 0] }, size: 1 }) }],
+    ["a rail along a curve that goes nowhere", { kind: "rail", value: "width", place: () => ({ at: (value) => [NaN, value, 0] }) }],
+    ["a pad on a surface that is nowhere", { kind: "pad", values: ["width", "depth"], place: () => ({ at: (first, second) => [first, NaN, second] }) }],
     ["a gizmo counted from nowhere", { kind: "gizmo", id: "g", values: { position: "spot" }, place: () => ({ from: [0, NaN, 0] }) }],
     ["a gizmo without a scale", { kind: "gizmo", id: "g", values: { position: "spot" }, place: () => ({ scale: 0 }) }],
     ["a choice nowhere", { kind: "choice", value: "lit", place: () => [0, NaN, 0] }],

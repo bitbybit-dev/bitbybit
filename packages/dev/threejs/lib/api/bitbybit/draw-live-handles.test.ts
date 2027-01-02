@@ -13,12 +13,14 @@ const fakePen = (): CanvasRenderingContext2D => new Proxy(Object.create(null) as
 
 describe("the handles of a live mechanism drawn in three.js", () => {
     let scene: THREEJS.Scene;
+    let camera: THREEJS.PerspectiveCamera;
     let bitbybit: BitByBitBase;
     let arm: Inputs.Simulation.LiveMechanism;
 
     beforeEach(() => {
         vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(fakePen);
         scene = new THREEJS.Scene();
+        camera = new THREEJS.PerspectiveCamera();
         bitbybit = new BitByBitBase();
         bitbybit.context.scene = scene;
         const { robots, motion } = bitbybit.simulation;
@@ -29,7 +31,13 @@ describe("the handles of a live mechanism drawn in three.js", () => {
         vi.restoreAllMocks();
     });
 
-    const areThere = (): boolean => scene.getObjectByName("scene controls") !== undefined;
+    const areThere = (): boolean => {
+        const picture = [{ xr: { isPresenting: false } } as THREEJS.WebGLRenderer, scene, camera] as const;
+        scene.onBeforeRender(...picture, null as never, null as never, null as never);
+        const isInPicture = scene.getObjectByName("scene controls") !== undefined;
+        scene.onAfterRender(...picture, null as never, null as never, null as never);
+        return isInPicture;
+    };
     const frame = async (): Promise<void> => {
         [...bitbybit.context.renderLoopBag].forEach(update => { update(FRAME_MS); });
         await Promise.resolve();
@@ -38,7 +46,7 @@ describe("the handles of a live mechanism drawn in three.js", () => {
     it("should be in the scene with the drawing once the view is known, and go with it", () => {
         // Arrange
         const create = vi.spyOn(ThreeJSSceneControls.prototype, "create");
-        const view = { camera: new THREEJS.PerspectiveCamera(), canvas: document.createElement("canvas") };
+        const view = { camera, canvas: document.createElement("canvas") };
         bitbybit.context.view = view;
         const drawn = bitbybit.draw.drawAny({ entity: arm });
         const during = areThere();
